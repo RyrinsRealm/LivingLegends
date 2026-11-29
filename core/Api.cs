@@ -28,4 +28,11 @@ public static class Legends
 
     // The villager key of this player's Sidekick (following, waiting, or home while the player was away), or null.
     public static string? SidekickOf(EntityId player) => Core?.SidekickOf(player);
+
+    // Vanguards. Unlocks a villager for the Vanguard role in this world (the flag "vanguard.<key>"); the villager also
+    // needs "role": "vanguard" in a chapter. Quests do the same with { "call": "legends.unlock_vanguard.<key>" }.
+    public static void UnlockVanguard(string villagerKey) => Core?.UnlockVanguard(villagerKey);
+
+    // The villager key of the Vanguard guarding the base at this place, or null (no base there, or no Vanguard).
+    public static string? VanguardOf(WorldPosition at) => Core?.VanguardAt(at);
 }
