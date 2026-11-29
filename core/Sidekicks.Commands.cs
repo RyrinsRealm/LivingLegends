@@ -7,9 +7,11 @@ namespace LivingLegends;
 // or chat that ran the command: nothing a player needs in play goes to chat.
 public sealed partial class LivingLegendsMod
 {
+    internal string CompanionPlayerKey(Player player) => sidekicks.PlayerKey(player);
+
     internal void UnlockSidekick(string key) => sidekicks.Unlock(key);
 
-    internal string? SidekickOf(EntityId player) => Players.Find(player) is { } p ? sidekicks.Of(p) : null;
+    internal string? SidekickOf(EntityId player) => Ready && Players.Available && Players.Find(player) is { InGame: true } p ? sidekicks.Of(p) : null;
 
     [Subscribe]
     void OnSurvivorBed(SurvivorAssignmentChangedEvent e)
@@ -17,9 +19,22 @@ public sealed partial class LivingLegendsMod
         if (Ready) sidekicks.BedChanged(e);
     }
 
+    // A hit on or by a player with a following Sidekick: he fights beside them. Observe only, so subscribing holds no hit.
+    [Subscribe]
+    void OnDamaged(EntityDamagedEvent e)
+    {
+        if (Ready) sidekicks.Damaged(e);
+    }
+
+    [Subscribe]
+    void OnPlayerRespawn(PlayerRespawnEvent e)
+    {
+        if (Ready) Buffs.Respawned(e.Player);
+    }
+
     // The player who ran the command (a player in chat, or the host's own console); never the first player found.
     static Player? Caller(CommandContext c) =>
-        c.Source.Player == EntityId.None ? null : Players.Find(c.Source.Player);
+        c.Source.Player != EntityId.None && Players.Available && Players.Find(c.Source.Player) is { InGame: true } p ? p : null;
 
     const string NotAPlayer = "Run this as a player in the world (chat, or the Kiln console of the game that hosts it).";
 
@@ -77,12 +92,30 @@ public sealed partial class LivingLegendsMod
             : $"{VillagerKeys.NameOf(key)} is unlocked, but no chapter gives them \"role\": \"sidekick\". For a test: legends test sidekick {key}.";
     }
 
-    [Command("legends sidekick release", Description = "End any player's Sidekick and send them home: legends sidekick release <key>", Permission = CommandPermission.Admin)]
+    [Command("legends sidekick release", Description = "End any player's Sidekick and send them home, or drop a stuck trip home: legends sidekick release <key>", Permission = CommandPermission.Admin)]
     string SidekickRelease(CommandContext c, [Greedy] string text = "")
     {
         if (!Ready) return Idle;
         return KeyFrom(text, out var error) is { } key ? sidekicks.Release(key) : error;
     }
+
+    [Command("legends test escort", Description = "Test: your following Sidekick fights beside you now as in a fight, for some seconds: legends test escort [seconds] (default 60)", Permission = CommandPermission.Admin)]
+    string TestEscort(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        var seconds = 60;
+        if (text.Trim().Length > 0 && (!int.TryParse(text.Trim(), out seconds) || seconds < 1 || seconds > 3600)) return "legends test escort [seconds, 1 to 3600]";
+        return sidekicks.ForceEscort(p, seconds);
+    }
+
+    [Command("legends test song", Description = "Test: your Sidekick's next role buff now, when the chapter gives them more than one", Permission = CommandPermission.Admin)]
+    string TestSong(CommandContext c) =>
+        !Ready ? Idle : Caller(c) is { } p ? sidekicks.NextSong(p) : NotAPlayer;
+
+    [Command("legends test biomeline", Description = "Test: your following Sidekick says a biome line now (a new biome's, else an idle one), whatever the rates", Permission = CommandPermission.Admin)]
+    string TestBiomeLine(CommandContext c) =>
+        !Ready ? Idle : Caller(c) is { } p ? sidekicks.ForceBiomeLine(p) : NotAPlayer;
 
     [Command("legends test sidekick", Description = "Test: give a villager the Sidekick role for this session and unlock them: legends test sidekick <key>", Permission = CommandPermission.Admin)]
     string TestSidekick(CommandContext c, [Greedy] string text = "")

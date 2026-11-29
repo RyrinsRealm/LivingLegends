@@ -12,6 +12,17 @@ public sealed class LegendState
     // Before Sidekicks were per player (0.0.1-m0.x): one villager key per world. Nothing ever set it; it stays so
     // those saves read as before, and is not used.
     public string Sidekick { get; set; } = "";
+    public List<HomeTrip> HomeTrips { get; set; } = [];
+
+    // As with Kiln quest books, the first known character inherits account-only data.
+    // If both already have records, keep them both.
+    internal void AdoptAccount(QuestHolder holder)
+    {
+        if (holder.Account == 0 || !holder.Key.StartsWith("character:", StringComparison.Ordinal)) return;
+        var previous = $"player:{holder.Account}";
+        if (!Sidekicks.ContainsKey(holder.Key) && Sidekicks.Remove(previous, out var companion)) Sidekicks[holder.Key] = companion;
+        if (!Listeners.ContainsKey(holder.Key) && Listeners.Remove(previous, out var listener)) Listeners[holder.Key] = listener;
+    }
     // Each player's Sidekick, by the player's key (Sidekicks.PlayerKey: their character on this world, stable across
     // sessions). One per player.
     public Dictionary<string, SidekickRecord> Sidekicks { get; set; } = new();
@@ -28,6 +39,18 @@ public sealed class LegendState
     public Dictionary<string, Spot> WorkSpots { get; set; } = new();
     // The "teach your villagers where to stand" notice has been shown in this world.
     public bool WorkSpotHintShown { get; set; }
+}
+
+// Saved until the villager is home and the bed check has finished. Delays belong to the running world.
+public sealed class HomeTrip
+{
+    public string Key { get; set; } = "";
+    public uint NpcId { get; set; }
+    public Spot? Home { get; set; }
+    public Spot? Bed { get; set; }
+    public bool Move { get; set; }
+    internal ulong Due;
+    internal bool Checking, WaitingForStand;
 }
 
 // One base's Vanguard.
@@ -53,6 +76,7 @@ public sealed class VanguardPost
 // One player's tales of the raid.
 public sealed class TaleListener
 {
+    public Dictionary<string, DateTime> LeftAt { get; set; } = new();
     // No tale before this (UTC): a cooldown after each tale, kept with the world so leaving and coming back doesn't skip it.
     public DateTime? NextTale { get; set; }
     // Homecomings in a row that could have had a tale and didn't: each one raises the next chance.

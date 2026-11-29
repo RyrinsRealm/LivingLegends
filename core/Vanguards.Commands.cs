@@ -6,8 +6,8 @@ namespace LivingLegends;
 // same for whoever runs them, as a fallback and for tests (docs/TEST-VANGUARDS.md).
 public sealed partial class LivingLegendsMod
 {
-    // The fighting Vanguards' combat bodies: staged before the game starts, on a throwaway instance of the mod.
-    public override void OnBoot(BootContext boot) => Vanguards.DefineBodies(boot, Log);
+    // The fighting Vanguards' and Sidekicks' combat bodies: staged before the game starts, on a throwaway instance of the mod.
+    public override void OnBoot(BootContext boot) => Fighters.DefineBodies(boot, Log);
 
     internal void UnlockVanguard(string key) => vanguards.Unlock(key);
 
@@ -19,6 +19,41 @@ public sealed partial class LivingLegendsMod
     // One villager is a Sidekick or a Vanguard, never both at once.
     internal bool IsSidekick(string key) => sidekicks.IsSidekick(key);
     internal bool IsVanguard(string key) => vanguards.IsVanguard(key);
+
+    bool watchingBaseChanges;
+
+    void WatchBaseChanges()
+    {
+        if (watchingBaseChanges || !Capabilities.Is("stations.events")) return;
+        // Kiln also refuses it when kiln.stations itself cannot send the event here. A throw in OnLoad would stop the
+        // whole mod, so the posts are only sorted out at the next load and the capability event tries again.
+        try { Events.On<BasesChangedEvent>(OnBasesChanged); }
+        catch (KilnUnavailableException ex)
+        {
+            Log.Warn($"vanguard: base changes are not watched ({ex.Message}); a merged or split base is sorted out at the next load");
+            return;
+        }
+        watchingBaseChanges = true;
+    }
+
+    [Subscribe]
+    void OnCapabilityChanged(CapabilityChangedEvent e)
+    {
+        if (e.Name == "stations.events" && e.Current.State == CapabilityState.Available)
+        {
+            WatchBaseChanges();
+            if (Ready) { vanguards.RefreshPosts(); vanguards.RefreshBases(); }
+        }
+        if (Ready && e.Name == "villagers.combat" && e.Current.State == CapabilityState.Available)
+            vanguards.ChaptersChanged();
+    }
+
+    void OnBasesChanged(BasesChangedEvent e)
+    {
+        if (!Ready) return;
+        vanguards.RefreshPosts();
+        vanguards.RefreshBases();
+    }
 
     [Subscribe]
     void OnBaseEntered(BaseEnteredEvent e)
@@ -35,14 +70,24 @@ public sealed partial class LivingLegendsMod
     [Subscribe]
     void OnVillagerCombat(VillagerCombatChangedEvent e)
     {
-        if (Ready) vanguards.CombatChanged(e);
+        if (!Ready) return;
+        vanguards.CombatChanged(e);
+        sidekicks.CombatChanged(e);
     }
 
-    // The end of a talk with a Vanguard whose watch order it refused.
+    [Subscribe]
+    void OnVillagerRecovered(VillagerRecoveredEvent e)
+    {
+        if (Ready) vanguards.Recovered(e.Villager.NpcId);
+    }
+
+    // The end of a talk with a Vanguard whose watch order it refused, or with a Sidekick whose escort or stand it refused.
     [Subscribe]
     void OnVillagerState(VillagerStateEvent e)
     {
-        if (Ready) vanguards.StateChanged(e);
+        if (!Ready) return;
+        vanguards.StateChanged(e);
+        sidekicks.StateChanged(e);
     }
 
     [Command("legends vanguards", Description = "Vanguards: who guards which base, who is unlocked, who has the role")]
@@ -108,9 +153,14 @@ public sealed partial class LivingLegendsMod
     [Command("legends biome", Description = "The game's biome where you stand, as tales name it (\"tales\": { \"<biome>\": [...] })")]
     string Biome(CommandContext c)
     {
+        if (!Ready) return Idle;
         if (Caller(c) is not { } p) return NotAPlayer;
         if (PosOf(p) is not { } at) return "Kiln has no position for you yet.";
-        try { return Biomes.At(at) is { } b ? b.ToString().ToLowerInvariant() : "off the biome map"; }
+        try { return BiomeAt(at) ?? "off the biome map"; }
         catch (KilnUnavailableException ex) { return $"No biome map: {ex.Message}"; }
     }
+
+    // The game's biome at a place as chapters name it (lower case: "grassland", "deepforest", ...), or null off the map.
+    // Vanguards' tales and Sidekicks' biome lines are keyed by it. Throws KilnUnavailableException without the biome map.
+    internal static string? BiomeAt(WorldPosition at) => Biomes.At(at)?.ToString().ToLowerInvariant();
 }

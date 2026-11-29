@@ -49,6 +49,23 @@
     },
     "carpenter_assistant_01": {
       "name": "Aunt Braelyn",
+      // Placeholders that show the format. Only used once a chapter (or `legends test sidekick`) makes her a Sidekick.
+      // She is on the player's skeleton, so she can fight; Cade can't.
+      "sidekick": {
+        "follow": [ "Lead on, {player}. I'll mind your back. And your posture." ],
+        "wait": [ "I'll stand right here. Like a good post." ],
+        "home": [ "Back to the boards. Cade will have glued something to himself." ],
+        // Her role's buff while she follows you and is near. Two take turns (5 minutes each): Tower, Healing Over Time.
+        "buffs": [ "0x8e1bfb65", "0x88ddedb4" ],
+        // A line when she comes into a biome other than the last one she spoke about, and now and then one about where
+        // she is ("any" goes everywhere). `legends biome` says where you stand.
+        "biomes": {
+          "grassland": [ "Good flat ground. You could build a whole town on this." ],
+          "deepforest": [ "Look at the timber in these trees. Cade would weep." ],
+          "any": [ "My knees know every hill we've climbed today.", "Mind your footing, {player}." ]
+        }
+        // "fight": false would keep her from fighting beside you.
+      },
       // Placeholders that show the format. Only used once a chapter (or `legends test vanguard`) makes her a Vanguard.
       "vanguard": {
         // Said by the base's other villagers now and then while she guards it.
