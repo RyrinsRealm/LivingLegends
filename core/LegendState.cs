@@ -15,8 +15,52 @@ public sealed class LegendState
     // Each player's Sidekick, by the player's key (Sidekicks.PlayerKey: their character on this world, stable across
     // sessions). One per player.
     public Dictionary<string, SidekickRecord> Sidekicks { get; set; } = new();
-    // Base name or altar id -> villager key guarding it as a Vanguard.
+    // Before Vanguards were built (0.0.1-m0.x to sk.x): planned as base -> villager key. Nothing ever set it; it stays so
+    // those saves read as before, and is not used.
     public Dictionary<string, string> Vanguards { get; set; } = new();
+    // Each base's Vanguard, by the post's key (Vanguards.cs: the id of one of the base's flame altars when he was posted).
+    // One per base.
+    public Dictionary<string, VanguardPost> VanguardPosts { get; set; } = new();
+    // Tales of the raid each player has heard, by the player's key (Sidekicks.PlayerKey).
+    public Dictionary<string, TaleListener> Listeners { get; set; } = new();
+}
+
+// One base's Vanguard.
+public sealed class VanguardPost
+{
+    public string Villager { get; set; } = "";
+    // The game's NpcId of that villager (which of the base copies of a crafter it is).
+    public uint NpcId { get; set; }
+    // The ids of the base's flame altars when it was last seen. A base's own id is its smallest altar's and changes when an
+    // overlapping altar comes or goes; each altar's id never changes and is kept in the save, so a base is this post's
+    // while it still holds one of these altars.
+    public List<Guid> Altars { get; set; } = [];
+    // Where he watches from: his home when it lies in the base, else where he stood. Also how the base is found again if
+    // none of its altars is left.
+    public Spot? At { get; set; }
+    // For status lines.
+    public string BaseName { get; set; } = "";
+    public string PostedBy { get; set; } = "";
+    // His fighting level (the posting player's level then); null for Kiln's default.
+    public int? Level { get; set; }
+}
+
+// One player's tales of the raid.
+public sealed class TaleListener
+{
+    // No tale before this (UTC): a cooldown after each tale, kept with the world so leaving and coming back doesn't skip it.
+    public DateTime? NextTale { get; set; }
+    // Homecomings in a row that could have had a tale and didn't: each one raises the next chance.
+    public int Misses { get; set; }
+    // By Vanguard (villager key): how many tales and which one was last.
+    public Dictionary<string, TalesHeard> Heard { get; set; } = new();
+}
+
+public sealed class TalesHeard
+{
+    public int Count { get; set; }
+    // A hash of the last tale's lines (Vanguards.TaleId), so the same one is never told twice in a row.
+    public uint Last { get; set; }
 }
 
 // One player's Sidekick.
