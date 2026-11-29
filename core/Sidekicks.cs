@@ -485,7 +485,8 @@ internal sealed partial class Sidekicks
                 rec.Resume = false;
                 Log.Info($"sidekick: {Name(rec.Villager)} comes back to {p.Name}: {Come(p, rec.Villager)}");
                 break;
-            case SidekickMode.Follow when !v.IsFollowing:
+            // Fighting beside them already (a hit came first): a Follow now is not taken, but its catch-up still moves him.
+            case SidekickMode.Follow when !v.IsFollowing && !escorts.ContainsKey(v.NpcId):
                 try
                 {
                     v.Follow(p.Entity, FollowDistance, CatchUp);

@@ -247,7 +247,8 @@ internal sealed partial class Sidekicks
             if (rec is not { Mode: SidekickMode.Follow }) { refollow.Remove(npcId); continue; }
             if (all.FirstOrDefault(v => v.NpcId == npcId) is not { } v) continue;
             refollow.Remove(npcId);
-            if (!v.IsFollowing) Settle(v);
+            // In a fight again since (he follows once it is over).
+            if (!v.IsFollowing && !escorts.ContainsKey(npcId)) Settle(v);
         }
     }
 
