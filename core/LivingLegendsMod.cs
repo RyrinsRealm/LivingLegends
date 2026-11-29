@@ -140,6 +140,14 @@ public sealed partial class LivingLegendsMod : Mod
         Log.Info($"started; speech {(speechOn ? "in the game's bubble" : "to chat")}");
     }
 
+    [Subscribe]
+    void OnModReloaded(ModReloadedEvent e)
+    {
+        // A hot reload starts the core before its dependent chapters have loaded again.
+        if (started && (e.Id == Id || e.Cascade.Contains(Id) ||
+            Mods.All.Any(m => m.Id == e.Id && m.Dependencies.Any(d => d.Id == Id)))) LoadChapters();
+    }
+
     void LoadChapters()
     {
         chapters = Chapters.Load(Id);
