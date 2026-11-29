@@ -163,13 +163,18 @@ internal sealed class Sidekicks
             State.Sidekicks[who] = rec;
         }
         rec.PlayerName = p.Name ?? "";
+        // Follow ends a hold by itself; the Release says so where a Wait ends.
+        if (rec.Mode == SidekickMode.Wait) v.Release();
         try { v.Follow(p.Entity, FollowDistance, CatchUp); }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
             if (fresh) State.Sidekicks.Remove(who);
+            // Still waiting: back on his spot.
+            else if (rec.Mode == SidekickMode.Wait && rec.WaitAt is { } spot) Hold(v, spot.ToPosition());
             return $"Follow refused: {ex.Message}";
         }
         rec.Mode = SidekickMode.Follow;
+        rec.WaitAt = null;
         rec.Resume = false;
         ownerGone.Remove(key);
         followAgainAt[key] = core.Step + FollowRetry;
@@ -183,13 +188,11 @@ internal sealed class Sidekicks
         if (!State.Sidekicks.TryGetValue(PlayerKey(p), out var rec) || rec.Mode != SidekickMode.Follow)
             return "No Sidekick is following you.";
         if (FindVillager(rec.Villager, rec.NpcId, p) is not { } v) return $"{Name(rec.Villager)} is not in this world.";
-        // Stay holds them here by making this their home; the bed saved when they left comes back when they go home.
-        try { v.Stay(); }
-        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
-        {
-            return $"Stay refused: {ex.Message}";
-        }
+        if (v.Position is not { } here) return $"Kiln has no position for {Name(rec.Villager)} yet.";
+        // A hold keeps him at the spot with his routine off (no roaming, no bed, awake) and leaves home and bed alone.
+        if (Hold(v, here) is { } refused) return refused;
         rec.Mode = SidekickMode.Wait;
+        rec.WaitAt = Spot.Of(here);
         Ack(v, rec.Villager, l => l.Wait, p);
         return $"{Name(rec.Villager)} waits here.";
     }
@@ -408,6 +411,17 @@ internal sealed class Sidekicks
     }
 
     // ---- Helpers
+
+    // Holds him at a spot until Release; null when it worked, else why not.
+    string? Hold(Villager v, WorldPosition spot)
+    {
+        try { v.HoldAt(spot, Timeout.InfiniteTimeSpan); return null; }
+        catch (Exception ex) when (ex is KilnUnavailableException or ArgumentOutOfRangeException)
+        {
+            Log.Warn($"sidekick: {Name(VillagerKeys.KeyOf(v.NpcId) ?? "?")}: HoldAt refused: {ex.Message}");
+            return $"Wait refused: {ex.Message}";
+        }
+    }
 
     // A Sidekick taking or leaving the role says so in the game's bubble, when the chapter has lines for it.
     void Ack(Villager v, string key, Func<SidekickLines, List<string>> pick, Player p)
