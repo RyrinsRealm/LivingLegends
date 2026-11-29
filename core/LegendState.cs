@@ -12,6 +12,7 @@ public sealed class LegendState
     // Before Sidekicks were per player (0.0.1-m0.x): one villager key per world. Nothing ever set it; it stays so
     // those saves read as before, and is not used.
     public string Sidekick { get; set; } = "";
+    public List<HomeTrip> HomeTrips { get; set; } = [];
     // Each player's Sidekick, by the player's key (Sidekicks.PlayerKey: their character on this world, stable across
     // sessions). One per player.
     public Dictionary<string, SidekickRecord> Sidekicks { get; set; } = new();
@@ -23,6 +24,18 @@ public sealed class LegendState
     public Dictionary<string, VanguardPost> VanguardPosts { get; set; } = new();
     // Tales of the raid each player has heard, by the player's key (Sidekicks.PlayerKey).
     public Dictionary<string, TaleListener> Listeners { get; set; } = new();
+}
+
+// Saved until the villager is home and the bed check has finished. Delays belong to the running world.
+public sealed class HomeTrip
+{
+    public string Key { get; set; } = "";
+    public uint NpcId { get; set; }
+    public Spot? Home { get; set; }
+    public Spot? Bed { get; set; }
+    public bool Move { get; set; }
+    internal ulong Due;
+    internal bool Checking;
 }
 
 // One base's Vanguard.
