@@ -54,9 +54,11 @@ public sealed partial class LivingLegendsMod : Mod
     // A player who talked to a villager: say a farewell when they walk away, until this step. One per villager and
     // player, so a second player talking to him doesn't take the first one's farewell.
     readonly Dictionary<(EntityId Npc, EntityId Player), ulong> farewellOwed = new();
-    // Villagers at work: where they stood before, the station and the spot beside it, when they go back, and the player
-    // whose station it is.
-    readonly Dictionary<EntityId, (WorldPosition From, EntityId Station, WorldPosition Spot, ulong Until, EntityId By)> working = new();
+    readonly Dictionary<EntityId, Job> working = new();
+
+    // A villager at a station: where he stood before, the station and the spot by it, when he goes back, the player whose
+    // station it is, when he was sent, and whether he has stopped where he could get to.
+    readonly record struct Job(WorldPosition From, EntityId Station, WorldPosition Spot, ulong Until, EntityId By, ulong SentAt, bool Settled);
 
     public override void OnLoad()
     {
@@ -429,7 +431,7 @@ public sealed partial class LivingLegendsMod : Mod
         if (!config.Value.Jobs) return;
         if ((pressedBy ?? NearestPlayer(s.Position)) is not { } by) return;
         var worker = Villagers.List()
-            .Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) is { } k && !OnDuty(v.NpcId) && !AtWorkFor(v, by, s.Position)
+            .Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) is { } k && !OnDuty(v.NpcId) && !AtWorkFor(v, by, station)
                         && chapters.Villagers.TryGetValue(k, out var l)
                         && l.Job is { } job && job.Stations.Any(w => template.Contains(w.ToLowerInvariant()))
                         && v.Position.Value.DistanceTo(s.Position) <= job.Range)
@@ -478,24 +480,42 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
     // Stand a step to the side of the station, not inside it.
-    static WorldPosition SpotBy(WorldPosition station) => new(station.X + 1.5, station.Y, station.Z + 1.5);
+    // 1.6 m out from one of the station's four sides, square to its facing. Which side a model calls its front isn't
+    // known per template, so he takes the side nearest to where he comes from: in a room that's the open floor more
+    // often than the wall. The old fixed corner put him behind a wall at the Alchemy Station, and he paced there.
+    WorldPosition SpotBy(EntityId station, WorldPosition at, WorldPosition from)
+    {
+        double yaw = 0;
+        try { yaw = (World.Transform(station)?.YawDegrees ?? 0) * Math.PI / 180; }
+        catch (KilnUnavailableException) { }
+        var best = at;
+        var bestD = double.MaxValue;
+        for (var side = 0; side < 4; side++)
+        {
+            var a = yaw + side * Math.PI / 2;
+            var spot = new WorldPosition(at.X + 1.6 * Math.Sin(a), at.Y, at.Z + 1.6 * Math.Cos(a));
+            var d = spot.DistanceTo(from);
+            if (d < bestD) (best, bestD) = (spot, d);
+        }
+        return best;
+    }
 
     // Working at another player's station that still runs: a second player's station doesn't pull him away. The same
     // player's next station does, as in a solo world.
-    bool AtWorkFor(Villager v, EntityId user, WorldPosition station) =>
-        working.TryGetValue(v.Entity, out var w) && step < w.Until && w.By != user && w.Spot.DistanceTo(SpotBy(station)) > 1;
+    bool AtWorkFor(Villager v, EntityId user, EntityId station) =>
+        working.TryGetValue(v.Entity, out var w) && step < w.Until && w.By != user && w.Station != station;
 
     bool SendToWork(Villager v, EntityId station, WorldPosition at, TimeSpan shift, EntityId by)
     {
         try
         {
             var from = working.TryGetValue(v.Entity, out var w) ? w.From : v.Position!.Value;
-            var spot = SpotBy(at);
+            var spot = SpotBy(station, at, v.Position!.Value);
             // HoldAt leaves his home and bed alone (Stay used to make the spot his home, #6) and walks him back
             // whenever his routine pulls him more than 4 m off.
             v.HoldAt(spot, shift);
-            working[v.Entity] = (from, station, spot, step + (ulong)shift.TotalSeconds * StepsPerSecond, by);
-            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} works at the station at {at}");
+            working[v.Entity] = new Job(from, station, spot, step + (ulong)shift.TotalSeconds * StepsPerSecond, by, step, false);
+            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} works at the station at {at}, standing at {spot}");
             return true;
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
@@ -511,7 +531,11 @@ public sealed partial class LivingLegendsMod : Mod
         {
             var v = all.FirstOrDefault(x => x.Entity == npc);
             if (v is null) { working.Remove(npc); continue; }
-            if (step < w.Until) continue;
+            if (step < w.Until)
+            {
+                Settle(v, w);
+                continue;
+            }
             working.Remove(npc);
             try
             {
@@ -520,6 +544,22 @@ public sealed partial class LivingLegendsMod : Mod
             }
             catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { }
         }
+    }
+
+    // Still more than 4 m from his spot 20 s after he was sent: the game's walk can't get him there (a wall, another
+    // floor), and the hold would keep turning him round. He works from where he stands instead.
+    void Settle(Villager v, Job w)
+    {
+        if (w.Settled || step < w.SentAt + 20 * StepsPerSecond || v.Position is not { } at) return;
+        working[v.Entity] = w with { Settled = true };
+        if (at.DistanceTo(w.Spot) <= 4) return;
+        try
+        {
+            v.HoldAt(at, TimeSpan.FromSeconds((w.Until - step) / (double)StepsPerSecond));
+            working[v.Entity] = w with { Spot = at, Settled = true };
+            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} can't reach the spot; works from {at}");
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { }
     }
 
     // Jobs switched off: everyone at a station walks back on the next pass.
