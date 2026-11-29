@@ -2,7 +2,7 @@
 // "sidekick"; each topic shows only while its predicate holds for the player who talks and the villager talked to
 // (the villager has "role": "sidekick" in a chapter, is unlocked in this world, and is free or that player's own
 // Sidekick) and calls the C# action of the same name, which reads the villager from the context's NpcId. This file
-// lists the design bible's seven Sidekicks plus Cade (carpenter01) for the test sheet; another villager needs an entry
+// lists the design bible's seven Sidekicks plus Cade (carpenter01) and Balthazar (alchemist01) for the test sheets; another villager needs an entry
 // here (or in a chapter's own quests/*.json) with its template.
 // Keep option order: a line's id includes its index.
 {
@@ -15,7 +15,8 @@
     "sk_kaori_conway": { "template": "Townsfolk_Female_villager_04_KaoriConway", "dialogue": "sidekick" },
     "sk_hugo_vanderhall": { "template": "Townsfolk_Male_villager_06_HugoVanderhall", "dialogue": "sidekick" },
     "sk_gunther_galeforth": { "template": "Townsfolk_Male_villager_01_GuntherGaleforth", "dialogue": "sidekick" },
-    "sk_carpenter01": { "template": "NPC_Workshop_Carpenter01", "dialogue": "sidekick" }
+    "sk_carpenter01": { "template": "NPC_Workshop_Carpenter01", "dialogue": "sidekick" },
+    "sk_alchemist01": { "template": "NPC_Workshop_Alchemist01", "dialogue": "sidekick" }
   },
   "dialogues": {
     "sidekick": {

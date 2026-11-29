@@ -2,9 +2,9 @@
   // A Living Legends chapter: copy this folder to chapters/<name> and change id, name, version, authors.
   "id": "living-legends-sample",
   "name": "Living Legends: Sample Chapter",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "authors": ["Marshall"],
-  "description": "A sample chapter: a few lines and a job for Cade, and placeholder Vanguard lines for Aunt Braelyn, to prove chapters attach to the core.",
+  "description": "A sample chapter: a few lines and a job for Cade, lines, a job and Sidekick lines for Balthazar, and placeholder Vanguard lines for Aunt Braelyn, to prove chapters attach to the core.",
   "apiVersion": "0.2.25",
   "side": "both",
   "clients": "mod",
