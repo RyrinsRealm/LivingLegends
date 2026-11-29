@@ -233,6 +233,8 @@ internal sealed partial class Sidekicks
             {
                 // Calm: a waiting order is dropped; a fighter stands down and follows again.
                 if (x.Waiting) { escorts.Remove(npcId); continue; }
+                // Stand wakes a downed villager immediately. Let his recovery policy run first.
+                if (VillagerCombat.Get(v)?.Mode == VillagerCombatMode.Downed) continue;
                 Log.Info($"sidekick: {Name(x.Key)}: the fight is over");
                 if (StandDown(v)) Settle(v);
             }
