@@ -25,7 +25,14 @@ public sealed partial class LivingLegendsMod
     void WatchBaseChanges()
     {
         if (watchingBaseChanges || !Capabilities.Is("stations.events")) return;
-        Events.On<BasesChangedEvent>(OnBasesChanged);
+        // Kiln also refuses it when kiln.stations itself cannot send the event here. A throw in OnLoad would stop the
+        // whole mod, so the posts are only sorted out at the next load and the capability event tries again.
+        try { Events.On<BasesChangedEvent>(OnBasesChanged); }
+        catch (KilnUnavailableException ex)
+        {
+            Log.Warn($"vanguard: base changes are not watched ({ex.Message}); a merged or split base is sorted out at the next load");
+            return;
+        }
         watchingBaseChanges = true;
     }
 
