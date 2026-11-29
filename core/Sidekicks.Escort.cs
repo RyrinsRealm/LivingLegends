@@ -116,6 +116,8 @@ internal sealed partial class Sidekicks
         if (!VillagerCombat.Available)
         {
             WarnOnce("combat", "sidekick: villager combat is off on this Kiln (capability villagers.combat); Sidekicks follow without fighting");
+            // Not looked for again at every hit (a pass over every villager each time).
+            retryAt[v.NpcId] = core.Step + RetryAfter;
             return false;
         }
         if (!VillagerCombat.CanFight(v))
@@ -144,6 +146,8 @@ internal sealed partial class Sidekicks
             case VillagerCombatRefusal.Unavailable:
             case VillagerCombatRefusal.PlayerOffline:
             case VillagerCombatRefusal.Downed:
+            // Another mod's order: until that mod stands him down or unloads.
+            case VillagerCombatRefusal.OrderedByAnotherMod:
                 // Passes: a hit after RetryAfter asks again.
                 retryAt[v.NpcId] = core.Step + RetryAfter;
                 Log.Info($"sidekick: {Name(x.Key)}: escort refused for now: {r.Refusal} ({r.Reason})");
