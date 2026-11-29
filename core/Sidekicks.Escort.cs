@@ -76,14 +76,14 @@ internal sealed partial class Sidekicks
             InFight(hitter.Key, hitter.Player);
     }
 
-    // Does the target fight the player (the game's own check)? Without kiln.npcai's answer any target counts.
+    // Does the target fight the player (the game's own check)? An unclassified target cannot start an outgoing fight.
     bool Hostile(EntityId target, EntityId player)
     {
-        try { return !Factions.Available || Factions.Between(target, player).Fights; }
+        try { return Factions.Available && Factions.Between(target, player).Fights; }
         // One of them has no faction (a pot or a crate a hit gave health to, an entity gone after its killing blow): no fight.
         catch (KeyNotFoundException) { return false; }
         // kiln.npcai missing (KilnUnavailableException is one) or its hooks off.
-        catch (NotSupportedException) { return true; }
+        catch (NotSupportedException ex) { WarnOnce("factions", $"sidekick: cannot classify an outgoing hit: {ex.Message}"); return false; }
     }
 
     void InFight(string who, Player p, ulong? until = null)
@@ -227,7 +227,7 @@ internal sealed partial class Sidekicks
     {
         if (e.From != VillagerState.WaitingCloseToPlayer) return;
         var waiting = escorts.TryGetValue(e.NpcId, out var x) && x.Waiting ? x : null;
-        if (waiting is null) return;
+        if (waiting is null || waiting.Villager != e.Entity) return;
         if (!present.TryGetValue(waiting.Player, out var owner) || owner.Key != waiting.Who || !((PlayerRef)owner.Player).IsOnline ||
             !State.Sidekicks.TryGetValue(waiting.Who, out var rec) || rec.Mode != SidekickMode.Follow || rec.NpcId != e.NpcId)
         {
