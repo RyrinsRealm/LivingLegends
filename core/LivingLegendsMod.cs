@@ -70,6 +70,8 @@ public sealed partial class LivingLegendsMod : Mod
         State = WorldData.Get<LegendState>("legends");
         worldData = true;
         Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags, {State.Sidekicks.Count} Sidekick(s)");
+        // Sidekicks start with the world's data: who is out, and whose player is here.
+        if (started) sidekicks.Start();
     }
 
     void ReleaseWorld()

@@ -46,5 +46,5 @@ Sidekick at a time.
 The `sidekick` lines are optional; with none the villager just does it. Later chapters add to them like other lines,
 and `{player}` works. The core's topics cover the design bible's seven Sidekicks and Cade
 (`core/quests/sidekicks.json`); a chapter with another Sidekick adds a topic for that villager in its own
-`quests/*.json`, with the conditions `{ "predicate": "legends.sidekick.come.<key>" }` (also `.wait.`, `.home.`)
-and the same names as `call` actions.
+`quests/*.json`, with the conditions `{ "predicate": "legends.sidekick.come" }` (also `.wait`, `.home`) and the same
+names as `call` actions. They work out the villager from the one talked to, so one dialogue can serve them all.
