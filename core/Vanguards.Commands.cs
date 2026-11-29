@@ -21,6 +21,12 @@ public sealed partial class LivingLegendsMod
     internal bool IsVanguard(string key) => vanguards.IsVanguard(key);
 
     [Subscribe]
+    void OnBasesChanged(BasesChangedEvent e)
+    {
+        if (Ready) vanguards.RefreshBases();
+    }
+
+    [Subscribe]
     void OnBaseEntered(BaseEnteredEvent e)
     {
         if (Ready) vanguards.Entered(e);

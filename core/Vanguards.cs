@@ -140,6 +140,13 @@ internal sealed class Vanguards
     public void ChaptersChanged()
     {
         foreach (var key in State.VanguardPosts.Keys) toOrder.Add(key);
+        RefreshBases();
+    }
+
+    public void RefreshBases()
+    {
+        foreach (var entity in present.Keys)
+            if (Players.Find(entity) is { InGame: true } player) Look(player);
     }
 
     // ---- Role and unlock
@@ -455,9 +462,15 @@ internal sealed class Vanguards
         BaseInfo? b;
         try { b = Bases.Of(p.Entity); }
         catch (KilnUnavailableException) { return; }
-        if (b is null) return;
+        if (b is null)
+        {
+            inBase.Remove(p.Entity);
+            AuraOff(p.Entity);
+            return;
+        }
         inBase[p.Entity] = b.Id;
         if (PostFor(b) is { } found) AuraOn(p.Entity, found.Key, AuraOf(found.Post.Villager));
+        else AuraOff(p.Entity);
     }
 
     public void Entered(BaseEnteredEvent e)
