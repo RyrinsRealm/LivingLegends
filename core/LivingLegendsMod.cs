@@ -595,6 +595,28 @@ public sealed partial class LivingLegendsMod : Mod
         }
     }
 
+    // Where a taught spot lies in the station's own frame: ahead along its facing, to its right, and up, in metres. One
+    // line per teach; collected from kiln.log, they become the per-template "front centre" table that later stands in
+    // when nobody has taught a station.
+    void LogStationOffset(StationInfo s, WorldPosition here)
+    {
+        double yaw;
+        try { yaw = World.Transform(s.Entity)?.YawDegrees ?? double.NaN; }
+        catch (KilnUnavailableException) { yaw = double.NaN; }
+        var dx = here.X - s.Position.X;
+        var dz = here.Z - s.Position.Z;
+        var up = here.Y - s.Position.Y;
+        if (double.IsNaN(yaw))
+        {
+            Log.Info($"station offset: {s.Template} yaw unknown; world offset x {dx:0.00} z {dz:0.00} up {up:0.00}");
+            return;
+        }
+        var a = yaw * Math.PI / 180;
+        var ahead = dx * Math.Sin(a) + dz * Math.Cos(a);
+        var right = dx * Math.Cos(a) - dz * Math.Sin(a);
+        Log.Info($"station offset: {s.Template} ahead {ahead:0.00} right {right:0.00} up {up:0.00} (yaw {yaw:0})");
+    }
+
     // A station as the save knows it: its template and where it stands, to the metre. Entity ids change between loads.
     static string StationKey(StationInfo s) => $"{s.Template}@{s.Position.X:0},{s.Position.Y:0},{s.Position.Z:0}";
 
@@ -621,6 +643,7 @@ public sealed partial class LivingLegendsMod : Mod
             ? $"Saved for the {s.DisplayName}. Nobody's job uses it yet."
             : $"{string.Join(" and ", who)} will stand here to work the {s.DisplayName}.", ToastKind.Success);
         Log.Info($"work spot: {StationKey(s)} taught at {Spot.Of(here)}");
+        LogStationOffset(s, here);
     }
 
     void BackFromWork(List<Villager> all)
