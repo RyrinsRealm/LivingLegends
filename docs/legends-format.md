@@ -62,10 +62,10 @@ The player then finds "Come with me.", "Wait here." and "Go home." in that villa
 Sidekick at a time.
 
 The `sidekick` lines are optional; with none the villager just does it. Later chapters add to them like other lines,
-and `{player}` works. The core's topics cover the design bible's seven Sidekicks and Cade
+and `{player}` works. The core's topics cover the design bible's seven Sidekicks, Cade and Aunt Braelyn
 (`core/quests/sidekicks.json`); a chapter with another Sidekick adds a topic for that villager in its own
 `quests/*.json`, with the conditions `{ "predicate": "legends.sidekick.come" }` (also `.wait`, `.home`) and the same
-names as `call` actions. They work out the villager from the one talked to, so one dialogue can serve them all.
+names as `call` actions. They work out the villager from the one talked to, so one dialogue can serve them all. Extra base copies of a crafter have their own templates. Each copy needs its own NPC binding for the talk menu. The commands can select a copy by proximity.
 
 #### Fighting beside you
 
@@ -118,7 +118,7 @@ else loses it when it comes off. A Sidekick's buff and a Vanguard's aura of the 
 
 #### Biome lines
 
-`"biomes"`: lines about where he is, by biome. The keys are the Vanguards' tale keys (`grassland`, `deepforest`,
+`"biomes"`: lines about where he is, by biome. The keys are the Vanguards' tale keys (`default` for unpainted terrain, `grassland`, `deepforest`,
 `desert`, `wetland`, `steppes`, `coldheights`, `talltrees`, `ancientland`; `legends biome` says which one you stand
 in), and `any` for everywhere. While he follows a player within 12 m of him:
 
@@ -160,7 +160,7 @@ All of the `vanguard` block is optional, and later chapters add to it like other
 
 - **`safer`**: now and then (about once in four minutes while a player is in the base) another villager of the base,
   near that player, says one of these about the Vanguard.
-- **`tales`**: tales of the raid, by biome. A key is one of the game's biomes in lower case: `grassland`, `deepforest`,
+- **`tales`**: tales of the raid, by biome. A key is one of the game's biomes in lower case: `default`, `grassland`, `deepforest`,
   `desert`, `wetland`, `steppes`, `coldheights`, `talltrees`, `ancientland` (`legends biome` in game says which one you
   stand in), or `any`. The base's biome is read at the Vanguard's post. The biome's tales are told there; a base whose
   biome has none gets the `any` tales. A tale is a list of lines, said one by one over his head (6 s each). It can also

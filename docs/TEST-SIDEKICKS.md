@@ -116,7 +116,7 @@ her and pick "Come with me.". She answers "Lead on, {your name}. …".
 | F6 | Fight more than about 60 m from her home (out in the wild), then let it go calm | She follows you again. She does **not** vanish home or walk off home | |
 | F7 | Let her go down in a fight (stand back and let the hostiles hit her) | She lies down about 20 s, gets up and fights on (kiln.log "Fighting -> Downed", then "Downed -> Fighting (Recovered)"). After the fight she follows you. She never dies | |
 | F8 | In a fight, talk to her (E) | Write down whether her menu opens. If it does: "Wait here." and "Go home." are there | |
-| F9 | In a fight, pick "Wait here." (or `legends sidekick wait`) | She stops fighting (once the menu closes) and stands where she is. kiln.log: "stands down from the fight". Walk 30 m: she stays | |
+| F9 | In a fight, pick "Wait here." (or `legends sidekick wait`) | She stands down as soon as the order is taken and holds her position. kiln.log: "stands down from the fight". Walk 30 m: she stays | |
 | F10 | "Come with me.", start another fight, then "Go home." (or `legends sidekick home`) | She stops fighting, says a home line and goes home (as in 12 or 15) | |
 | F11 | `legends test sidekick carpenter01`, take Cade along, start a fight | Cade does not fight; he keeps following. kiln.log, once: "Cade Hawthorn has no combat body in this start …; follows without fighting" | |
 
