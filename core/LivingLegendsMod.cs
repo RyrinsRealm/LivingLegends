@@ -858,6 +858,15 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
 
+    // The work-spot hint shows once per world; this lets a test see it again.
+    [Command("legends test hint", Description = "Shows the work-spot hint again the next time a worker has to guess", Permission = CommandPermission.Admin)]
+    string TestHint(CommandContext c)
+    {
+        if (!Ready) return Idle;
+        State.WorkSpotHintShown = false;
+        return "The work-spot hint will show the next time a worker has to guess where to stand.";
+    }
+
     // Tests that need a time of day (a sleeper, a morning routine) set it instead of waiting for it.
     [Command("legends test time", Description = "Sets the time of day: legends test time 22:00|noon|dusk|dawn|midnight", Permission = CommandPermission.Admin)]
     string TestTime(CommandContext c, [Greedy] string text = "")
