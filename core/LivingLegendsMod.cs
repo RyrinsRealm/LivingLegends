@@ -141,7 +141,9 @@ public sealed partial class LivingLegendsMod : Mod
         foreach (var l in chapters.Loaded) Log.Info($"chapter: {l}");
         foreach (var p in chapters.Problems) Log.Warn($"chapter problem: {p}");
         ClearGreetings();
-        if (Ready) vanguards.ChaptersChanged();
+        if (!Ready) return;
+        vanguards.ChaptersChanged();
+        sidekicks.ChaptersChanged();
     }
 
     void OnPre(in TickInfo tick)

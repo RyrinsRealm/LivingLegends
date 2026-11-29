@@ -17,6 +17,13 @@ public sealed partial class LivingLegendsMod
         if (Ready) sidekicks.BedChanged(e);
     }
 
+    // A hit on or by a player with a following Sidekick: he fights beside them. Observe only, so subscribing holds no hit.
+    [Subscribe]
+    void OnDamaged(EntityDamagedEvent e)
+    {
+        if (Ready) sidekicks.Damaged(e);
+    }
+
     // The player who ran the command (a player in chat, or the host's own console); never the first player found.
     static Player? Caller(CommandContext c) =>
         c.Source.Player == EntityId.None ? null : Players.Find(c.Source.Player);
@@ -82,6 +89,16 @@ public sealed partial class LivingLegendsMod
     {
         if (!Ready) return Idle;
         return KeyFrom(text, out var error) is { } key ? sidekicks.Release(key) : error;
+    }
+
+    [Command("legends test escort", Description = "Test: your following Sidekick fights beside you now as in a fight, for some seconds: legends test escort [seconds] (default 60)", Permission = CommandPermission.Admin)]
+    string TestEscort(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        var seconds = 60;
+        if (text.Trim().Length > 0 && (!int.TryParse(text.Trim(), out seconds) || seconds < 1 || seconds > 3600)) return "legends test escort [seconds, 1 to 3600]";
+        return sidekicks.ForceEscort(p, seconds);
     }
 
     [Command("legends test sidekick", Description = "Test: give a villager the Sidekick role for this session and unlock them: legends test sidekick <key>", Permission = CommandPermission.Admin)]

@@ -35,14 +35,18 @@ public sealed partial class LivingLegendsMod
     [Subscribe]
     void OnVillagerCombat(VillagerCombatChangedEvent e)
     {
-        if (Ready) vanguards.CombatChanged(e);
+        if (!Ready) return;
+        vanguards.CombatChanged(e);
+        sidekicks.CombatChanged(e);
     }
 
-    // The end of a talk with a Vanguard whose watch order it refused.
+    // The end of a talk with a Vanguard whose watch order it refused, or with a Sidekick whose escort or stand it refused.
     [Subscribe]
     void OnVillagerState(VillagerStateEvent e)
     {
-        if (Ready) vanguards.StateChanged(e);
+        if (!Ready) return;
+        vanguards.StateChanged(e);
+        sidekicks.StateChanged(e);
     }
 
     [Command("legends vanguards", Description = "Vanguards: who guards which base, who is unlocked, who has the role")]

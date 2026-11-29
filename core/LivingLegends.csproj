@@ -12,7 +12,7 @@
     <NoWarn>$(NoWarn);KILN121</NoWarn>
     <KilnSide>both</KilnSide>
     <KilnClients>mod</KilnClients>
-    <KilnServices>Creatures;Stations;Gameplay;Chat;Saves;Players;Quests;Blocks;Abilities;Items;World;Queries;Terrain;Spawn</KilnServices>
+    <KilnServices>Creatures;Stations;Gameplay;Chat;Saves;Players;Quests;Blocks;Abilities;Items;World;Queries;Terrain;Spawn;Combat</KilnServices>
     <!-- OnBoot stages the fighting Vanguards' combat bodies (VillagerCombatBlock) before the game starts. -->
     <KilnBoot>true</KilnBoot>
     <!-- Chapters with C# compile against the core's public types (namespace LivingLegends.Api). -->
