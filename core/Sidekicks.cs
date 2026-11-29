@@ -66,6 +66,17 @@ internal sealed class Sidekicks
 
     public Sidekicks(LivingLegendsMod core) => this.core = core;
 
+    // A client's hosted world ended: what is kept here belongs to it (the next world has its own data and entity ids).
+    public void Reset()
+    {
+        testRoles.Clear();
+        ownerGone.Clear();
+        // Its players are gone with it; the next world's come through JoinedOrPresent again.
+        present.Clear();
+        arrived.Clear();
+        trips.Clear();
+    }
+
     public static string FlagOf(string key) => $"sidekick.{key}";
 
     // The player's key in the world's data: their character on this world (the quest engine's holder, the same in the
@@ -87,8 +98,10 @@ internal sealed class Sidekicks
         return null;
     }
 
-    // Out with a player (following or waiting): no station job for them, since a job's GoTo ends Follow.
-    public bool IsOut(string key) => OwnerOf(key) is { } o && o.Rec.Mode != SidekickMode.Home;
+    // Out with a player (following or waiting) or on the way home: no station job for them, since a job's GoTo ends a
+    // Follow or a hold. By NpcId: a crafter's other base copies are free to work.
+    public bool IsOut(uint npcId) =>
+        State.Sidekicks.Values.Any(r => r.NpcId == npcId && r.Mode != SidekickMode.Home) || trips.Any(t => t.NpcId == npcId);
 
     public string? Of(Player p) => State.Sidekicks.TryGetValue(PlayerKey(p), out var r) ? r.Villager : null;
 
@@ -409,8 +422,11 @@ internal sealed class Sidekicks
         }
     }
 
+    // The events stay subscribed across a client's worlds; only a world this instance runs has Sidekicks (a joined
+    // world has no server side here).
     void Arrived(Player p)
     {
+        if (!core.Started) return;
         var who = PlayerKey(p);
         present[p.Entity] = (who, p);
         if (!State.Sidekicks.TryGetValue(who, out var rec)) return;
@@ -420,6 +436,7 @@ internal sealed class Sidekicks
 
     void Gone(Player p)
     {
+        if (!core.Started) return;
         if (!present.Remove(p.Entity, out var gone)) return;
         var who = gone.Key;
         arrived.Remove(who);
