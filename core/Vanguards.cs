@@ -463,7 +463,7 @@ internal sealed class Vanguards
         if (!core.Started) return;
         if (present.TryGetValue(p.Entity, out var old) && old.JoinedStep != p.JoinedStep) Gone(old);
         present[p.Entity] = p;
-        if (core.Ready) Look(p);
+        if (core.Ready) Look(p, arriving: true);
     }
 
     void Gone(Player p)
@@ -475,11 +475,13 @@ internal sealed class Vanguards
     }
 
     // Where a player stands now, for an arrival the base events' first look only learned.
-    void Look(Player p)
+    void Look(Player p, bool arriving = false)
     {
         BaseInfo? b;
         try { b = Bases.Of(p.Entity); }
         catch (KilnUnavailableException) { return; }
+        var post = b is null ? null : PostFor(b);
+        if (auras.TryGetValue(p.Entity, out var old) && old.Post != post?.Key) LeftBase(p.Entity);
         if (b is null)
         {
             inBase.Remove(p.Entity);
@@ -487,14 +489,20 @@ internal sealed class Vanguards
             return;
         }
         inBase[p.Entity] = b.Id;
-        if (PostFor(b) is { } found) AuraOn(p.Entity, found.Key, AuraOf(found.Post.Villager));
+        if (post is { } found)
+        {
+            AuraOn(p.Entity, found.Key, AuraOf(found.Post.Villager));
+            if (arriving) MaybeTale(p, found.Key, found.Post, force: false);
+        }
         else AuraOff(p.Entity);
     }
 
     public void Entered(BaseEnteredEvent e)
     {
+        var post = PostFor(e.Base);
+        if (auras.TryGetValue(e.Player, out var old) && old.Post != post?.Key) LeftBase(e.Player);
         inBase[e.Player] = e.Base;
-        if (PostFor(e.Base) is not { } found) { AuraOff(e.Player); return; }
+        if (post is not { } found) { AuraOff(e.Player); return; }
         AuraOn(e.Player, found.Key, AuraOf(found.Post.Villager));
         if (Players.Find(e.Player) is { } p)
         {
@@ -568,7 +576,7 @@ internal sealed class Vanguards
         var listener = Listener(who);
         if (!force)
         {
-            if (!listener.LeftAt.TryGetValue(postKey, out var left)) return "no previous departure from this post";
+            if (!listener.LeftAt.Remove(postKey, out var left)) return "no previous departure from this post";
             if (now - left < TimeAway) return $"away only {(now - left).TotalMinutes:0.0} min";
             if (listener.NextTale is { } next && now < next) return $"no tale before {next.ToLocalTime():HH:mm}";
         }
