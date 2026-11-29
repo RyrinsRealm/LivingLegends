@@ -22,10 +22,16 @@ A chapter's `legends/` folder holds one or more JSON files. Comments (`//`) and 
       ],
       "job":  { "stations": ["sawmill"], "range": 25 },        // optional: walks to these when you use them
       "role": null,                                            // optional: "sidekick" or "vanguard"
-      "sidekick": {                                            // optional: a Sidekick's answers, said in the bubble
+      "sidekick": {                                            // optional: a Sidekick's answers, lines and switches
         "follow": ["Right behind you. Mind the low branches."],  // told "Come with me."
         "wait":   ["I'll hold the fort. Well. The tree."],       // told "Wait here."
-        "home":   ["Back to the shavings, then."]                // told "Go home."
+        "home":   ["Back to the shavings, then."],               // told "Go home."
+        "buffs":  ["0x8e1bfb65"],                                // optional: his role's buff near you (game buff ids)
+        "biomes": {                                            // optional: lines about where he is, by biome
+          "deepforest": ["Good timber. Wasted on trees."],
+          "any": ["My boots have seen more of Embervale than I have."]
+        },
+        "fight": true                                          // optional: false = he follows without fighting
       },
       "vanguard": {                                            // optional: a Vanguard's lines, tales and switches
         "safer": ["With Oswald on watch, I sleep like a log."],  // said by the base's OTHER villagers
@@ -60,6 +66,69 @@ and `{player}` works. The core's topics cover the design bible's seven Sidekicks
 (`core/quests/sidekicks.json`); a chapter with another Sidekick adds a topic for that villager in its own
 `quests/*.json`, with the conditions `{ "predicate": "legends.sidekick.come" }` (also `.wait`, `.home`) and the same
 names as `call` actions. They work out the villager from the one talked to, so one dialogue can serve them all.
+
+#### Fighting beside you
+
+A Sidekick with a combat body fights beside the player he follows. While things are calm he simply follows (his talk
+menu works as ever); from the first hit on the player, or by the player on something hostile, he fights at their side
+with the player's own moves, and once no hit was on or by either of them for 15 seconds he goes back to following.
+"Wait here." and "Go home." stand him down first. A lethal hit never kills him: he goes down for 20 seconds, gets up
+at a quarter of his health and fights on, then follows as before.
+
+Who can fight is the core's list (`core/Fighters.cs`): in this Kiln the villagers on the player's skeleton, so of the
+seven Lady LeClair, Marianne, Gabrielle, Kaori, Hugo and Gunther. Valory (a crafter on a skeleton of their own) follows
+without fighting until Kiln's next phase, as do the other crafters (Cade). Each fights with one of the three melee
+styles there are so far: Lady LeClair, Kaori and Gunther unarmed, Marianne and Hugo with two daggers, Gabrielle with
+sword and shield; there is no bow, staff, wand or healing style yet. `"fight": false` keeps a Sidekick from fighting.
+`legends sidekicks` says, for each, whether he fights and why not.
+
+#### Role buff
+
+While he follows the player and is within 30 m of them, that player has his role's **buff**: `"buffs"`, a list of the
+game's buff ids as `"0x..."`. One buff is on for as long as he is near. A list of more than one takes turns, one at a
+time, five minutes each (Valory's songs). It comes off when he waits, goes home or is swapped, when the player leaves,
+and while they are farther apart; each player has their own. A later chapter's `"buffs"` replaces an earlier one's.
+
+Buffs that fit the seven roles, from the game's own list (none is a perfect match; the visible ones show in the buff
+bar):
+
+| Role | Id | Name | What the game says |
+| --- | --- | --- | --- |
+| Bard (Valory), stamina | `0x60f203c2` | Reaping | Stamina Regeneration increased (four more Reaping ids) |
+| Bard, mana | `0x77f66529` | Mana Over Time | Your body is regenerating over time (also `0xc454e5a0`) |
+| Bard, damage | `0x792f6a20` | Blood Rage | Melee weapon damage increased. |
+| Necromancer (Lady LeClair) | `0xd98a51cb` | Shroud Resistance | 15% increased Shroud Resistance |
+| | `0x917845d0` | Bloodlust | After picking up a Health Orb, each attack deals additional damage. ... |
+| | `0x2a09eb22` | Hyperspecialization | Kills grant Focus for Special Abilities. |
+| Archer (Marianne) | `0x21073237` | Slice and Dice | Increased damage with next Bow attack. (used up by one shot; back at the next renewal) |
+| Guardian tank (Gabrielle) | `0x8e1bfb65` | Tower | Incoming physical damage is reduced. |
+| | `0xa6483730` | Warden | Incoming magical damage is reduced. |
+| | `0xefc72030` | Protective Barrier | Increases Physical Resistance. (the Vanguards' default aura) |
+| Healer (Kaori) | `0x88ddedb4` | Healing Over Time | Your body is regenerating over time (also `0x339519bd`) |
+| | `0x0c20af86` | Water Aura | Health regeneration is increased by nearby Water Aura. |
+| Thief (Hugo) | `0xe0e95129` | Swiftness | Your attacks deal bonus Cutting damage |
+| | `0x792f6a20` | Blood Rage | Melee weapon damage increased. |
+| Mage (Gunther) | `0x1aa947c5` | Sting | Increased wand damage. |
+| | `0x9511c327` | Blast and Cast | Increased damage with next Staff attack. |
+| | `0x16c8ff44` | Storm's Eye | Lightning jumps to recently hit enemies (a hidden buff: no icon) |
+
+The game's food buffs (Meat, Vegetable "Ranged damage bonus", Mushroom "Magic Damage bonus", ...) are left out on
+purpose: they sit in the player's food slots. As for the Vanguards' aura, a player who has the same buff from somewhere
+else loses it when it comes off. A Sidekick's buff and a Vanguard's aura of the same id don't take each other off.
+
+#### Biome lines
+
+`"biomes"`: lines about where he is, by biome. The keys are the Vanguards' tale keys (`grassland`, `deepforest`,
+`desert`, `wetland`, `steppes`, `coldheights`, `talltrees`, `ancientland`; `legends biome` says which one you stand
+in), and `any` for everywhere. While he follows a player within 12 m of him:
+
+- **Into a biome:** once he has been 10 seconds in a biome other than the one he last spoke about, he says one of that
+  biome's lines. The biome he sets out from counts as spoken about. A biome with no lines gets none.
+- **Now and then:** every 5 to 10 minutes, one of the lines of the biome he is in, or of `any`.
+- At most one biome line in 90 seconds, never the same line twice in a row, none mid-fight, and while another player is
+  near too, none with `{player}`. Later chapters add lines like other lines.
+
+Dungeons and regions ("I don't like Hollow Halls") need the name of a place, which Kiln can't look up yet.
 
 ### Vanguards
 
