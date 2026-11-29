@@ -160,7 +160,7 @@ internal sealed partial class Sidekicks
                 var pool = Pool(lines, biome);
                 // No lines for it: nothing to say about it (he speaks once he is somewhere he has lines for), and his
                 // idle lines go on as anywhere.
-                if (pool.Count > 0 && Speak(t, pool, v, p))
+                if (pool.Count > 0 && Speak(t, pool, v, p, $"comes into {biome}"))
                 {
                     t.Biome = biome;
                     t.Coming = null;
@@ -173,7 +173,7 @@ internal sealed partial class Sidekicks
         if (!force && (!ready || core.Step < t.NextIdle)) return null;
         t.NextIdle = core.Step + IdleTime();
         var idle = Pool(lines, biome).Concat(Pool(lines, "any")).ToList();
-        return Speak(t, idle, v, p) ? null : $"no {biome} or \"any\" line to say (or only the last one said)";
+        return Speak(t, idle, v, p, $"idle in {biome}") ? null : $"no {biome} or \"any\" line to say (or only the last one said)";
     }
 
     static List<string> Pool(SidekickLines lines, string biome) =>
@@ -183,7 +183,7 @@ internal sealed partial class Sidekicks
 
     // One line over his head: not the one he said last, and none naming a player while another one is near (they all see
     // the one bubble).
-    bool Speak(BiomeTalk t, List<string> pool, Villager v, Player p)
+    bool Speak(BiomeTalk t, List<string> pool, Villager v, Player p, string why)
     {
         var at = v.Position!.Value;
         var crowd = present.Values.Count(x => x.Player is not null && LivingLegendsMod.PosOf(x.Player) is { } xp && xp.DistanceTo(at) <= LivingLegendsMod.TalkRange) > 1;
@@ -194,6 +194,7 @@ internal sealed partial class Sidekicks
         t.NextLine = core.Step + LineCooldown;
         if (t.NextIdle < t.NextLine) t.NextIdle = t.NextLine;
         core.Say(v, LivingLegendsMod.Fill(line, p), p);
+        Log.Info($"sidekick: {Name(t.Villager)} {why}: \"{line}\"");
         return true;
     }
 
