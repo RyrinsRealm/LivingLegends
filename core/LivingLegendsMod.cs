@@ -22,7 +22,10 @@ public sealed partial class LivingLegendsMod : Mod
     // Running a world, its data loaded or not yet.
     internal bool Started => started;
     internal Chapters Chapters => chapters;
-    internal ulong Step => step;
+    // The simulation clock advances 60 units per second even when the server steps at 24 Hz.
+    internal ulong Step { get; private set; }
+    ulong previousClock;
+    internal bool Crossed(ulong interval) => previousClock / interval != Step / interval;
     internal Logger ModLog => Log;
     // The buffs the core keeps on players (Vanguards' auras, Sidekicks' role buffs).
     internal PlayerBuffs Buffs { get; private set; } = null!;
@@ -149,7 +152,9 @@ public sealed partial class LivingLegendsMod : Mod
     void OnPre(in TickInfo tick)
     {
         step++;
-        if (Ready && step % StepsPerSecond == 0)
+        previousClock = Step;
+        Step += tick.ClockDelta;
+        if (Ready && Crossed(StepsPerSecond))
         {
             sidekicks.Tick();
             vanguards.Tick();

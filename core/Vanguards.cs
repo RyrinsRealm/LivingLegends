@@ -725,12 +725,12 @@ internal sealed class Vanguards
     public void Tick()
     {
         if (tales.Count > 0) Tales();
-        if (core.Step % OrderRetry == 0)
+        if (core.Crossed(OrderRetry))
         {
             if (toOrder.Count > 0) Orders();
             if (toStand.Count > 0) Stands();
         }
-        if (core.Step % SaferEvery == 0 && State.VanguardPosts.Count > 0) Safer();
+        if (core.Crossed(SaferEvery) && State.VanguardPosts.Count > 0) Safer();
     }
 
     // A test: a tale now for the player in the base they stand in, without the time away, the cooldown or the chance.

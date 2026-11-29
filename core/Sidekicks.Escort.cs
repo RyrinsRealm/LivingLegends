@@ -240,7 +240,7 @@ internal sealed partial class Sidekicks
         foreach (var npcId in standing.ToList())
             if (all.FirstOrDefault(v => v.NpcId == npcId) is { } v) { if (StandDown(v)) Settle(v); }
             else standing.Remove(npcId);
-        if (core.Step % (2 * Second) != 0) return;
+        if (!core.Crossed(2 * Second)) return;
         foreach (var npcId in refollow.ToList())
         {
             var rec = State.Sidekicks.Values.FirstOrDefault(r => r.NpcId == npcId);

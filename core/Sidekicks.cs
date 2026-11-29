@@ -510,8 +510,8 @@ internal sealed partial class Sidekicks
     {
         if (trips.Count > 0) Trips();
         Escorts();
-        if (core.Step % (2 * Second) == 0) Roles();
-        if (arrived.Count == 0 && ownerGone.Count == 0 || core.Step % (2 * Second) != 0) return;
+        if (core.Crossed(2 * Second)) Roles();
+        if (arrived.Count == 0 && ownerGone.Count == 0 || !core.Crossed(2 * Second)) return;
         List<Villager> all;
         try { all = Villagers.List().ToList(); }
         catch (KilnUnavailableException) { return; }
