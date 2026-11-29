@@ -158,14 +158,14 @@ internal sealed partial class Sidekicks
             if (force || ready && core.Step >= t.ComingSince + BiomeSettle)
             {
                 var pool = Pool(lines, biome);
-                // No lines for it: nothing to say; he speaks once he is somewhere he has lines for.
+                // No lines for it: nothing to say about it (he speaks once he is somewhere he has lines for), and his
+                // idle lines go on as anywhere.
                 if (pool.Count > 0 && Speak(t, pool, v, p))
                 {
                     t.Biome = biome;
                     t.Coming = null;
                     return null;
                 }
-                if (!force) return null;
             }
             else return null;
         }
