@@ -1,123 +1,33 @@
-// Sidekick topics in the villagers' own talk menu (core/Sidekicks.cs). Each topic shows only while its predicate
-// holds for the player who talks (the villager has "role": "sidekick" in a chapter, is unlocked in this world, and is
-// free or that player's own Sidekick) and calls the C# action of the same name. The predicates and actions exist for
-// every villager key; this file lists the design bible's seven Sidekicks plus Cade (carpenter01) for the test sheet.
-// Another villager needs an entry here (or in a chapter's own quests/*.json) with its template.
+// Sidekick topics in the villagers' own talk menu (core/Sidekicks.cs). Every Sidekick opens the one dialogue
+// "sidekick"; each topic shows only while its predicate holds for the player who talks and the villager talked to
+// (the villager has "role": "sidekick" in a chapter, is unlocked in this world, and is free or that player's own
+// Sidekick) and calls the C# action of the same name, which reads the villager from the context's NpcId. This file
+// lists the design bible's seven Sidekicks plus Cade (carpenter01) for the test sheet; another villager needs an entry
+// here (or in a chapter's own quests/*.json) with its template.
 // Keep option order: a line's id includes its index.
 {
   "format": 1,
   "npcs": {
-    "sk_bard01": { "template": "NPC_Workshop_Bard01", "dialogue": "sk_bard01" },
-    "sk_alchemist_assistant_01": { "template": "NPC_Workshop_Alchemist_Assistant_01", "dialogue": "sk_alchemist_assistant_01" },
-    "sk_marianne_reed": { "template": "Townsfolk_Female_villager_02_MarianneReed", "dialogue": "sk_marianne_reed" },
-    "sk_gabrielle_fairburn": { "template": "Townsfolk_Female_villager_03_GabrielleFairburn", "dialogue": "sk_gabrielle_fairburn" },
-    "sk_kaori_conway": { "template": "Townsfolk_Female_villager_04_KaoriConway", "dialogue": "sk_kaori_conway" },
-    "sk_hugo_vanderhall": { "template": "Townsfolk_Male_villager_06_HugoVanderhall", "dialogue": "sk_hugo_vanderhall" },
-    "sk_gunther_galeforth": { "template": "Townsfolk_Male_villager_01_GuntherGaleforth", "dialogue": "sk_gunther_galeforth" },
-    "sk_carpenter01": { "template": "NPC_Workshop_Carpenter01", "dialogue": "sk_carpenter01" }
+    "sk_bard01": { "template": "NPC_Workshop_Bard01", "dialogue": "sidekick" },
+    "sk_alchemist_assistant_01": { "template": "NPC_Workshop_Alchemist_Assistant_01", "dialogue": "sidekick" },
+    "sk_marianne_reed": { "template": "Townsfolk_Female_villager_02_MarianneReed", "dialogue": "sidekick" },
+    "sk_gabrielle_fairburn": { "template": "Townsfolk_Female_villager_03_GabrielleFairburn", "dialogue": "sidekick" },
+    "sk_kaori_conway": { "template": "Townsfolk_Female_villager_04_KaoriConway", "dialogue": "sidekick" },
+    "sk_hugo_vanderhall": { "template": "Townsfolk_Male_villager_06_HugoVanderhall", "dialogue": "sidekick" },
+    "sk_gunther_galeforth": { "template": "Townsfolk_Male_villager_01_GuntherGaleforth", "dialogue": "sidekick" },
+    "sk_carpenter01": { "template": "NPC_Workshop_Carpenter01", "dialogue": "sidekick" }
   },
   "dialogues": {
-    "sk_bard01": {
+    "sidekick": {
       "start": "hello",
       "nodes": {
         "hello": { "options": [
-          { "text": { "en": "Come with me." }, "if": { "predicate": "legends.sidekick.come.bard01" },
-            "do": [ { "call": "legends.sidekick.come.bard01" } ], "reply": { "en": "Lead the way." }, "close": true },
-          { "text": { "en": "Wait here." }, "if": { "predicate": "legends.sidekick.wait.bard01" },
-            "do": [ { "call": "legends.sidekick.wait.bard01" } ], "reply": { "en": "I'll be right here." }, "close": true },
-          { "text": { "en": "Go home." }, "if": { "predicate": "legends.sidekick.home.bard01" },
-            "do": [ { "call": "legends.sidekick.home.bard01" } ], "reply": { "en": "Home it is." }, "close": true }
-        ] }
-      }
-    },
-    "sk_alchemist_assistant_01": {
-      "start": "hello",
-      "nodes": {
-        "hello": { "options": [
-          { "text": { "en": "Come with me." }, "if": { "predicate": "legends.sidekick.come.alchemist_assistant_01" },
-            "do": [ { "call": "legends.sidekick.come.alchemist_assistant_01" } ], "reply": { "en": "Lead the way." }, "close": true },
-          { "text": { "en": "Wait here." }, "if": { "predicate": "legends.sidekick.wait.alchemist_assistant_01" },
-            "do": [ { "call": "legends.sidekick.wait.alchemist_assistant_01" } ], "reply": { "en": "I'll be right here." }, "close": true },
-          { "text": { "en": "Go home." }, "if": { "predicate": "legends.sidekick.home.alchemist_assistant_01" },
-            "do": [ { "call": "legends.sidekick.home.alchemist_assistant_01" } ], "reply": { "en": "Home it is." }, "close": true }
-        ] }
-      }
-    },
-    "sk_marianne_reed": {
-      "start": "hello",
-      "nodes": {
-        "hello": { "options": [
-          { "text": { "en": "Come with me." }, "if": { "predicate": "legends.sidekick.come.marianne_reed" },
-            "do": [ { "call": "legends.sidekick.come.marianne_reed" } ], "reply": { "en": "Lead the way." }, "close": true },
-          { "text": { "en": "Wait here." }, "if": { "predicate": "legends.sidekick.wait.marianne_reed" },
-            "do": [ { "call": "legends.sidekick.wait.marianne_reed" } ], "reply": { "en": "I'll be right here." }, "close": true },
-          { "text": { "en": "Go home." }, "if": { "predicate": "legends.sidekick.home.marianne_reed" },
-            "do": [ { "call": "legends.sidekick.home.marianne_reed" } ], "reply": { "en": "Home it is." }, "close": true }
-        ] }
-      }
-    },
-    "sk_gabrielle_fairburn": {
-      "start": "hello",
-      "nodes": {
-        "hello": { "options": [
-          { "text": { "en": "Come with me." }, "if": { "predicate": "legends.sidekick.come.gabrielle_fairburn" },
-            "do": [ { "call": "legends.sidekick.come.gabrielle_fairburn" } ], "reply": { "en": "Lead the way." }, "close": true },
-          { "text": { "en": "Wait here." }, "if": { "predicate": "legends.sidekick.wait.gabrielle_fairburn" },
-            "do": [ { "call": "legends.sidekick.wait.gabrielle_fairburn" } ], "reply": { "en": "I'll be right here." }, "close": true },
-          { "text": { "en": "Go home." }, "if": { "predicate": "legends.sidekick.home.gabrielle_fairburn" },
-            "do": [ { "call": "legends.sidekick.home.gabrielle_fairburn" } ], "reply": { "en": "Home it is." }, "close": true }
-        ] }
-      }
-    },
-    "sk_kaori_conway": {
-      "start": "hello",
-      "nodes": {
-        "hello": { "options": [
-          { "text": { "en": "Come with me." }, "if": { "predicate": "legends.sidekick.come.kaori_conway" },
-            "do": [ { "call": "legends.sidekick.come.kaori_conway" } ], "reply": { "en": "Lead the way." }, "close": true },
-          { "text": { "en": "Wait here." }, "if": { "predicate": "legends.sidekick.wait.kaori_conway" },
-            "do": [ { "call": "legends.sidekick.wait.kaori_conway" } ], "reply": { "en": "I'll be right here." }, "close": true },
-          { "text": { "en": "Go home." }, "if": { "predicate": "legends.sidekick.home.kaori_conway" },
-            "do": [ { "call": "legends.sidekick.home.kaori_conway" } ], "reply": { "en": "Home it is." }, "close": true }
-        ] }
-      }
-    },
-    "sk_hugo_vanderhall": {
-      "start": "hello",
-      "nodes": {
-        "hello": { "options": [
-          { "text": { "en": "Come with me." }, "if": { "predicate": "legends.sidekick.come.hugo_vanderhall" },
-            "do": [ { "call": "legends.sidekick.come.hugo_vanderhall" } ], "reply": { "en": "Lead the way." }, "close": true },
-          { "text": { "en": "Wait here." }, "if": { "predicate": "legends.sidekick.wait.hugo_vanderhall" },
-            "do": [ { "call": "legends.sidekick.wait.hugo_vanderhall" } ], "reply": { "en": "I'll be right here." }, "close": true },
-          { "text": { "en": "Go home." }, "if": { "predicate": "legends.sidekick.home.hugo_vanderhall" },
-            "do": [ { "call": "legends.sidekick.home.hugo_vanderhall" } ], "reply": { "en": "Home it is." }, "close": true }
-        ] }
-      }
-    },
-    "sk_gunther_galeforth": {
-      "start": "hello",
-      "nodes": {
-        "hello": { "options": [
-          { "text": { "en": "Come with me." }, "if": { "predicate": "legends.sidekick.come.gunther_galeforth" },
-            "do": [ { "call": "legends.sidekick.come.gunther_galeforth" } ], "reply": { "en": "Lead the way." }, "close": true },
-          { "text": { "en": "Wait here." }, "if": { "predicate": "legends.sidekick.wait.gunther_galeforth" },
-            "do": [ { "call": "legends.sidekick.wait.gunther_galeforth" } ], "reply": { "en": "I'll be right here." }, "close": true },
-          { "text": { "en": "Go home." }, "if": { "predicate": "legends.sidekick.home.gunther_galeforth" },
-            "do": [ { "call": "legends.sidekick.home.gunther_galeforth" } ], "reply": { "en": "Home it is." }, "close": true }
-        ] }
-      }
-    },
-    "sk_carpenter01": {
-      "start": "hello",
-      "nodes": {
-        "hello": { "options": [
-          { "text": { "en": "Come with me." }, "if": { "predicate": "legends.sidekick.come.carpenter01" },
-            "do": [ { "call": "legends.sidekick.come.carpenter01" } ], "reply": { "en": "Lead the way." }, "close": true },
-          { "text": { "en": "Wait here." }, "if": { "predicate": "legends.sidekick.wait.carpenter01" },
-            "do": [ { "call": "legends.sidekick.wait.carpenter01" } ], "reply": { "en": "I'll be right here." }, "close": true },
-          { "text": { "en": "Go home." }, "if": { "predicate": "legends.sidekick.home.carpenter01" },
-            "do": [ { "call": "legends.sidekick.home.carpenter01" } ], "reply": { "en": "Home it is." }, "close": true }
+          { "text": { "en": "Come with me." }, "if": { "predicate": "legends.sidekick.come" },
+            "do": [ { "call": "legends.sidekick.come" } ], "reply": { "en": "Lead the way." }, "close": true },
+          { "text": { "en": "Wait here." }, "if": { "predicate": "legends.sidekick.wait" },
+            "do": [ { "call": "legends.sidekick.wait" } ], "reply": { "en": "I'll be right here." }, "close": true },
+          { "text": { "en": "Go home." }, "if": { "predicate": "legends.sidekick.home" },
+            "do": [ { "call": "legends.sidekick.home" } ], "reply": { "en": "Home it is." }, "close": true }
         ] }
       }
     }

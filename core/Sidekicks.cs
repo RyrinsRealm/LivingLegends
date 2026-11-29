@@ -87,41 +87,48 @@ internal sealed class Sidekicks
 
     public string? Of(Player p) => State.Sidekicks.TryGetValue(PlayerKey(p), out var r) ? r.Villager : null;
 
-    // ---- The talk menu: quests/sidekicks.json shows each topic while its predicate holds and calls its action.
+    // ---- The talk menu: quests/sidekicks.json gives every Sidekick one shared dialogue. Each topic shows while its
+    // predicate holds and calls the action of the same name; the context's NpcId says which villager it is about (in
+    // the menu the topics are worked out ahead for each villager of the dialogue, and the pick checks again).
 
     public void Register()
     {
+        // A chapter quest unlocks a Sidekick by name, maybe while the player talks to someone else: one action per key.
         foreach (var key in VillagerKeys.Names.Keys)
         {
             var k = key;
             Quests.RegisterAction($"legends.unlock_sidekick.{k}", _ => { Unlock(k); return Task.CompletedTask; });
-            Quests.RegisterPredicate($"legends.sidekick.come.{k}", c => CanCome(c.Holder.Key, k));
-            Quests.RegisterPredicate($"legends.sidekick.wait.{k}", c => CanWait(c.Holder.Key, k));
-            Quests.RegisterPredicate($"legends.sidekick.home.{k}", c => CanGoHome(c.Holder.Key, k));
-            Quests.RegisterAction($"legends.sidekick.come.{k}", c => FromMenu(c, k, p => Come(p, k)));
-            Quests.RegisterAction($"legends.sidekick.wait.{k}", c => FromMenu(c, k, Wait));
-            Quests.RegisterAction($"legends.sidekick.home.{k}", c => FromMenu(c, k, GoHome));
         }
+        Quests.RegisterPredicate("legends.sidekick.come", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanCome(c.Holder.Key, k, c.NpcId));
+        Quests.RegisterPredicate("legends.sidekick.wait", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanWait(c.Holder.Key, k, c.NpcId));
+        Quests.RegisterPredicate("legends.sidekick.home", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanGoHome(c.Holder.Key, k, c.NpcId));
+        Quests.RegisterAction("legends.sidekick.come", c => FromMenu(c, (p, k) => Come(p, k, c.NpcId)));
+        Quests.RegisterAction("legends.sidekick.wait", c => FromMenu(c, (p, _) => Wait(p)));
+        Quests.RegisterAction("legends.sidekick.home", c => FromMenu(c, (p, _) => GoHome(p)));
     }
 
-    bool CanCome(string who, string key)
+    bool CanCome(string who, string key, uint npcId)
     {
         if (!core.Ready || !HasRole(key) || !Unlocked(key)) return false;
-        return OwnerOf(key) is not { } o || o.Player == who && o.Rec.Mode != SidekickMode.Follow;
+        return OwnerOf(key) is not { } o || o.Player == who && o.Rec.Mode != SidekickMode.Follow && Is(o.Rec, npcId);
     }
 
-    bool CanWait(string who, string key) =>
-        core.Ready && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key && r.Mode == SidekickMode.Follow;
+    bool CanWait(string who, string key, uint npcId) =>
+        core.Ready && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key && Is(r, npcId) && r.Mode == SidekickMode.Follow;
 
-    bool CanGoHome(string who, string key) =>
-        core.Ready && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key;
+    bool CanGoHome(string who, string key, uint npcId) =>
+        core.Ready && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key && Is(r, npcId);
+
+    // The very villager of the record: a crafter's base copies share his key, and only one of them is out.
+    static bool Is(SidekickRecord r, uint npcId) => r.NpcId == 0 || r.NpcId == npcId;
 
     // The menu picked the topic, so the engine checked its condition again; the result goes to the log, since a menu
     // reply has already been shown.
-    Task FromMenu(QuestActionContext c, string key, Func<Player, string> run)
+    Task FromMenu(QuestActionContext c, Func<Player, string, string> run)
     {
+        if (VillagerKeys.KeyOf(c.NpcId) is not { } key) { Log.Warn($"sidekick: a topic was picked at an unknown villager (NpcId 0x{c.NpcId:x8})"); return Task.CompletedTask; }
         if (c.Player is not { } p) { Log.Warn($"sidekick: {Name(key)}: a topic was picked with no player in game"); return Task.CompletedTask; }
-        Log.Info($"sidekick: {p.Name} to {Name(key)}: {run(p)}");
+        Log.Info($"sidekick: {p.Name} to {Name(key)}: {run(p, key)}");
         return Task.CompletedTask;
     }
 
@@ -142,14 +149,17 @@ internal sealed class Sidekicks
 
     // ---- Commands for one player
 
-    public string Come(Player p, string key)
+    // npcId: the villager talked to (a crafter's base copies share his key); 0 for the one nearest the player.
+    public string Come(Player p, string key, uint npcId = 0)
     {
         if (!core.Ready) return "Living Legends is idle; kiln.log says why.";
         if (!HasRole(key)) return $"{Name(key)} is not a Sidekick: no chapter gives them \"role\": \"sidekick\".";
         if (!Unlocked(key)) return $"{Name(key)} is not unlocked as a Sidekick in this world yet.";
         var who = PlayerKey(p);
         if (OwnerOf(key) is { } o && o.Player != who) return $"{Name(key)} is already {o.Rec.PlayerName}'s Sidekick.";
-        if (FindVillager(key, 0, p) is not { } v) return $"{Name(key)} is not in this world.";
+        // Already theirs: the same copy of him as before.
+        if (State.Sidekicks.TryGetValue(who, out var mine) && mine.Villager == key && mine.NpcId != 0) npcId = mine.NpcId;
+        if (FindVillager(key, npcId, p) is not { } v) return $"{Name(key)} is not in this world.";
 
         // One Sidekick per player: a new one sends the old one home.
         if (State.Sidekicks.TryGetValue(who, out var old) && old.Villager != key)
