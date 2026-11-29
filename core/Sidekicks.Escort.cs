@@ -29,8 +29,8 @@ internal sealed partial class Sidekicks
     {
         public string Key = "", Who = "";
         public EntityId Player, Villager;
-        // The last hit on or by the player or him.
-        public ulong LastHit;
+        // The first clock time at which he can return to following.
+        public ulong CalmAt;
         // Busy: a talk with him refused the order; it follows when the talk ends, if the fight is still on.
         public bool Waiting;
     }
@@ -77,7 +77,7 @@ internal sealed partial class Sidekicks
     public void Damaged(EntityDamagedEvent e)
     {
         foreach (var x in escorts.Values)
-            if (x.Villager == e.Target || x.Villager == e.Attacker) x.LastHit = Math.Max(x.LastHit, core.Step);
+            if (x.Villager == e.Target || x.Villager == e.Attacker) x.CalmAt = Math.Max(x.CalmAt, core.Step + CalmAfter);
         // Hurt by something that is not a player (players' hits on each other are their own business).
         if (e.Attacker != EntityId.None && present.TryGetValue(e.Target, out var hurt) && !present.ContainsKey(e.Attacker))
             InFight(hurt.Key, hurt.Player);
@@ -101,12 +101,12 @@ internal sealed partial class Sidekicks
     void InFight(string who, Player p, ulong? until = null)
     {
         if (!State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return;
-        var last = until ?? core.Step;
-        if (escorts.Values.FirstOrDefault(x => x.Who == who) is { } on) { on.LastHit = Math.Max(on.LastHit, last); return; }
+        var calmAt = until ?? (core.Step + CalmAfter);
+        if (escorts.Values.FirstOrDefault(x => x.Who == who) is { } on) { on.CalmAt = Math.Max(on.CalmAt, calmAt); return; }
         if (!FightsOn(rec.Villager) || noFight.Contains(rec.NpcId) || standing.Contains(rec.NpcId)) return;
         if (retryAt.TryGetValue(rec.NpcId, out var retry) && core.Step < retry) return;
         if (FindVillager(rec.Villager, rec.NpcId, p) is not { } v) return;
-        var x = new Escort { Key = rec.Villager, Who = who, Player = p.Entity, Villager = v.Entity, LastHit = last };
+        var x = new Escort { Key = rec.Villager, Who = who, Player = p.Entity, Villager = v.Entity, CalmAt = calmAt };
         if (Order(x, v)) escorts[v.NpcId] = x;
     }
 
@@ -229,7 +229,7 @@ internal sealed partial class Sidekicks
             // Gone from the world (seen here before Kiln's Gone event, which then finds no escort): back to following once
             // he is back.
             if (all.FirstOrDefault(v => v.NpcId == npcId) is not { } v) { escorts.Remove(npcId); refollow.Add(npcId); continue; }
-            if (core.Step >= x.LastHit + CalmAfter)
+            if (core.Step >= x.CalmAt)
             {
                 // Calm: a waiting order is dropped; a fighter stands down and follows again.
                 if (x.Waiting) { escorts.Remove(npcId); continue; }
@@ -262,7 +262,7 @@ internal sealed partial class Sidekicks
         if (!standing.Contains(e.NpcId) && waiting is null) return;
         if (Villagers.Of(e.Entity) is not { } v) return;
         if (standing.Contains(e.NpcId)) { if (StandDown(v)) Settle(v); return; }
-        if (core.Step >= waiting!.LastHit + CalmAfter || !Order(waiting, v)) escorts.Remove(e.NpcId);
+        if (core.Step >= waiting!.CalmAt || !Order(waiting, v)) escorts.Remove(e.NpcId);
     }
 
     public void CombatChanged(VillagerCombatChangedEvent e)
@@ -310,9 +310,8 @@ internal sealed partial class Sidekicks
         if (!State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return "No Sidekick is following you.";
         noFight.Remove(rec.NpcId);
         retryAt.Remove(rec.NpcId);
-        // The fight counts as on until then: its last hit CalmAfter before it.
         var until = core.Step + (ulong)Math.Max(0, seconds) * Second;
-        InFight(who, p, until > CalmAfter ? until - CalmAfter : 0);
+        InFight(who, p, until);
         return escorts.TryGetValue(rec.NpcId, out var x)
             ? x.Waiting ? $"{Name(rec.Villager)} joins once the talk ends." : $"{Name(rec.Villager)} fights beside you for {seconds} s with no hostile near (kiln.log has the order)."
             : $"{Name(rec.Villager)} does not fight: {FightStatus(rec)}.";
