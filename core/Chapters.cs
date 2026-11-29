@@ -125,6 +125,7 @@ public sealed class Chapters
     static readonly JsonSerializerOptions Json = new()
     {
         PropertyNameCaseInsensitive = true,
+        RespectNullableAnnotations = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -145,21 +146,71 @@ public sealed class Chapters
             if (!isCore && !dependsOnCore) continue;
             var dir = Path.Combine(m.Directory, "legends");
             if (!Directory.Exists(dir)) continue;
-            foreach (var file in Directory.GetFiles(dir, "*.json").OrderBy(f => f, StringComparer.Ordinal))
+            string[] files;
+            try { files = Directory.GetFiles(dir, "*.json"); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                c.Problems.Add($"{m.Id}/legends: {ex.Message}");
+                continue;
+            }
+            foreach (var file in files.OrderBy(f => f, StringComparer.Ordinal))
             {
                 try
                 {
                     var data = JsonSerializer.Deserialize<LegendsFile>(File.ReadAllText(file), Json);
-                    if (data is null) continue;
+                    if (data is null) throw new JsonException("expected a chapter object");
+                    Validate(data);
                     c.Merge(data, $"{m.Id}/{Path.GetFileName(file)}");
                 }
-                catch (Exception ex) when (ex is JsonException or IOException)
+                catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
                 {
                     c.Problems.Add($"{m.Id}/{Path.GetFileName(file)}: {ex.Message}");
                 }
             }
         }
         return c;
+    }
+
+    // System.Text.Json enforces property nullability, but not elements of arrays or dictionary values.
+    // Check the whole file before merging any of it into the live chapter set.
+    internal static void Validate(LegendsFile data)
+    {
+        if (data.Format != 1) throw new JsonException($"unsupported legends format {data.Format}");
+        static void Entries<T>(IEnumerable<T>? values, string field)
+        {
+            if (values is null || values.Any(x => x is null)) throw new JsonException($"null entry in {field}");
+        }
+        Entries(data.Villagers.Values, "villagers");
+        foreach (var v in data.Villagers.Values)
+        {
+            Entries(v.Greetings, "greetings");
+            Entries(v.Farewells, "farewells");
+            Entries(v.Idle, "idle");
+            foreach (var lines in v.About.Values) Entries(lines, "about");
+            Entries(v.When, "when");
+            foreach (var w in v.When)
+            {
+                Entries(w.Greetings, "when.greetings");
+                Entries(w.Farewells, "when.farewells");
+                Entries(w.Idle, "when.idle");
+            }
+            if (v.Job is { } job) Entries(job.Stations, "job.stations");
+            if (v.Sidekick is { } sk)
+            {
+                Entries(sk.Follow, "sidekick.follow");
+                Entries(sk.Wait, "sidekick.wait");
+                Entries(sk.Home, "sidekick.home");
+                if (sk.Buffs is not null) Entries(sk.Buffs, "sidekick.buffs");
+                foreach (var lines in sk.Biomes.Values) Entries(lines, "sidekick.biomes");
+            }
+            if (v.Vanguard is not { } vg) continue;
+            Entries(vg.Safer, "vanguard.safer");
+            foreach (var tales in vg.Tales.Values)
+            {
+                Entries(tales, "vanguard.tales");
+                foreach (var tale in tales) Entries(tale.Lines, "tale.lines");
+            }
+        }
     }
 
     void Merge(LegendsFile data, string from)
