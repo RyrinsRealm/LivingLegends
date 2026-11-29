@@ -558,14 +558,34 @@ public sealed partial class LivingLegendsMod : Mod
         try
         {
             var from = working.TryGetValue(v.Entity, out var w) ? w.From : v.Position!.Value;
-            var spots = Spots(station, at);
-            var first = NearestSpot(spots, 0, v.Position!.Value);
-            var spot = spots[first];
+            var name = VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?");
+            // A spot a player taught stands alone: every guessed spot counts as tried, so a stall there ends the job
+            // rather than wandering off to a guess.
+            int tried;
+            WorldPosition spot;
+            var info = ReadStation(station);
+            if (info is not null && State.WorkSpots.TryGetValue(StationKey(info), out var taught))
+            {
+                spot = taught.ToPosition();
+                tried = 0xFF;
+            }
+            else
+            {
+                var spots = Spots(station, at);
+                var first = NearestSpot(spots, 0, v.Position!.Value);
+                spot = spots[first];
+                tried = 1 << first;
+                if (!State.WorkSpotHintShown && by != EntityId.None)
+                {
+                    State.WorkSpotHintShown = true;
+                    Notify(by, $"{name} guesses where to stand at the {info?.DisplayName ?? "station"}.\nTeach him: stand there, press F8, Teach a work spot here.");
+                }
+            }
             // HoldAt leaves his home and bed alone (Stay used to make the spot his home, #6) and walks him back
             // whenever his routine pulls him more than 4 m off.
             v.HoldAt(spot, shift);
-            working[v.Entity] = new Job(from, station, at, spot, 1 << first, step + (ulong)shift.TotalSeconds * StepsPerSecond, by, double.MaxValue, step, false);
-            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} works at the station at {at}, standing at {spot}");
+            working[v.Entity] = new Job(from, station, at, spot, tried, step + (ulong)shift.TotalSeconds * StepsPerSecond, by, double.MaxValue, step, false);
+            Log.Info($"job: {name} works at the station at {at}, standing at {spot}{(tried == 0xFF ? " (taught)" : "")}");
             return true;
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
@@ -573,6 +593,34 @@ public sealed partial class LivingLegendsMod : Mod
             Log.Warn($"job: HoldAt refused: {ex.Message}");
             return false;
         }
+    }
+
+    // A station as the save knows it: its template and where it stands, to the metre. Entity ids change between loads.
+    static string StationKey(StationInfo s) => $"{s.Template}@{s.Position.X:0},{s.Position.Y:0},{s.Position.Z:0}";
+
+    // From the Options window, on the tick thread. The window is drawn on the host's own game, so it acts for the
+    // host's player (the first one Kiln has a position for, as in a solo world). A joined player's window would need a
+    // message of its own to the server; that comes with the multiplayer pass.
+    internal void TeachWorkSpot()
+    {
+        if (!Ready) return;
+        if (Players.All.FirstOrDefault(p => PosOf(p) is not null) is not { } p || PosOf(p) is not { } here) return;
+        StationInfo? s;
+        try { s = Stations.Nearest(p.Entity, null, 6) is { } id ? ReadStation(id) : null; }
+        catch (KilnUnavailableException) { s = null; }
+        if (s is null)
+        {
+            Notify(p.Entity, "No station within 6 m. Stand beside one and press it again.", ToastKind.Warning);
+            return;
+        }
+        State.WorkSpots[StationKey(s)] = Spot.Of(here);
+        var template = (s.Template ?? "").ToLowerInvariant();
+        var who = chapters.Villagers.Where(kv => kv.Value.Job is { } j && j.Stations.Any(x => template.Contains(x.ToLowerInvariant())))
+            .Select(kv => VillagerKeys.NameOf(kv.Key)).ToList();
+        Notify(p.Entity, who.Count == 0
+            ? $"Saved for the {s.DisplayName}. Nobody's job uses it yet."
+            : $"{string.Join(" and ", who)} will stand here to work the {s.DisplayName}.", ToastKind.Success);
+        Log.Info($"work spot: {StationKey(s)} taught at {Spot.Of(here)}");
     }
 
     void BackFromWork(List<Villager> all)

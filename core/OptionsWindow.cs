@@ -46,7 +46,7 @@ sealed class OptionsWindow
             CloseButton = true,
             CloseOnEscape = true,
             Width = 540,
-            Height = 400,
+            Height = 500,
         });
     }
 
@@ -86,6 +86,12 @@ sealed class OptionsWindow
         var vanguards = v.Vanguards;
         if (ui.Checkbox("Vanguards", ref vanguards)) Post(v with { Vanguards = vanguards }, () => mod.SetSystem(vanguards: vanguards));
         ui.TextDisabled("\"Guard this base\" in an unlocked villager's talk menu. Off still lets you stand one down.");
+
+        ui.Spacing();
+        ui.Separator("Work spots");
+        ui.TextDisabled("Stand where a villager should work, right beside the station, and press the button.");
+        ui.TextDisabled("From then on, whoever works that station walks to this spot.");
+        if (ui.Button("Teach a work spot here")) changes.Enqueue(mod.TeachWorkSpot);
 
         ui.Spacing();
         ui.Separator();
