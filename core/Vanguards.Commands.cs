@@ -110,7 +110,11 @@ public sealed partial class LivingLegendsMod
     {
         if (Caller(c) is not { } p) return NotAPlayer;
         if (PosOf(p) is not { } at) return "Kiln has no position for you yet.";
-        try { return Biomes.At(at) is { } b ? b.ToString().ToLowerInvariant() : "off the biome map"; }
+        try { return BiomeAt(at) ?? "off the biome map"; }
         catch (KilnUnavailableException ex) { return $"No biome map: {ex.Message}"; }
     }
+
+    // The game's biome at a place as chapters name it (lower case: "grassland", "deepforest", ...), or null off the map.
+    // Vanguards' tales and Sidekicks' biome lines are keyed by it. Throws KilnUnavailableException without the biome map.
+    internal static string? BiomeAt(WorldPosition at) => Biomes.At(at)?.ToString().ToLowerInvariant();
 }

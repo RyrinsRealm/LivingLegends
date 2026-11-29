@@ -575,7 +575,7 @@ internal sealed class Vanguards
         string? biome = null;
         if (post.At is { } at)
         {
-            try { biome = Biomes.At(at.ToPosition())?.ToString(); }
+            try { biome = LivingLegendsMod.BiomeAt(at.ToPosition()); }
             catch (KilnUnavailableException ex) { WarnOnce("biome", $"vanguard: no biome map ({ex.Message}); only \"any\" tales are told"); }
         }
         var count = heard?.Count ?? 0;
