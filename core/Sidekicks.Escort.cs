@@ -226,7 +226,9 @@ internal sealed partial class Sidekicks
         catch (KilnUnavailableException) { return; }
         foreach (var (npcId, x) in escorts.ToList())
         {
-            if (all.FirstOrDefault(v => v.NpcId == npcId) is not { } v) { escorts.Remove(npcId); continue; }
+            // Gone from the world (seen here before Kiln's Gone event, which then finds no escort): back to following once
+            // he is back.
+            if (all.FirstOrDefault(v => v.NpcId == npcId) is not { } v) { escorts.Remove(npcId); refollow.Add(npcId); continue; }
             if (core.Step >= x.LastHit + CalmAfter)
             {
                 // Calm: a waiting order is dropped; a fighter stands down and follows again.
