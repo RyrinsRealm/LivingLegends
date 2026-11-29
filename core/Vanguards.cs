@@ -89,7 +89,8 @@ internal sealed class Vanguards
         public EntityId Player;
         public TaleSpec Tale = new();
         public int Next;
-        public bool Talking;
+        public bool Talking, Held, Forced;
+        public PlayerRef Session;
         public ulong Started, Due;
     }
 
@@ -566,10 +567,8 @@ internal sealed class Vanguards
                 listener.Misses++;
                 return $"no tale this time ({chance:P0}); next time {Math.Min(TaleChanceMax, chance + TaleChanceStep):P0}";
             }
-            listener.Misses = 0;
-            listener.NextTale = now + TaleCooldown;
         }
-        StartTale(p, who, postKey, post, v, tale);
+        StartTale(p, who, postKey, post, v, tale, force);
         return null;
     }
 
@@ -613,12 +612,12 @@ internal sealed class Vanguards
         return h;
     }
 
-    void StartTale(Player p, string who, string postKey, VanguardPost post, Villager v, TaleSpec tale)
+    void StartTale(Player p, string who, string postKey, VanguardPost post, Villager v, TaleSpec tale, bool force)
     {
         var run = new TaleRun
         {
             Post = postKey, Villager = post.Villager, PlayerKey = who, NpcId = post.NpcId, Id = TaleId(tale), Player = p.Entity,
-            Tale = tale, Started = core.Step,
+            Tale = tale, Started = core.Step, Session = (PlayerRef)p, Forced = force,
         };
         // He walks up and stands by the player for the whole tale: a hold keeps his routine from taking him away.
         if (LivingLegendsMod.PosOf(p) is { } pp && v.Position is { } vp && Villagers.CanHold)
@@ -627,7 +626,7 @@ internal sealed class Vanguards
             var spot = d <= TaleDistance ? vp
                 : new WorldPosition(pp.X + (vp.X - pp.X) * TaleDistance / d, pp.Y + (vp.Y - pp.Y) * TaleDistance / d, pp.Z + (vp.Z - pp.Z) * TaleDistance / d);
             var hold = TimeSpan.FromSeconds((double)(TaleWalk + LineGap * (ulong)(tale.Lines.Count + 1)) / Second);
-            try { v.HoldAt(spot, hold); }
+            try { v.HoldAt(spot, hold); run.Held = true; }
             catch (Exception ex) when (ex is NotSupportedException or ArgumentException or KeyNotFoundException or InvalidOperationException)
             {
                 v.Release();
@@ -643,15 +642,20 @@ internal sealed class Vanguards
     {
         foreach (var t in tales.ToList())
         {
-            var p = Players.Find(t.Player);
+            var p = t.Session.IsOnline ? Players.Find(t.Player) : null;
             var v = FindVillager(t.Villager, t.NpcId, null);
             if (p is null || v is null) { EndTale(t, told: false); continue; }
             // A hostile came near: the fight comes first.
             if (VillagerCombat.Available && VillagerCombat.Get(v) is { Mode: not VillagerCombatMode.Civilian }) { EndTale(t, told: false); continue; }
+            var distance = v.Position is { } vp && LivingLegendsMod.PosOf(p) is { } pp ? vp.DistanceTo(pp) : double.PositiveInfinity;
+            if (distance > LivingLegendsMod.TalkRange && (t.Talking || core.Step >= t.Started + TaleWalk))
+            {
+                EndTale(t, told: false);
+                continue;
+            }
             if (!t.Talking)
             {
-                var near = v.Position is { } vp && LivingLegendsMod.PosOf(p) is { } pp && vp.DistanceTo(pp) <= TaleNear;
-                if (!near && core.Step < t.Started + TaleWalk) continue;
+                if (distance > TaleNear && core.Step < t.Started + TaleWalk) continue;
                 t.Talking = true;
                 t.Due = core.Step;
             }
@@ -671,12 +675,17 @@ internal sealed class Vanguards
         tales.Remove(t);
         v ??= FindVillager(t.Villager, t.NpcId, null);
         // Let go of the tale's hold; a fight has a hold of its own, which stays.
-        if (v is { IsHeld: true } && !(VillagerCombat.Available && VillagerCombat.Get(v) is { Mode: not VillagerCombatMode.Civilian }))
+        if (t.Held && v is { IsHeld: true } && !(VillagerCombat.Available && VillagerCombat.Get(v) is { Mode: not VillagerCombatMode.Civilian }))
             v.Release();
         // A hold could have ended his watch: check it.
         if (State.VanguardPosts.ContainsKey(t.Post)) toOrder.Add(t.Post);
         if (!told) { Log.Info($"vanguard: {Name(t.Villager)}'s tale was cut short"); return; }
         var listener = Listener(t.PlayerKey);
+        if (!t.Forced)
+        {
+            listener.Misses = 0;
+            listener.NextTale = DateTime.UtcNow + TaleCooldown;
+        }
         if (!listener.Heard.TryGetValue(t.Villager, out var heard)) listener.Heard[t.Villager] = heard = new TalesHeard();
         heard.Count++;
         heard.Last = t.Id;
