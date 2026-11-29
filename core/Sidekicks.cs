@@ -277,7 +277,7 @@ internal sealed partial class Sidekicks
             StandDown(v);
             Ack(v, rec.Villager, l => l.Home, p);
         }
-        // Already home while the player was away: no move, the home and bed check still runs.
+        // Already home while the player was away: nothing to do, his trip home then checked his home and bed.
         SendHome(rec, v, rec.Mode != SidekickMode.Home, LineTime);
         return $"{Name(rec.Villager)} goes home.";
     }
