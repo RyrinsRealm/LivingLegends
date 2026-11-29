@@ -270,9 +270,11 @@ internal sealed partial class Sidekicks
         Log.Info($"sidekick: {Name(x.Key)}: {e.From} -> {e.To} ({e.Reason})");
         if (e.Order is not null || e.Reason == VillagerCombatChange.Stand) return;
         // Kiln ended his escort: his player left (the stage 1 grace sends him home if they stay away), he left the world,
-        // or the mod unloads.
+        // the mod unloads, or he got up a civilian walking home (a downing handler, maybe another mod's, set GoHome for
+        // him): his record still says he follows, so he does.
         escorts.Remove(v.NpcId);
         if (e.Reason == VillagerCombatChange.Gone) refollow.Add(v.NpcId);
+        else if (e.Reason == VillagerCombatChange.Recovered) Settle(v);
     }
 
     // A chapter reload can turn a Sidekick's fighting off.
