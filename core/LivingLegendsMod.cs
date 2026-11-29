@@ -67,8 +67,9 @@ public sealed partial class LivingLegendsMod : Mod
 
         ready = Villagers.Available;
         if (!ready) { Log.Warn("idle: villagers are not available on this build"); return; }
-        try { speechOn = Npcs.Available; }
-        catch (Exception ex) when (ex is KilnUnavailableException or MissingMethodException or TypeLoadException) { speechOn = false; }
+        // Not Npcs.Available: it is false on a dedicated server, which has no bubbles of its own but still sends every Say
+        // and Replace to its Kiln clients (Kiln's npc-speech.md, "Where it shows"). A refused call turns speech off below.
+        speechOn = true;
         LoadChapters();
         Log.Info($"ready; side {State.Side}, {State.Flags.Count} flags, speech {(speechOn ? "in the game's bubble" : "to chat")}");
     }
