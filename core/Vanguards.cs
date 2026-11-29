@@ -33,6 +33,7 @@ internal sealed class Vanguards
     // step later). Short enough that a player who drops out of the world inside the base, where the core can no longer
     // take it off, keeps it a few minutes at most.
     static readonly TimeSpan AuraTime = TimeSpan.FromMinutes(10);
+    // On again AuraGap after the removal.
     const ulong AuraRenew = 570 * Second, AuraGap = 2 * Second;
 
     // Tales of the raid. A homecoming counts after this long out of that base (or out of the world). The chance starts at
@@ -79,6 +80,8 @@ internal sealed class Vanguards
     readonly Dictionary<EntityId, BaseId> inBase = new();
     // The aura on each player in a Vanguard's base.
     readonly Dictionary<EntityId, Aura> auras = new();
+    // The last aura taken off each player, and the step: a new one waits AuraGap after it.
+    readonly Dictionary<EntityId, (uint Buff, ulong At)> aurasOff = new();
     // When each player last left each post's base (player key, post key), for the time away.
     readonly Dictionary<(string Player, string Post), DateTime> leftAt = new();
     // Posts whose watch order is still to give or to check: after a load, a post, a tale, a chapter reload, or a refusal
@@ -142,6 +145,7 @@ internal sealed class Vanguards
         present.Clear();
         inBase.Clear();
         auras.Clear();
+        aurasOff.Clear();
         leftAt.Clear();
         toOrder.Clear();
         toStand.Clear();
@@ -481,6 +485,7 @@ internal sealed class Vanguards
         inBase.Remove(p.Entity);
         // Their entity is gone with them: the buff can't be taken off now (AuraTime bounds it).
         auras.Remove(p.Entity);
+        aurasOff.Remove(p.Entity);
         present.Remove(p.Entity);
     }
 
@@ -533,7 +538,17 @@ internal sealed class Vanguards
             if (a.Buff == buff) return;
             AuraOff(player);
         }
-        auras[player] = new Aura { Buff = buff, Post = post, RenewAt = core.Step + AuraRenew };
+        var aura = auras[player] = new Aura { Buff = buff, Post = post };
+        // Taken off this player a moment ago (they crossed straight into another guarded base, the base's id changed under
+        // them as an altar came or went, a Vanguard was posted again): the game clears a removed buff a step after the
+        // removal's answer, so an application now would only renew the buff on its way out. On after the gap, as at a
+        // renewal.
+        if (aurasOff.TryGetValue(player, out var off) && off.Buff == buff && core.Step < off.At + AuraGap)
+        {
+            aura.ApplyAt = off.At + AuraGap;
+            return;
+        }
+        aura.RenewAt = core.Step + AuraRenew;
         _ = ApplyAura(player, buff);
     }
 
@@ -541,7 +556,9 @@ internal sealed class Vanguards
     {
         if (!auras.Remove(player, out var a)) return;
         // Between a renewal's removal and its new application it is off already.
-        if (a.ApplyAt == 0) _ = RemoveAura(player, a.Buff);
+        if (a.ApplyAt != 0) return;
+        aurasOff[player] = (a.Buff, core.Step);
+        _ = RemoveAura(player, a.Buff);
     }
 
     void Auras()
@@ -558,6 +575,7 @@ internal sealed class Vanguards
             else if (core.Step >= a.RenewAt)
             {
                 a.ApplyAt = core.Step + AuraGap;
+                aurasOff[player] = (a.Buff, core.Step);
                 _ = RemoveAura(player, a.Buff);
             }
         }
