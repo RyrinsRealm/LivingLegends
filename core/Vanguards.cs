@@ -327,7 +327,9 @@ internal sealed class Vanguards
         var postKey = b.Id.Value.ToString();
         if (State.VanguardPosts.ContainsKey(postKey)) postKey = $"{postKey}-{v.NpcId:x8}";
         State.VanguardPosts[postKey] = post;
-        core.ClaimVillager(v.Entity);
+        // Posted at a station job: the job ends without its walk back, so its Stay would keep him at the station for
+        // good (a watch order ends it, but not every Vanguard gets one).
+        if (core.ClaimVillager(v.Entity)) v.Release();
         toStand.Remove(v.NpcId);
         // From the talk menu the talk is still open, which refuses a fight order: the next order pass gives it.
         toOrder.Add(postKey);

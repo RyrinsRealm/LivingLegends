@@ -290,11 +290,12 @@ public sealed partial class LivingLegendsMod : Mod
         }
     }
 
-    // A Sidekick command took this villager: no walk back from a job (a GoTo ends Follow), no farewell as they leave.
-    internal void ClaimVillager(EntityId npc)
+    // A Sidekick or Vanguard took this villager: no walk back from a job (a GoTo ends Follow), no farewell as they leave.
+    // True when he was at a job: its Stay at the station still holds him (the walk back is what ends it).
+    internal bool ClaimVillager(EntityId npc)
     {
-        working.Remove(npc);
         foreach (var owed in farewellOwed.Keys.Where(k => k.Npc == npc).ToList()) farewellOwed.Remove(owed);
+        return working.Remove(npc);
     }
 
     internal bool Say(Villager v, string line, Player listener)
