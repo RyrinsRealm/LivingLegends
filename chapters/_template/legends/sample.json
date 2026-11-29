@@ -1,0 +1,26 @@
+// Sample chapter lines (format: docs/legends-format.md). Replace with your cluster's villagers.
+{
+  "format": 1,
+  "chapter": "sample",
+  "villagers": {
+    "carpenter01": {
+      "name": "Cade Hawthorn",
+      "greetings": [
+        "I'll keep an eye out. Well. The one.",
+        "Ah, {player}! Wood you like to see what I'm working on?"
+      ],
+      "idle": [
+        "Measure twice, cut once. Then cut again, because I sneezed.",
+        "Seven aunts and not one of them can hold a plank straight."
+      ],
+      "farewells": [ "Mind the splinters, {player}." ],
+      "about": {
+        "blacksmith01": [ "Oswald says my jokes are dull. I say his axe is." ]
+      },
+      "when": [
+        { "if": "side:light", "idle": [ "Hannah says you're good people. I said I knew that first." ] }
+      ],
+      "job": { "stations": [ "sawmill", "carpent", "workbench" ], "range": 30 }
+    }
+  }
+}

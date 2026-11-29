@@ -1,0 +1,24 @@
+<Project Sdk="Kiln.Sdk/0.2.0-dev.31.19">
+  <!-- Living Legends core (parent mod). Chapters depend on it by id and read nothing but its exported DLL.
+         dotnet build -t:KilnPack   bin\Debug\living-legends-<version>.zip -->
+  <PropertyGroup>
+    <KilnModId>living-legends</KilnModId>
+    <KilnModName>Living Legends</KilnModName>
+    <!-- The mod id above is what saves and chapters depend on; never change it. -->
+    <AssemblyName>LivingLegends</AssemblyName>
+    <RootNamespace>LivingLegends</RootNamespace>
+    <Version>0.0.1-m0.1</Version>
+    <Description>Villager overhaul core: personalities, lines, quests, jobs, Sidekicks and Vanguards. Chapters add the villagers.</Description>
+    <NoWarn>$(NoWarn);KILN121</NoWarn>
+    <KilnSide>both</KilnSide>
+    <KilnClients>mod</KilnClients>
+    <KilnServices>Creatures;Stations;Gameplay;Chat;Saves;Players;Quests;Blocks;Abilities;Items</KilnServices>
+    <!-- Chapters with C# compile against the core's public types (namespace LivingLegends.Api). -->
+    <KilnExports>LivingLegends.dll</KilnExports>
+    <KilnBake>false</KilnBake>
+    <!-- Kiln's default data folders plus legends/ (chapter-style lines the core may ship itself). -->
+    <KilnModFolders>content;assets;skills;quests;blocks;icons;impact;audio;vfx;models;legends</KilnModFolders>
+    <!-- No game-id constants: the catalog has no GUID for buffs, so the M0 buff test takes one as an argument. -->
+    <KilnGameIds>false</KilnGameIds>
+  </PropertyGroup>
+</Project>

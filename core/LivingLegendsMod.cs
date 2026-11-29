@@ -1,0 +1,413 @@
+using Kiln;
+using LivingLegends.Api;
+
+namespace LivingLegends;
+
+// Living Legends core. Step 0 (M0): chapter loading, greetings/idle/farewell lines in the game's own bubble, a
+// per-world state, the job hook (a villager walks to a station you use and stays), and four test commands that prove
+// the risky systems before the clusters are built (docs/TEST-M0.md).
+public sealed class LivingLegendsMod : Mod
+{
+    public const string Id = "living-legends";
+    const string OwnerKey = "living-legends.owner";
+    // Living Larder's hunger greetings use priority 10; ours sit under them, so a hungry villager still says so.
+    const int SpeechPriority = 5;
+    const ulong StepsPerSecond = 60;
+    const double TalkRange = 12;
+
+    internal LegendState State { get; private set; } = new();
+    internal bool Ready => ready;
+
+    Chapters chapters = new();
+    bool ready;
+    bool speechOn;
+    ulong step;
+    readonly string instanceId = Guid.NewGuid().ToString("n");
+
+    // Greetings we replaced, and when each villager next gets a new one.
+    readonly Dictionary<EntityId, ulong> greetingUntil = new();
+    // When each villager may say an idle line again.
+    readonly Dictionary<EntityId, ulong> idleAt = new();
+    // A player who talked to a villager: say a farewell when they walk away (villager, player, until step).
+    readonly Dictionary<EntityId, (EntityId Player, ulong Until)> farewellOwed = new();
+    // Villagers at work: where they stood before, and when they go back.
+    readonly Dictionary<EntityId, (WorldPosition From, ulong Until)> working = new();
+
+    public override void OnLoad()
+    {
+        Legends.Core = this;
+        Context.Tick.Pre += OnPre;
+    }
+
+    public override void OnUnload()
+    {
+        ClearGreetings();
+        if (Legends.Core == this) Legends.Core = null;
+    }
+
+    [Subscribe]
+    void OnWorldLoaded(WorldLoadedEvent e) => State = WorldData.Get<LegendState>("legends");
+
+    [Subscribe]
+    void OnServerStarted(ServerStartedEvent e)
+    {
+        // A side "both" mod also loads in the game client; in a hosted world one instance owns the world.
+        if (AppDomain.CurrentDomain.GetData(OwnerKey) is string other && other != instanceId)
+        {
+            Log.Warn("idle: another Living Legends instance already runs this world");
+            return;
+        }
+        AppDomain.CurrentDomain.SetData(OwnerKey, instanceId);
+
+        ready = Villagers.Available;
+        if (!ready) { Log.Warn("idle: villagers are not available on this build"); return; }
+        try { speechOn = Npcs.Available; }
+        catch (Exception ex) when (ex is KilnUnavailableException or MissingMethodException or TypeLoadException) { speechOn = false; }
+        LoadChapters();
+        Log.Info($"ready; side {State.Side}, {State.Flags.Count} flags, speech {(speechOn ? "in the game's bubble" : "to chat")}");
+    }
+
+    void LoadChapters()
+    {
+        chapters = Chapters.Load(Id);
+        foreach (var l in chapters.Loaded) Log.Info($"chapter: {l}");
+        foreach (var p in chapters.Problems) Log.Warn($"chapter problem: {p}");
+        ClearGreetings();
+    }
+
+    void OnPre(in TickInfo tick)
+    {
+        step++;
+        if (!ready || step % (2 * StepsPerSecond) != 0) return;
+        List<Villager> all;
+        try { all = Villagers.List().ToList(); }
+        catch (KilnUnavailableException) { return; }
+        var players = Players.All.Where(p => p.Position is not null).ToList();
+        if (players.Count == 0) return;
+
+        foreach (var v in all)
+        {
+            if (v.Position is not { } at || VillagerKeys.KeyOf(v.NpcId) is not { } key) continue;
+            if (!chapters.Villagers.TryGetValue(key, out var lines)) continue;
+            var near = players.FirstOrDefault(p => p.Position!.Value.DistanceTo(at) <= TalkRange);
+            if (near is null) continue;
+            KeepGreeting(v, lines, near);
+            MaybeIdle(v, lines, near);
+        }
+        Farewells(all, players);
+        BackFromWork(all);
+    }
+
+    // ---- Lines
+
+    // The lines that apply now: the base lists plus every `when` block whose condition holds.
+    IEnumerable<string> Pool(VillagerLines v, Func<WhenLines, List<string>> pick, List<string> plain) =>
+        plain.Concat(v.When.Where(w => Holds(w.If)).SelectMany(pick));
+
+    bool Holds(string cond)
+    {
+        cond = cond.Trim();
+        if (cond.StartsWith("side:")) return State.Side == cond[5..];
+        if (cond.StartsWith("!flag:")) return !State.Flags.Contains(cond[6..]);
+        if (cond.StartsWith("flag:")) return State.Flags.Contains(cond[5..]);
+        return false;
+    }
+
+    static string Fill(string line, Player p) => line.Replace("{player}", p.Name ?? "Flameborn");
+
+    static string? PickOne(IEnumerable<string> pool)
+    {
+        var list = pool as IList<string> ?? pool.ToList();
+        return list.Count == 0 ? null : list[Random.Shared.Next(list.Count)];
+    }
+
+    void KeepGreeting(Villager v, VillagerLines lines, Player p)
+    {
+        if (!speechOn || greetingUntil.TryGetValue(v.Entity, out var until) && step < until) return;
+        if (PickOne(Pool(v: lines, w => w.Greetings, lines.Greetings)) is not { } line) return;
+        try
+        {
+            if (!Npcs.CanSpeak(v.Entity)) return;
+            var s = Npcs.Speech(v.Entity);
+            s.Priority = SpeechPriority;
+            var r = s.Replace(Fill(line, p));
+            if (!r.Ok) Log.Warn($"greeting refused for {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId)!)}: {r.Reason}");
+            greetingUntil[v.Entity] = step + 45 * StepsPerSecond;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
+        {
+            Log.Warn($"greeting failed: {ex.Message}; greetings off this session");
+            speechOn = false;
+        }
+    }
+
+    void ClearGreetings()
+    {
+        foreach (var npc in greetingUntil.Keys)
+        {
+            try { Npcs.Speech(npc).Clear(); }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException) { }
+        }
+        greetingUntil.Clear();
+    }
+
+    void MaybeIdle(Villager v, VillagerLines lines, Player p)
+    {
+        if (idleAt.TryGetValue(v.Entity, out var at) && step < at) return;
+        idleAt[v.Entity] = step + (ulong)Random.Shared.Next(60, 150) * StepsPerSecond;
+        if (Random.Shared.NextDouble() > 0.4) return;
+        // Now and then a line about a neighbour who is in the same base.
+        IEnumerable<string> pool = Pool(lines, w => w.Idle, lines.Idle);
+        if (lines.About.Count > 0 && Random.Shared.NextDouble() < 0.3)
+        {
+            var here = Villagers.List().Where(o => o.Entity != v.Entity && o.Position is { } op && v.Position is { } vp && op.DistanceTo(vp) < 40)
+                .Select(o => VillagerKeys.KeyOf(o.NpcId)).Where(k => k is not null && lines.About.ContainsKey(k)).ToList();
+            if (here.Count > 0) pool = lines.About[here[Random.Shared.Next(here.Count)]!];
+        }
+        if (PickOne(pool) is { } line) Say(v, Fill(line, p), p);
+    }
+
+    [Subscribe]
+    void OnInteract(InteractEvent e)
+    {
+        if (!ready || !e.ByPlayer) return;
+        var v = Villagers.Of(e.Host);
+        if (v is not null)
+        {
+            // Talking to a villager: a farewell is owed when the player walks off within a minute.
+            farewellOwed[v.Entity] = (e.Guest, step + 60 * StepsPerSecond);
+            return;
+        }
+        StationUsed(e.Host, e.HostPosition);
+    }
+
+    void Farewells(List<Villager> all, List<Player> players)
+    {
+        foreach (var (npc, owed) in farewellOwed.ToList())
+        {
+            if (step > owed.Until) { farewellOwed.Remove(npc); continue; }
+            var v = all.FirstOrDefault(x => x.Entity == npc);
+            var p = players.FirstOrDefault(x => x.Entity == owed.Player);
+            if (v?.Position is not { } vp || p?.Position is not { } pp) continue;
+            if (pp.DistanceTo(vp) < 8) continue;
+            farewellOwed.Remove(npc);
+            if (VillagerKeys.KeyOf(v.NpcId) is { } key && chapters.Villagers.TryGetValue(key, out var lines)
+                && PickOne(Pool(lines, w => w.Farewells, lines.Farewells)) is { } line)
+                Say(v, Fill(line, p), p);
+        }
+    }
+
+    bool Say(Villager v, string line, Player listener)
+    {
+        if (speechOn)
+        {
+            try
+            {
+                var r = Npcs.Say(v.Entity, line, TimeSpan.FromSeconds(6));
+                if (r.Ok) return true;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException) { }
+        }
+        var key = VillagerKeys.KeyOf(v.NpcId);
+        Chat.Tell(listener.Entity, $"{(key is null ? "Villager" : VillagerKeys.NameOf(key))}: \"{line}\"");
+        return false;
+    }
+
+    internal bool SayAs(string key, string line)
+    {
+        var p = Players.All.FirstOrDefault(x => x.Position is not null);
+        if (p is null) return false;
+        var v = Villagers.List().FirstOrDefault(x => VillagerKeys.KeyOf(x.NpcId) == key && x.Position is { } at && at.DistanceTo(p.Position!.Value) < 40);
+        return v is not null && Say(v, Fill(line, p), p);
+    }
+
+    // ---- Jobs: a villager walks to a station you use, stays while it runs, then goes back.
+
+    [Subscribe]
+    void OnCraft(CraftEvent e)
+    {
+        if (!ready || !e.ByPlayer || e.Station == e.Operator) return;
+        StationUsed(e.Station, e.StationPosition);
+    }
+
+    void StationUsed(EntityId station, WorldPosition? where)
+    {
+        StationInfo? s;
+        try { s = Stations.Available && Stations.IsStation(station) ? Stations.Read(station) : null; }
+        catch (KilnUnavailableException) { return; }
+        if (s is null) return;
+        var at = where ?? s.Position;
+        var template = (s.Template ?? "").ToLowerInvariant();
+        if (stationTestKey is { } testKey)
+        {
+            stationTestKey = null;
+            var p = Host();
+            var who = p is null ? null : Villagers.List()
+                .Where(v => v.Position is not null && (testKey.Length == 0 || VillagerKeys.KeyOf(v.NpcId) == testKey))
+                .OrderBy(v => v.Position!.Value.DistanceTo(at)).FirstOrDefault();
+            if (who is not null && SendToWork(who, at, 60) && p is not null)
+                Chat.Tell(p.Entity, $"Test: {VillagerKeys.NameOf(VillagerKeys.KeyOf(who.NpcId) ?? "?")} walks to {s.Template} and stays 60 s.");
+            return;
+        }
+        var worker = Villagers.List()
+            .Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) is { } k && chapters.Villagers.TryGetValue(k, out var l)
+                        && l.Job is { } job && job.Stations.Any(w => template.Contains(w.ToLowerInvariant()))
+                        && v.Position.Value.DistanceTo(at) <= job.Range)
+            .OrderBy(v => v.Position!.Value.DistanceTo(at))
+            .FirstOrDefault();
+        if (worker is null) return;
+        SendToWork(worker, at, 90);
+    }
+
+    internal bool SendToWork(Villager v, WorldPosition station, int seconds)
+    {
+        try
+        {
+            var from = working.TryGetValue(v.Entity, out var w) ? w.From : v.Position!.Value;
+            // Stand a step to the side of the station, not inside it.
+            v.GoTo(new WorldPosition(station.X + 1.5, station.Y, station.Z + 1.5));
+            working[v.Entity] = (from, step + (ulong)seconds * StepsPerSecond);
+            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} walks to the station at {station}");
+            return true;
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
+        {
+            Log.Warn($"job: GoTo refused: {ex.Message}");
+            return false;
+        }
+    }
+
+    void BackFromWork(List<Villager> all)
+    {
+        foreach (var (npc, w) in working.ToList())
+        {
+            var v = all.FirstOrDefault(x => x.Entity == npc);
+            if (v is null) { working.Remove(npc); continue; }
+            // Arrived: stay put until the time is up.
+            if (step < w.Until)
+            {
+                if (v.Position is { } p && p.DistanceTo(w.From) > 2) try { v.Stay(); } catch (Exception) { }
+                continue;
+            }
+            working.Remove(npc);
+            try { v.GoTo(w.From); } catch (Exception) { }
+        }
+    }
+
+    // ---- Commands
+
+    [Command("legends status", Description = "Living Legends: chapters, side, flags")]
+    string Status(CommandContext c) =>
+        !ready ? "Living Legends is idle; kiln.log says why."
+        : $"side {State.Side}; flags: {(State.Flags.Count == 0 ? "none" : string.Join(", ", State.Flags))}\n"
+          + $"chapters: {(chapters.Loaded.Count == 0 ? "none" : string.Join("; ", chapters.Loaded))}"
+          + (chapters.Problems.Count == 0 ? "" : $"\nproblems: {string.Join("; ", chapters.Problems)}");
+
+    [Command("legends villagers", Description = "Every villager key chapters can use, and whether lines are loaded")]
+    string ListVillagers(CommandContext c) => string.Join("\n", VillagerKeys.Names.OrderBy(n => n.Value)
+        .Select(n => $"{n.Key} = {n.Value}{(chapters.Villagers.TryGetValue(n.Key, out var l) ? $" ({l.Greetings.Count + l.Idle.Count + l.Farewells.Count} lines{(l.Job is null ? "" : ", job")})" : "")}"));
+
+    [Command("legends lines", Description = "The lines loaded for one villager: legends lines <key>")]
+    string ShowLines(CommandContext c, [Greedy] string text = "")
+    {
+        var key = text.Trim();
+        if (!chapters.Villagers.TryGetValue(key, out var l)) return $"No lines for '{key}'. Try legends villagers.";
+        return $"{VillagerKeys.NameOf(key)}: {l.Greetings.Count} greetings, {l.Idle.Count} idle, {l.Farewells.Count} farewells, "
+               + $"{l.About.Values.Sum(a => a.Count)} about others, {l.When.Count} conditional sets{(l.Job is null ? "" : $", job at {string.Join("/", l.Job.Stations)}")}";
+    }
+
+    [Command("legends reload", Description = "Read every chapter's legends/*.json again", Permission = CommandPermission.Admin)]
+    string Reload(CommandContext c) { LoadChapters(); return Status(c); }
+
+    [Command("legends side", Description = "Test: set the feud side: legends side light|shadow|none", Permission = CommandPermission.Admin)]
+    string SetSide(CommandContext c, [Greedy] string text = "")
+    {
+        var side = text.Trim().ToLowerInvariant();
+        if (side is not ("light" or "shadow" or "none")) return "Use light, shadow or none.";
+        State.Side = side;
+        ClearGreetings();
+        return $"Side is now {side}.";
+    }
+
+    [Command("legends flag", Description = "Test: set or clear a story flag: legends flag <name> on|off", Permission = CommandPermission.Admin)]
+    string Flag(CommandContext c, [Greedy] string text = "")
+    {
+        var parts = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "legends flag <name> on|off";
+        var on = parts.Length < 2 || parts[1] != "off";
+        Legends.SetFlag(parts[0], on);
+        ClearGreetings();
+        return $"{parts[0]} {(on ? "on" : "off")}";
+    }
+
+    // ---- M0 experiments (docs/TEST-M0.md)
+
+    Player? Host() => Players.All.FirstOrDefault(p => p.Position is not null);
+
+    Villager? Nearest(string key)
+    {
+        var p = Host();
+        if (p is null) return null;
+        return Villagers.List()
+            .Where(v => v.Position is not null && (key.Length == 0 || VillagerKeys.KeyOf(v.NpcId) == key))
+            .OrderBy(v => v.Position!.Value.DistanceTo(p.Position!.Value))
+            .FirstOrDefault();
+    }
+
+    [Command("legends test follow", Description = "M0: the nearest villager (or one by key) follows you: legends test follow [key]", Permission = CommandPermission.Admin)]
+    string TestFollow(CommandContext c, [Greedy] string text = "")
+    {
+        var p = Host();
+        if (p is null || Nearest(text.Trim()) is not { } v) return "No player or villager found.";
+        try
+        {
+            v.Follow(p.Entity, 4, 40);
+            return $"{VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} follows you. Walk 100 m, glide, use a waypoint. legends test stop ends it.";
+        }
+        catch (Exception ex) { return $"Follow refused: {ex.GetType().Name}: {ex.Message}"; }
+    }
+
+    [Command("legends test stop", Description = "M0: every villager stops following and stops staying", Permission = CommandPermission.Admin)]
+    string TestStop(CommandContext c)
+    {
+        var n = 0;
+        foreach (var v in Villagers.List().Where(v => v.IsFollowing))
+        {
+            try { v.StopFollowing(); n++; } catch (Exception) { }
+        }
+        return $"{n} villager(s) stopped following.";
+    }
+
+    // Armed by `legends test station`: the next station a player uses gets this villager ("" = the nearest one).
+    string? stationTestKey;
+
+    [Command("legends test station", Description = "M0: open any station next; the nearest villager (or one by key) walks to it and stays 60 s", Permission = CommandPermission.Admin)]
+    string TestStation(CommandContext c, [Greedy] string text = "")
+    {
+        stationTestKey = text.Trim();
+        return "Armed. Press E on any crafting station in this base within the next minute.";
+    }
+
+    // ApplyBuff takes the BuffType's GUID. Kiln's catalog lists Rested (0xcdbe9c80) by id only, with no GUID, so the
+    // test names the buff by GUID.
+    [Command("legends test buff", Description = "M0: gives you a buff for 60 s through Abilities.ApplyBuff: legends test buff <buff GUID>", Permission = CommandPermission.Admin)]
+    string TestBuff(CommandContext c, [Greedy] string text = "")
+    {
+        var p = Host();
+        if (p is null) return "No player.";
+        if (!Guid.TryParse(text.Trim(), out var buff)) return "legends test buff <buff GUID>";
+        _ = ApplyTestBuff(p.Entity, buff);
+        return "ApplyBuff sent; the answer follows in chat. Look for the buff icon for 60 s.";
+    }
+
+    // ApplyBuff answers with a Task (the short-lived impact entity); a command must not wait on the tick thread.
+    async Task ApplyTestBuff(EntityId player, Guid buff)
+    {
+        try
+        {
+            var r = await Abilities.ApplyBuff(player, buff, TimeSpan.FromSeconds(60), player);
+            Chat.Tell(player, $"ApplyBuff: impact {r}.");
+        }
+        catch (Exception ex) { Chat.Tell(player, $"ApplyBuff refused: {ex.GetType().Name}: {ex.Message}"); }
+    }
+}
