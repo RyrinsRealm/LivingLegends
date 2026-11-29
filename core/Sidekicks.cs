@@ -13,8 +13,8 @@ namespace LivingLegends;
 // - When the player leaves the world, the Sidekick goes home (bed back, base working) and stays theirs: a following
 //   one comes back to them when they return.
 //
-// Role buffs (#4), biome lines (#11) and fighting (#1) are not here. The role and state parts (who is whose, home and
-// bed keeping) do not depend on following, so Vanguards can reuse them.
+// Role buffs (#4), biome lines (#11) and fighting (#1) are not here. A villager posted as a Vanguard (core/Vanguards.cs)
+// is not taken along.
 internal sealed class Sidekicks
 {
     public const string Role = "sidekick";
@@ -130,7 +130,7 @@ internal sealed class Sidekicks
 
     bool CanCome(string who, string key, uint npcId)
     {
-        if (!core.Ready || !HasRole(key) || !Unlocked(key)) return false;
+        if (!core.Ready || !HasRole(key) || !Unlocked(key) || core.IsVanguard(key)) return false;
         return OwnerOf(key) is not { } o || o.Player == who && o.Rec.Mode != SidekickMode.Follow && Is(o.Rec, npcId);
     }
 
@@ -176,6 +176,7 @@ internal sealed class Sidekicks
         if (!core.Ready) return "Living Legends is idle; kiln.log says why.";
         if (!HasRole(key)) return $"{Name(key)} is not a Sidekick: no chapter gives them \"role\": \"sidekick\".";
         if (!Unlocked(key)) return $"{Name(key)} is not unlocked as a Sidekick in this world yet.";
+        if (core.IsVanguard(key)) return $"{Name(key)} guards a base as a Vanguard; stand them down first.";
         var who = PlayerKey(p);
         if (OwnerOf(key) is { } o && o.Player != who) return $"{Name(key)} is already {o.Rec.PlayerName}'s Sidekick.";
         // Already theirs: the same copy of him as before.
