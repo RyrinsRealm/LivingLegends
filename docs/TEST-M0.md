@@ -1,4 +1,4 @@
-# Living Legends M0 test (core 0.0.1-m0.1)
+﻿# Living Legends M0 test (core 0.0.1-m0.1)
 
 Four experiments that decide how the rest of the mod is built, plus one check that a chapter attaches to the core.
 Play on your **test copy** of the world ("Legends Test"), never your main one. Living Larder can stay installed:
@@ -18,7 +18,7 @@ Commands go in the Kiln console (Insert opens the Kiln page) or I can run them f
 | 1b | With Living Larder: `larder hungry <Cade's base>`, talk to Cade | Living Larder's hunger lines still win over ours, and his menu still shows both mods' topics | |
 | 2 | **Villager walks to a station.** `legends test station`, then press E on any crafting station in the base | The nearest villager walks to that station, stands by it about 60 s, then walks back | |
 | 2b | **Job hook.** Use Cade's sawmill or a carpenter workbench (craft something) | Cade walks over to it, stays about 90 s, walks back | |
-| 3 | **Buff.** `legends test buff <buff GUID>` (Claude gives you the GUID; Kiln's catalog has none for Rested) | That buff's icon appears for about 60 s, and chat says `ApplyBuff: impact …` | |
+| 3 | **Buff.** `legends test buff <buff GUID>` (Claude gives you the GUID; Kiln's catalog has none for Rested) | That buff's icon appears for about 60 s, and chat says `ApplyBuff: impact â€¦` | |
 | 4 | **Follow.** Stand near Cade: `legends test follow carpenter01`. Walk 100 m, glide, then use a fast-travel point | He walks after you, catches up (teleports) when far behind, and turns up after fast travel. `legends test stop` ends it | |
 
 Write OK or what you saw in the Result column, or just tell me. If something fails, `kiln\logs\kiln.log` in the
@@ -34,7 +34,7 @@ game folder has a "living-legends" line saying why; I can read it.
 | 1 | OK. Quest, marker, report and +50 XP all worked (4979 to 5029 in kiln.log). The game shows no reward notice |
 | 1b | OK. Larder's hunger line replaces ours. A hungry base with food eats again within a minute, so look quickly |
 | 2 | OK from m0.3. m0.2 froze the villager 2 m into the walk. He stops about 3 m short of the station, and one villager ended up a floor above it |
-| 2b | Failed. The Table Saw's template name has no "sawmill" in it. Sample now matches "saw", and the core logs each station's template name on first use. Not retested |
+| 2b | OK from m0.4 with sample 0.0.2. The Table Saw's template is `T2_Table_Saw_Factory`, which the first sample missed by looking for "sawmill". The core now logs each station's template name on first use |
 | 3 | Skipped: no usable buff GUID for Rested. A Legends-owned buff comes in M1 |
 | 4 | OK with limits. Follows, catches up by teleport past 40 m, follows into the Shroud and through fast travel. Does not wake a sleeping villager, his morning routine pulls him away for a while, and he loses his bed when far from it |
 
