@@ -728,7 +728,7 @@ internal sealed class Vanguards
             if (speakers.Count == 0) continue;
             var s = speakers[Random.Shared.Next(speakers.Count)];
             // One bubble for every player near him: with more than one, no line naming one of them.
-            var crowd = here.Count(x => x.At!.Value.DistanceTo(s.Position!.Value) <= LivingLegendsMod.TalkRange) > 1;
+            var crowd = Players.All.Count(x => LivingLegendsMod.PosOf(x) is { } at && at.DistanceTo(s.Position!.Value) <= LivingLegendsMod.TalkRange) > 1;
             var pool = lines.Where(l => !crowd || !LivingLegendsMod.Names(l)).ToList();
             if (pool.Count == 0) continue;
             saferAt[key] = core.Step + SaferCooldown;
