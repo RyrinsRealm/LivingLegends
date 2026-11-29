@@ -99,7 +99,7 @@ public sealed class LivingLegendsMod : Mod
     }
 
     // Player.Position is the step's snapshot and is null when Kiln doesn't know it. PositionOf reads it live on the
-    // tick thread; Living Larder has always used it. M0 test B/C failed on the snapshot (2026-11-28).
+    // tick thread. The snapshot was null for the host of a solo world.
     static WorldPosition? PosOf(Player p)
     {
         try { return Players.PositionOf(p.Entity) ?? p.Position; }
@@ -297,11 +297,12 @@ public sealed class LivingLegendsMod : Mod
             var v = all.FirstOrDefault(x => x.Entity == npc);
             if (v is null) { working.Remove(npc); continue; }
             // At the station: stay put until the time is up. Still on the way: send them again, because the
-            // villager's own routine can cancel a GoTo. (m0.2 told them to stay 2 m from where they started.)
+            // villager's own routine can cancel a GoTo.
             if (step < w.Until)
             {
                 if (v.Position is not { } p) continue;
-                try { if (p.DistanceTo(w.Spot) <= 3) v.Stay(); else v.GoTo(w.Spot); } catch (Exception) { }
+                try { if (p.DistanceTo(w.Spot) <= 3) v.Stay(); else v.GoTo(w.Spot); }
+                catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { }
                 continue;
             }
             working.Remove(npc);
@@ -372,7 +373,7 @@ public sealed class LivingLegendsMod : Mod
     string Near(CommandContext c)
     {
         var p = Host();
-        if (p is null || PosOf(p) is not { } at) return $"No player position (snapshot {(!Players.All.Any() ?"has no players" : "position null")}).";
+        if (p is null || PosOf(p) is not { } at) return "Kiln has no position for you yet.";
         var rows = Villagers.List()
             .Where(v => v.Position is { } vp && vp.DistanceTo(at) <= 40)
             .OrderBy(v => v.Position!.Value.DistanceTo(at))
