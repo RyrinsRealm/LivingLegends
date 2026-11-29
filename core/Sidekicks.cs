@@ -13,8 +13,9 @@ namespace LivingLegends;
 // - When the player leaves the world, the Sidekick goes home (bed back, base working) and stays theirs: a following
 //   one comes back to them when they return.
 //
-// Stage 2 (issue #32): a following Sidekick with a combat body fights beside his player (Sidekicks.Escort.cs). A
-// villager posted as a Vanguard (core/Vanguards.cs) is not taken along.
+// Stage 2 (issue #32): a following Sidekick with a combat body fights beside his player (Sidekicks.Escort.cs), and his
+// role's buff and biome lines come while he is with them (Sidekicks.Roles.cs). A villager posted as a Vanguard
+// (core/Vanguards.cs) is not taken along.
 internal sealed partial class Sidekicks
 {
     public const string Role = "sidekick";
@@ -76,6 +77,7 @@ internal sealed partial class Sidekicks
         arrived.Clear();
         trips.Clear();
         ResetEscorts();
+        ResetRoles();
     }
 
     public static string FlagOf(string key) => $"sidekick.{key}";
@@ -190,6 +192,7 @@ internal sealed partial class Sidekicks
         if (State.Sidekicks.TryGetValue(who, out var old) && old.Villager != key)
         {
             State.Sidekicks.Remove(who);
+            RoleBuffOff(who);
             var oldV = FindVillager(old.Villager, old.NpcId, p);
             if (oldV is not null) StandDown(oldV);
             SendHome(old, oldV, old.Mode != SidekickMode.Home, LineTime);
@@ -238,6 +241,7 @@ internal sealed partial class Sidekicks
         if (Hold(v, here) is { } refused) return refused;
         rec.Mode = SidekickMode.Wait;
         rec.WaitAt = Spot.Of(here);
+        RoleBuffOff(PlayerKey(p));
         Ack(v, rec.Villager, l => l.Wait, p);
         return $"{Name(rec.Villager)} waits here.";
     }
@@ -247,6 +251,7 @@ internal sealed partial class Sidekicks
         var who = PlayerKey(p);
         if (!State.Sidekicks.TryGetValue(who, out var rec)) return "You have no Sidekick.";
         State.Sidekicks.Remove(who);
+        RoleBuffOff(who);
         var v = FindVillager(rec.Villager, rec.NpcId, p);
         if (v is not null)
         {
@@ -264,6 +269,7 @@ internal sealed partial class Sidekicks
     {
         if (OwnerOf(key) is not { } o) return $"{Name(key)} is nobody's Sidekick.";
         State.Sidekicks.Remove(o.Player);
+        RoleBuffOff(o.Player);
         var v = FindVillager(key, o.Rec.NpcId, null);
         if (v is not null) StandDown(v);
         SendHome(o.Rec, v, o.Rec.Mode != SidekickMode.Home, 0);
@@ -275,7 +281,7 @@ internal sealed partial class Sidekicks
         var rows = State.Sidekicks.Select(kv =>
             $"{Name(kv.Value.Villager)}: {kv.Value.Mode switch { SidekickMode.Follow => "follows", SidekickMode.Wait => "waits for", _ => "is home, waiting for" }} "
             + $"{kv.Value.PlayerName}{(kv.Value.Resume ? " (comes back to them)" : "")}; home {kv.Value.Home?.ToString() ?? "unknown"}, bed {kv.Value.Bed?.ToString() ?? "none"}"
-            + $"; {FightStatus(kv.Value)}").ToList();
+            + $"; {FightStatus(kv.Value)}; {BuffStatus(kv.Key)}").ToList();
         var unlocked = State.Flags.Where(f => f.StartsWith("sidekick.", StringComparison.Ordinal)).Select(f => f[9..]).ToList();
         var roles = VillagerKeys.Names.Keys.Where(HasRole).ToList();
         return (rows.Count == 0 ? "No Sidekicks out." : string.Join("\n", rows))
@@ -462,6 +468,9 @@ internal sealed partial class Sidekicks
         if (!present.Remove(p.Entity, out var gone)) return;
         var who = gone.Key;
         arrived.Remove(who);
+        // Their entity is gone: their role buff can't be taken off now (the keeper's buff time bounds it).
+        roleBuffs.Remove(who);
+        core.Buffs.Gone(p.Entity);
         if (State.Sidekicks.TryGetValue(who, out var rec) && rec.Mode != SidekickMode.Home) ownerGone.TryAdd(rec.Villager, core.Step);
     }
 
@@ -500,6 +509,7 @@ internal sealed partial class Sidekicks
     {
         if (trips.Count > 0) Trips();
         Escorts();
+        if (core.Step % (2 * Second) == 0) Roles();
         if (arrived.Count == 0 && ownerGone.Count == 0 || core.Step % (2 * Second) != 0) return;
         List<Villager> all;
         try { all = Villagers.List().ToList(); }

@@ -101,6 +101,14 @@ public sealed partial class LivingLegendsMod
         return sidekicks.ForceEscort(p, seconds);
     }
 
+    [Command("legends test song", Description = "Test: your Sidekick's next role buff now, when the chapter gives them more than one", Permission = CommandPermission.Admin)]
+    string TestSong(CommandContext c) =>
+        !Ready ? Idle : Caller(c) is { } p ? sidekicks.NextSong(p) : NotAPlayer;
+
+    [Command("legends test biomeline", Description = "Test: your following Sidekick says a biome line now (a new biome's, else an idle one), whatever the rates", Permission = CommandPermission.Admin)]
+    string TestBiomeLine(CommandContext c) =>
+        !Ready ? Idle : Caller(c) is { } p ? sidekicks.ForceBiomeLine(p) : NotAPlayer;
+
     [Command("legends test sidekick", Description = "Test: give a villager the Sidekick role for this session and unlock them: legends test sidekick <key>", Permission = CommandPermission.Admin)]
     string TestSidekick(CommandContext c, [Greedy] string text = "")
     {
