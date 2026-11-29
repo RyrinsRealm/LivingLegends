@@ -26,6 +26,66 @@ public sealed class VillagerLines
     public string? Role { get; set; }
     // Optional: what a Sidekick says when told to come, wait or go home.
     public SidekickLines? Sidekick { get; set; }
+    // Optional: a Vanguard's base lines, tales of the raid and switches.
+    public VanguardLines? Vanguard { get; set; }
+}
+
+public sealed class VanguardLines
+{
+    // Said now and then by the other villagers of the base he guards ("we feel safer").
+    public List<string> Safer { get; set; } = [];
+    // Tales of the raid by biome (the game's biome names in lower case, as Biomes.At gives them: "grassland",
+    // "deepforest", ...), and "any" for a base whose biome has none.
+    public Dictionary<string, List<TaleSpec>> Tales { get; set; } = new();
+    // The protection buff in his base, a game buff id ("0xefc72030"); null for the core's default (Vanguards.DefaultAura).
+    public string? Aura { get; set; }
+    // false: he guards without fighting (no watch order). Null or true: he fights when a hostile comes near his base.
+    public bool? Fight { get; set; }
+}
+
+// One tale: its lines, said in order, and maybe a gift at the end. In JSON a plain list of lines, or
+// { "lines": [...], "gift": { "item": "...", "count": 1, "minTales": 3 } }.
+[JsonConverter(typeof(TaleSpecConverter))]
+public sealed class TaleSpec
+{
+    public List<string> Lines { get; set; } = [];
+    public GiftSpec? Gift { get; set; }
+}
+
+public sealed class GiftSpec
+{
+    // A game item's name ("Ring_T1_Ring_of_Health") or a mod item's, as Items.Lookup knows it.
+    public string Item { get; set; } = "";
+    public int Count { get; set; } = 1;
+    // A tale with a gift is told only once the player has heard this many of this Vanguard's tales: rarer gifts later.
+    public int MinTales { get; set; }
+}
+
+public sealed class TaleSpecConverter : JsonConverter<TaleSpec>
+{
+    // The object form; its own type, so reading it does not come back to this converter.
+    sealed class TaleObject
+    {
+        public List<string> Lines { get; set; } = [];
+        public GiftSpec? Gift { get; set; }
+    }
+
+    public override TaleSpec Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        switch (reader.TokenType)
+        {
+            case JsonTokenType.StartArray:
+                return new TaleSpec { Lines = JsonSerializer.Deserialize<List<string>>(ref reader, options) ?? [] };
+            case JsonTokenType.StartObject:
+                var o = JsonSerializer.Deserialize<TaleObject>(ref reader, options) ?? new TaleObject();
+                return new TaleSpec { Lines = o.Lines, Gift = o.Gift };
+            default:
+                throw new JsonException("a tale is a list of lines, or { \"lines\": [...], \"gift\": {...} }");
+        }
+    }
+
+    public override void Write(Utf8JsonWriter writer, TaleSpec value, JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(writer, new TaleObject { Lines = value.Lines, Gift = value.Gift }, options);
 }
 
 public sealed class SidekickLines
@@ -51,8 +111,8 @@ public sealed class JobSpec
     public double Range { get; set; } = 25;
 }
 
-// Every chapter's villagers merged: later chapters add lines (Sidekick lines too) to earlier ones; a job or role is the
-// last one given.
+// Every chapter's villagers merged: later chapters add lines (Sidekick and Vanguard lines and tales too) to earlier ones;
+// a job, a role, a Vanguard's aura or fight switch is the last one given.
 public sealed class Chapters
 {
     static readonly JsonSerializerOptions Json = new()
@@ -119,6 +179,18 @@ public sealed class Chapters
                 have.Sidekick.Follow.AddRange(sk.Follow);
                 have.Sidekick.Wait.AddRange(sk.Wait);
                 have.Sidekick.Home.AddRange(sk.Home);
+            }
+            if (v.Vanguard is { } vg)
+            {
+                have.Vanguard ??= new VanguardLines();
+                have.Vanguard.Safer.AddRange(vg.Safer);
+                foreach (var (biome, tales) in vg.Tales)
+                {
+                    if (!have.Vanguard.Tales.TryGetValue(biome, out var list)) have.Vanguard.Tales[biome] = list = [];
+                    list.AddRange(tales);
+                }
+                have.Vanguard.Aura = vg.Aura ?? have.Vanguard.Aura;
+                have.Vanguard.Fight = vg.Fight ?? have.Vanguard.Fight;
             }
         }
     }

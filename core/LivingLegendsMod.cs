@@ -13,7 +13,7 @@ public sealed partial class LivingLegendsMod : Mod
     // Living Larder's hunger greetings use priority 10; ours sit under them, so a hungry villager still says so.
     const int SpeechPriority = 5;
     const ulong StepsPerSecond = 60;
-    const double TalkRange = 12;
+    internal const double TalkRange = 12;
 
     internal LegendState State { get; private set; } = new();
     // Running a world whose data is loaded. A hosted world starts about 10 s before the game loads its data, and what is
@@ -29,6 +29,7 @@ public sealed partial class LivingLegendsMod : Mod
 
     Chapters chapters = new();
     Sidekicks sidekicks = null!;
+    Vanguards vanguards = null!;
     // This instance runs the world: from ServerStarted to ServerStopping. A side "both" mod stays loaded across a
     // client's hosted worlds and into a joined one, where there is no server world and the server calls throw.
     bool started;
@@ -52,6 +53,8 @@ public sealed partial class LivingLegendsMod : Mod
         Legends.Core = this;
         sidekicks = new Sidekicks(this);
         sidekicks.Register();
+        vanguards = new Vanguards(this);
+        vanguards.Register();
         Context.Tick.Pre += OnPre;
         // A hot reload loads this instance into a running world, after its ServerStarted.
         if (Lifecycle.IsServerRunning) Start();
@@ -71,9 +74,13 @@ public sealed partial class LivingLegendsMod : Mod
     {
         State = WorldData.Get<LegendState>("legends");
         worldData = true;
-        Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags, {State.Sidekicks.Count} Sidekick(s)");
-        // Sidekicks start with the world's data: who is out, and whose player is here.
-        if (started) sidekicks.Start();
+        Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags, {State.Sidekicks.Count} Sidekick(s), {State.VanguardPosts.Count} Vanguard(s)");
+        // Sidekicks and Vanguards start with the world's data: who is out or posted, and whose player is here.
+        if (started)
+        {
+            sidekicks.Start();
+            vanguards.Start();
+        }
     }
 
     void ReleaseWorld()
@@ -97,6 +104,7 @@ public sealed partial class LivingLegendsMod : Mod
         working.Clear();
         stationTest = null;
         sidekicks.Reset();
+        vanguards.Reset();
         ReleaseWorld();
     }
 
@@ -129,12 +137,17 @@ public sealed partial class LivingLegendsMod : Mod
         foreach (var l in chapters.Loaded) Log.Info($"chapter: {l}");
         foreach (var p in chapters.Problems) Log.Warn($"chapter problem: {p}");
         ClearGreetings();
+        if (Ready) vanguards.ChaptersChanged();
     }
 
     void OnPre(in TickInfo tick)
     {
         step++;
-        if (Ready && step % StepsPerSecond == 0) sidekicks.Tick();
+        if (Ready && step % StepsPerSecond == 0)
+        {
+            sidekicks.Tick();
+            vanguards.Tick();
+        }
         if (!Ready || step % (2 * StepsPerSecond) != 0) return;
         List<Villager> all;
         try { all = Villagers.List().ToList(); }
@@ -184,7 +197,7 @@ public sealed partial class LivingLegendsMod : Mod
 
     // A bubble is one per villager, and every player near him sees it: with more than one player in talk range, a line
     // that names one of them is wrong for the others.
-    static bool Names(string line) => line.Contains("{player}", StringComparison.Ordinal);
+    internal static bool Names(string line) => line.Contains("{player}", StringComparison.Ordinal);
 
     static string? PickOne(IEnumerable<string> pool)
     {
@@ -277,11 +290,12 @@ public sealed partial class LivingLegendsMod : Mod
         }
     }
 
-    // A Sidekick command took this villager: no walk back from a job (a GoTo ends Follow), no farewell as they leave.
-    internal void ClaimVillager(EntityId npc)
+    // A Sidekick or Vanguard took this villager: no walk back from a job (a GoTo ends Follow), no farewell as they leave.
+    // True when he was at a job: its Stay at the station still holds him (the walk back is what ends it).
+    internal bool ClaimVillager(EntityId npc)
     {
-        working.Remove(npc);
         foreach (var owed in farewellOwed.Keys.Where(k => k.Npc == npc).ToList()) farewellOwed.Remove(owed);
+        return working.Remove(npc);
     }
 
     internal bool Say(Villager v, string line, Player listener)
@@ -355,7 +369,7 @@ public sealed partial class LivingLegendsMod : Mod
             return;
         }
         var worker = Villagers.List()
-            .Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) is { } k && !sidekicks.IsOut(v.NpcId) && !AtWorkFor(v, user, at)
+            .Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) is { } k && !OnDuty(v.NpcId) && !AtWorkFor(v, user, at)
                         && chapters.Villagers.TryGetValue(k, out var l)
                         && l.Job is { } job && job.Stations.Any(w => template.Contains(w.ToLowerInvariant()))
                         && v.Position.Value.DistanceTo(at) <= job.Range)

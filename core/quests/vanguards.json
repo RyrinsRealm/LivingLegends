@@ -1,0 +1,30 @@
+// Vanguard topics in the villagers' own talk menu (core/Vanguards.cs). Every Vanguard opens the one dialogue "vanguard";
+// "Guard this base." shows while the villager has "role": "vanguard" in a chapter, is unlocked in this world, is nobody's
+// Sidekick, guards nothing yet and stands in a base that has no Vanguard; "Stand down." while he guards one. Each calls
+// the C# action of the same name, which reads the villager from the context's NpcId. This file lists the design bible's
+// five Vanguards; another villager needs an entry here (or in a chapter's own quests/*.json) with its template. A
+// crafter's base copies (Oswald's "_8k_versionN") have templates of their own and are not listed yet.
+// Keep option order: a line's id includes its index.
+{
+  "format": 1,
+  "npcs": {
+    "vg_blacksmith01": { "template": "NPC_Workshop_Blacksmith01", "dialogue": "vanguard" },
+    "vg_blacksmith_assistant_01": { "template": "NPC_Workshop_Blacksmith_Assistant_01", "dialogue": "vanguard" },
+    "vg_oscar_godwin": { "template": "Townsfolk_Male_villager_03_OscarGodwin", "dialogue": "vanguard" },
+    "vg_carpenter_assistant_01": { "template": "NPC_Workshop_Carpenter_Assistant_01", "dialogue": "vanguard" },
+    "vg_ramone_jones": { "template": "Townsfolk_Male_villager_02_RamoneJones", "dialogue": "vanguard" }
+  },
+  "dialogues": {
+    "vanguard": {
+      "start": "hello",
+      "nodes": {
+        "hello": { "options": [
+          { "text": { "en": "Guard this base." }, "if": { "predicate": "legends.vanguard.post" },
+            "do": [ { "call": "legends.vanguard.post" } ], "reply": { "en": "Nothing gets past me." }, "close": true },
+          { "text": { "en": "Stand down." }, "if": { "predicate": "legends.vanguard.standdown" },
+            "do": [ { "call": "legends.vanguard.standdown" } ], "reply": { "en": "Fine. Someone else can worry for a while." }, "close": true }
+        ] }
+      }
+    }
+  }
+}
