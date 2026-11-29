@@ -23,6 +23,7 @@ internal sealed partial class Sidekicks
     // No hit on or by the player or him for this long: the fight is over. Longer than Kiln's Watch default (10 s): a fight
     // has gaps while enemies close in or reposition, and each switch swaps his brains.
     const ulong CalmAfter = 15 * Second;
+    const ulong RetryAfter = 10 * Second;
 
     sealed class Escort
     {
@@ -43,6 +44,9 @@ internal sealed partial class Sidekicks
     readonly HashSet<uint> refollow = new();
     // Sidekicks who can't fight this session (no combat body, a refusal that does not pass): no order each hit.
     readonly HashSet<uint> noFight = new();
+    // Sidekicks whose order was refused for a reason that passes: not asked again before this step (one ask, and one log
+    // line, per RetryAfter rather than per hit).
+    readonly Dictionary<uint, ulong> retryAt = new();
     readonly HashSet<string> warned = new();
 
     void ResetEscorts()
@@ -51,6 +55,7 @@ internal sealed partial class Sidekicks
         standing.Clear();
         refollow.Clear();
         noFight.Clear();
+        retryAt.Clear();
     }
 
     bool FightsOn(string key) =>
@@ -94,6 +99,7 @@ internal sealed partial class Sidekicks
         var last = until ?? core.Step;
         if (escorts.Values.FirstOrDefault(x => x.Who == who) is { } on) { on.LastHit = Math.Max(on.LastHit, last); return; }
         if (!FightsOn(rec.Villager) || noFight.Contains(rec.NpcId) || standing.Contains(rec.NpcId)) return;
+        if (retryAt.TryGetValue(rec.NpcId, out var retry) && core.Step < retry) return;
         if (FindVillager(rec.Villager, rec.NpcId, p) is not { } v) return;
         var x = new Escort { Key = rec.Villager, Who = who, Player = p.Entity, Villager = v.Entity, LastHit = last };
         if (Order(x, v)) escorts[v.NpcId] = x;
@@ -132,7 +138,9 @@ internal sealed partial class Sidekicks
                 return true;
             case VillagerCombatRefusal.Unavailable:
             case VillagerCombatRefusal.PlayerOffline:
-                // Passes: the next hit asks again.
+            case VillagerCombatRefusal.Downed:
+                // Passes: a hit after RetryAfter asks again.
+                retryAt[v.NpcId] = core.Step + RetryAfter;
                 Log.Info($"sidekick: {Name(x.Key)}: escort refused for now: {r.Refusal} ({r.Reason})");
                 return false;
             default:
@@ -260,6 +268,7 @@ internal sealed partial class Sidekicks
     public void ChaptersChanged()
     {
         noFight.Clear();
+        retryAt.Clear();
         foreach (var (npcId, x) in escorts.ToList())
         {
             if (FightsOn(x.Key)) continue;
@@ -285,6 +294,7 @@ internal sealed partial class Sidekicks
         var who = PlayerKey(p);
         if (!State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return "No Sidekick is following you.";
         noFight.Remove(rec.NpcId);
+        retryAt.Remove(rec.NpcId);
         // The fight counts as on until then: its last hit CalmAfter before it.
         var until = core.Step + (ulong)Math.Max(0, seconds) * Second;
         InFight(who, p, until > CalmAfter ? until - CalmAfter : 0);
