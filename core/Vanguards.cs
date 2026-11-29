@@ -603,8 +603,9 @@ internal sealed class Vanguards
                 : new WorldPosition(pp.X + (vp.X - pp.X) * TaleDistance / d, pp.Y + (vp.Y - pp.Y) * TaleDistance / d, pp.Z + (vp.Z - pp.Z) * TaleDistance / d);
             var hold = TimeSpan.FromSeconds((double)(TaleWalk + LineGap * (ulong)(tale.Lines.Count + 1)) / Second);
             try { v.HoldAt(spot, hold); }
-            catch (Exception ex) when (ex is KilnUnavailableException or ArgumentOutOfRangeException)
+            catch (Exception ex) when (ex is NotSupportedException or ArgumentException or KeyNotFoundException or InvalidOperationException)
             {
+                v.Release();
                 Log.Warn($"vanguard: {Name(post.Villager)}: HoldAt refused ({ex.Message}); tells the tale where he stands");
             }
         }

@@ -569,8 +569,9 @@ internal sealed partial class Sidekicks
     string? Hold(Villager v, WorldPosition spot)
     {
         try { v.HoldAt(spot, Timeout.InfiniteTimeSpan); return null; }
-        catch (Exception ex) when (ex is KilnUnavailableException or ArgumentOutOfRangeException)
+        catch (Exception ex) when (ex is NotSupportedException or ArgumentException or KeyNotFoundException or InvalidOperationException)
         {
+            v.Release(); // HoldAt can install the hold before its first GoTo fails.
             Log.Warn($"sidekick: {Name(VillagerKeys.KeyOf(v.NpcId) ?? "?")}: HoldAt refused: {ex.Message}");
             return $"Wait refused: {ex.Message}";
         }
