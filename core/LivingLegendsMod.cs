@@ -68,6 +68,7 @@ public sealed partial class LivingLegendsMod : Mod
 
     public override void OnUnload()
     {
+        if (Ready) Buffs.Unload();
         ClearGreetings();
         ReleaseWorld();
         if (Legends.Core == this) Legends.Core = null;

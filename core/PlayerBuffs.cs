@@ -15,20 +15,20 @@ internal sealed class PlayerBuffs
 {
     const ulong Second = 60;
     static readonly TimeSpan BuffTime = TimeSpan.FromMinutes(10);
-    // Renewed Lead before it runs out; on again Gap after the removal.
-    const ulong Renew = 570 * Second, Lead = 30 * Second, Gap = 2 * Second;
+    // Renew half a minute before expiry. Leave a gap after the game answers removal.
+    const ulong Renew = 570 * Second, Gap = 2 * Second;
 
     sealed class Held
     {
         public readonly HashSet<string> By = [];
-        // On again at this step (0: it is on); renewed at RenewAt.
-        public ulong ApplyAt, RenewAt;
+        public required PlayerRef Session;
+        public ulong Due;
+        public bool Applied, Busy;
+        public ulong SafeToRemove;
     }
 
     readonly LivingLegendsMod core;
     readonly Dictionary<(EntityId Player, uint Buff), Held> held = new();
-    // When each buff last came off each player: on again only after Gap.
-    readonly Dictionary<(EntityId Player, uint Buff), ulong> offAt = new();
     Logger Log => core.ModLog;
 
     public PlayerBuffs(LivingLegendsMod core) => this.core = core;
@@ -43,114 +43,115 @@ internal sealed class PlayerBuffs
         return uint.TryParse(hex ? t[2..] : t, hex ? NumberStyles.HexNumber : NumberStyles.None, CultureInfo.InvariantCulture, out id) && id != 0;
     }
 
-    public bool Has(EntityId player, uint buff, string by) => held.TryGetValue((player, buff), out var h) && h.By.Contains(by);
-
     public void On(EntityId player, uint buff, string by)
     {
         var k = (player, buff);
-        if (held.TryGetValue(k, out var h)) { h.By.Add(by); return; }
-        h = held[k] = new Held();
+        if (Players.Find(player) is not { InGame: true } p) return;
+        var session = (PlayerRef)p;
+        if (held.TryGetValue(k, out var h) && h.Session.Entity == session.Entity)
+        {
+            h.By.Add(by);
+            return;
+        }
+        held[k] = h = new Held { Session = session };
         h.By.Add(by);
-        // Taken off this player a moment ago (they crossed straight into another guarded base, a Sidekick came back into
-        // range): the game clears a removed buff a step after the removal's answer, so an application now would only renew
-        // the buff on its way out. On after the gap, as at a renewal.
-        if (offAt.TryGetValue(k, out var off) && core.Step < off + Gap)
-        {
-            h.ApplyAt = off + Gap;
-            return;
-        }
-        // Still on from before (back in the world within its time, a hot reload): an application keeps the time it has
-        // left, so the renewal goes by that.
-        if (TimeLeft(player, buff) is { } left)
-        {
-            h.RenewAt = core.Step + (left > Lead ? left - Lead : 0);
-            return;
-        }
-        h.RenewAt = core.Step + Renew;
-        _ = Apply(player, buff);
+        // An earlier instance may already have requested removal at unload. Reclaim a lingering
+        // buff through a completed removal before relying on its duration.
+        if (TimeLeft(player, buff) is not null) _ = Remove(player, buff, h);
+        else _ = Apply(player, buff, h);
     }
 
     public void Off(EntityId player, uint buff, string by)
     {
-        var k = (player, buff);
-        if (!held.TryGetValue(k, out var h) || !h.By.Remove(by) || h.By.Count > 0) return;
-        held.Remove(k);
-        // Between a renewal's removal and its new application it is off already.
-        if (h.ApplyAt != 0) return;
-        offAt[k] = core.Step;
-        _ = Remove(player, buff);
+        if (!held.TryGetValue((player, buff), out var h) || !h.By.Remove(by) || h.By.Count > 0) return;
+        if (!h.Busy && h.Applied && h.Session.IsOnline && core.Step >= h.SafeToRemove) _ = Remove(player, buff, h);
     }
 
-    // The player left the world: their entity is gone with them, so nothing can be taken off now (BuffTime bounds it).
     public void Gone(EntityId player)
     {
         foreach (var k in held.Keys.Where(k => k.Player == player).ToList()) held.Remove(k);
-        foreach (var k in offAt.Keys.Where(k => k.Player == player).ToList()) offAt.Remove(k);
     }
 
-    public void Reset()
+    public void Reset() => held.Clear();
+
+    public void Unload()
     {
-        held.Clear();
-        offAt.Clear();
+        foreach (var ((player, buff), h) in held.ToList())
+        {
+            h.By.Clear();
+            if (!h.Busy && h.Applied && h.Session.IsOnline) _ = Remove(player, buff, h);
+        }
+        Reset();
     }
 
-    // Every second.
     public void Tick()
     {
-        foreach (var ((player, buff), h) in held)
+        foreach (var (k, h) in held.ToList())
         {
-            if (h.ApplyAt != 0)
+            if (!h.Session.IsOnline) { held.Remove(k); continue; }
+            if (h.Busy) continue;
+            if (h.Applied)
             {
-                if (core.Step < h.ApplyAt) continue;
-                h.ApplyAt = 0;
-                h.RenewAt = core.Step + Renew;
-                _ = Apply(player, buff);
+                if (core.Step >= h.SafeToRemove && (h.By.Count == 0 || core.Step >= h.Due)) _ = Remove(k.Player, k.Buff, h);
             }
-            else if (core.Step >= h.RenewAt)
+            else if (core.Step >= h.Due)
             {
-                h.ApplyAt = core.Step + Gap;
-                offAt[(player, buff)] = core.Step;
-                _ = Remove(player, buff);
+                if (h.By.Count == 0) held.Remove(k);
+                else _ = Apply(k.Player, k.Buff, h);
             }
         }
-        foreach (var (k, at) in offAt.ToList())
-            if (core.Step >= at + Gap && !held.ContainsKey(k)) offAt.Remove(k);
     }
 
     // Steps of this buff the player has left: null when they don't have it, 0 when the game doesn't say.
-    static ulong? TimeLeft(EntityId player, uint buff)
+    ulong? TimeLeft(EntityId player, uint buff)
     {
         try
         {
             foreach (var b in Abilities.BuffsOf(player))
                 if (b.Is(buff)) return b.Remaining is { } r && r > TimeSpan.Zero ? (ulong)(r.TotalSeconds * Second) : 0;
         }
-        catch (KilnUnavailableException) { }
+        catch (KilnUnavailableException ex) { Log.Warn($"buffs: could not read player {player}'s buffs: {ex.Message}"); }
         return null;
     }
 
     // ApplyBuffById answers with a Task (the short-lived impact entity); nothing here waits on the tick thread. The task
     // faults with SpawnException when the game refuses that impact entity.
-    async Task Apply(EntityId player, uint buff)
+    async Task Apply(EntityId player, uint buff, Held h)
     {
-        try { await Abilities.ApplyBuffById(player, buff, BuffTime, player); }
+        h.Busy = true;
+        try
+        {
+            await Abilities.ApplyBuffById(player, buff, BuffTime, player);
+            h.Applied = true;
+            h.Due = core.Step + Renew;
+            h.SafeToRemove = core.Step + 1; // the impact runs in the game after submission
+        }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException or SpawnException)
         {
+            h.Due = core.Step + 10 * Second;
             Log.Warn($"buffs: 0x{buff:x8} not applied to player {player}: {ex.Message}");
         }
+        finally { h.Busy = false; }
     }
 
-    async Task Remove(EntityId player, uint buff)
+    async Task Remove(EntityId player, uint buff, Held h)
     {
+        h.Busy = true;
         try
         {
             var r = await Abilities.RemoveBuff(player, buff);
+            if (!held.TryGetValue((player, buff), out var current) || current != h || !h.Session.IsOnline) return;
+            h.Applied = !r.Ok && TimeLeft(player, buff) is not null;
+            h.Due = h.SafeToRemove = core.Step + (h.Applied ? 10 * Second : Gap);
             // Not there any more (it ran out, or the player died) is fine.
             if (!r.Ok) Log.Info($"buffs: 0x{buff:x8} not removed from player {player}: {r.Reason}");
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
         {
+            h.Applied = true;
+            h.Due = h.SafeToRemove = core.Step + 10 * Second;
             Log.Warn($"buffs: 0x{buff:x8} not removed from player {player}: {ex.Message}");
         }
+        finally { h.Busy = false; }
     }
 }
