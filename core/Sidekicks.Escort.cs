@@ -240,6 +240,12 @@ internal sealed partial class Sidekicks
         if (e.From != VillagerState.WaitingCloseToPlayer) return;
         var waiting = escorts.TryGetValue(e.NpcId, out var x) && x.Waiting ? x : null;
         if (waiting is null) return;
+        if (!present.TryGetValue(waiting.Player, out var owner) || owner.Key != waiting.Who ||
+            !State.Sidekicks.TryGetValue(waiting.Who, out var rec) || rec.Mode != SidekickMode.Follow || rec.NpcId != e.NpcId)
+        {
+            escorts.Remove(e.NpcId);
+            return;
+        }
         if (Villagers.Of(e.Entity) is not { } v) return;
         if (core.Step >= waiting.CalmAt || !Order(waiting, v)) escorts.Remove(e.NpcId);
     }

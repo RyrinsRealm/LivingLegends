@@ -475,9 +475,16 @@ internal sealed partial class Sidekicks
     void Gone(Player p)
     {
         if (!core.Started) return;
-        if (!present.Remove(p.Entity, out var gone)) return;
+        if (!present.TryGetValue(p.Entity, out var gone) || gone.Player.JoinedStep != p.JoinedStep) return;
+        present.Remove(p.Entity);
         var who = gone.Key;
         arrived.Remove(who);
+        if (State.Sidekicks.TryGetValue(who, out var outWith) && outWith.Mode == SidekickMode.Follow)
+        {
+            // The numeric player slot may already name a newcomer before Kiln checks its follow target.
+            escorts.Remove(outWith.NpcId);
+            if (FindVillager(outWith.Villager, outWith.NpcId, null) is { } v && StandDown(v)) v.Release();
+        }
         // Their entity is gone: their role buff can't be taken off now (the keeper's buff time bounds it).
         roleBuffs.Remove(who);
         core.Buffs.Gone(p.Entity);
