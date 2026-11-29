@@ -36,9 +36,6 @@ internal sealed partial class Sidekicks
 
     // Our escorts by NpcId: ordered, or waiting for a talk to end.
     readonly Dictionary<uint, Escort> escorts = new();
-    // Sidekicks whose escort ended because he left the world while it lasted (Kiln has no event for a villager
-    // appearing, kiln-ask #30): looked at every two seconds until he is back, then he follows again.
-    readonly HashSet<uint> refollow = new();
     // Sidekicks who can't fight this session (no combat body, a refusal that does not pass): no order each hit.
     readonly HashSet<uint> noFight = new();
     // Sidekicks whose order was refused for a reason that passes: not asked again before this step (one ask, and one log
@@ -49,7 +46,6 @@ internal sealed partial class Sidekicks
     void ResetEscorts()
     {
         escorts.Clear();
-        refollow.Clear();
         noFight.Clear();
         retryAt.Clear();
     }
@@ -92,7 +88,7 @@ internal sealed partial class Sidekicks
 
     void InFight(string who, Player p, ulong? until = null)
     {
-        if (!State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return;
+        if (!((PlayerRef)p).IsOnline || !State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return;
         var calmAt = until ?? (core.Step + CalmAfter);
         if (escorts.Values.FirstOrDefault(x => x.Who == who) is { } on) { on.CalmAt = Math.Max(on.CalmAt, calmAt); return; }
         if (!FightsOn(rec.Villager) || noFight.Contains(rec.NpcId)) return;
@@ -176,12 +172,13 @@ internal sealed partial class Sidekicks
     // or nobody's: nothing (his routine took over at the stand, and a trip home goes on).
     void Settle(Villager v)
     {
+        if (VillagerCombat.Get(v) is not null) return;
         var rec = State.Sidekicks.Values.FirstOrDefault(r => r.NpcId == v.NpcId);
         if (rec is null) return;
         var who = State.Sidekicks.First(kv => kv.Value == rec).Key;
         switch (rec.Mode)
         {
-            case SidekickMode.Follow when present.Values.FirstOrDefault(x => x.Key == who) is { Player: not null } here:
+            case SidekickMode.Follow when present.Values.FirstOrDefault(x => x.Key == who) is { Player: not null } here && ((PlayerRef)here.Player).IsOnline:
                 try
                 {
                     v.Follow(here.Player.Entity, FollowDistance, CatchUp);
@@ -203,35 +200,26 @@ internal sealed partial class Sidekicks
     // at the talk's end (StateChanged), as for the Vanguards, not asked again here.
     void Escorts()
     {
-        if (escorts.Count == 0 && refollow.Count == 0) return;
-        List<Villager> all;
-        try { all = Villagers.List().ToList(); }
-        catch (KilnUnavailableException) { return; }
         foreach (var (npcId, x) in escorts.ToList())
         {
-            // Gone from the world (seen here before Kiln's Gone event, which then finds no escort): back to following once
-            // he is back.
-            if (all.FirstOrDefault(v => v.NpcId == npcId) is not { } v) { escorts.Remove(npcId); refollow.Add(npcId); continue; }
-            if (core.Step >= x.CalmAt)
+            if (core.Step < x.CalmAt) continue;
+            if (Villagers.Of(x.Villager) is not { } v || v.NpcId != npcId)
             {
-                // Calm: a waiting order is dropped; a fighter stands down and follows again.
-                if (x.Waiting) { escorts.Remove(npcId); continue; }
-                // Stand wakes a downed villager immediately. Let his recovery policy run first.
-                if (VillagerCombat.Get(v)?.Mode == VillagerCombatMode.Downed) continue;
-                Log.Info($"sidekick: {Name(x.Key)}: the fight is over");
-                if (StandDown(v)) Settle(v);
+                escorts.Remove(npcId);
+                ResumeWhenPresent(x);
+                continue;
             }
+            if (x.Waiting) { escorts.Remove(npcId); continue; }
+            // Stand wakes a downed villager immediately. Let his recovery policy run first.
+            if (VillagerCombat.Get(v)?.Mode == VillagerCombatMode.Downed) continue;
+            Log.Info($"sidekick: {Name(x.Key)}: the fight is over");
+            if (StandDown(v)) Settle(v);
         }
-        if (!core.Crossed(2 * Second)) return;
-        foreach (var npcId in refollow.ToList())
-        {
-            var rec = State.Sidekicks.Values.FirstOrDefault(r => r.NpcId == npcId);
-            if (rec is not { Mode: SidekickMode.Follow }) { refollow.Remove(npcId); continue; }
-            if (all.FirstOrDefault(v => v.NpcId == npcId) is not { } v) continue;
-            refollow.Remove(npcId);
-            // In a fight again since (he follows once it is over).
-            if (!v.IsFollowing && !escorts.ContainsKey(npcId)) Settle(v);
-        }
+    }
+
+    void ResumeWhenPresent(Escort x)
+    {
+        if (present.TryGetValue(x.Player, out var owner) && owner.Key == x.Who) arrived[x.Who] = owner.Player;
     }
 
     // A talk ended (the state a Busy refusal reads): the escort order it held up.
@@ -240,7 +228,7 @@ internal sealed partial class Sidekicks
         if (e.From != VillagerState.WaitingCloseToPlayer) return;
         var waiting = escorts.TryGetValue(e.NpcId, out var x) && x.Waiting ? x : null;
         if (waiting is null) return;
-        if (!present.TryGetValue(waiting.Player, out var owner) || owner.Key != waiting.Who ||
+        if (!present.TryGetValue(waiting.Player, out var owner) || owner.Key != waiting.Who || !((PlayerRef)owner.Player).IsOnline ||
             !State.Sidekicks.TryGetValue(waiting.Who, out var rec) || rec.Mode != SidekickMode.Follow || rec.NpcId != e.NpcId)
         {
             escorts.Remove(e.NpcId);
@@ -253,14 +241,14 @@ internal sealed partial class Sidekicks
     public void CombatChanged(VillagerCombatChangedEvent e)
     {
         if (e.Owner?.Id != LivingLegendsMod.Id || e.Villager is not { } v) return;
-        if (!escorts.TryGetValue(v.NpcId, out var x)) return;
+        if (!escorts.TryGetValue(v.NpcId, out var x) || x.Villager != v.Entity) return;
         Log.Info($"sidekick: {Name(x.Key)}: {e.From} -> {e.To} ({e.Reason})");
         if (e.Order is not null || e.Reason == VillagerCombatChange.Stand) return;
         // Kiln ended his escort: his player left (the stage 1 grace sends him home if they stay away), he left the world,
         // the mod unloads, or he got up a civilian walking home (a downing handler, maybe another mod's, set GoHome for
         // him): his record still says he follows, so he does.
         escorts.Remove(v.NpcId);
-        if (e.Reason == VillagerCombatChange.Gone) refollow.Add(v.NpcId);
+        if (e.Reason == VillagerCombatChange.Gone) ResumeWhenPresent(x);
         else if (e.Reason == VillagerCombatChange.Recovered) Settle(v);
     }
 

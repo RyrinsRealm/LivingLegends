@@ -497,6 +497,7 @@ internal sealed partial class Sidekicks
     // saved with the world, and a Follow ends when its player's entity goes, so both are set again.
     void Back(Player p, SidekickRecord rec, Villager v)
     {
+        if (!((PlayerRef)p).IsOnline || VillagerCombat.Get(v) is not null) return;
         switch (rec.Mode)
         {
             case SidekickMode.Home when rec.Resume:
