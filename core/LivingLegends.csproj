@@ -7,13 +7,13 @@
     <!-- The mod id above is what saves and chapters depend on; never change it. -->
     <AssemblyName>LivingLegends</AssemblyName>
     <RootNamespace>LivingLegends</RootNamespace>
-    <Version>0.0.1-vg.1</Version>
+    <Version>0.0.1-sk.2</Version>
     <Description>Villager overhaul core: personalities, lines, quests, jobs, Sidekicks and Vanguards. Chapters add the villagers.</Description>
     <NoWarn>$(NoWarn);KILN121</NoWarn>
     <KilnSide>both</KilnSide>
     <KilnClients>mod</KilnClients>
     <KilnServices>Creatures;Stations;Gameplay;Chat;Saves;Players;Quests;Blocks;Abilities;Items;World;Queries;Terrain;Spawn;Combat</KilnServices>
-    <!-- OnBoot stages the fighting Vanguards' combat bodies (VillagerCombatBlock) before the game starts. -->
+    <!-- OnBoot stages the fighting Vanguards' and Sidekicks' combat bodies (VillagerCombatBlock) before the game starts. -->
     <KilnBoot>true</KilnBoot>
     <!-- Chapters with C# compile against the core's public types (namespace LivingLegends.Api). -->
     <KilnExports>LivingLegends.dll</KilnExports>
