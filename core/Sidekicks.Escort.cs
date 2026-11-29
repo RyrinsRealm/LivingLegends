@@ -72,7 +72,7 @@ internal sealed partial class Sidekicks
     public void Damaged(EntityDamagedEvent e)
     {
         foreach (var x in escorts.Values)
-            if (x.Villager == e.Target || x.Villager == e.Attacker) x.LastHit = core.Step;
+            if (x.Villager == e.Target || x.Villager == e.Attacker) x.LastHit = Math.Max(x.LastHit, core.Step);
         // Hurt by something that is not a player (players' hits on each other are their own business).
         if (e.Attacker != EntityId.None && present.TryGetValue(e.Target, out var hurt) && !present.ContainsKey(e.Attacker))
             InFight(hurt.Key, hurt.Player);
