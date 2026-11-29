@@ -26,7 +26,7 @@ public sealed partial class LivingLegendsMod
 
     // The player who ran the command (a player in chat, or the host's own console); never the first player found.
     static Player? Caller(CommandContext c) =>
-        c.Source.Player == EntityId.None ? null : Players.Find(c.Source.Player);
+        c.Source.Player != EntityId.None && Players.Available && Players.Find(c.Source.Player) is { InGame: true } p ? p : null;
 
     const string NotAPlayer = "Run this as a player in the world (chat, or the Kiln console of the game that hosts it).";
 

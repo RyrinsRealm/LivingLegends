@@ -76,7 +76,11 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
     [Subscribe]
-    void OnWorldLoaded(WorldLoadedEvent e) => LoadState();
+    void OnWorldLoaded(WorldLoadedEvent e)
+    {
+        if (started) LoadState();
+        else if (Lifecycle.IsServerRunning) Start();
+    }
 
     void LoadState()
     {
@@ -127,10 +131,13 @@ public sealed partial class LivingLegendsMod : Mod
             Log.Warn("idle: another Living Legends instance already runs this world");
             return;
         }
+        if (!Villagers.Available || !Players.Available || !Saves.Available)
+        {
+            Log.Warn($"idle: required server services available: villagers={Villagers.Available}, players={Players.Available}, saves={Saves.Available}");
+            return;
+        }
         AppDomain.CurrentDomain.SetData(OwnerKey, instanceId);
-
-        started = Villagers.Available;
-        if (!started) { Log.Warn("idle: villagers are not available on this build"); return; }
+        started = true;
         // A dedicated server's data is open from the start; a hosted world's comes with WorldLoadedEvent.
         if (Saves.WorldDataReady) LoadState();
         else Log.Info("waiting for the game to load the world's data");
