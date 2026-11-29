@@ -105,6 +105,9 @@ internal sealed class Sidekicks
 
     public string? Of(Player p) => State.Sidekicks.TryGetValue(PlayerKey(p), out var r) ? r.Villager : null;
 
+    // Some player's Sidekick (out or home while that player is away): then not a Vanguard.
+    public bool IsSidekick(string key) => OwnerOf(key) is not null;
+
     // ---- The talk menu: quests/sidekicks.json gives every Sidekick one shared dialogue. Each topic shows while its
     // predicate holds and calls the action of the same name; the context's NpcId says which villager it is about (in
     // the menu the topics are worked out ahead for each villager of the dialogue, and the pick checks again).
