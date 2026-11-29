@@ -54,6 +54,7 @@ internal sealed class Vanguards
 
     // How near his post a hostile comes before he fights (Kiln's default 25 m is a small base).
     const double AlertRadius = 40;
+    // A post whose Vanguard is not in the world yet is looked at this often: Kiln has no event for a villager appearing.
     const ulong OrderRetry = 2 * Second;
 
     // The Vanguards with a combat body in this build, and their fighting style (phase 1: Unarmed, SwordAndShield,
@@ -84,9 +85,11 @@ internal sealed class Vanguards
     readonly Dictionary<EntityId, (uint Buff, ulong At)> aurasOff = new();
     // When each player last left each post's base (player key, post key), for the time away.
     readonly Dictionary<(string Player, string Post), DateTime> leftAt = new();
-    // Posts whose watch order is still to give or to check: after a load, a post, a tale, a chapter reload, or a refusal
-    // that passes (he was in a talk, or down).
+    // Posts whose watch order is still to give or to check: after a load, a tale, a chapter reload, while he is not in the
+    // world yet, or down.
     readonly HashSet<string> toOrder = new();
+    // Vanguards whose order a talk with them refused, by NpcId (to the post's key): it follows when the talk ends.
+    readonly Dictionary<uint, string> inTalk = new();
     // Vanguards stood down whose watch order is still to end (a talk refuses it until it is over), by NpcId.
     readonly Dictionary<uint, string> toStand = new();
     readonly List<TaleRun> tales = [];
@@ -148,6 +151,7 @@ internal sealed class Vanguards
         aurasOff.Clear();
         leftAt.Clear();
         toOrder.Clear();
+        inTalk.Clear();
         toStand.Clear();
         tales.Clear();
         saferAt.Clear();
@@ -331,13 +335,13 @@ internal sealed class Vanguards
         // good (a watch order ends it, but not every Vanguard gets one).
         if (core.ClaimVillager(v.Entity)) v.Release();
         toStand.Remove(v.NpcId);
-        // From the talk menu the talk is still open, which refuses a fight order: the next order pass gives it.
-        toOrder.Add(postKey);
         // Players already inside get no enter event.
         var aura = AuraOf(key);
         foreach (var (who, id) in inBase)
             if (id == b.Id) AuraOn(who, postKey, aura);
         Log.Info($"vanguard: {Name(key)} guards {post.BaseName} from {post.At}, posted by {post.PostedBy}");
+        // From the talk menu the talk is still open, which refuses a fight order: then it follows when the talk ends.
+        if (!GiveOrder(postKey, post)) toOrder.Add(postKey);
         return $"{Name(key)} guards {post.BaseName}.";
     }
 
@@ -349,6 +353,7 @@ internal sealed class Vanguards
         var (postKey, post) = found;
         State.VanguardPosts.Remove(postKey);
         toOrder.Remove(postKey);
+        inTalk.Remove(post.NpcId);
         saferAt.Remove(postKey);
         foreach (var t in tales.Where(t => t.Post == postKey).ToList()) EndTale(t, told: false);
         foreach (var (who, a) in auras.ToList())
@@ -386,8 +391,9 @@ internal sealed class Vanguards
     // ---- Fighting
 
     // Gives a post's Vanguard his watch order, or ends it when the chapter turned fighting off. False: try again later
-    // (he is not in the world yet, in a talk, down, or telling a tale, whose hold a fight order would end).
-    bool GiveOrder(VanguardPost post)
+    // (he is not in the world yet, down, or telling a tale, whose hold a fight order would end). A talk with him refuses
+    // the order until it is over: then the talk's end gives it (StateChanged).
+    bool GiveOrder(string key, VanguardPost post)
     {
         // Only the Fighters get a body in OnBoot: anyone else never had an order of ours.
         if (!Fighters.ContainsKey(post.Villager))
@@ -422,7 +428,14 @@ internal sealed class Vanguards
         var r = VillagerCombat.Fight(v, new VillagerFightOrder.Watch(at, AlertRadius, TimeSpan.Zero),
             new VillagerFightOptions { Style = style, Level = post.Level, Downed = new VillagerDownedPolicy { Then = VillagerDownedOutcome.Recover } });
         if (r.Ok) { Log.Info($"vanguard: {Name(post.Villager)} watches {post.BaseName} ({style}, alert {AlertRadius:0} m)"); return true; }
-        if (r.Refusal is VillagerCombatRefusal.Busy or VillagerCombatRefusal.Downed) return false;
+        if (r.Refusal == VillagerCombatRefusal.Busy)
+        {
+            // His state leaves WaitingCloseToPlayer when the talk ends; Watch makes Kiln look at it four times a second.
+            Villagers.Watch(v.Entity);
+            inTalk[v.NpcId] = key;
+            return true;
+        }
+        if (r.Refusal == VillagerCombatRefusal.Downed) return false;
         Log.Warn($"vanguard: {Name(post.Villager)}: watch order refused: {r.Refusal} ({r.Reason}); guards without fighting");
         return true;
     }
@@ -430,7 +443,14 @@ internal sealed class Vanguards
     void Orders()
     {
         foreach (var key in toOrder.ToList())
-            if (!State.VanguardPosts.TryGetValue(key, out var post) || GiveOrder(post)) toOrder.Remove(key);
+            if (!State.VanguardPosts.TryGetValue(key, out var post) || GiveOrder(key, post)) toOrder.Remove(key);
+    }
+
+    // A talk with a Vanguard ended (the state a fight order's Busy refusal reads): the order it held up.
+    public void StateChanged(VillagerStateEvent e)
+    {
+        if (e.From != VillagerState.WaitingCloseToPlayer || !inTalk.Remove(e.NpcId, out var key)) return;
+        if (State.VanguardPosts.TryGetValue(key, out var post) && post.NpcId == e.NpcId && !GiveOrder(key, post)) toOrder.Add(key);
     }
 
     void Stands()

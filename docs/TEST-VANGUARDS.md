@@ -23,7 +23,7 @@ combat body from mod living-legends`. If it is not there, tell me and skip F1 to
 | 1 | Talk to Braelyn (E) | No "Guard this base." topic: she is not a Vanguard yet | |
 | 2 | `legends test vanguard carpenter_assistant_01`, then `legends vanguards` | Says Braelyn is unlocked and has the vanguard role, and "No Vanguards posted." | |
 | 3 | Talk to Braelyn in the base | "Guard this base." is in her menu, "Stand down." is not | |
-| 4 | Pick "Guard this base." | She answers "Nothing gets past me." and the talk ends. The Protective Barrier buff shows in your buff bar at once. kiln.log: "Aunt Braelyn guards …", then a few seconds later "Aunt Braelyn watches … (DualDaggers, alert 40 m)" | |
+| 4 | Pick "Guard this base." | She answers "Nothing gets past me." and the talk ends. The Protective Barrier buff shows in your buff bar at once. kiln.log: "Aunt Braelyn guards …", then, as the talk ends, "Aunt Braelyn watches … (DualDaggers, alert 40 m)" | |
 | 5 | Talk to her again | Only "Stand down." | |
 | 6 | Walk out of the base (out of the flame altar's zone), wait a few seconds, walk back in | The buff goes within a second or two of leaving and comes back when you are in again | |
 | 7 | `legends vanguards` | Braelyn guards the base, posted by you, and her fight line says Civilian with a Watch order | |

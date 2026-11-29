@@ -38,6 +38,13 @@ public sealed partial class LivingLegendsMod
         if (Ready) vanguards.CombatChanged(e);
     }
 
+    // The end of a talk with a Vanguard whose watch order it refused.
+    [Subscribe]
+    void OnVillagerState(VillagerStateEvent e)
+    {
+        if (Ready) vanguards.StateChanged(e);
+    }
+
     [Command("legends vanguards", Description = "Vanguards: who guards which base, who is unlocked, who has the role")]
     string VanguardStatus(CommandContext c) => !Ready ? Idle : vanguards.Status();
 
