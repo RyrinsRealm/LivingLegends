@@ -1,11 +1,11 @@
-# Living Legends Sidekicks test (core 0.0.1-sk.1, sample chapter 0.0.3)
+# Living Legends Sidekicks test (core 0.0.1-sk.2, sample chapter 0.0.5)
 
 Sidekicks, stage 1 (#19): a villager follows you, waits where you say, goes home, and keeps their bed (#6). Play on
 your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.33 or later: Follow and Wait keep his
 home and bed, Follow wakes a sleeper, and the morning routine no longer takes a follower away.
 
-Install: drag `living-legends-0.0.1-sk.1.zip` (the core) and `living-legends-sample-0.0.3.zip` (the sample chapter,
-now with a few Sidekick lines for Cade) into the Kiln launcher. Start the game, load the test world, stand in Cade's
+Install: drag `living-legends-0.0.1-sk.2.zip` (the core) and `living-legends-sample-0.0.5.zip` (the sample chapter,
+with a few Sidekick lines for Cade, and Aunt Braelyn's for stage 2 below) into the Kiln launcher. Start the game, load the test world, stand in Cade's
 base.
 
 No chapter makes anyone a Sidekick yet, so the test gives Cade the role for this session with a test command. Commands
@@ -89,3 +89,88 @@ gunther_galeforth has the talk-menu topics; another villager works through `lege
 
 Write OK or what you saw in the Result column, or just tell me. `kiln\logs\kiln.log` has a "sidekick:" line for each
 thing a Sidekick does.
+
+# Stage 2: fighting, role buffs and biome lines (#32)
+
+A Sidekick who can fight fights beside you while you are in a fight, and follows as before once it is over. While she
+follows you and is near, you have her role's buff, and now and then she says something about where you are.
+
+**Restart the game** after installing: the core gives the six fighting Sidekicks a combat body before the game starts.
+Before you start, look in kiln.log for `boot: villager combat: game:npc_workshop_carpenter_assistant_01 ... gets a
+combat body from mod living-legends` and the same line for `game:townsfolk_male_villager_06_hugovanderhall`. If they are
+not there, tell me and skip F1 to F9.
+
+The fighter for these tests is **Aunt Braelyn** (she is on the player's skeleton; Cade can't fight). If she is posted as
+a Vanguard from the Vanguards test, stand her down first. Then: `legends test sidekick carpenter_assistant_01`, talk to
+her and pick "Come with me.". She answers "Lead on, {your name}. …".
+
+### Fighting
+
+| # | What you do | What should happen | Result |
+| --- | --- | --- | --- |
+| F1 | `legends sidekicks` | Braelyn follows you; "fights when they do"; "role buff 0x8e1bfb65 on" | |
+| F2 | Walk up to a hostile (a wolf, a scavenger) and hit it | Within a moment she fights it with two daggers. kiln.log: "Aunt Braelyn fights beside <you> (DualDaggers)" | |
+| F3 | Next time, let a hostile hit you first without swinging | She joins in the same way | |
+| F4 | Stand next to her while she fights | Her hits never land on you | |
+| F5 | Kill it (or run from it) and wait about 15 s | kiln.log: "the fight is over", "stands down from the fight", "follows <you> again after the fight". She walks after you as before | |
+| F6 | Fight more than about 60 m from her home (out in the wild), then let it go calm | She follows you again. She does **not** vanish home or walk off home | |
+| F7 | Let her go down in a fight (stand back and let the hostiles hit her) | She lies down about 20 s, gets up and fights on (kiln.log "Fighting -> Downed", then "Downed -> Fighting (Recovered)"). After the fight she follows you. She never dies | |
+| F8 | In a fight, talk to her (E) | Write down whether her menu opens. If it does: "Wait here." and "Go home." are there | |
+| F9 | In a fight, pick "Wait here." (or `legends sidekick wait`) | She stops fighting (once the menu closes) and stands where she is. kiln.log: "stands down from the fight". Walk 30 m: she stays | |
+| F10 | "Come with me.", start another fight, then "Go home." (or `legends sidekick home`) | She stops fighting, says a home line and goes home (as in 12 or 15) | |
+| F11 | `legends test sidekick carpenter01`, take Cade along, start a fight | Cade does not fight; he keeps following. kiln.log, once: "Cade Hawthorn has no combat body in this start …; follows without fighting" | |
+
+No hostile handy? `legends test escort 60` makes your following Sidekick fight beside you for 60 s as in a fight (no
+enemy to hit, so she just escorts you), then F5 follows. Use it for F8 to F10 too.
+
+**Known limit (kiln-ask #34):** on a long glide, the catch-up teleports her next to you in mid-air; she falls, falls
+behind, and is teleported again (no damage). Follow and the fight's escort both do it. It is a Kiln fix; note it but
+don't count it as a failure.
+
+### Role buffs
+
+| # | What you do | What should happen | Result |
+| --- | --- | --- | --- |
+| B1 | Braelyn follows you | Within 2 s Tower ("Incoming physical damage is reduced.") is in your buff bar. kiln.log: "role buff 0x8e1bfb65 on <you>" | |
+| B2 | `legends test song` | Within 2 s Tower goes and Healing Over Time comes (her two buffs take turns, 5 minutes each). Run it again: Tower is back | |
+| B3 | "Wait here." | The buff goes (kiln.log "role buff … off <you>") | |
+| B4 | Walk about 35 m away from her, then `legends sidekick come carpenter_assistant_01` | No buff while she walks up to you; it comes once she is within 30 m | |
+| B5 | "Go home." | The buff goes | |
+| B6 | Take her along again, then take Cade instead (`legends test sidekick carpenter01` if F11 was not run, then `legends sidekick come carpenter01`) | Her buff goes when she goes home; Cade has none | |
+| B7 | Wait about 10 minutes with her following | The buff stays on the whole time (kiln.log may show nothing, or Tower and Healing Over Time taking turns) | |
+
+### Biome lines
+
+| # | What you do | What should happen | Result |
+| --- | --- | --- | --- |
+| L1 | `legends biome` in her base, take her along and stay in that biome two minutes | Write the biome down. She says nothing about it: it is where she set out from | |
+| L2 | Walk into another biome she has a line for (`grassland` or `deepforest`) and stay 10 s | She says "Good flat ground. …" or "Look at the timber in these trees. …" (at most one biome line in 90 s, so wait if she just spoke). kiln.log: "Aunt Braelyn comes into <biome>: …" | |
+| L3 | Walk back and forth over a biome border a few times quickly | No line for each crossing | |
+| L4 | `legends test biomeline` a few times | A line each time; never the same line twice in a row. kiln.log says which kind | |
+| L5 | Keep her following 10 minutes, no fights | Now and then (every 5 to 10 minutes) one of "My knees know every hill …", "Mind your footing, {your name}." or her biome's line | |
+| L6 | During a fight | No biome lines | |
+
+### Reload
+
+| # | What you do | What should happen | Result |
+| --- | --- | --- | --- |
+| RR1 | `legends test sidekick carpenter_assistant_01`, take her along, save and quit, load again | She follows you again (as in R2) and the buff is on within a few seconds | |
+| RR2 | Start a fight, then save and quit in it, load again | She follows you (a fight is not saved), and fights again at the next hit | |
+| RR3 | Edit the sample chapter's `legends/sample.json` in the installed mod: in her `sidekick` block put `"fight": false`. `legends reload` | `legends sidekicks` says "fighting off (chapter)"; she no longer fights. Put it back and `legends reload`: she fights again | |
+
+## Stage 2 with two players
+
+P1 takes Braelyn as above. P2 takes Hugo: `legends test sidekick hugo_vanderhall`, "Come with me." (Hugo fights with
+two daggers; the sample has no buffs or lines for him).
+
+| # | What you do | What should happen | Result |
+| --- | --- | --- | --- |
+| MM1 | P1 hits a hostile, P2 stands away from it | Braelyn fights; Hugo keeps following P2 | |
+| MM2 | P2 gets hit | Hugo fights beside P2 | |
+| MM3 | Both look at their buff bars | Only P1 has Tower | |
+| MM4 | P2 leaves the world during a fight | Hugo stands down. About a minute later he goes home (as in M4), and comes back to P2 when P2 joins again | |
+
+On a dedicated server run F1 to F5, B1 to B3 and L4 again, typing every command in chat with a leading `/`.
+
+`legends test escort [seconds]`, `legends test song` and `legends test biomeline` are test commands (admin): they act on
+the Sidekick of the player who runs them.
