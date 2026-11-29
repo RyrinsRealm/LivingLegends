@@ -469,7 +469,7 @@ public sealed partial class LivingLegendsMod : Mod
     {
         if (!Ready) return;
         if (e.After == StationState.Running && e.Before != StationState.Running) StationStarted(e.Station, e.Player);
-        else if (e.Before == StationState.Running && e.After != StationState.Running) StationStopped(e.Station);
+        else if (e.Before == StationState.Running && e.After != StationState.Running) StationStopped(e.Station, e.After);
     }
 
     void StationStarted(EntityId station, EntityId? pressedBy)
@@ -524,10 +524,14 @@ public sealed partial class LivingLegendsMod : Mod
 
     // A few seconds' grace: the next cycle of a batch often starts right after, and he should stay put for it rather
     // than walk off and be sent back to a different side.
-    void StationStopped(EntityId station)
+    void StationStopped(EntityId station, StationState now)
     {
         foreach (var (npc, w) in working.ToList())
-            if (w.Station == station) working[npc] = w with { Until = Math.Min(w.Until, Step + 4 * StepsPerSecond) };
+        {
+            if (w.Station != station) continue;
+            working[npc] = w with { Until = Math.Min(w.Until, Step + 4 * StepsPerSecond) };
+            Log.Info($"job: station at {w.At} stopped ({now}); its worker leaves in 4 s unless it starts again");
+        }
     }
 
     static bool Asleep(Villager v)
@@ -714,6 +718,7 @@ public sealed partial class LivingLegendsMod : Mod
                 continue;
             }
             working.Remove(npc);
+            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} goes back to his day");
             // Released first and on its own, so a walk back the game refuses doesn't leave him held at the station (#40).
             try { v.Release(); }
             catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)

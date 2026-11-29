@@ -1,4 +1,4 @@
-# Living Legends M1 test (core 0.0.1-m1.19, sample chapter 0.0.6)
+# Living Legends M1 test (core 0.0.1-m1.20, sample chapter 0.0.6)
 
 The core's own M1 pieces, on top of James's Sidekicks, Vanguards and multiplayer work: the Options window, jobs that
 start with the station and hold the worker without moving his home, the buff test M0 skipped, and the switches doing
@@ -9,7 +9,7 @@ checks that their switches hide the topics.
 
 **World:** slot 3, "The Dimming TEST WORLD". Never the main world. Living Larder can stay installed.
 
-**Install:** drag `living-legends-0.0.1-m1.19.zip` and `living-legends-sample-0.0.6.zip` from Downloads into the Kiln
+**Install:** drag `living-legends-0.0.1-m1.20.zip` and `living-legends-sample-0.0.6.zip` from Downloads into the Kiln
 launcher. They replace the core and sample you have. **Restart the game** after installing: Vanguards' fighting bodies
 load at boot, so the core no longer reloads in a running game.
 
@@ -67,5 +67,5 @@ Tell Claude PASS or what you saw for each line. A screenshot helps when somethin
 | 8 | OK on m1.3 (with no topic the talk opens straight to his craft panel) |
 | 9 | OK on m1.3 |
 | 10 | |
-| 11 | |
+| 11 | OK on m1.19: walked to the exact taught spot. From upstairs the route down to the lab detours away from it first (m1.18 gave up during the detour); one try on m1.19 still stopped him a floor above, the next cycle got him down |
 | 12 | |
