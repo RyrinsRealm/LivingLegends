@@ -210,7 +210,7 @@ internal sealed partial class Sidekicks
         // One Sidekick per player: a new one sends the old one home.
         if (old is not null && old != rec)
         {
-            RoleBuffOff(who);
+            EndRole(who);
             var oldV = FindVillager(old.Villager, old.NpcId, p);
             if (oldV is not null) StandDown(oldV);
             SendHome(old, oldV, old.Mode != SidekickMode.Home, LineTime);
@@ -250,7 +250,7 @@ internal sealed partial class Sidekicks
         var who = PlayerKey(p);
         if (!State.Sidekicks.TryGetValue(who, out var rec)) return "You have no Sidekick.";
         State.Sidekicks.Remove(who);
-        RoleBuffOff(who);
+        EndRole(who);
         var v = FindVillager(rec.Villager, rec.NpcId, p);
         if (v is not null)
         {
@@ -268,7 +268,7 @@ internal sealed partial class Sidekicks
     {
         if (OwnerOf(key) is not { } o) return $"{Name(key)} is nobody's Sidekick.";
         State.Sidekicks.Remove(o.Player);
-        RoleBuffOff(o.Player);
+        EndRole(o.Player);
         var v = FindVillager(key, o.Rec.NpcId, null);
         if (v is not null) StandDown(v);
         SendHome(o.Rec, v, o.Rec.Mode != SidekickMode.Home, 0);

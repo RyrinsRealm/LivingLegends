@@ -66,6 +66,7 @@ internal sealed partial class Sidekicks
     // Every two seconds: each Sidekick's buff and biome lines, by where he and his player are.
     void Roles()
     {
+        foreach (var who in talks.Keys.Where(k => !State.Sidekicks.ContainsKey(k)).ToList()) talks.Remove(who);
         if (roleBuffs.Count == 0 && !State.Sidekicks.Values.Any(r => r.Mode == SidekickMode.Follow)) return;
         List<Villager> all;
         try { all = Villagers.List().ToList(); }
@@ -82,7 +83,6 @@ internal sealed partial class Sidekicks
         }
         // A player whose Sidekick went (home, released) keeps nothing.
         foreach (var who in roleBuffs.Keys.Where(k => !State.Sidekicks.ContainsKey(k)).ToList()) RoleBuffOff(who);
-        foreach (var who in talks.Keys.Where(k => !State.Sidekicks.ContainsKey(k)).ToList()) talks.Remove(who);
     }
 
     // ---- Role buff
@@ -113,6 +113,13 @@ internal sealed partial class Sidekicks
     }
 
     void RoleBuffOff(string who) => SetRoleBuff(who, null, 0);
+
+    void EndRole(string who)
+    {
+        RoleBuffOff(who);
+        songs.Remove(who);
+        talks.Remove(who);
+    }
 
     string PlayerNameOf(EntityId player) => present.TryGetValue(player, out var p) ? p.Player.Name ?? $"player {player}" : $"player {player}";
 
