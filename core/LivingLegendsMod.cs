@@ -39,8 +39,9 @@ public sealed partial class LivingLegendsMod : Mod
     readonly Dictionary<EntityId, (ulong Until, bool Named)> greetingUntil = new();
     // When each villager may say an idle line again.
     readonly Dictionary<EntityId, ulong> idleAt = new();
-    // A player who talked to a villager: say a farewell when they walk away (villager, player, until step).
-    readonly Dictionary<EntityId, (EntityId Player, ulong Until)> farewellOwed = new();
+    // A player who talked to a villager: say a farewell when they walk away, until this step. One per villager and
+    // player, so a second player talking to him doesn't take the first one's farewell.
+    readonly Dictionary<(EntityId Npc, EntityId Player), ulong> farewellOwed = new();
     // Villagers at work: where they stood before, and when they go back.
     readonly Dictionary<EntityId, (WorldPosition From, WorldPosition Spot, ulong Until)> working = new();
 
@@ -148,7 +149,7 @@ public sealed partial class LivingLegendsMod : Mod
             KeepGreeting(v, lines, near[0].P, near.Count > 1);
             MaybeIdle(v, lines, near[0].P, near.Count > 1);
         }
-        Farewells(all, players.ConvertAll(x => x.P));
+        Farewells(all, players);
         BackFromWork(all);
     }
 
@@ -250,22 +251,22 @@ public sealed partial class LivingLegendsMod : Mod
         if (v is not null)
         {
             // Talking to a villager: a farewell is owed when the player walks off within a minute.
-            farewellOwed[v.Entity] = (e.Guest, step + 60 * StepsPerSecond);
+            farewellOwed[(v.Entity, e.Guest)] = step + 60 * StepsPerSecond;
             return;
         }
         StationUsed(e.Guest, e.Host, e.HostPosition);
     }
 
-    void Farewells(List<Villager> all, List<Player> players)
+    void Farewells(List<Villager> all, List<(Player P, WorldPosition At)> players)
     {
-        foreach (var (npc, owed) in farewellOwed.ToList())
+        foreach (var (owed, until) in farewellOwed.ToList())
         {
-            if (step > owed.Until) { farewellOwed.Remove(npc); continue; }
-            var v = all.FirstOrDefault(x => x.Entity == npc);
-            var p = players.FirstOrDefault(x => x.Entity == owed.Player);
-            if (v?.Position is not { } vp || p is null || PosOf(p) is not { } pp) continue;
+            if (step > until) { farewellOwed.Remove(owed); continue; }
+            var v = all.FirstOrDefault(x => x.Entity == owed.Npc);
+            var (p, pp) = players.FirstOrDefault(x => x.P.Entity == owed.Player);
+            if (v?.Position is not { } vp || p is null) continue;
             if (pp.DistanceTo(vp) < 8) continue;
-            farewellOwed.Remove(npc);
+            farewellOwed.Remove(owed);
             if (VillagerKeys.KeyOf(v.NpcId) is { } key && chapters.Villagers.TryGetValue(key, out var lines)
                 && PickOne(Pool(lines, w => w.Farewells, lines.Farewells)) is { } line)
                 Say(v, Fill(line, p), p);
@@ -276,7 +277,7 @@ public sealed partial class LivingLegendsMod : Mod
     internal void ClaimVillager(EntityId npc)
     {
         working.Remove(npc);
-        farewellOwed.Remove(npc);
+        foreach (var owed in farewellOwed.Keys.Where(k => k.Npc == npc).ToList()) farewellOwed.Remove(owed);
     }
 
     internal bool Say(Villager v, string line, Player listener)
