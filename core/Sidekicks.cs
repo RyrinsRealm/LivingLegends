@@ -422,8 +422,11 @@ internal sealed class Sidekicks
         }
     }
 
+    // The events stay subscribed across a client's worlds; only a world this instance runs has Sidekicks (a joined
+    // world has no server side here).
     void Arrived(Player p)
     {
+        if (!core.Started) return;
         var who = PlayerKey(p);
         present[p.Entity] = (who, p);
         if (!State.Sidekicks.TryGetValue(who, out var rec)) return;
@@ -433,6 +436,7 @@ internal sealed class Sidekicks
 
     void Gone(Player p)
     {
+        if (!core.Started) return;
         if (!present.Remove(p.Entity, out var gone)) return;
         var who = gone.Key;
         arrived.Remove(who);

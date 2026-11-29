@@ -19,6 +19,8 @@ public sealed partial class LivingLegendsMod : Mod
     // Running a world whose data is loaded. A hosted world starts about 10 s before the game loads its data, and what is
     // written to WorldData before then is lost (Saves.WorldDataReady).
     internal bool Ready => started && worldData;
+    // Running a world, its data loaded or not yet.
+    internal bool Started => started;
     internal Chapters Chapters => chapters;
     internal ulong Step => step;
     internal Logger ModLog => Log;
