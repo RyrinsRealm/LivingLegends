@@ -175,24 +175,16 @@ internal sealed partial class Sidekicks
         // Fighting beside them: he is with them already (a Follow now would not be taken).
         if (escorts.ContainsKey(v.NpcId)) return $"{Name(key)} is fighting beside you.";
 
-        // One Sidekick per player: a new one sends the old one home.
-        if (State.Sidekicks.TryGetValue(who, out var old) && old.Villager != key)
-        {
-            State.Sidekicks.Remove(who);
-            RoleBuffOff(who);
-            var oldV = FindVillager(old.Villager, old.NpcId, p);
-            if (oldV is not null) StandDown(oldV);
-            SendHome(old, oldV, old.Mode != SidekickMode.Home, LineTime);
-            Log.Info($"sidekick: {Name(old.Villager)} goes home: {p.Name} took {Name(key)} along");
-        }
-        var fresh = !State.Sidekicks.TryGetValue(who, out var rec);
+        if (VillagerCombat.Get(v) is not null) return $"{Name(key)} is under another combat order.";
+        var old = State.Sidekicks.GetValueOrDefault(who);
+        var rec = old?.Villager == key ? old : null;
+        var fresh = rec is null;
         if (fresh || rec!.Mode == SidekickMode.Home)
         {
             // Leaving home now (or again after the player was away, when home and bed were given back).
             rec ??= new SidekickRecord { Villager = key };
             rec.NpcId = v.NpcId;
             SaveHome(rec, v);
-            State.Sidekicks[who] = rec;
         }
         rec.PlayerName = p.Name ?? "";
         // Follow ends a hold by itself; the Release says so where a Wait ends.
@@ -200,10 +192,19 @@ internal sealed partial class Sidekicks
         try { v.Follow(p.Entity, FollowDistance, CatchUp); }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
-            if (fresh) State.Sidekicks.Remove(who);
             // Still waiting: back on his spot.
-            else if (rec.Mode == SidekickMode.Wait && rec.WaitAt is { } spot) Hold(v, spot.ToPosition());
+            if (rec.Mode == SidekickMode.Wait && rec.WaitAt is { } spot) Hold(v, spot.ToPosition());
             return $"Follow refused: {ex.Message}";
+        }
+        State.Sidekicks[who] = rec;
+        // One Sidekick per player: a new one sends the old one home.
+        if (old is not null && old != rec)
+        {
+            RoleBuffOff(who);
+            var oldV = FindVillager(old.Villager, old.NpcId, p);
+            if (oldV is not null) StandDown(oldV);
+            SendHome(old, oldV, old.Mode != SidekickMode.Home, LineTime);
+            Log.Info($"sidekick: {Name(old.Villager)} goes home: {p.Name} took {Name(key)} along");
         }
         rec.Mode = SidekickMode.Follow;
         rec.WaitAt = null;
@@ -222,7 +223,11 @@ internal sealed partial class Sidekicks
         if (v.Position is not { } here) return $"Kiln has no position for {Name(rec.Villager)} yet.";
         if (!StandDown(v)) return $"{Name(rec.Villager)} is under another combat order.";
         // A hold keeps him at the spot with his routine off (no roaming, no bed, awake) and leaves home and bed alone.
-        if (Hold(v, here) is { } refused) return refused;
+        if (Hold(v, here) is { } refused)
+        {
+            if (!v.IsFollowing) Settle(v);
+            return refused;
+        }
         rec.Mode = SidekickMode.Wait;
         rec.WaitAt = Spot.Of(here);
         RoleBuffOff(PlayerKey(p));

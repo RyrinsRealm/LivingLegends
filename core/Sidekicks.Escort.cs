@@ -136,6 +136,9 @@ internal sealed partial class Sidekicks
                 Villagers.Watch(v.Entity);
                 return true;
             case VillagerCombatRefusal.Unavailable:
+                // A failed switch may already have ended Follow and rolled the villager back to civilian.
+                if (!v.IsFollowing && VillagerCombat.Get(v) is null) Settle(v);
+                goto case VillagerCombatRefusal.PlayerOffline;
             case VillagerCombatRefusal.PlayerOffline:
             case VillagerCombatRefusal.Downed:
             // Another mod's order: until that mod stands him down or unloads.
