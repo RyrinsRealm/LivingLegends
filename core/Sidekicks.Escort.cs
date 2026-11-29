@@ -81,8 +81,10 @@ internal sealed partial class Sidekicks
         // Hurt by something that is not a player (players' hits on each other are their own business).
         if (e.Attacker != EntityId.None && present.TryGetValue(e.Target, out var hurt) && !present.ContainsKey(e.Attacker))
             InFight(hurt.Key, hurt.Player);
-        // Hitting something that fights them: not a tree, not a training dummy, not another player.
-        else if (present.TryGetValue(e.Attacker, out var hitter) && !present.ContainsKey(e.Target) && Hostile(e.Target, e.Attacker))
+        // Hitting something that fights them: not a tree, not a training dummy, not another player. Asked only for a player
+        // whose Sidekick follows: every player's every swing (a pot, a crate, a tree) comes through here.
+        else if (present.TryGetValue(e.Attacker, out var hitter) && !present.ContainsKey(e.Target)
+                 && State.Sidekicks.TryGetValue(hitter.Key, out var rec) && rec.Mode == SidekickMode.Follow && Hostile(e.Target, e.Attacker))
             InFight(hitter.Key, hitter.Player);
     }
 
@@ -90,7 +92,10 @@ internal sealed partial class Sidekicks
     bool Hostile(EntityId target, EntityId player)
     {
         try { return !Factions.Available || Factions.Between(target, player).Fights; }
-        catch (KilnUnavailableException) { return true; }
+        // One of them has no faction (a pot or a crate a hit gave health to, an entity gone after its killing blow): no fight.
+        catch (KeyNotFoundException) { return false; }
+        // kiln.npcai missing (KilnUnavailableException is one) or its hooks off.
+        catch (NotSupportedException) { return true; }
     }
 
     void InFight(string who, Player p, ulong? until = null)
