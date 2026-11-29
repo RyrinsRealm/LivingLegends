@@ -1,4 +1,4 @@
-# Living Legends M1 test (core 0.0.1-m1.14, sample chapter 0.0.5)
+# Living Legends M1 test (core 0.0.1-m1.15, sample chapter 0.0.5)
 
 The core's own M1 pieces, on top of James's Sidekicks, Vanguards and multiplayer work: the Options window, jobs that
 start with the station and hold the worker without moving his home, the buff test M0 skipped, and the switches doing
@@ -9,7 +9,7 @@ checks that their switches hide the topics.
 
 **World:** slot 3, "The Dimming TEST WORLD". Never the main world. Living Larder can stay installed.
 
-**Install:** drag `living-legends-0.0.1-m1.14.zip` and `living-legends-sample-0.0.5.zip` from Downloads into the Kiln
+**Install:** drag `living-legends-0.0.1-m1.15.zip` and `living-legends-sample-0.0.5.zip` from Downloads into the Kiln
 launcher. They replace the core and sample you have. **Restart the game** after installing: Vanguards' fighting bodies
 load at boot, so the core no longer reloads in a running game.
 
@@ -35,6 +35,7 @@ About 20 minutes.
 | 9 | Claude runs `legends test vanguard carpenter_assistant_01`. Untick **Vanguards**, talk to Aunt Braelyn. Tick it, talk again | Unticked: no "Guard this base." Ticked: it's back | The topic shows while unticked |
 | 10 | Start the Alchemy Station near Balthazar once, before teaching anything | A toast: Balthazar guesses where to stand, and how to teach him. It shows once per world | No toast, or it shows every time |
 | 11 | Stand right where Balthazar should work, press F8, **Teach a work spot here** | A toast: "Balthazar will stand here to work the Alchemy Station." Start the station: he walks to that exact spot and stays for the batch | He goes somewhere else, or paces |
+| 12 | Start a batch of several crafts with Balthazar at work, then walk more than 30 m away for a few cycles | He stays at the station for the whole batch, then goes back to his day | He leaves after the cycle you walked away in |
 
 Tell Claude PASS or what you saw for each line. A screenshot helps when something looks wrong.
 
@@ -67,3 +68,4 @@ Tell Claude PASS or what you saw for each line. A screenshot helps when somethin
 | 9 | OK on m1.3 |
 | 10 | |
 | 11 | |
+| 12 | |

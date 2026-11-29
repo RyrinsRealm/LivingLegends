@@ -437,8 +437,8 @@ public sealed partial class LivingLegendsMod : Mod
         // invisible.
         var what = $"job: {s.Template} at {s.Position} started";
         if (!config.Value.Jobs) { Log.Info($"{what}; jobs are off"); return; }
-        if ((pressedBy ?? NearestPlayer(s.Position)) is not { } by) { Log.Info($"{what}; nobody within {JobNoticeRange} m"); return; }
-        // Still there from the cycle that just ended: he carries on where he stands.
+        // Still there from the cycle that just ended: he carries on where he stands, whether a player is near or not.
+        // Once at work he sees the batch through (Marshall, 2026-11-29); only starting a job needs someone near.
         foreach (var (npc, w) in working.ToList())
         {
             if (w.Station != station) continue;
@@ -449,6 +449,7 @@ public sealed partial class LivingLegendsMod : Mod
             Log.Info($"{what}; the worker already there stays");
             return;
         }
+        if ((pressedBy ?? NearestPlayer(s.Position)) is not { } by) { Log.Info($"{what}; nobody within {JobNoticeRange} m"); return; }
         Villager? worker = null;
         var skipped = new List<string>();
         foreach (var v in Villagers.List())
