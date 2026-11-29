@@ -70,7 +70,7 @@ public sealed partial class LivingLegendsMod
         if (!Ready) return Idle;
         if (text.Trim().Length > 0) return KeyFrom(text, out var error) is { } key ? vanguards.StandDown(key) : error;
         if (Caller(c) is not { } p) return NotAPlayer;
-        return vanguards.BaseOf(p) is { } here ? vanguards.StandDown(here) : "You are not in a base with a Vanguard. Name one: legends vanguard standdown <key>.";
+        return vanguards.PostHere(p) is { } here ? vanguards.StandDown(here.Villager, here.NpcId) : "You are not in a base with a Vanguard. Name one: legends vanguard standdown <key>.";
     }
 
     [Command("legends vanguard unlock", Description = "Unlock a villager as a Vanguard in this world, as a quest does: legends vanguard unlock <key>", Permission = CommandPermission.Admin)]

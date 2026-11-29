@@ -843,7 +843,8 @@ internal sealed class Vanguards
         return MaybeTale(p, found.Key, found.Post, force: true) is { } why ? $"No tale: {why}." : $"{Name(found.Post.Villager)} walks up with a tale.";
     }
 
-    public string? BaseOf(Player p) => inBase.TryGetValue(p.Entity, out var id) && PostFor(id) is { } f ? f.Post.Villager : null;
+    // The post of the base the player stands in. Its NpcId says which copy of a crafter guards it.
+    public VanguardPost? PostHere(Player p) => inBase.TryGetValue(p.Entity, out var id) && PostFor(id) is { } f ? f.Post : null;
 
     // ---- Helpers
 
