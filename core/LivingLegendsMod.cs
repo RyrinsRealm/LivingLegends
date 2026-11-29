@@ -432,6 +432,16 @@ public sealed partial class LivingLegendsMod : Mod
         if (seenStations.Add(template)) Log.Info($"station started: template '{s.Template}'");
         if (!config.Value.Jobs) return;
         if ((pressedBy ?? NearestPlayer(s.Position)) is not { } by) return;
+        // Still there from the cycle that just ended: he carries on where he stands.
+        foreach (var (npc, w) in working.ToList())
+        {
+            if (w.Station != station) continue;
+            working[npc] = w with { Until = step + (ulong)LongestShift.TotalSeconds * StepsPerSecond };
+            // His hold runs from when it was given, so it is given again for the new shift.
+            try { Villagers.List().FirstOrDefault(x => x.Entity == npc)?.HoldAt(w.Spot, LongestShift); }
+            catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { }
+            return;
+        }
         var worker = Villagers.List()
             .Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) is { } k && !OnDuty(v.NpcId) && !AtWorkFor(v, by, station)
                         && chapters.Villagers.TryGetValue(k, out var l)
@@ -443,10 +453,12 @@ public sealed partial class LivingLegendsMod : Mod
         SendToWork(worker, station, s.Position, LongestShift, by);
     }
 
+    // A few seconds' grace: the next cycle of a batch often starts right after, and he should stay put for it rather
+    // than walk off and be sent back to a different side.
     void StationStopped(EntityId station)
     {
         foreach (var (npc, w) in working.ToList())
-            if (w.Station == station) working[npc] = w with { Until = 0 };
+            if (w.Station == station) working[npc] = w with { Until = Math.Min(w.Until, step + 4 * StepsPerSecond) };
     }
 
     static StationInfo? ReadStation(EntityId station)
