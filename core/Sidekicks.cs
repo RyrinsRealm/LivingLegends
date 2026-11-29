@@ -120,7 +120,7 @@ internal sealed class Sidekicks
             var k = key;
             Quests.RegisterAction($"legends.unlock_sidekick.{k}", _ => { Unlock(k); return Task.CompletedTask; });
         }
-        Quests.RegisterPredicate("legends.sidekick.come", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanCome(c.Holder.Key, k, c.NpcId));
+        Quests.RegisterPredicate("legends.sidekick.come", c => core.SidekicksOn && VillagerKeys.KeyOf(c.NpcId) is { } k && CanCome(c.Holder.Key, k, c.NpcId));
         Quests.RegisterPredicate("legends.sidekick.wait", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanWait(c.Holder.Key, k, c.NpcId));
         Quests.RegisterPredicate("legends.sidekick.home", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanGoHome(c.Holder.Key, k, c.NpcId));
         Quests.RegisterAction("legends.sidekick.come", c => FromMenu(c, (p, k) => Come(p, k, c.NpcId)));
