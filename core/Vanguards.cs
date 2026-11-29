@@ -360,7 +360,7 @@ internal sealed class Vanguards
         return (rows.Count == 0 ? "No Vanguards posted." : string.Join("\n", rows))
                + $"\nunlocked: {(unlocked.Count == 0 ? "none" : string.Join(", ", unlocked.Select(Name)))}"
                + $"\nvanguard role: {(roles.Count == 0 ? "none" : string.Join(", ", roles.Select(Name)))}"
-               + $"\nplayers with the aura now: {auras.Count}";
+               + $"\nplayers in range of the aura: {auras.Count}";
     }
 
     // ---- Fighting

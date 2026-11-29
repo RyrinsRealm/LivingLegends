@@ -111,7 +111,7 @@ internal sealed partial class Sidekicks
         if (buff == 0 || player is not { } p) return;
         core.Buffs.On(p, buff, BuffHolder);
         roleBuffs[who] = (p, buff);
-        Log.Info($"sidekick: role buff 0x{buff:x8} on {PlayerNameOf(p)}");
+        Log.Info($"sidekick: requested role buff 0x{buff:x8} for {PlayerNameOf(p)}");
     }
 
     void RoleBuffOff(string who) => SetRoleBuff(who, null, 0);
@@ -125,8 +125,12 @@ internal sealed partial class Sidekicks
 
     string PlayerNameOf(EntityId player) => present.TryGetValue(player, out var p) ? p.Player.Name ?? $"player {player}" : $"player {player}";
 
-    string BuffStatus(string who) =>
-        roleBuffs.TryGetValue(who, out var on) ? $"role buff 0x{on.Buff:x8} on" : "no role buff on";
+    string BuffStatus(string who)
+    {
+        if (!roleBuffs.TryGetValue(who, out var on)) return "no role buff on";
+        var status = core.Buffs.Active(on.Player, on.Buff) switch { true => "on", false => "requested, absent", null => "requested, unreadable" };
+        return $"role buff 0x{on.Buff:x8} {status}";
+    }
 
     // A test: the next of the player's Sidekick's buffs now.
     public string NextSong(Player p)

@@ -57,7 +57,7 @@ internal sealed class PlayerBuffs
         h.By.Add(by);
         // An earlier instance may already have requested removal at unload. Reclaim a lingering
         // buff through a completed removal before relying on its duration.
-        if (TimeLeft(player, buff) is not null) _ = Remove(player, buff, h);
+        if (Active(player, buff) == true) _ = Remove(player, buff, h);
         else _ = Apply(player, buff, h);
     }
 
@@ -97,16 +97,17 @@ internal sealed class PlayerBuffs
         }
     }
 
-    // Steps of this buff the player has left: null when they don't have it, 0 when the game doesn't say.
-    ulong? TimeLeft(EntityId player, uint buff)
+    bool warnedAboutBuffList;
+
+    public bool? Active(EntityId player, uint buff)
     {
-        try
+        try { return Abilities.BuffsOf(player).Any(b => b.Is(buff)); }
+        catch (KilnUnavailableException ex)
         {
-            foreach (var b in Abilities.BuffsOf(player))
-                if (b.Is(buff)) return b.Remaining is { } r && r > TimeSpan.Zero ? (ulong)(r.TotalSeconds * Second) : 0;
+            if (!warnedAboutBuffList) Log.Warn($"buffs: could not read player buffs: {ex.Message}");
+            warnedAboutBuffList = true;
+            return null;
         }
-        catch (KilnUnavailableException ex) { Log.Warn($"buffs: could not read player {player}'s buffs: {ex.Message}"); }
-        return null;
     }
 
     // ApplyBuffById answers with a Task (the short-lived impact entity); nothing here waits on the tick thread. The task
@@ -136,7 +137,7 @@ internal sealed class PlayerBuffs
         {
             var r = await Abilities.RemoveBuff(player, buff);
             if (!held.TryGetValue((player, buff), out var current) || current != h || !h.Session.IsOnline) return;
-            h.Applied = !r.Ok && TimeLeft(player, buff) is not null;
+            h.Applied = !r.Ok && Active(player, buff) == true;
             h.Due = h.SafeToRemove = core.Step + (h.Applied ? 10 * Second : Gap);
             // Not there any more (it ran out, or the player died) is fine.
             if (!r.Ok) Log.Info($"buffs: 0x{buff:x8} not removed from player {player}: {r.Reason}");

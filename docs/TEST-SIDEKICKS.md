@@ -131,7 +131,7 @@ don't count it as a failure.
 
 | # | What you do | What should happen | Result |
 | --- | --- | --- | --- |
-| B1 | Braelyn follows you | Within 2 s Tower ("Incoming physical damage is reduced.") is in your buff bar. kiln.log: "role buff 0x8e1bfb65 on <you>" | |
+| B1 | Braelyn follows you | Within 2 s Tower ("Incoming physical damage is reduced.") is in your buff bar. kiln.log: "requested role buff 0x8e1bfb65 for <you>" | |
 | B2 | `legends test song` | Within 2 s Tower goes and Healing Over Time comes (her two buffs take turns, 5 minutes each). Run it again: Tower is back | |
 | B3 | "Wait here." | The buff goes (kiln.log "role buff … off <you>") | |
 | B4 | Walk about 35 m away from her, then `legends sidekick come carpenter_assistant_01` | No buff while she walks up to you; it comes once she is within 30 m | |
