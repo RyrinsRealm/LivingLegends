@@ -1,4 +1,3 @@
-using System.Globalization;
 using Kiln;
 
 namespace LivingLegends;
@@ -16,7 +15,8 @@ namespace LivingLegends;
 // - Tales of the raid: coming home after time away, a chance that he walks up and tells a tale written for the base's
 //   biome, maybe with a gift at the end.
 // - Fighting: a posted Vanguard with a combat body watches his base (VillagerCombat's Watch): a civilian until a hostile
-//   comes near, then he fights. The bodies are staged in OnBoot; a chapter turns fighting off with "fight": false.
+//   comes near, then he fights. The bodies are staged in OnBoot (core/Fighters.cs); a chapter turns fighting off with
+//   "fight": false.
 //
 // Every player is handled on their own: their own aura, their own time away, cooldown and tale count.
 internal sealed class Vanguards
@@ -27,14 +27,6 @@ internal sealed class Vanguards
     public const uint DefaultAura = 0xefc72030;
     const ulong Second = 60;
     const string Idle = "Living Legends is idle; kiln.log says why.";
-
-    // The aura lasts this long per application. The game keeps a buff's first time when it is applied again, so shortly
-    // before it runs out the core takes it off and puts it on again (after the removal's answer and the game's clear a
-    // step later). Short enough that a player who drops out of the world inside the base, where the core can no longer
-    // take it off, keeps it a few minutes at most.
-    static readonly TimeSpan AuraTime = TimeSpan.FromMinutes(10);
-    // Renewed AuraLead before it runs out; on again AuraGap after the removal.
-    const ulong AuraRenew = 570 * Second, AuraLead = 30 * Second, AuraGap = 2 * Second;
 
     // Tales of the raid. A homecoming counts after this long out of that base (or out of the world). The chance starts at
     // the design's 20% and grows by 10 points for each homecoming in a row without a tale, up to 60%, so a player who keeps
@@ -57,17 +49,6 @@ internal sealed class Vanguards
     // A post whose Vanguard is not in the world yet is looked at this often: Kiln has no event for a villager appearing.
     const ulong OrderRetry = 2 * Second;
 
-    // The Vanguards with a combat body in this build, and their fighting style (phase 1: Unarmed, SwordAndShield,
-    // DualDaggers). Oswald (blacksmith01) is a crafter on a skeleton of his own: no body before Kiln's phase 2, so he
-    // guards without fighting. Casters fight unarmed until Kiln has ranged and magic styles.
-    static readonly Dictionary<string, (string Template, VillagerFightStyle Style)> Fighters = new()
-    {
-        ["blacksmith_assistant_01"] = ("game:npc_workshop_blacksmith_assistant_01", VillagerFightStyle.SwordAndShield), // Rochelle
-        ["carpenter_assistant_01"] = ("game:npc_workshop_carpenter_assistant_01", VillagerFightStyle.DualDaggers),     // Aunt Braelyn
-        ["oscar_godwin"] = ("game:townsfolk_male_villager_03_oscargodwin", VillagerFightStyle.Unarmed),
-        ["ramone_jones"] = ("game:townsfolk_male_villager_02_ramonejones", VillagerFightStyle.Unarmed),
-    };
-
     readonly LivingLegendsMod core;
     LegendState State => core.State;
     Logger Log => core.ModLog;
@@ -76,22 +57,17 @@ internal sealed class Vanguards
     readonly HashSet<string> testRoles = new();
     // Players in game (entity -> player key), kept by Players.JoinedOrPresent and Players.Left: a player who left has no
     // Player to ask.
-    readonly Dictionary<EntityId, string> present = new();
+    readonly Dictionary<EntityId, (string Key, Player Player)> present = new();
     // The base each player stands in, from the base events and the core's own look at an arrival.
     readonly Dictionary<EntityId, BaseId> inBase = new();
-    // The aura on each player in a Vanguard's base.
+    // The aura on each player in a Vanguard's base (core/PlayerBuffs.cs keeps the buff on and renews it).
     readonly Dictionary<EntityId, Aura> auras = new();
-    // The last aura taken off each player, and the step: a new one waits AuraGap after it.
-    readonly Dictionary<EntityId, (uint Buff, ulong At)> aurasOff = new();
-    // When each player last left each post's base (player key, post key), for the time away.
-    readonly Dictionary<(string Player, string Post), DateTime> leftAt = new();
     // Posts whose watch order is still to give or to check: after a load, a tale, a chapter reload, while he is not in the
     // world yet, or down.
     readonly HashSet<string> toOrder = new();
+    readonly HashSet<string> suspended = new();
     // Vanguards whose order a talk with them refused, by NpcId (to the post's key): it follows when the talk ends.
     readonly Dictionary<uint, string> inTalk = new();
-    // Vanguards stood down whose watch order is still to end (a talk refuses it until it is over), by NpcId.
-    readonly Dictionary<uint, string> toStand = new();
     readonly List<TaleRun> tales = [];
     // When each post's base may hear its next "safer" line.
     readonly Dictionary<string, ulong> saferAt = new();
@@ -102,9 +78,10 @@ internal sealed class Vanguards
     {
         public uint Buff;
         public string Post = "";
-        // On again at this step (0: it is on); renewed at RenewAt.
-        public ulong ApplyAt, RenewAt;
     }
+
+    // Who wants the aura's buff on a player, for core/PlayerBuffs.cs.
+    const string BuffHolder = "vanguard";
 
     sealed class TaleRun
     {
@@ -113,46 +90,31 @@ internal sealed class Vanguards
         public EntityId Player;
         public TaleSpec Tale = new();
         public int Next;
-        public bool Talking;
+        public bool Talking, Held, Forced;
+        public PlayerRef Session;
         public ulong Started, Due;
     }
 
     public Vanguards(LivingLegendsMod core) => this.core = core;
-
-    // ---- Combat bodies (OnBoot: a throwaway instance of the mod, before the game starts)
-
-    // Each fighting Vanguard's template gets a combat body for this start. A body changes nothing by itself: he stays a
-    // civilian until the core gives him a watch order.
-    public static void DefineBodies(BootContext boot, Logger log)
-    {
-        BootDefinitions defs;
-        try { defs = BootDefinitions.For(boot); }
-        catch (KilnUnavailableException ex)
-        {
-            log.Warn($"vanguard: no boot phase here ({ex.Message}); Vanguards guard without fighting");
-            return;
-        }
-        foreach (var (key, f) in Fighters)
-        {
-            var r = defs.Define($"vanguard.{key}", new VillagerCombatBlock { Villagers = [f.Template], Styles = [f.Style] });
-            if (!r.Ok) log.Warn($"vanguard: no combat body for {VillagerKeys.NameOf(key)}: {r.Reason}");
-        }
-    }
 
     // ---- World
 
     // A client's hosted world ended: what is kept here belongs to it.
     public void Reset()
     {
+        if (hooked)
+        {
+            Players.JoinedOrPresent -= Arrived;
+            Players.Left -= Gone;
+            hooked = false;
+        }
         testRoles.Clear();
         present.Clear();
         inBase.Clear();
         auras.Clear();
-        aurasOff.Clear();
-        leftAt.Clear();
         toOrder.Clear();
+        suspended.Clear();
         inTalk.Clear();
-        toStand.Clear();
         tales.Clear();
         saferAt.Clear();
     }
@@ -168,12 +130,13 @@ internal sealed class Vanguards
                 Players.Left += Gone;
                 hooked = true;
             }
-            catch (Exception ex) when (ex is KilnUnavailableException or NotSupportedException)
+            catch (Exception ex) when (ex is NotSupportedException)
             {
                 Log.Warn($"vanguard: no player events ({ex.Message}); a player already in a Vanguard's base at a load gets no aura until they come in again");
             }
         }
         foreach (var key in State.VanguardPosts.Keys) toOrder.Add(key);
+        RefreshPosts();
         // Players who arrived before the world's data: the base events' first look only learned where they stand.
         foreach (var e in present.Keys.ToList())
             if (Players.Find(e) is { } p) Look(p);
@@ -184,6 +147,39 @@ internal sealed class Vanguards
     public void ChaptersChanged()
     {
         foreach (var key in State.VanguardPosts.Keys) toOrder.Add(key);
+        RefreshBases();
+    }
+
+    // A merge can leave two saved posts in one base, and removing the last altar can leave none.
+    // Only the post selected for a live base may watch it. Keep the others for a split or rebuild.
+    public void RefreshPosts()
+    {
+        if (State.VanguardPosts.Count == 0 || !Bases.Available) return;
+        // Bases.All also checks the stations.read row, which Available does not. Without a list, suspend nothing.
+        IReadOnlyList<BaseInfo> bases;
+        try { bases = Bases.All; }
+        catch (KilnUnavailableException) { return; }
+        var active = new HashSet<string>();
+        foreach (var b in bases)
+            if (PostFor(b) is { } found) active.Add(found.Key);
+        foreach (var (key, post) in State.VanguardPosts)
+        {
+            if (active.Contains(key))
+            {
+                if (suspended.Remove(key)) toOrder.Add(key);
+                continue;
+            }
+            if (!suspended.Add(key)) continue;
+            inTalk.Remove(post.NpcId);
+            foreach (var t in tales.Where(t => t.Post == key).ToList()) EndTale(t, told: false);
+            if (FindVillager(post.Villager, post.NpcId, null) is { } v) EndWatch(v, post.Villager);
+        }
+    }
+
+    public void RefreshBases()
+    {
+        foreach (var entity in present.Keys)
+            if (Players.Find(entity) is { InGame: true } player) Look(player);
     }
 
     // ---- Role and unlock
@@ -201,6 +197,7 @@ internal sealed class Vanguards
 
     public void Unlock(string key)
     {
+        if (!core.Ready) { Log.Warn($"vanguard: cannot unlock {Name(key)} before world data is ready"); return; }
         if (!State.Flags.Add(FlagOf(key))) return;
         Log.Info($"vanguard: {Name(key)} unlocked in this world{(HasRole(key) ? "" : " (no chapter gives them the vanguard role yet)")}");
     }
@@ -252,9 +249,10 @@ internal sealed class Vanguards
     (string Key, VanguardPost Post)? PostFor(BaseInfo b)
     {
         foreach (var (k, p) in State.VanguardPosts)
-            if (p.Altars.Any(a => b.Altars.Any(x => x.Id.Value == a))) return Seen(k, p, b);
-        foreach (var (k, p) in State.VanguardPosts)
             if (p.At is { } at && b.InBox(at.ToPosition()) && BaseAt(at.ToPosition())?.Id == b.Id) return Seen(k, p, b);
+        foreach (var (k, p) in State.VanguardPosts)
+            if (p.Altars.Any(a => b.Altars.Any(x => x.Id.Value == a)) &&
+                (p.At is null || BaseAt(p.At.ToPosition()) is null)) return Seen(k, p, b);
         return null;
     }
 
@@ -329,12 +327,11 @@ internal sealed class Vanguards
         // The base's id is one of its altars'. An older post can hold that key while its own altars moved on (the base was
         // split): this post then gets a key of its own.
         var postKey = b.Id.Value.ToString();
-        if (State.VanguardPosts.ContainsKey(postKey)) postKey = $"{postKey}-{v.NpcId:x8}";
+        while (State.VanguardPosts.ContainsKey(postKey)) postKey = Guid.NewGuid().ToString();
         State.VanguardPosts[postKey] = post;
         // Posted at a station job: the job ends without its walk back, so its Stay would keep him at the station for
         // good (a watch order ends it, but not every Vanguard gets one).
         if (core.ClaimVillager(v.Entity)) v.Release();
-        toStand.Remove(v.NpcId);
         // Players already inside get no enter event.
         var aura = AuraOf(key);
         foreach (var (who, id) in inBase)
@@ -355,25 +352,37 @@ internal sealed class Vanguards
         toOrder.Remove(postKey);
         inTalk.Remove(post.NpcId);
         saferAt.Remove(postKey);
+        suspended.Remove(postKey);
+        foreach (var listener in State.Listeners.Values) listener.LeftAt.Remove(postKey);
         foreach (var t in tales.Where(t => t.Post == postKey).ToList()) EndTale(t, told: false);
         foreach (var (who, a) in auras.ToList())
             if (a.Post == postKey) AuraOff(who);
-        // His watch order ends (now, or once a talk with him is over).
-        toStand[post.NpcId] = post.Villager;
-        Stands();
+        if (FindVillager(post.Villager, post.NpcId, null) is { } v) EndWatch(v, key);
+        RefreshPosts();
+        RefreshBases();
         Log.Info($"vanguard: {Name(post.Villager)} stands down from {post.BaseName}");
         return $"{Name(post.Villager)} stands down.";
     }
 
-    static int? LevelOf(Player p) => p.Progression?.Level is int l && l > 0 ? Math.Clamp(l, 1, 60) : null;
+    int? LevelOf(Player p)
+    {
+        try { return p.Progression.Level is var level && level > 0 ? Math.Clamp(level, 1, 60) : null; }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException)
+        {
+            WarnOnce("level", $"vanguard: could not read the posting player's level: {ex.Message}; using the default");
+            return null;
+        }
+    }
 
     public string Status()
     {
-        var rows = State.VanguardPosts.Values.Select(p =>
+        var rows = State.VanguardPosts.Select(pair =>
         {
+            var (key, p) = pair;
+            if (suspended.Contains(key)) return $"{Name(p.Villager)}: post at {p.BaseName} suspended after the base changed";
             var v = FindVillager(p.Villager, p.NpcId, null);
             var fight = !FightsOn(p.Villager) ? "fighting off (chapter)"
-                : !Fighters.ContainsKey(p.Villager) ? "no combat body (guards without fighting)"
+                : !Fighters.Has(p.Villager) ? "no combat body (guards without fighting)"
                 : v is null ? "not in the world now"
                 : !VillagerCombat.Available ? "villager combat off on this Kiln"
                 : VillagerCombat.Get(v) is { } snap ? $"{snap.Mode}, {snap.Order}"
@@ -385,7 +394,7 @@ internal sealed class Vanguards
         return (rows.Count == 0 ? "No Vanguards posted." : string.Join("\n", rows))
                + $"\nunlocked: {(unlocked.Count == 0 ? "none" : string.Join(", ", unlocked.Select(Name)))}"
                + $"\nvanguard role: {(roles.Count == 0 ? "none" : string.Join(", ", roles.Select(Name)))}"
-               + $"\nplayers with the aura now: {auras.Count}";
+               + $"\nplayers in range of the aura: {auras.Count}";
     }
 
     // ---- Fighting
@@ -395,8 +404,9 @@ internal sealed class Vanguards
     // the order until it is over: then the talk's end gives it (StateChanged).
     bool GiveOrder(string key, VanguardPost post)
     {
+        if (suspended.Contains(key)) return true;
         // Only the Fighters get a body in OnBoot: anyone else never had an order of ours.
-        if (!Fighters.ContainsKey(post.Villager))
+        if (!Fighters.Has(post.Villager))
         {
             if (FightsOn(post.Villager)) WarnOnce($"body:{post.Villager}", $"vanguard: {Name(post.Villager)} has no combat body in this build (a crafter on his own skeleton waits for Kiln's phase 2); guards without fighting");
             return true;
@@ -411,18 +421,17 @@ internal sealed class Vanguards
         if (!FightsOn(post.Villager))
         {
             if (mine is null) return true;
-            var s = VillagerCombat.Stand(v);
-            if (s.Ok) { Log.Info($"vanguard: {Name(post.Villager)} no longer fights (the chapter's \"fight\": false)"); return true; }
-            return s.Refusal != VillagerCombatRefusal.Busy;
+            EndWatch(v, post.Villager);
+            return true;
         }
         if (mine is { Order: VillagerFightOrder.Watch }) return true;
-        if (tales.Any(t => t.NpcId == post.NpcId)) return false;
+        if (tales.Any(t => t.NpcId == post.NpcId)) return true; // EndTale schedules the watch.
         if (!VillagerCombat.CanFight(v))
         {
             WarnOnce($"body:{post.NpcId}", $"vanguard: {Name(post.Villager)} has no combat body in this start (villagers.combat.body in kiln.log says why); guards without fighting");
             return true;
         }
-        var style = Fighters[post.Villager].Style;
+        var style = Fighters.StyleOf(post.Villager);
         var at = post.At?.ToPosition() ?? v.Position!.Value;
         // Down at his base, he gets up and goes on watching.
         var r = VillagerCombat.Fight(v, new VillagerFightOrder.Watch(at, AlertRadius, TimeSpan.Zero),
@@ -435,7 +444,6 @@ internal sealed class Vanguards
             inTalk[v.NpcId] = key;
             return true;
         }
-        if (r.Refusal == VillagerCombatRefusal.Downed) return false;
         Log.Warn($"vanguard: {Name(post.Villager)}: watch order refused: {r.Refusal} ({r.Reason}); guards without fighting");
         return true;
     }
@@ -453,32 +461,31 @@ internal sealed class Vanguards
         if (State.VanguardPosts.TryGetValue(key, out var post) && post.NpcId == e.NpcId && !GiveOrder(key, post)) toOrder.Add(key);
     }
 
-    void Stands()
+    void EndWatch(Villager v, string key)
     {
-        if (toStand.Count == 0 || !VillagerCombat.Available) { toStand.Clear(); return; }
-        List<Villager> all;
-        try { all = Villagers.List().ToList(); }
-        catch (KilnUnavailableException) { return; }
-        foreach (var (npcId, key) in toStand.ToList())
-        {
-            // Gone from the world: the fight ended with him.
-            if (all.FirstOrDefault(x => x.NpcId == npcId) is not { } v || VillagerCombat.Get(v) is not { } snap || snap.Owner?.Id != LivingLegendsMod.Id)
-            {
-                toStand.Remove(npcId);
-                continue;
-            }
-            var r = VillagerCombat.Stand(v);
-            if (r.Ok || r.Refusal != VillagerCombatRefusal.Busy) toStand.Remove(npcId);
-            if (!r.Ok && r.Refusal != VillagerCombatRefusal.Busy) Log.Warn($"vanguard: {Name(key)}: stand down refused: {r.Refusal} ({r.Reason})");
-        }
+        if (VillagerCombat.Get(v) is not { Order: VillagerFightOrder.Watch } snap || snap.Owner?.Id != LivingLegendsMod.Id) return;
+        var r = VillagerCombat.Stand(v);
+        if (!r.Ok) Log.Warn($"vanguard: {Name(key)}: stand down refused: {r.Refusal} ({r.Reason})");
+    }
+
+    public void Recovered(uint npcId)
+    {
+        // Kiln emits recovery before it tries to restore the brain. Its rollback emits no order-ended event.
+        if (PostOf(npcId) is { } found) toOrder.Add(found.Key);
     }
 
     public void CombatChanged(VillagerCombatChangedEvent e)
     {
-        if (e.Owner?.Id != LivingLegendsMod.Id || e.Villager is null || PostOf(e.Villager.NpcId) is not { } found) return;
+        if (PostOf(e.Villager.NpcId) is not { } found) return;
+        if (e.Owner?.Id != LivingLegendsMod.Id)
+        {
+            if (e.Order is null) toOrder.Add(found.Key);
+            return;
+        }
         Log.Info($"vanguard: {Name(found.Post.Villager)}: {e.From} -> {e.To} ({e.Reason})");
         // His order ended though he is still posted (he left the world, say): order him again once he is back.
-        if (e.Order is null && e.Reason is not VillagerCombatChange.Stand and not VillagerCombatChange.ModUnloaded) toOrder.Add(found.Key);
+        if (e.Order is null && e.Reason is not VillagerCombatChange.Stand and not VillagerCombatChange.ModUnloaded)
+            toOrder.Add(found.Key);
     }
 
     // ---- Base aura and players
@@ -486,9 +493,7 @@ internal sealed class Vanguards
     uint AuraOf(string key)
     {
         if (Lines(key)?.Vanguard?.Aura is not { Length: > 0 } text) return DefaultAura;
-        var t = text.Trim();
-        var hex = t.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
-        if (uint.TryParse(hex ? t[2..] : t, hex ? NumberStyles.HexNumber : NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id != 0) return id;
+        if (PlayerBuffs.TryParseId(text, out var id)) return id;
         WarnOnce($"aura:{key}", $"vanguard: {Name(key)}'s \"aura\" \"{text}\" is not a buff id (\"0x1234abcd\"); using 0x{DefaultAura:x8}");
         return DefaultAura;
     }
@@ -496,40 +501,52 @@ internal sealed class Vanguards
     void Arrived(Player p)
     {
         if (!core.Started) return;
-        present[p.Entity] = Sidekicks.PlayerKey(p);
-        if (core.Ready) Look(p);
+        if (present.TryGetValue(p.Entity, out var old) && old.Player.JoinedStep != p.JoinedStep) Gone(old.Player);
+        present[p.Entity] = (core.CompanionPlayerKey(p), p);
+        if (core.Ready) Look(p, arriving: true);
     }
 
     void Gone(Player p)
     {
-        if (!core.Started) return;
-        LeftBase(p.Entity, null);
+        if (!core.Started || !present.TryGetValue(p.Entity, out var old) || old.Player.JoinedStep != p.JoinedStep) return;
+        LeftBase(p.Entity);
         inBase.Remove(p.Entity);
-        // Their entity is gone with them: the buff can't be taken off now (AuraTime bounds it).
-        auras.Remove(p.Entity);
-        aurasOff.Remove(p.Entity);
         present.Remove(p.Entity);
     }
 
     // Where a player stands now, for an arrival the base events' first look only learned.
-    void Look(Player p)
+    void Look(Player p, bool arriving = false)
     {
         BaseInfo? b;
         try { b = Bases.Of(p.Entity); }
         catch (KilnUnavailableException) { return; }
-        if (b is null) return;
+        var post = b is null ? null : PostFor(b);
+        if (auras.TryGetValue(p.Entity, out var old) && old.Post != post?.Key) LeftBase(p.Entity);
+        if (b is null)
+        {
+            inBase.Remove(p.Entity);
+            AuraOff(p.Entity);
+            return;
+        }
         inBase[p.Entity] = b.Id;
-        if (PostFor(b) is { } found) AuraOn(p.Entity, found.Key, AuraOf(found.Post.Villager));
+        if (post is { } found)
+        {
+            AuraOn(p.Entity, found.Key, AuraOf(found.Post.Villager));
+            if (arriving) MaybeTale(p, found.Key, found.Post, force: false);
+        }
+        else AuraOff(p.Entity);
     }
 
     public void Entered(BaseEnteredEvent e)
     {
+        var post = PostFor(e.Base);
+        if (auras.TryGetValue(e.Player, out var old) && old.Post != post?.Key) LeftBase(e.Player);
         inBase[e.Player] = e.Base;
-        if (PostFor(e.Base) is not { } found) { AuraOff(e.Player); return; }
+        if (post is not { } found) { AuraOff(e.Player); return; }
         AuraOn(e.Player, found.Key, AuraOf(found.Post.Villager));
         if (Players.Find(e.Player) is { } p)
         {
-            present.TryAdd(p.Entity, Sidekicks.PlayerKey(p));
+            present.TryAdd(p.Entity, (core.CompanionPlayerKey(p), p));
             var why = MaybeTale(p, found.Key, found.Post, force: false);
             if (why is not null) Log.Info($"vanguard: {p.Name} came home to {found.Post.BaseName}: {why}");
         }
@@ -539,17 +556,27 @@ internal sealed class Vanguards
     {
         // Already in the next base (its enter came first): that one counts.
         if (inBase.TryGetValue(e.Player, out var now) && now != e.Base) return;
+        if (e.Reason == BaseLeaveReason.PlayerLeft && present.TryGetValue(e.Player, out var current) && ((PlayerRef)current.Player).IsOnline) return;
         inBase.Remove(e.Player);
-        LeftBase(e.Player, e.Reason == BaseLeaveReason.PlayerLeft ? null : e.Player);
+        LeftBase(e.Player);
     }
 
-    // takeOff: the player whose aura comes off (null: gone from the world).
-    void LeftBase(EntityId player, EntityId? takeOff)
+    void LeftBase(EntityId player)
     {
-        if (auras.TryGetValue(player, out var a) && present.TryGetValue(player, out var who)) leftAt[(who, a.Post)] = DateTime.UtcNow;
+        RememberDeparture(player);
         foreach (var t in tales.Where(t => t.Player == player).ToList()) EndTale(t, told: false);
-        if (takeOff is { } off) AuraOff(off);
-        else auras.Remove(player);
+        AuraOff(player);
+    }
+
+    void RememberDeparture(EntityId player)
+    {
+        if (auras.TryGetValue(player, out var a) && present.TryGetValue(player, out var owner) && owner.Key.Length > 0)
+            Listener(owner.Key).LeftAt[a.Post] = DateTime.UtcNow;
+    }
+
+    public void WorldStopping()
+    {
+        foreach (var player in auras.Keys) RememberDeparture(player);
     }
 
     void AuraOn(EntityId player, string post, uint buff)
@@ -560,91 +587,13 @@ internal sealed class Vanguards
             if (a.Buff == buff) return;
             AuraOff(player);
         }
-        var aura = auras[player] = new Aura { Buff = buff, Post = post };
-        // Taken off this player a moment ago (they crossed straight into another guarded base, the base's id changed under
-        // them as an altar came or went, a Vanguard was posted again): the game clears a removed buff a step after the
-        // removal's answer, so an application now would only renew the buff on its way out. On after the gap, as at a
-        // renewal.
-        if (aurasOff.TryGetValue(player, out var off) && off.Buff == buff && core.Step < off.At + AuraGap)
-        {
-            aura.ApplyAt = off.At + AuraGap;
-            return;
-        }
-        // Still on from before (back in the world within its time, a hot reload): an application keeps the time it has
-        // left, so the renewal goes by that.
-        if (TimeLeft(player, buff) is { } left)
-        {
-            aura.RenewAt = core.Step + (left > AuraLead ? left - AuraLead : 0);
-            return;
-        }
-        aura.RenewAt = core.Step + AuraRenew;
-        _ = ApplyAura(player, buff);
+        auras[player] = new Aura { Buff = buff, Post = post };
+        core.Buffs.On(player, buff, BuffHolder);
     }
 
     void AuraOff(EntityId player)
     {
-        if (!auras.Remove(player, out var a)) return;
-        // Between a renewal's removal and its new application it is off already.
-        if (a.ApplyAt != 0) return;
-        aurasOff[player] = (a.Buff, core.Step);
-        _ = RemoveAura(player, a.Buff);
-    }
-
-    // Steps of this buff the player has left: null when they don't have it, 0 when the game doesn't say.
-    static ulong? TimeLeft(EntityId player, uint buff)
-    {
-        try
-        {
-            foreach (var b in Abilities.BuffsOf(player))
-                if (b.Is(buff)) return b.Remaining is { } r && r > TimeSpan.Zero ? (ulong)(r.TotalSeconds * Second) : 0;
-        }
-        catch (KilnUnavailableException) { }
-        return null;
-    }
-
-    void Auras()
-    {
-        foreach (var (player, a) in auras)
-        {
-            if (a.ApplyAt != 0)
-            {
-                if (core.Step < a.ApplyAt) continue;
-                a.ApplyAt = 0;
-                a.RenewAt = core.Step + AuraRenew;
-                _ = ApplyAura(player, a.Buff);
-            }
-            else if (core.Step >= a.RenewAt)
-            {
-                a.ApplyAt = core.Step + AuraGap;
-                aurasOff[player] = (a.Buff, core.Step);
-                _ = RemoveAura(player, a.Buff);
-            }
-        }
-    }
-
-    // ApplyBuffById answers with a Task (the short-lived impact entity); nothing here waits on the tick thread. The task
-    // faults with SpawnException when the game refuses that impact entity.
-    async Task ApplyAura(EntityId player, uint buff)
-    {
-        try { await Abilities.ApplyBuffById(player, buff, AuraTime, player); }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException or SpawnException)
-        {
-            Log.Warn($"vanguard: aura 0x{buff:x8} not applied to player {player}: {ex.Message}");
-        }
-    }
-
-    async Task RemoveAura(EntityId player, uint buff)
-    {
-        try
-        {
-            var r = await Abilities.RemoveBuff(player, buff);
-            // Not there any more (it ran out, or the player died) is fine.
-            if (!r.Ok) Log.Info($"vanguard: aura 0x{buff:x8} not removed from player {player}: {r.Reason}");
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
-        {
-            Log.Warn($"vanguard: aura 0x{buff:x8} not removed from player {player}: {ex.Message}");
-        }
+        if (auras.Remove(player, out var a)) core.Buffs.Off(player, a.Buff, BuffHolder);
     }
 
     // ---- Tales of the raid
@@ -659,14 +608,16 @@ internal sealed class Vanguards
     // away, cooldown or chance (the test command).
     public string? MaybeTale(Player p, string postKey, VanguardPost post, bool force)
     {
-        var who = Sidekicks.PlayerKey(p);
+        var who = core.CompanionPlayerKey(p);
+        if (who.Length == 0) return "Kiln has no persistent character or account id for this player";
         if (tales.Any(t => t.Player == p.Entity)) return "a tale is being told to them already";
         if (tales.Any(t => t.NpcId == post.NpcId)) return $"{Name(post.Villager)} is telling another player a tale";
         var now = DateTime.UtcNow;
         var listener = Listener(who);
         if (!force)
         {
-            if (leftAt.TryGetValue((who, postKey), out var left) && now - left < TimeAway) return $"away only {(now - left).TotalMinutes:0.0} min";
+            if (!listener.LeftAt.Remove(postKey, out var left)) return "no previous departure from this post";
+            if (now - left < TimeAway) return $"away only {(now - left).TotalMinutes:0.0} min";
             if (listener.NextTale is { } next && now < next) return $"no tale before {next.ToLocalTime():HH:mm}";
         }
         if (FindVillager(post.Villager, post.NpcId, p) is not { } v || v.Position is null) return $"{Name(post.Villager)} is not in the world";
@@ -681,10 +632,8 @@ internal sealed class Vanguards
                 listener.Misses++;
                 return $"no tale this time ({chance:P0}); next time {Math.Min(TaleChanceMax, chance + TaleChanceStep):P0}";
             }
-            listener.Misses = 0;
-            listener.NextTale = now + TaleCooldown;
         }
-        StartTale(p, who, postKey, post, v, tale);
+        StartTale(p, who, postKey, post, v, tale, force);
         return null;
     }
 
@@ -696,7 +645,7 @@ internal sealed class Vanguards
         string? biome = null;
         if (post.At is { } at)
         {
-            try { biome = Biomes.At(at.ToPosition())?.ToString(); }
+            try { biome = LivingLegendsMod.BiomeAt(at.ToPosition()); }
             catch (KilnUnavailableException ex) { WarnOnce("biome", $"vanguard: no biome map ({ex.Message}); only \"any\" tales are told"); }
         }
         var count = heard?.Count ?? 0;
@@ -728,12 +677,12 @@ internal sealed class Vanguards
         return h;
     }
 
-    void StartTale(Player p, string who, string postKey, VanguardPost post, Villager v, TaleSpec tale)
+    void StartTale(Player p, string who, string postKey, VanguardPost post, Villager v, TaleSpec tale, bool force)
     {
         var run = new TaleRun
         {
             Post = postKey, Villager = post.Villager, PlayerKey = who, NpcId = post.NpcId, Id = TaleId(tale), Player = p.Entity,
-            Tale = tale, Started = core.Step,
+            Tale = tale, Started = core.Step, Session = (PlayerRef)p, Forced = force,
         };
         // He walks up and stands by the player for the whole tale: a hold keeps his routine from taking him away.
         if (LivingLegendsMod.PosOf(p) is { } pp && v.Position is { } vp && Villagers.CanHold)
@@ -742,9 +691,10 @@ internal sealed class Vanguards
             var spot = d <= TaleDistance ? vp
                 : new WorldPosition(pp.X + (vp.X - pp.X) * TaleDistance / d, pp.Y + (vp.Y - pp.Y) * TaleDistance / d, pp.Z + (vp.Z - pp.Z) * TaleDistance / d);
             var hold = TimeSpan.FromSeconds((double)(TaleWalk + LineGap * (ulong)(tale.Lines.Count + 1)) / Second);
-            try { v.HoldAt(spot, hold); }
-            catch (Exception ex) when (ex is KilnUnavailableException or ArgumentOutOfRangeException)
+            try { v.HoldAt(spot, hold); run.Held = true; }
+            catch (Exception ex) when (ex is NotSupportedException or ArgumentException or KeyNotFoundException or InvalidOperationException)
             {
+                v.Release();
                 Log.Warn($"vanguard: {Name(post.Villager)}: HoldAt refused ({ex.Message}); tells the tale where he stands");
             }
         }
@@ -757,22 +707,32 @@ internal sealed class Vanguards
     {
         foreach (var t in tales.ToList())
         {
-            var p = Players.Find(t.Player);
+            var p = t.Session.IsOnline ? Players.Find(t.Player) : null;
             var v = FindVillager(t.Villager, t.NpcId, null);
             if (p is null || v is null) { EndTale(t, told: false); continue; }
             // A hostile came near: the fight comes first.
             if (VillagerCombat.Available && VillagerCombat.Get(v) is { Mode: not VillagerCombatMode.Civilian }) { EndTale(t, told: false); continue; }
+            var distance = v.Position is { } vp && LivingLegendsMod.PosOf(p) is { } pp ? vp.DistanceTo(pp) : double.PositiveInfinity;
+            if (distance > LivingLegendsMod.TalkRange && (t.Talking || core.Step >= t.Started + TaleWalk))
+            {
+                EndTale(t, told: false);
+                continue;
+            }
             if (!t.Talking)
             {
-                var near = v.Position is { } vp && LivingLegendsMod.PosOf(p) is { } pp && vp.DistanceTo(pp) <= TaleNear;
-                if (!near && core.Step < t.Started + TaleWalk) continue;
+                if (distance > TaleNear && core.Step < t.Started + TaleWalk) continue;
                 t.Talking = true;
                 t.Due = core.Step;
             }
             if (core.Step < t.Due) continue;
             if (t.Next < t.Tale.Lines.Count)
             {
-                core.Say(v, LivingLegendsMod.Fill(t.Tale.Lines[t.Next++], p), p);
+                if (!core.Say(v, LivingLegendsMod.Fill(t.Tale.Lines[t.Next], p), p))
+                {
+                    EndTale(t, told: false, v, p);
+                    continue;
+                }
+                t.Next++;
                 t.Due = core.Step + LineGap;
                 continue;
             }
@@ -785,12 +745,17 @@ internal sealed class Vanguards
         tales.Remove(t);
         v ??= FindVillager(t.Villager, t.NpcId, null);
         // Let go of the tale's hold; a fight has a hold of its own, which stays.
-        if (v is { IsHeld: true } && !(VillagerCombat.Available && VillagerCombat.Get(v) is { Mode: not VillagerCombatMode.Civilian }))
+        if (t.Held && v is { IsHeld: true } && !(VillagerCombat.Available && VillagerCombat.Get(v) is { Mode: not VillagerCombatMode.Civilian }))
             v.Release();
         // A hold could have ended his watch: check it.
         if (State.VanguardPosts.ContainsKey(t.Post)) toOrder.Add(t.Post);
         if (!told) { Log.Info($"vanguard: {Name(t.Villager)}'s tale was cut short"); return; }
         var listener = Listener(t.PlayerKey);
+        if (!t.Forced)
+        {
+            listener.Misses = 0;
+            listener.NextTale = DateTime.UtcNow + TaleCooldown;
+        }
         if (!listener.Heard.TryGetValue(t.Villager, out var heard)) listener.Heard[t.Villager] = heard = new TalesHeard();
         heard.Count++;
         heard.Last = t.Id;
@@ -833,7 +798,7 @@ internal sealed class Vanguards
             if (speakers.Count == 0) continue;
             var s = speakers[Random.Shared.Next(speakers.Count)];
             // One bubble for every player near him: with more than one, no line naming one of them.
-            var crowd = here.Count(x => x.At!.Value.DistanceTo(s.Position!.Value) <= LivingLegendsMod.TalkRange) > 1;
+            var crowd = Players.All.Count(x => LivingLegendsMod.PosOf(x) is { } at && at.DistanceTo(s.Position!.Value) <= LivingLegendsMod.TalkRange) > 1;
             var pool = lines.Where(l => !crowd || !LivingLegendsMod.Names(l)).ToList();
             if (pool.Count == 0) continue;
             saferAt[key] = core.Step + SaferCooldown;
@@ -845,14 +810,12 @@ internal sealed class Vanguards
 
     public void Tick()
     {
-        if (auras.Count > 0) Auras();
         if (tales.Count > 0) Tales();
-        if (core.Step % OrderRetry == 0)
+        if (core.Crossed(OrderRetry))
         {
             if (toOrder.Count > 0) Orders();
-            if (toStand.Count > 0) Stands();
         }
-        if (core.Step % SaferEvery == 0 && State.VanguardPosts.Count > 0) Safer();
+        if (core.Crossed(SaferEvery) && State.VanguardPosts.Count > 0) Safer();
     }
 
     // A test: a tale now for the player in the base they stand in, without the time away, the cooldown or the chance.

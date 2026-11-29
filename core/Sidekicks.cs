@@ -13,9 +13,10 @@ namespace LivingLegends;
 // - When the player leaves the world, the Sidekick goes home (bed back, base working) and stays theirs: a following
 //   one comes back to them when they return.
 //
-// Role buffs (#4), biome lines (#11) and fighting (#1) are not here. A villager posted as a Vanguard (core/Vanguards.cs)
-// is not taken along.
-internal sealed class Sidekicks
+// Stage 2 (issue #32): a following Sidekick with a combat body fights beside his player (Sidekicks.Escort.cs), and his
+// role's buff and biome lines come while he is with them (Sidekicks.Roles.cs). A villager posted as a Vanguard
+// (core/Vanguards.cs) is not taken along.
+internal sealed partial class Sidekicks
 {
     public const string Role = "sidekick";
     const double FollowDistance = 4, CatchUp = 40;
@@ -35,10 +36,6 @@ internal sealed class Sidekicks
     const ulong LineTime = 3 * Second, HomeSettle = 3 * Second;
     // He stands this long for his line before the teleport home (the teleport ends it sooner).
     static readonly TimeSpan LinePause = TimeSpan.FromSeconds(10);
-    // How long after their player arrives a Sidekick may take to turn up (a hosted world gets its villagers when its
-    // player arrives) before the core stops looking for him to follow or wait again.
-    const ulong ArriveWindow = 60 * Second;
-
     readonly LivingLegendsMod core;
     LegendState State => core.State;
     Logger Log => core.ModLog;
@@ -49,39 +46,56 @@ internal sealed class Sidekicks
     readonly Dictionary<string, ulong> ownerGone = new();
     // Players in game (entity -> player key and player), kept by Players.JoinedOrPresent and Players.Left.
     readonly Dictionary<EntityId, (string Key, Player Player)> present = new();
-    // Players who just arrived, whose Sidekick follows or waits again once he is in the world (key -> until step).
-    readonly Dictionary<string, (Player Player, ulong Until)> arrived = new();
+    // Players who just arrived, whose Sidekick follows or waits again once he is in the world.
+    readonly Dictionary<string, Player> arrived = new();
     bool hooked;
-    readonly List<HomeTrip> trips = [];
-
-    // A villager on the way home: from far away a line first, then the teleport home; then the home and bed check.
-    sealed class HomeTrip
-    {
-        public string Key = "";
-        public uint NpcId;
-        public Spot? Home, Bed;
-        public ulong Due;
-        public bool Teleport;
-    }
+    List<HomeTrip> trips => State.HomeTrips;
 
     public Sidekicks(LivingLegendsMod core) => this.core = core;
 
     // A client's hosted world ended: what is kept here belongs to it (the next world has its own data and entity ids).
     public void Reset()
     {
+        if (hooked)
+        {
+            Players.JoinedOrPresent -= Arrived;
+            Players.Left -= Gone;
+            hooked = false;
+        }
         testRoles.Clear();
         ownerGone.Clear();
         // Its players are gone with it; the next world's come through JoinedOrPresent again.
         present.Clear();
         arrived.Clear();
-        trips.Clear();
+        ResetEscorts();
+        ResetRoles();
     }
 
     public static string FlagOf(string key) => $"sidekick.{key}";
 
     // The player's key in the world's data: their character on this world (the quest engine's holder, the same in the
     // talk menu's conditions), so it survives reconnects and reloads.
-    public static string PlayerKey(Player p) => QuestHolder.Of(p).Key;
+    internal static bool StableKey(string key) =>
+        key.StartsWith("character:", StringComparison.Ordinal) || key.StartsWith("player:", StringComparison.Ordinal);
+
+    public string PlayerKey(Player p)
+    {
+        if (present.TryGetValue(p.Entity, out var session) && session.Player.JoinedStep == p.JoinedStep && session.Key.Length > 0) return session.Key;
+        var holder = QuestHolder.Of(p);
+        if (!StableKey(holder.Key)) return "";
+        State.AdoptAccount(holder);
+        present[p.Entity] = (holder.Key, p);
+        if (State.Sidekicks.TryGetValue(holder.Key, out var rec))
+        {
+            ownerGone.Remove(rec.Villager);
+            arrived[holder.Key] = p;
+        }
+        return holder.Key;
+    }
+
+    string MenuKey(QuestHolder holder) =>
+        present.TryGetValue(holder.Entity, out var session) && session.Key.Length > 0 && ((PlayerRef)session.Player).IsOnline
+            ? session.Key : holder.Key;
 
     static string Name(string key) => VillagerKeys.NameOf(key);
 
@@ -106,7 +120,7 @@ internal sealed class Sidekicks
     public string? Of(Player p) => State.Sidekicks.TryGetValue(PlayerKey(p), out var r) ? r.Villager : null;
 
     // Some player's Sidekick (out or home while that player is away): then not a Vanguard.
-    public bool IsSidekick(string key) => OwnerOf(key) is not null;
+    public bool IsSidekick(string key) => OwnerOf(key) is not null || trips.Any(t => t.Key == key);
 
     // ---- The talk menu: quests/sidekicks.json gives every Sidekick one shared dialogue. Each topic shows while its
     // predicate holds and calls the action of the same name; the context's NpcId says which villager it is about (in
@@ -120,9 +134,9 @@ internal sealed class Sidekicks
             var k = key;
             Quests.RegisterAction($"legends.unlock_sidekick.{k}", _ => { Unlock(k); return Task.CompletedTask; });
         }
-        Quests.RegisterPredicate("legends.sidekick.come", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanCome(c.Holder.Key, k, c.NpcId));
-        Quests.RegisterPredicate("legends.sidekick.wait", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanWait(c.Holder.Key, k, c.NpcId));
-        Quests.RegisterPredicate("legends.sidekick.home", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanGoHome(c.Holder.Key, k, c.NpcId));
+        Quests.RegisterPredicate("legends.sidekick.come", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanCome(MenuKey(c.Holder), k, c.NpcId));
+        Quests.RegisterPredicate("legends.sidekick.wait", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanWait(MenuKey(c.Holder), k, c.NpcId));
+        Quests.RegisterPredicate("legends.sidekick.home", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanGoHome(MenuKey(c.Holder), k, c.NpcId));
         Quests.RegisterAction("legends.sidekick.come", c => FromMenu(c, (p, k) => Come(p, k, c.NpcId)));
         Quests.RegisterAction("legends.sidekick.wait", c => FromMenu(c, (p, _) => Wait(p)));
         Quests.RegisterAction("legends.sidekick.home", c => FromMenu(c, (p, _) => GoHome(p)));
@@ -130,15 +144,16 @@ internal sealed class Sidekicks
 
     bool CanCome(string who, string key, uint npcId)
     {
-        if (!core.Ready || !HasRole(key) || !Unlocked(key) || core.IsVanguard(key)) return false;
+        if (!core.Ready || !StableKey(who) || !HasRole(key) || !Unlocked(key) || core.IsVanguard(key)) return false;
+        if (trips.Any(t => t.NpcId == npcId)) return false;
         return OwnerOf(key) is not { } o || o.Player == who && o.Rec.Mode != SidekickMode.Follow && Is(o.Rec, npcId);
     }
 
     bool CanWait(string who, string key, uint npcId) =>
-        core.Ready && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key && Is(r, npcId) && r.Mode == SidekickMode.Follow;
+        core.Ready && StableKey(who) && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key && Is(r, npcId) && r.Mode == SidekickMode.Follow;
 
     bool CanGoHome(string who, string key, uint npcId) =>
-        core.Ready && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key && Is(r, npcId);
+        core.Ready && StableKey(who) && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key && Is(r, npcId);
 
     // The very villager of the record: a crafter's base copies share his key, and only one of them is out.
     static bool Is(SidekickRecord r, uint npcId) => r.NpcId == 0 || r.NpcId == npcId;
@@ -157,6 +172,7 @@ internal sealed class Sidekicks
 
     public void Unlock(string key)
     {
+        if (!core.Ready) { Log.Warn($"sidekick: cannot unlock {Name(key)} before world data is ready"); return; }
         if (!State.Flags.Add(FlagOf(key))) return;
         Log.Info($"sidekick: {Name(key)} unlocked in this world{(HasRole(key) ? "" : " (no chapter gives them the sidekick role yet)")}");
     }
@@ -178,27 +194,26 @@ internal sealed class Sidekicks
         if (!Unlocked(key)) return $"{Name(key)} is not unlocked as a Sidekick in this world yet.";
         if (core.IsVanguard(key)) return $"{Name(key)} guards a base as a Vanguard; stand them down first.";
         var who = PlayerKey(p);
+        if (who.Length == 0) return "Kiln has no persistent character or account id for you yet.";
+        present[p.Entity] = (who, p);
         if (OwnerOf(key) is { } o && o.Player != who) return $"{Name(key)} is already {o.Rec.PlayerName}'s Sidekick.";
         // Already theirs: the same copy of him as before.
         if (State.Sidekicks.TryGetValue(who, out var mine) && mine.Villager == key && mine.NpcId != 0) npcId = mine.NpcId;
         if (FindVillager(key, npcId, p) is not { } v) return $"{Name(key)} is not in this world.";
+        if (trips.Any(t => t.NpcId == v.NpcId)) return $"{Name(key)} is still going home.";
+        // Fighting beside them: he is with them already (a Follow now would not be taken).
+        if (escorts.ContainsKey(v.NpcId)) return $"{Name(key)} is fighting beside you.";
 
-        // One Sidekick per player: a new one sends the old one home.
-        if (State.Sidekicks.TryGetValue(who, out var old) && old.Villager != key)
-        {
-            State.Sidekicks.Remove(who);
-            SendHome(old, FindVillager(old.Villager, old.NpcId, p), old.Mode != SidekickMode.Home, LineTime);
-            Log.Info($"sidekick: {Name(old.Villager)} goes home: {p.Name} took {Name(key)} along");
-        }
-        trips.RemoveAll(t => t.Key == key);
-        var fresh = !State.Sidekicks.TryGetValue(who, out var rec);
+        if (VillagerCombat.Get(v) is not null) return $"{Name(key)} is under another combat order.";
+        var old = State.Sidekicks.GetValueOrDefault(who);
+        var rec = old?.Villager == key ? old : null;
+        var fresh = rec is null;
         if (fresh || rec!.Mode == SidekickMode.Home)
         {
             // Leaving home now (or again after the player was away, when home and bed were given back).
             rec ??= new SidekickRecord { Villager = key };
             rec.NpcId = v.NpcId;
             SaveHome(rec, v);
-            State.Sidekicks[who] = rec;
         }
         rec.PlayerName = p.Name ?? "";
         // Follow ends a hold by itself; the Release says so where a Wait ends.
@@ -206,10 +221,19 @@ internal sealed class Sidekicks
         try { v.Follow(p.Entity, FollowDistance, CatchUp); }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
-            if (fresh) State.Sidekicks.Remove(who);
             // Still waiting: back on his spot.
-            else if (rec.Mode == SidekickMode.Wait && rec.WaitAt is { } spot) Hold(v, spot.ToPosition());
+            if (rec.Mode == SidekickMode.Wait && rec.WaitAt is { } spot) Hold(v, spot.ToPosition());
             return $"Follow refused: {ex.Message}";
+        }
+        State.Sidekicks[who] = rec;
+        // One Sidekick per player: a new one sends the old one home.
+        if (old is not null && old != rec)
+        {
+            EndRole(who);
+            var oldV = FindVillager(old.Villager, old.NpcId, p);
+            if (oldV is not null) StandDown(oldV);
+            SendHome(old, oldV, old.Mode != SidekickMode.Home, LineTime);
+            Log.Info($"sidekick: {Name(old.Villager)} goes home: {p.Name} took {Name(key)} along");
         }
         rec.Mode = SidekickMode.Follow;
         rec.WaitAt = null;
@@ -226,10 +250,16 @@ internal sealed class Sidekicks
             return "No Sidekick is following you.";
         if (FindVillager(rec.Villager, rec.NpcId, p) is not { } v) return $"{Name(rec.Villager)} is not in this world.";
         if (v.Position is not { } here) return $"Kiln has no position for {Name(rec.Villager)} yet.";
+        if (!StandDown(v)) return $"{Name(rec.Villager)} is under another combat order.";
         // A hold keeps him at the spot with his routine off (no roaming, no bed, awake) and leaves home and bed alone.
-        if (Hold(v, here) is { } refused) return refused;
+        if (Hold(v, here) is { } refused)
+        {
+            if (!v.IsFollowing) Settle(v);
+            return refused;
+        }
         rec.Mode = SidekickMode.Wait;
         rec.WaitAt = Spot.Of(here);
+        RoleBuffOff(PlayerKey(p));
         Ack(v, rec.Villager, l => l.Wait, p);
         return $"{Name(rec.Villager)} waits here.";
     }
@@ -239,9 +269,15 @@ internal sealed class Sidekicks
         var who = PlayerKey(p);
         if (!State.Sidekicks.TryGetValue(who, out var rec)) return "You have no Sidekick.";
         State.Sidekicks.Remove(who);
+        EndRole(who);
         var v = FindVillager(rec.Villager, rec.NpcId, p);
-        if (v is not null) Ack(v, rec.Villager, l => l.Home, p);
-        // Already home while the player was away: no move, the home and bed check still runs.
+        if (v is not null)
+        {
+            // Out of his fight first: the way home is the game's commands, which are not taken while he fights.
+            StandDown(v);
+            Ack(v, rec.Villager, l => l.Home, p);
+        }
+        // Already home while the player was away: nothing to do, his trip home then checked his home and bed.
         SendHome(rec, v, rec.Mode != SidekickMode.Home, LineTime);
         return $"{Name(rec.Villager)} goes home.";
     }
@@ -249,17 +285,32 @@ internal sealed class Sidekicks
     // An admin's way out: ends any player's Sidekick and sends them home.
     public string Release(string key)
     {
-        if (OwnerOf(key) is not { } o) return $"{Name(key)} is nobody's Sidekick.";
+        if (OwnerOf(key) is not { } o) return DropStuckTrip(key) ?? $"{Name(key)} is nobody's Sidekick.";
         State.Sidekicks.Remove(o.Player);
-        SendHome(o.Rec, FindVillager(key, o.Rec.NpcId, null), o.Rec.Mode != SidekickMode.Home, 0);
+        EndRole(o.Player);
+        var v = FindVillager(key, o.Rec.NpcId, null);
+        if (v is not null) StandDown(v);
+        SendHome(o.Rec, v, o.Rec.Mode != SidekickMode.Home, 0);
         return $"{Name(key)} is no longer {o.Rec.PlayerName}'s Sidekick and goes home.";
+    }
+
+    // A saved trip home whose villager never comes back into the world would keep him from being taken along or posted
+    // again for good. Dropping it is safe only while he is missing: a villager who is here finishes his trip himself.
+    string? DropStuckTrip(string key)
+    {
+        if (trips.Find(t => t.Key == key) is not { } trip) return null;
+        if (trip.Checking || FindVillager(key, trip.NpcId, null) is not null) return $"{Name(key)} is on the way home; that finishes by itself.";
+        trips.Remove(trip);
+        Log.Info($"sidekick: dropped {Name(key)}'s trip home (not in the world); home and bed are left as the game has them");
+        return $"{Name(key)}'s trip home is dropped; free to be taken along or posted again.";
     }
 
     public string Status()
     {
         var rows = State.Sidekicks.Select(kv =>
             $"{Name(kv.Value.Villager)}: {kv.Value.Mode switch { SidekickMode.Follow => "follows", SidekickMode.Wait => "waits for", _ => "is home, waiting for" }} "
-            + $"{kv.Value.PlayerName}{(kv.Value.Resume ? " (comes back to them)" : "")}; home {kv.Value.Home?.ToString() ?? "unknown"}, bed {kv.Value.Bed?.ToString() ?? "none"}").ToList();
+            + $"{kv.Value.PlayerName}{(kv.Value.Resume ? " (comes back to them)" : "")}; home {kv.Value.Home?.ToString() ?? "unknown"}, bed {kv.Value.Bed?.ToString() ?? "none"}"
+            + $"; {FightStatus(kv.Value)}; {BuffStatus(kv.Key)}").ToList();
         var unlocked = State.Flags.Where(f => f.StartsWith("sidekick.", StringComparison.Ordinal)).Select(f => f[9..]).ToList();
         var roles = VillagerKeys.Names.Keys.Where(HasRole).ToList();
         return (rows.Count == 0 ? "No Sidekicks out." : string.Join("\n", rows))
@@ -275,8 +326,8 @@ internal sealed class Sidekicks
     {
         SurvivorInfo? s = null;
         try { s = Survivors.Of(v.Entity); }
-        catch (KilnUnavailableException) { }
-        var home = v.Home ?? s?.Home ?? v.Position;
+        catch (KilnUnavailableException ex) { WarnOnce("survivors", $"sidekick: could not read survivor home and bed: {ex.Message}"); }
+        var home = v.Home ?? s?.Home;
         rec.Home = home is { } h ? Spot.Of(h) : null;
         rec.Bed = null;
         if (s is { } info && info.Bed != EntityId.None && World.TryGetPosition(info.Bed, out var at)) rec.Bed = Spot.Of(at);
@@ -284,59 +335,73 @@ internal sealed class Sidekicks
     }
 
     // Ends his time out. Near home he is let go and walks there himself; far from it (FarFromHome) he stands for his
-    // line, then is teleported to his saved home. Then his home and bed are checked. wasOut false: he is home already
-    // (his player was away), only the check runs.
+    // line, then is teleported to his saved home. Only a new return needs a home and bed check.
     void SendHome(SidekickRecord rec, Villager? v, bool wasOut, ulong lineTime)
     {
-        var teleport = false;
-        if (v is not null && wasOut)
+        // A second release of a home record must not cancel a return already in progress.
+        if (!wasOut || trips.Any(t => t.NpcId == rec.NpcId)) return;
+        var trip = new HomeTrip { Key = rec.Villager, NpcId = rec.NpcId, Home = rec.Home, Bed = rec.Bed, Move = true };
+        trips.Add(trip);
+        if (v is null || VillagerCombat.Get(v) is not null) return;
+        if (Far(v, trip) && lineTime > 0 && v.Position is { } here)
         {
-            if (rec.Home is { } h && (v.Position is not { } at || at.DistanceTo(h.ToPosition()) > FarFromHome))
-            {
-                teleport = true;
-                if (lineTime > 0 && v.Position is { } here)
-                {
-                    // Standing still for the line; without holds he keeps following until the teleport.
-                    try { v.HoldAt(here, LinePause); }
-                    catch (Exception ex) when (ex is KilnUnavailableException or ArgumentOutOfRangeException) { }
-                }
-            }
-            else
+            try { v.HoldAt(here, LinePause); }
+            catch (Exception ex) when (ex is NotSupportedException or ArgumentException or KeyNotFoundException or InvalidOperationException)
             {
                 v.Release();
-                Log.Info($"sidekick: {Name(rec.Villager)} walks home");
+                Log.Warn($"sidekick: {Name(trip.Key)} could not pause for the line: {ex.Message}");
+            }
+            trip.Due = core.Step + lineTime;
+        }
+        else MoveHome(v, trip);
+    }
+
+    static bool Far(Villager v, HomeTrip t) => t.Home is { } h && v.Position is { } at && at.DistanceTo(h.ToPosition()) > FarFromHome;
+
+    void MoveHome(Villager v, HomeTrip t)
+    {
+        v.Release();
+        if (Far(v, t))
+        {
+            try
+            {
+                v.Teleport(t.Home!.ToPosition());
+                Log.Info($"sidekick: {Name(t.Key)} is home at {t.Home}");
+            }
+            catch (Exception ex) when (ex is NotSupportedException or ArgumentException or KeyNotFoundException or InvalidOperationException)
+            {
+                Log.Warn($"sidekick: {Name(t.Key)}: Teleport home refused, released to the game's home routine: {ex.Message}");
             }
         }
-        else if (wasOut) Log.Warn($"sidekick: {Name(rec.Villager)} is not in this world; not sent home");
-        trips.RemoveAll(t => t.Key == rec.Villager);
-        trips.Add(new HomeTrip
-        {
-            Key = rec.Villager, NpcId = rec.NpcId, Home = rec.Home, Bed = rec.Bed, Teleport = teleport,
-            Due = core.Step + (teleport ? lineTime : HomeSettle),
-        });
+        else Log.Info($"sidekick: {Name(t.Key)} walks home");
+        t.Move = false;
+        t.Due = core.Step + HomeSettle;
     }
 
     void Trips()
     {
         foreach (var t in trips.ToList())
         {
-            if (core.Step < t.Due) continue;
-            if (!t.Teleport) { trips.Remove(t); _ = CheckHomeAndBed(t); continue; }
-            t.Teleport = false;
-            t.Due = core.Step + HomeSettle;
-            if (FindVillager(t.Key, t.NpcId, null) is not { } v) { Log.Warn($"sidekick: {Name(t.Key)} is not in this world; not sent home"); continue; }
-            // His own saved home: the game's Reset puts him there and sets home to where it already was.
-            var to = t.Home!.ToPosition();
-            try
+            if (t.Checking || t.WaitingForStand || core.Step < t.Due) continue;
+            if (FindVillager(t.Key, t.NpcId, null) is not { } v)
             {
-                v.Teleport(to);
-                Log.Info($"sidekick: {Name(t.Key)} is home at {to}");
+                t.Due = core.Step + 2 * Second;
+                continue;
             }
-            catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
+            if (VillagerCombat.Get(v) is not null) { t.WaitingForStand = true; continue; }
+            if (t.Move) MoveHome(v, t);
+            else
             {
-                Log.Warn($"sidekick: {Name(t.Key)}: Teleport home refused: {ex.Message}");
+                t.Checking = true;
+                _ = FinishHomeTrip(t);
             }
         }
+    }
+
+    async Task FinishHomeTrip(HomeTrip trip)
+    {
+        try { await CheckHomeAndBed(trip); }
+        finally { trips.Remove(trip); }
     }
 
     // Back home: his home and bed should be as he left them. Either one changed is a Kiln regression (Follow and holds
@@ -359,7 +424,8 @@ internal sealed class Sidekicks
                 Log.Warn($"sidekick: {Name(t.Key)}'s home not put back: {ex.Message}");
             }
         }
-        if (t.Bed is not { } bedAt) { Log.Info($"sidekick: {Name(t.Key)} had no bed when they left"); return; }
+        if (!core.Ready || !trips.Contains(t)) return;
+        if (t.Bed is not { } bedAt) return;
         var id = new SurvivorId(t.NpcId);
         try
         {
@@ -378,10 +444,11 @@ internal sealed class Sidekicks
             Log.Warn($"sidekick: {Name(t.Key)} lost the bed at {bedAt} while out though it still stands; a Kiln regression: giving it back");
             // The server's own repair: the bed was this villager's and is free.
             var r = await Survivors.AssignBed(id, bed, SurvivorAssignmentOptions.Trusted);
+            if (!r.DisplacedNpc.IsNone) Log.Warn($"sidekick: the bed changed during assignment; {r.DisplacedNpc} was displaced");
             if (r.Ok) Log.Info($"sidekick: {Name(t.Key)} has their bed back ({r.Completion})");
             else Log.Warn($"sidekick: {Name(t.Key)}'s bed not given back: {r.Reason}");
         }
-        catch (Exception ex) when (ex is ArgumentException or KilnUnavailableException)
+        catch (Exception ex) when (ex is ArgumentException or KilnUnavailableException or InvalidOperationException)
         {
             Log.Warn($"sidekick: {Name(t.Key)}'s bed not checked: {ex.Message}");
         }
@@ -410,7 +477,7 @@ internal sealed class Sidekicks
                 Players.Left += Gone;
                 hooked = true;
             }
-            catch (Exception ex) when (ex is KilnUnavailableException or NotSupportedException)
+            catch (Exception ex) when (ex is NotSupportedException)
             {
                 Log.Warn($"sidekick: no player events ({ex.Message}); Sidekicks don't come back after a reconnect or a reload");
                 return;
@@ -421,13 +488,12 @@ internal sealed class Sidekicks
         // the grace.
         foreach (var (who, rec) in State.Sidekicks)
         {
-            if (present.Values.FirstOrDefault(x => x.Key == who) is { Player: not null } here) arrived[who] = (here.Player, core.Step + ArriveWindow);
+            if (present.Values.FirstOrDefault(x => x.Key == who) is { Player: not null } here) arrived[who] = here.Player;
             else if (rec.Mode != SidekickMode.Home) ownerGone.TryAdd(rec.Villager, core.Step);
         }
     }
 
-    // The events stay subscribed across a client's worlds; only a world this instance runs has Sidekicks (a joined
-    // world has no server side here).
+    // Only the server running this world keeps companion ownership.
     void Arrived(Player p)
     {
         if (!core.Started) return;
@@ -435,15 +501,24 @@ internal sealed class Sidekicks
         present[p.Entity] = (who, p);
         if (!State.Sidekicks.TryGetValue(who, out var rec)) return;
         ownerGone.Remove(rec.Villager);
-        arrived[who] = (p, core.Step + ArriveWindow);
+        arrived[who] = p;
     }
 
     void Gone(Player p)
     {
         if (!core.Started) return;
-        if (!present.Remove(p.Entity, out var gone)) return;
+        if (!present.TryGetValue(p.Entity, out var gone) || gone.Player.JoinedStep != p.JoinedStep) return;
+        present.Remove(p.Entity);
         var who = gone.Key;
         arrived.Remove(who);
+        if (State.Sidekicks.TryGetValue(who, out var outWith) && outWith.Mode == SidekickMode.Follow)
+        {
+            // The numeric player slot may already name a newcomer before Kiln checks its follow target.
+            escorts.Remove(outWith.NpcId);
+            if (FindVillager(outWith.Villager, outWith.NpcId, null) is { } v && StandDown(v)) v.Release();
+        }
+        // Their entity is gone: their role buff can't be taken off now (the keeper's buff time bounds it).
+        roleBuffs.Remove(who);
         if (State.Sidekicks.TryGetValue(who, out var rec) && rec.Mode != SidekickMode.Home) ownerGone.TryAdd(rec.Villager, core.Step);
     }
 
@@ -451,6 +526,7 @@ internal sealed class Sidekicks
     // saved with the world, and a Follow ends when its player's entity goes, so both are set again.
     void Back(Player p, SidekickRecord rec, Villager v)
     {
+        if (!((PlayerRef)p).IsOnline || VillagerCombat.Get(v) is not null) return;
         switch (rec.Mode)
         {
             case SidekickMode.Home when rec.Resume:
@@ -458,7 +534,8 @@ internal sealed class Sidekicks
                 rec.Resume = false;
                 Log.Info($"sidekick: {Name(rec.Villager)} comes back to {p.Name}: {Come(p, rec.Villager)}");
                 break;
-            case SidekickMode.Follow when !v.IsFollowing:
+            // Fighting beside them already (a hit came first): a Follow now is not taken, but its catch-up still moves him.
+            case SidekickMode.Follow when !v.IsFollowing && !escorts.ContainsKey(v.NpcId):
                 try
                 {
                     v.Follow(p.Entity, FollowDistance, CatchUp);
@@ -481,20 +558,19 @@ internal sealed class Sidekicks
     public void Tick()
     {
         if (trips.Count > 0) Trips();
-        if (arrived.Count == 0 && ownerGone.Count == 0 || core.Step % (2 * Second) != 0) return;
+        Escorts();
+        if (core.Crossed(2 * Second)) Roles();
+        if (arrived.Count == 0 && ownerGone.Count == 0 || !core.Crossed(2 * Second)) return;
         List<Villager> all;
         try { all = Villagers.List().ToList(); }
         catch (KilnUnavailableException) { return; }
 
-        foreach (var (who, (p, until)) in arrived.ToList())
+        foreach (var (who, p) in arrived.ToList())
         {
-            if (!State.Sidekicks.TryGetValue(who, out var rec) || trips.Any(t => t.Key == rec.Villager)) { arrived.Remove(who); continue; }
+            if (!State.Sidekicks.TryGetValue(who, out var rec)) { arrived.Remove(who); continue; }
+            if (trips.Any(t => t.NpcId == rec.NpcId)) continue;
             // Not in the world yet: a hosted world gets its villagers when its player arrives.
-            if (Pick(all, rec.Villager, rec.NpcId, null) is not { } v)
-            {
-                if (core.Step >= until) { arrived.Remove(who); Log.Info($"sidekick: {Name(rec.Villager)} did not turn up for {p.Name}"); }
-                continue;
-            }
+            if (Pick(all, rec.Villager, rec.NpcId, null) is not { } v) continue;
             arrived.Remove(who);
             Back(p, rec, v);
         }
@@ -505,8 +581,10 @@ internal sealed class Sidekicks
             if (OwnerOf(key) is not { } o || o.Rec.Mode == SidekickMode.Home) { ownerGone.Remove(key); continue; }
             // Not in the world now: he goes home once he is.
             if (Pick(all, key, o.Rec.NpcId, null) is not { } v) continue;
-            // Their player left: home, with the bed, so the base keeps working; still theirs.
+            // Their player left: home, with the bed, so the base keeps working; still theirs. Kiln ended an escort when
+            // they left; any fight of ours that is left ends too.
             ownerGone.Remove(key);
+            StandDown(v);
             var rec = o.Rec;
             rec.Resume = rec.Mode == SidekickMode.Follow;
             SendHome(rec, v, wasOut: true, 0);
@@ -522,8 +600,9 @@ internal sealed class Sidekicks
     string? Hold(Villager v, WorldPosition spot)
     {
         try { v.HoldAt(spot, Timeout.InfiniteTimeSpan); return null; }
-        catch (Exception ex) when (ex is KilnUnavailableException or ArgumentOutOfRangeException)
+        catch (Exception ex) when (ex is NotSupportedException or ArgumentException or KeyNotFoundException or InvalidOperationException)
         {
+            v.Release(); // HoldAt can install the hold before its first GoTo fails.
             Log.Warn($"sidekick: {Name(VillagerKeys.KeyOf(v.NpcId) ?? "?")}: HoldAt refused: {ex.Message}");
             return $"Wait refused: {ex.Message}";
         }

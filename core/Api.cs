@@ -15,7 +15,7 @@ public static class Legends
     public static bool HasFlag(string flag) => Core?.State.Flags.Contains(flag) ?? false;
     public static void SetFlag(string flag, bool on = true)
     {
-        if (Core is null) return;
+        if (Core is not { Ready: true }) return;
         if (on) Core.State.Flags.Add(flag); else Core.State.Flags.Remove(flag);
     }
 

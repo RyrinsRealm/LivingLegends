@@ -22,8 +22,13 @@ public sealed partial class LivingLegendsMod : Mod
     // Running a world, its data loaded or not yet.
     internal bool Started => started;
     internal Chapters Chapters => chapters;
-    internal ulong Step => step;
+    // The simulation clock advances 60 units per second even when the server steps at 24 Hz.
+    internal ulong Step { get; private set; }
+    ulong previousClock;
+    internal bool Crossed(ulong interval) => previousClock / interval != Step / interval;
     internal Logger ModLog => Log;
+    // The buffs the core keeps on players (Vanguards' auras, Sidekicks' role buffs).
+    internal PlayerBuffs Buffs { get; private set; } = null!;
 
     const string Idle = "Living Legends is idle; kiln.log says why.";
 
@@ -51,10 +56,12 @@ public sealed partial class LivingLegendsMod : Mod
     public override void OnLoad()
     {
         Legends.Core = this;
+        Buffs = new PlayerBuffs(this);
         sidekicks = new Sidekicks(this);
         sidekicks.Register();
         vanguards = new Vanguards(this);
         vanguards.Register();
+        WatchBaseChanges();
         Context.Tick.Pre += OnPre;
         // A hot reload loads this instance into a running world, after its ServerStarted.
         if (Lifecycle.IsServerRunning) Start();
@@ -62,13 +69,18 @@ public sealed partial class LivingLegendsMod : Mod
 
     public override void OnUnload()
     {
+        if (Ready) Buffs.Unload();
         ClearGreetings();
         ReleaseWorld();
         if (Legends.Core == this) Legends.Core = null;
     }
 
     [Subscribe]
-    void OnWorldLoaded(WorldLoadedEvent e) => LoadState();
+    void OnWorldLoaded(WorldLoadedEvent e)
+    {
+        if (started) LoadState();
+        else if (Lifecycle.IsServerRunning) Start();
+    }
 
     void LoadState()
     {
@@ -97,6 +109,7 @@ public sealed partial class LivingLegendsMod : Mod
     void OnServerStopping(ServerStoppingEvent e)
     {
         ClearGreetings();
+        if (Ready) vanguards.WorldStopping();
         started = worldData = false;
         State = new();
         idleAt.Clear();
@@ -105,6 +118,7 @@ public sealed partial class LivingLegendsMod : Mod
         stationTest = null;
         sidekicks.Reset();
         vanguards.Reset();
+        Buffs.Reset();
         ReleaseWorld();
     }
 
@@ -117,10 +131,13 @@ public sealed partial class LivingLegendsMod : Mod
             Log.Warn("idle: another Living Legends instance already runs this world");
             return;
         }
+        if (!Villagers.Available || !Players.Available || !Saves.Available)
+        {
+            Log.Warn($"idle: required server services available: villagers={Villagers.Available}, players={Players.Available}, saves={Saves.Available}");
+            return;
+        }
         AppDomain.CurrentDomain.SetData(OwnerKey, instanceId);
-
-        started = Villagers.Available;
-        if (!started) { Log.Warn("idle: villagers are not available on this build"); return; }
+        started = true;
         // A dedicated server's data is open from the start; a hosted world's comes with WorldLoadedEvent.
         if (Saves.WorldDataReady) LoadState();
         else Log.Info("waiting for the game to load the world's data");
@@ -131,22 +148,35 @@ public sealed partial class LivingLegendsMod : Mod
         Log.Info($"started; speech {(speechOn ? "in the game's bubble" : "to chat")}");
     }
 
+    [Subscribe]
+    void OnModReloaded(ModReloadedEvent e)
+    {
+        // A hot reload starts the core before its dependent chapters have loaded again.
+        if (started && (e.Id == Id || e.Cascade.Contains(Id) ||
+            Mods.All.Any(m => m.Id == e.Id && m.Dependencies.Any(d => d.Id == Id)))) LoadChapters();
+    }
+
     void LoadChapters()
     {
         chapters = Chapters.Load(Id);
         foreach (var l in chapters.Loaded) Log.Info($"chapter: {l}");
         foreach (var p in chapters.Problems) Log.Warn($"chapter problem: {p}");
         ClearGreetings();
-        if (Ready) vanguards.ChaptersChanged();
+        if (!Ready) return;
+        vanguards.ChaptersChanged();
+        sidekicks.ChaptersChanged();
     }
 
     void OnPre(in TickInfo tick)
     {
         step++;
-        if (Ready && step % StepsPerSecond == 0)
+        previousClock = Step;
+        Step += tick.ClockDelta;
+        if (Ready && Crossed(StepsPerSecond))
         {
             sidekicks.Tick();
             vanguards.Tick();
+            Buffs.Tick();
         }
         if (!Ready || step % (2 * StepsPerSecond) != 0) return;
         List<Villager> all;
