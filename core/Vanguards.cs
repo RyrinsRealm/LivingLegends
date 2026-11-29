@@ -69,8 +69,6 @@ internal sealed class Vanguards
     readonly HashSet<string> toOrder = new();
     // Vanguards whose order a talk with them refused, by NpcId (to the post's key): it follows when the talk ends.
     readonly Dictionary<uint, string> inTalk = new();
-    // Vanguards stood down whose watch order is still to end (a talk refuses it until it is over), by NpcId.
-    readonly Dictionary<uint, string> toStand = new();
     readonly List<TaleRun> tales = [];
     // When each post's base may hear its next "safer" line.
     readonly Dictionary<string, ulong> saferAt = new();
@@ -111,7 +109,6 @@ internal sealed class Vanguards
         leftAt.Clear();
         toOrder.Clear();
         inTalk.Clear();
-        toStand.Clear();
         tales.Clear();
         saferAt.Clear();
     }
@@ -293,7 +290,6 @@ internal sealed class Vanguards
         // Posted at a station job: the job ends without its walk back, so its Stay would keep him at the station for
         // good (a watch order ends it, but not every Vanguard gets one).
         if (core.ClaimVillager(v.Entity)) v.Release();
-        toStand.Remove(v.NpcId);
         // Players already inside get no enter event.
         var aura = AuraOf(key);
         foreach (var (who, id) in inBase)
@@ -317,9 +313,7 @@ internal sealed class Vanguards
         foreach (var t in tales.Where(t => t.Post == postKey).ToList()) EndTale(t, told: false);
         foreach (var (who, a) in auras.ToList())
             if (a.Post == postKey) AuraOff(who);
-        // His watch order ends (now, or once a talk with him is over).
-        toStand[post.NpcId] = post.Villager;
-        Stands();
+        if (FindVillager(post.Villager, post.NpcId, null) is { } v) EndWatch(v, key);
         Log.Info($"vanguard: {Name(post.Villager)} stands down from {post.BaseName}");
         return $"{Name(post.Villager)} stands down.";
     }
@@ -370,9 +364,8 @@ internal sealed class Vanguards
         if (!FightsOn(post.Villager))
         {
             if (mine is null) return true;
-            var s = VillagerCombat.Stand(v);
-            if (s.Ok) { Log.Info($"vanguard: {Name(post.Villager)} no longer fights (the chapter's \"fight\": false)"); return true; }
-            return s.Refusal != VillagerCombatRefusal.Busy;
+            EndWatch(v, post.Villager);
+            return true;
         }
         if (mine is { Order: VillagerFightOrder.Watch }) return true;
         if (tales.Any(t => t.NpcId == post.NpcId)) return false;
@@ -412,24 +405,11 @@ internal sealed class Vanguards
         if (State.VanguardPosts.TryGetValue(key, out var post) && post.NpcId == e.NpcId && !GiveOrder(key, post)) toOrder.Add(key);
     }
 
-    void Stands()
+    void EndWatch(Villager v, string key)
     {
-        if (toStand.Count == 0 || !VillagerCombat.Available) { toStand.Clear(); return; }
-        List<Villager> all;
-        try { all = Villagers.List().ToList(); }
-        catch (KilnUnavailableException) { return; }
-        foreach (var (npcId, key) in toStand.ToList())
-        {
-            // Gone from the world: the fight ended with him.
-            if (all.FirstOrDefault(x => x.NpcId == npcId) is not { } v || VillagerCombat.Get(v) is not { } snap || snap.Owner?.Id != LivingLegendsMod.Id)
-            {
-                toStand.Remove(npcId);
-                continue;
-            }
-            var r = VillagerCombat.Stand(v);
-            if (r.Ok || r.Refusal != VillagerCombatRefusal.Busy) toStand.Remove(npcId);
-            if (!r.Ok && r.Refusal != VillagerCombatRefusal.Busy) Log.Warn($"vanguard: {Name(key)}: stand down refused: {r.Refusal} ({r.Reason})");
-        }
+        if (VillagerCombat.Get(v) is not { Order: VillagerFightOrder.Watch } snap || snap.Owner?.Id != LivingLegendsMod.Id) return;
+        var r = VillagerCombat.Stand(v);
+        if (!r.Ok) Log.Warn($"vanguard: {Name(key)}: stand down refused: {r.Refusal} ({r.Reason})");
     }
 
     public void CombatChanged(VillagerCombatChangedEvent e)
@@ -728,7 +708,6 @@ internal sealed class Vanguards
         if (core.Crossed(OrderRetry))
         {
             if (toOrder.Count > 0) Orders();
-            if (toStand.Count > 0) Stands();
         }
         if (core.Crossed(SaferEvery) && State.VanguardPosts.Count > 0) Safer();
     }

@@ -234,9 +234,7 @@ internal sealed partial class Sidekicks
             return "No Sidekick is following you.";
         if (FindVillager(rec.Villager, rec.NpcId, p) is not { } v) return $"{Name(rec.Villager)} is not in this world.";
         if (v.Position is not { } here) return $"Kiln has no position for {Name(rec.Villager)} yet.";
-        // Out of his fight first: a hold given while he fights is not taken. A talk refuses the stand until it is over;
-        // then the hold is given again (Settle).
-        StandDown(v);
+        if (!StandDown(v)) return $"{Name(rec.Villager)} is under another combat order.";
         // A hold keeps him at the spot with his routine off (no roaming, no bed, awake) and leaves home and bed alone.
         if (Hold(v, here) is { } refused) return refused;
         rec.Mode = SidekickMode.Wait;
@@ -343,8 +341,6 @@ internal sealed partial class Sidekicks
         foreach (var t in trips.ToList())
         {
             if (core.Step < t.Due) continue;
-            // Still in a fight a talk keeps going: the teleport home would not be taken yet.
-            if (standing.Contains(t.NpcId)) { t.Due = core.Step + Second; continue; }
             if (!t.Teleport) { trips.Remove(t); _ = CheckHomeAndBed(t); continue; }
             t.Teleport = false;
             t.Due = core.Step + HomeSettle;

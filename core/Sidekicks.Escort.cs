@@ -13,8 +13,7 @@ namespace LivingLegends;
 // in his protection, and an Escort fights only who hurts the player and what the player hits anyway.
 //
 // - Wait here, Go home, a new Sidekick, a release and the player leaving stand him down first: a Follow, a hold or the
-//   game's commands given while he fights are not taken. A talk (the menu that said it) refuses the stand until it is
-//   over; then it is tried again at the talk's end (VillagerStateEvent) and he is settled as his record says by then.
+//   game's commands given while he fights are not taken. Only starting a Fight can be Busy in 31.33. Stand ends our existing order immediately.
 // - Downed: he gets up after Kiln's 20 s and fights on (Recover); once the fight is over he follows again. A Sidekick
 //   sent home walking from a fight would leave the player without him far from his base, and nothing to settle.
 // - A chapter turns fighting off for a Sidekick with "sidekick": { "fight": false }.
@@ -37,8 +36,6 @@ internal sealed partial class Sidekicks
 
     // Our escorts by NpcId: ordered, or waiting for a talk to end.
     readonly Dictionary<uint, Escort> escorts = new();
-    // Sidekicks whose stand a talk refused, by NpcId: tried again until it is taken, then settled.
-    readonly HashSet<uint> standing = new();
     // Sidekicks whose escort ended because he left the world while it lasted (Kiln has no event for a villager
     // appearing, kiln-ask #30): looked at every two seconds until he is back, then he follows again.
     readonly HashSet<uint> refollow = new();
@@ -52,7 +49,6 @@ internal sealed partial class Sidekicks
     void ResetEscorts()
     {
         escorts.Clear();
-        standing.Clear();
         refollow.Clear();
         noFight.Clear();
         retryAt.Clear();
@@ -66,10 +62,6 @@ internal sealed partial class Sidekicks
         Style = Fighters.StyleOf(key),
         Downed = new VillagerDownedPolicy { Then = VillagerDownedOutcome.Recover },
     };
-
-    // Whether Kiln holds an order of ours on him.
-    static bool Ours(Villager v) =>
-        VillagerCombat.Available && VillagerCombat.Get(v) is { } snap && snap.Owner?.Id == LivingLegendsMod.Id;
 
     // ---- Into a fight
 
@@ -103,7 +95,7 @@ internal sealed partial class Sidekicks
         if (!State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return;
         var calmAt = until ?? (core.Step + CalmAfter);
         if (escorts.Values.FirstOrDefault(x => x.Who == who) is { } on) { on.CalmAt = Math.Max(on.CalmAt, calmAt); return; }
-        if (!FightsOn(rec.Villager) || noFight.Contains(rec.NpcId) || standing.Contains(rec.NpcId)) return;
+        if (!FightsOn(rec.Villager) || noFight.Contains(rec.NpcId)) return;
         if (retryAt.TryGetValue(rec.NpcId, out var retry) && core.Step < retry) return;
         if (FindVillager(rec.Villager, rec.NpcId, p) is not { } v) return;
         var x = new Escort { Key = rec.Villager, Who = who, Player = p.Entity, Villager = v.Entity, CalmAt = calmAt };
@@ -163,28 +155,16 @@ internal sealed partial class Sidekicks
 
     // ---- Out of a fight
 
-    // Ends a fight of ours on him: true when he is a civilian now (or never fought for us). False: a talk refused the
-    // stand; it is tried again when the talk ends, and then he is settled as his record says.
+    // Stand also works while downed and while talking. It only refuses another mod's order.
     bool StandDown(Villager v)
     {
         escorts.Remove(v.NpcId);
-        if (!Ours(v)) { standing.Remove(v.NpcId); return true; }
+        if (VillagerCombat.Get(v) is not { } snap) return true;
+        if (snap.Owner?.Id != LivingLegendsMod.Id) return false;
         var r = VillagerCombat.Stand(v);
-        if (r.Ok)
-        {
-            standing.Remove(v.NpcId);
-            Log.Info($"sidekick: {SidekickName(v)} stands down from the fight");
-            return true;
-        }
-        if (r.Refusal == VillagerCombatRefusal.Busy)
-        {
-            standing.Add(v.NpcId);
-            Villagers.Watch(v.Entity);
-            return false;
-        }
-        standing.Remove(v.NpcId);
-        Log.Warn($"sidekick: {SidekickName(v)}: stand down refused: {r.Refusal} ({r.Reason})");
-        return true;
+        if (!r.Ok) Log.Warn($"sidekick: {SidekickName(v)}: stand down refused: {r.Refusal} ({r.Reason})");
+        else Log.Info($"sidekick: {SidekickName(v)} stands down from the fight");
+        return r.Ok;
     }
 
     static string SidekickName(Villager v) => VillagerKeys.KeyOf(v.NpcId) is { } k ? Name(k) : $"villager 0x{v.NpcId:x8}";
@@ -216,11 +196,11 @@ internal sealed partial class Sidekicks
         }
     }
 
-    // Every second: fights gone calm, stands a talk held up, Sidekicks back in the world. An order a talk held up is given
+    // Every second: fights gone calm, Sidekicks back in the world. An order a talk held up is given
     // at the talk's end (StateChanged), as for the Vanguards, not asked again here.
     void Escorts()
     {
-        if (escorts.Count == 0 && standing.Count == 0 && refollow.Count == 0) return;
+        if (escorts.Count == 0 && refollow.Count == 0) return;
         List<Villager> all;
         try { all = Villagers.List().ToList(); }
         catch (KilnUnavailableException) { return; }
@@ -239,9 +219,6 @@ internal sealed partial class Sidekicks
                 if (StandDown(v)) Settle(v);
             }
         }
-        foreach (var npcId in standing.ToList())
-            if (all.FirstOrDefault(v => v.NpcId == npcId) is { } v) { if (StandDown(v)) Settle(v); }
-            else standing.Remove(npcId);
         if (!core.Crossed(2 * Second)) return;
         foreach (var npcId in refollow.ToList())
         {
@@ -254,15 +231,14 @@ internal sealed partial class Sidekicks
         }
     }
 
-    // A talk ended (the state a Busy refusal reads): the stand or the order it held up.
+    // A talk ended (the state a Busy refusal reads): the escort order it held up.
     public void StateChanged(VillagerStateEvent e)
     {
         if (e.From != VillagerState.WaitingCloseToPlayer) return;
         var waiting = escorts.TryGetValue(e.NpcId, out var x) && x.Waiting ? x : null;
-        if (!standing.Contains(e.NpcId) && waiting is null) return;
+        if (waiting is null) return;
         if (Villagers.Of(e.Entity) is not { } v) return;
-        if (standing.Contains(e.NpcId)) { if (StandDown(v)) Settle(v); return; }
-        if (core.Step >= waiting!.CalmAt || !Order(waiting, v)) escorts.Remove(e.NpcId);
+        if (core.Step >= waiting.CalmAt || !Order(waiting, v)) escorts.Remove(e.NpcId);
     }
 
     public void CombatChanged(VillagerCombatChangedEvent e)
@@ -297,7 +273,6 @@ internal sealed partial class Sidekicks
     {
         if (!FightsOn(rec.Villager)) return "fighting off (chapter)";
         if (escorts.TryGetValue(rec.NpcId, out var x)) return x.Waiting ? "joins a fight once the talk ends" : "fighting beside them";
-        if (standing.Contains(rec.NpcId)) return "stands down once the talk ends";
         if (noFight.Contains(rec.NpcId)) return "can't fight (kiln.log says why)";
         return Fighters.Has(rec.Villager) ? "fights when they do" : "no combat body (follows without fighting)";
     }
