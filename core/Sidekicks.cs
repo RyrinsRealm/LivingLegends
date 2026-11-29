@@ -285,13 +285,24 @@ internal sealed partial class Sidekicks
     // An admin's way out: ends any player's Sidekick and sends them home.
     public string Release(string key)
     {
-        if (OwnerOf(key) is not { } o) return $"{Name(key)} is nobody's Sidekick.";
+        if (OwnerOf(key) is not { } o) return DropStuckTrip(key) ?? $"{Name(key)} is nobody's Sidekick.";
         State.Sidekicks.Remove(o.Player);
         EndRole(o.Player);
         var v = FindVillager(key, o.Rec.NpcId, null);
         if (v is not null) StandDown(v);
         SendHome(o.Rec, v, o.Rec.Mode != SidekickMode.Home, 0);
         return $"{Name(key)} is no longer {o.Rec.PlayerName}'s Sidekick and goes home.";
+    }
+
+    // A saved trip home whose villager never comes back into the world would keep him from being taken along or posted
+    // again for good. Dropping it is safe only while he is missing: a villager who is here finishes his trip himself.
+    string? DropStuckTrip(string key)
+    {
+        if (trips.Find(t => t.Key == key) is not { } trip) return null;
+        if (trip.Checking || FindVillager(key, trip.NpcId, null) is not null) return $"{Name(key)} is on the way home; that finishes by itself.";
+        trips.Remove(trip);
+        Log.Info($"sidekick: dropped {Name(key)}'s trip home (not in the world); home and bed are left as the game has them");
+        return $"{Name(key)}'s trip home is dropped; free to be taken along or posted again.";
     }
 
     public string Status()

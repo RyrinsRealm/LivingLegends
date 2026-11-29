@@ -92,7 +92,7 @@ public sealed partial class LivingLegendsMod
             : $"{VillagerKeys.NameOf(key)} is unlocked, but no chapter gives them \"role\": \"sidekick\". For a test: legends test sidekick {key}.";
     }
 
-    [Command("legends sidekick release", Description = "End any player's Sidekick and send them home: legends sidekick release <key>", Permission = CommandPermission.Admin)]
+    [Command("legends sidekick release", Description = "End any player's Sidekick and send them home, or drop a stuck trip home: legends sidekick release <key>", Permission = CommandPermission.Admin)]
     string SidekickRelease(CommandContext c, [Greedy] string text = "")
     {
         if (!Ready) return Idle;
