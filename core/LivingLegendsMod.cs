@@ -90,7 +90,7 @@ public sealed partial class LivingLegendsMod : Mod
         idleAt.Clear();
         farewellOwed.Clear();
         working.Clear();
-        stationTestKey = null;
+        stationTest = null;
         sidekicks.Reset();
         ReleaseWorld();
     }
@@ -238,7 +238,7 @@ public sealed partial class LivingLegendsMod : Mod
             farewellOwed[v.Entity] = (e.Guest, step + 60 * StepsPerSecond);
             return;
         }
-        StationUsed(e.Host, e.HostPosition);
+        StationUsed(e.Guest, e.Host, e.HostPosition);
     }
 
     void Farewells(List<Villager> all, List<Player> players)
@@ -280,12 +280,24 @@ public sealed partial class LivingLegendsMod : Mod
         return false;
     }
 
+    // Legends.Say: the copy of that villager nearest to any player, within 40 m, speaks to that player.
     internal bool SayAs(string key, string line)
     {
-        var p = Host();
-        if (p is null || PosOf(p) is not { } pp) return false;
-        var v = Villagers.List().FirstOrDefault(x => VillagerKeys.KeyOf(x.NpcId) == key && x.Position is { } at && at.DistanceTo(pp) < 40);
-        return v is not null && Say(v, Fill(line, p), p);
+        if (!Ready) return false;
+        List<Villager> all;
+        try { all = Villagers.List().Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) == key).ToList(); }
+        catch (KilnUnavailableException) { return false; }
+        (Villager V, Player P, double D)? best = null;
+        foreach (var p in Players.All)
+        {
+            if (PosOf(p) is not { } pp) continue;
+            foreach (var v in all)
+            {
+                var d = v.Position!.Value.DistanceTo(pp);
+                if (d < 40 && (best is null || d < best.Value.D)) best = (v, p, d);
+            }
+        }
+        return best is { } b && Say(b.V, Fill(line, b.P), b.P);
     }
 
     // ---- Jobs: a villager walks to a station you use, stays while it runs, then goes back.
@@ -296,10 +308,11 @@ public sealed partial class LivingLegendsMod : Mod
     void OnCraft(CraftEvent e)
     {
         if (!Ready || !e.ByPlayer || e.Station == e.Operator) return;
-        StationUsed(e.Station, e.StationPosition);
+        StationUsed(e.Operator, e.Station, e.StationPosition);
     }
 
-    void StationUsed(EntityId station, WorldPosition? where)
+    // user: the player at the station.
+    void StationUsed(EntityId user, EntityId station, WorldPosition? where)
     {
         StationInfo? s;
         try { s = Stations.Available && Stations.IsStation(station) ? Stations.Read(station) : null; }
@@ -309,15 +322,14 @@ public sealed partial class LivingLegendsMod : Mod
         var template = (s.Template ?? "").ToLowerInvariant();
         // Chapter authors match stations by this name; the log is where they find it.
         if (seenStations.Add(template)) Log.Info($"station used: template '{s.Template}'");
-        if (stationTestKey is { } testKey)
+        if (stationTest is { } test && (test.By == EntityId.None || test.By == user))
         {
-            stationTestKey = null;
-            var p = Host();
-            var who = p is null ? null : Villagers.List()
-                .Where(v => v.Position is not null && (testKey.Length == 0 || VillagerKeys.KeyOf(v.NpcId) == testKey))
+            stationTest = null;
+            var who = Villagers.List()
+                .Where(v => v.Position is not null && (test.Key.Length == 0 || VillagerKeys.KeyOf(v.NpcId) == test.Key))
                 .OrderBy(v => v.Position!.Value.DistanceTo(at)).FirstOrDefault();
-            if (who is not null && SendToWork(who, at, 60) && p is not null)
-                Chat.Tell(p.Entity, $"Test: {VillagerKeys.NameOf(VillagerKeys.KeyOf(who.NpcId) ?? "?")} walks to {s.Template} and stays 60 s.");
+            if (who is not null && SendToWork(who, at, 60))
+                Chat.Tell(user, $"Test: {VillagerKeys.NameOf(VillagerKeys.KeyOf(who.NpcId) ?? "?")} walks to {s.Template} and stays 60 s.");
             return;
         }
         var worker = Villagers.List()
@@ -419,11 +431,10 @@ public sealed partial class LivingLegendsMod : Mod
 
     // ---- M0 experiments (docs/TEST-M0.md)
 
-    Player? Host() => Players.All.FirstOrDefault(p => PosOf(p) is not null);
-
-    Villager? Nearest(string key)
+    // The villager (or the copy of one by key) nearest to this player.
+    static Villager? Nearest(Player p, string key)
     {
-        if (Host() is not { } p || PosOf(p) is not { } at) return null;
+        if (PosOf(p) is not { } at) return null;
         return Villagers.List()
             .Where(v => v.Position is not null && (key.Length == 0 || VillagerKeys.KeyOf(v.NpcId) == key))
             .OrderBy(v => v.Position!.Value.DistanceTo(at))
@@ -433,8 +444,9 @@ public sealed partial class LivingLegendsMod : Mod
     [Command("legends near", Description = "Villagers within 40 m of you: key, distance, and whether a chapter has lines for them")]
     string Near(CommandContext c)
     {
-        var p = Host();
-        if (p is null || PosOf(p) is not { } at) return "Kiln has no position for you yet.";
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        if (PosOf(p) is not { } at) return "Kiln has no position for you yet.";
         var rows = Villagers.List()
             .Where(v => v.Position is { } vp && vp.DistanceTo(at) <= 40)
             .OrderBy(v => v.Position!.Value.DistanceTo(at))
@@ -450,8 +462,9 @@ public sealed partial class LivingLegendsMod : Mod
     [Command("legends test follow", Description = "M0: the nearest villager (or one by key) follows you: legends test follow [key]", Permission = CommandPermission.Admin)]
     string TestFollow(CommandContext c, [Greedy] string text = "")
     {
-        var p = Host();
-        if (p is null || Nearest(text.Trim()) is not { } v) return "No player or villager found.";
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        if (Nearest(p, text.Trim()) is not { } v) return "No villager found.";
         try
         {
             v.Follow(p.Entity, 4, 40);
@@ -472,13 +485,15 @@ public sealed partial class LivingLegendsMod : Mod
         return $"{n} villager(s) stopped following.";
     }
 
-    // Armed by `legends test station`: the next station a player uses gets this villager ("" = the nearest one).
-    string? stationTestKey;
+    // Armed by `legends test station`: the next station the player who armed it uses (any player's, when the server
+    // console armed it) gets this villager ("" = the nearest one).
+    (string Key, EntityId By)? stationTest;
 
     [Command("legends test station", Description = "M0: open any station next; the nearest villager (or one by key) walks to it and stays 60 s", Permission = CommandPermission.Admin)]
     string TestStation(CommandContext c, [Greedy] string text = "")
     {
-        stationTestKey = text.Trim();
+        if (!Ready) return Idle;
+        stationTest = (text.Trim(), Caller(c)?.Entity ?? EntityId.None);
         return "Armed. Press E on any crafting station in this base within the next minute.";
     }
 
@@ -487,8 +502,8 @@ public sealed partial class LivingLegendsMod : Mod
     [Command("legends test buff", Description = "M0: gives you a buff for 60 s through Abilities.ApplyBuff: legends test buff <buff GUID>", Permission = CommandPermission.Admin)]
     string TestBuff(CommandContext c, [Greedy] string text = "")
     {
-        var p = Host();
-        if (p is null) return "No player.";
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
         if (!Guid.TryParse(text.Trim(), out var buff)) return "legends test buff <buff GUID>";
         _ = ApplyTestBuff(p.Entity, buff);
         return "ApplyBuff sent; the answer follows in chat. Look for the buff icon for 60 s.";
