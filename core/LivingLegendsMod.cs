@@ -57,8 +57,9 @@ public sealed partial class LivingLegendsMod : Mod
     readonly Dictionary<EntityId, Job> working = new();
 
     // A villager at a station: where he stood before, the station and the spot by it, when he goes back, the player whose
-    // station it is, when he was sent, and whether he has stopped where he could get to.
-    readonly record struct Job(WorldPosition From, EntityId Station, WorldPosition Spot, ulong Until, EntityId By, ulong SentAt, bool Settled);
+    // station it is, his closest approach so far and when he last got closer, and whether he has stopped walking to it.
+    readonly record struct Job(WorldPosition From, EntityId Station, WorldPosition Spot, ulong Until, EntityId By,
+        double Closest, ulong GainedAt, bool Settled);
 
     public override void OnLoad()
     {
@@ -514,7 +515,7 @@ public sealed partial class LivingLegendsMod : Mod
             // HoldAt leaves his home and bed alone (Stay used to make the spot his home, #6) and walks him back
             // whenever his routine pulls him more than 4 m off.
             v.HoldAt(spot, shift);
-            working[v.Entity] = new Job(from, station, spot, step + (ulong)shift.TotalSeconds * StepsPerSecond, by, step, false);
+            working[v.Entity] = new Job(from, station, spot, step + (ulong)shift.TotalSeconds * StepsPerSecond, by, double.MaxValue, step, false);
             Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} works at the station at {at}, standing at {spot}");
             return true;
         }
@@ -546,18 +547,30 @@ public sealed partial class LivingLegendsMod : Mod
         }
     }
 
-    // Still more than 4 m from his spot 20 s after he was sent: the game's walk can't get him there (a wall, another
-    // floor), and the hold would keep turning him round. He works from where he stands instead.
+    // He walks on until he is within 4 m or stops getting closer. 8 s without gaining half a metre means the game's walk
+    // can't get him there (a wall, another floor), and the hold would keep turning him round, so he works from where
+    // he stands. Timing it from the send (m1.4) froze him 25 m short while he was still on his way.
     void Settle(Villager v, Job w)
     {
-        if (w.Settled || step < w.SentAt + 20 * StepsPerSecond || v.Position is not { } at) return;
+        if (w.Settled || v.Position is not { } at) return;
+        var d = at.DistanceTo(w.Spot);
+        if (d <= 4)
+        {
+            working[v.Entity] = w with { Settled = true };
+            return;
+        }
+        if (d < w.Closest - 0.5)
+        {
+            working[v.Entity] = w with { Closest = d, GainedAt = step };
+            return;
+        }
+        if (step < w.GainedAt + 8 * StepsPerSecond) return;
         working[v.Entity] = w with { Settled = true };
-        if (at.DistanceTo(w.Spot) <= 4) return;
         try
         {
             v.HoldAt(at, TimeSpan.FromSeconds((w.Until - step) / (double)StepsPerSecond));
             working[v.Entity] = w with { Spot = at, Settled = true };
-            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} can't reach the spot; works from {at}");
+            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} stopped getting closer {d:0} m out; works from {at}");
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { }
     }
