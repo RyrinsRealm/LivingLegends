@@ -47,10 +47,12 @@ Give Cade the role (`legends test sidekick carpenter01`) and a second villager, 
 | S4 | P1 has a second Cade in another base (if not, skip). While Cade follows P1, use a Table Saw in the base of the other Cade | The other Cade walks to the saw (only the Cade with P1 is out) | |
 | S5 | P1: "Go home." to Cade | Cade goes home with his bed. Hugo keeps following P2 | |
 | S6 | P1: Cade "Come with me." again. P2 leaves the world for two minutes, then joins again | About a minute after P2 left, Hugo goes home (kiln.log "… left the world; …"). When P2 is back, Hugo comes to P2 and follows | |
+| S7 | Hugo follows P2. P2 leaves and joins again within half a minute | Hugo does not go home; once P2 is back he follows P2 again (kiln.log "Hugo Vanderhall follows P2 again") | |
+| S8 | P2: Hugo "Wait here.", P2 walks off. P1 with Cade following quits to the menu, then hosts the world again and P2 rejoins within a minute | Cade turns up beside P1 and follows (kiln.log "Cade Hawthorn follows P1 again"); Hugo is back at his spot (kiln.log "Hugo Vanderhall waits for P2 again at …") | |
 
 ## Dedicated server (both players join)
 
-Run H2 to H10 and S1 to S6 again on the server, typing every command in chat. Then:
+Run H2 to H10 and S1 to S7 again on the server, typing every command in chat. Then:
 
 | # | What you do | What should happen | Result |
 | --- | --- | --- | --- |
@@ -58,7 +60,7 @@ Run H2 to H10 and S1 to S6 again on the server, typing every command in chat. Th
 | D2 | Stand near Cade | His greetings show in the bubble. Nothing about Cade goes to chat | |
 | D3 | Run `legends near` from the server console (not chat) | "Run this as a player in the world …": the console is nobody | |
 | D4 | Both players near Cade, P1 talks to him and walks off | Cade's farewell names P1 in the bubble | |
-| D5 | Restart the server (both rejoin) with Cade following P1 before the restart | After the restart Cade comes back to P1 and follows | |
+| D5 | Restart the server (both rejoin within a minute) with Cade following P1 and Hugo waiting for P2 before the restart | After the restart Cade comes back to P1 and follows, and Hugo waits at his spot again | |
 
 Write OK or what you saw in the Result column, or just tell me. A failure usually has a `living-legends` or
 `sidekick:` line in the kiln.log of the host or server.
