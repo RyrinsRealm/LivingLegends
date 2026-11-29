@@ -8,8 +8,8 @@ namespace LivingLegends;
 //
 // - One Sidekick per player, kept in the world's data (LegendState.Sidekicks) under the player's key, so it works with
 //   several players and comes back after a reload or a reconnect. Commands act for the player who gave them.
-// - Bed keeping (#6): Follow, Stay and Teleport all move the villager's home, and the game drops a bed more than 50 m
-//   from home. Home and bed are saved when the villager leaves home and given back when they go home.
+// - Home and bed (#6): since Kiln 0.2.0-dev.31.32 Follow and holds keep both. They are still saved when the villager
+//   leaves home and checked when they come back; a change then is a Kiln regression, put back and logged as a warning.
 // - When the player leaves the world, the Sidekick goes home (bed back, base working) and stays theirs: a following
 //   one comes back to them when they return.
 //
@@ -19,14 +19,22 @@ internal sealed class Sidekicks
 {
     public const string Role = "sidekick";
     const double FollowDistance = 4, CatchUp = 40;
-    // A bed is found again by where it stood: its entity id changes at every load.
-    const double BedMatch = 0.3;
+    // Go home: within the game's leash for its villagers (the 50 m bed radius + 1 m) his routine walks him home once he
+    // is let go. Farther out the game teleports him home itself, but only while a player is near him; a Sidekick sent
+    // home from far away (another region, a command from across the map, his player gone) would stand out there until
+    // someone came by. So beyond it he is teleported to the home saved when he left, which leaves that home as it was.
+    const double FarFromHome = 51;
+    // How far his home may read from the saved one before the check calls it moved (a Teleport lands on the ground).
+    const double HomeMatch = 2;
     const ulong Second = 60;
     // How long a player may be gone before their Sidekick goes home: a reconnect, or a hosted world that starts a few
     // seconds before its player arrives, should not send them off.
     const ulong OwnerGrace = 60 * Second;
-    // Time for the line over their head before they vanish home, and for the game to take the new home before the bed.
+    // Time for the line over their head before they vanish home, and for the game's bed upkeep to run before the
+    // home and bed check.
     const ulong LineTime = 3 * Second, HomeSettle = 3 * Second;
+    // He stands this long for his line before the teleport home (the teleport ends it sooner).
+    static readonly TimeSpan LinePause = TimeSpan.FromSeconds(10);
     // At most this often, a Follow that ended (the player reconnected, another mod sent them somewhere) starts again.
     const ulong FollowRetry = 10 * Second;
 
@@ -36,21 +44,19 @@ internal sealed class Sidekicks
 
     // Villagers given the role for this session by `legends test sidekick` (a test needs one before any chapter has).
     readonly HashSet<string> testRoles = new();
-    // The bed entity seen when each villager left home, this session only (entity ids change at every load).
-    readonly Dictionary<string, EntityId> bedThisSession = new();
     // Since when each Sidekick's player has been out of the world (villager key -> step).
     readonly Dictionary<string, ulong> ownerGone = new();
     readonly Dictionary<string, ulong> followAgainAt = new();
     readonly List<HomeTrip> trips = [];
 
-    // A villager on the way home: a line first, then the teleport home, then the bed.
+    // A villager on the way home: from far away a line first, then the teleport home; then the home and bed check.
     sealed class HomeTrip
     {
         public string Key = "";
         public uint NpcId;
         public Spot? Home, Bed;
         public ulong Due;
-        public bool Moved;
+        public bool Teleport;
     }
 
     public Sidekicks(LivingLegendsMod core) => this.core = core;
@@ -149,7 +155,7 @@ internal sealed class Sidekicks
         if (State.Sidekicks.TryGetValue(who, out var old) && old.Villager != key)
         {
             State.Sidekicks.Remove(who);
-            StartTrip(old, LineTime);
+            SendHome(old, FindVillager(old.Villager, old.NpcId, p), old.Mode != SidekickMode.Home, LineTime);
             Log.Info($"sidekick: {Name(old.Villager)} goes home: {p.Name} took {Name(key)} along");
         }
         trips.RemoveAll(t => t.Key == key);
@@ -203,14 +209,9 @@ internal sealed class Sidekicks
         if (!State.Sidekicks.TryGetValue(who, out var rec)) return "You have no Sidekick.";
         State.Sidekicks.Remove(who);
         var v = FindVillager(rec.Villager, rec.NpcId, p);
-        if (v is not null)
-        {
-            try { if (v.IsFollowing) v.StopFollowing(); }
-            catch (KilnUnavailableException) { }
-            Ack(v, rec.Villager, l => l.Home, p);
-        }
-        // Already home while the player was away: no move, the bed check still runs.
-        StartTrip(rec, rec.Mode == SidekickMode.Home ? 0 : LineTime, move: rec.Mode != SidekickMode.Home);
+        if (v is not null) Ack(v, rec.Villager, l => l.Home, p);
+        // Already home while the player was away: no move, the home and bed check still runs.
+        SendHome(rec, v, rec.Mode != SidekickMode.Home, LineTime);
         return $"{Name(rec.Villager)} goes home.";
     }
 
@@ -219,7 +220,7 @@ internal sealed class Sidekicks
     {
         if (OwnerOf(key) is not { } o) return $"{Name(key)} is nobody's Sidekick.";
         State.Sidekicks.Remove(o.Player);
-        StartTrip(o.Rec, 0, move: o.Rec.Mode != SidekickMode.Home);
+        SendHome(o.Rec, FindVillager(key, o.Rec.NpcId, null), o.Rec.Mode != SidekickMode.Home, 0);
         return $"{Name(key)} is no longer {o.Rec.PlayerName}'s Sidekick and goes home.";
     }
 
@@ -237,27 +238,50 @@ internal sealed class Sidekicks
 
     // ---- Home and bed
 
+    // Since Kiln 0.2.0-dev.31.32 Follow and holds keep his home and bed; saving both as he leaves is cheap, and it is
+    // what the check on his return compares against.
     void SaveHome(SidekickRecord rec, Villager v)
     {
         SurvivorInfo? s = null;
         try { s = Survivors.Of(v.Entity); }
         catch (KilnUnavailableException) { }
-        var home = s?.Home ?? v.Position;
+        var home = v.Home ?? s?.Home ?? v.Position;
         rec.Home = home is { } h ? Spot.Of(h) : null;
         rec.Bed = null;
-        bedThisSession.Remove(rec.Villager);
-        if (s is { } info && info.Bed != EntityId.None && World.TryGetPosition(info.Bed, out var at))
-        {
-            rec.Bed = Spot.Of(at);
-            bedThisSession[rec.Villager] = info.Bed;
-        }
+        if (s is { } info && info.Bed != EntityId.None && World.TryGetPosition(info.Bed, out var at)) rec.Bed = Spot.Of(at);
         Log.Info($"sidekick: {Name(rec.Villager)} leaves home {rec.Home?.ToString() ?? "(unknown)"}, bed {rec.Bed?.ToString() ?? "none"}");
     }
 
-    void StartTrip(SidekickRecord rec, ulong delay, bool move = true)
+    // Ends his time out. Near home he is let go and walks there himself; far from it (FarFromHome) he stands for his
+    // line, then is teleported to his saved home. Then his home and bed are checked. wasOut false: he is home already
+    // (his player was away), only the check runs.
+    void SendHome(SidekickRecord rec, Villager? v, bool wasOut, ulong lineTime)
     {
+        var teleport = false;
+        if (v is not null && wasOut)
+        {
+            if (rec.Home is { } h && (v.Position is not { } at || at.DistanceTo(h.ToPosition()) > FarFromHome))
+            {
+                teleport = true;
+                if (lineTime > 0 && v.Position is { } here)
+                {
+                    // Standing still for the line; without holds he keeps following until the teleport.
+                    try { v.HoldAt(here, LinePause); }
+                    catch (Exception ex) when (ex is KilnUnavailableException or ArgumentOutOfRangeException) { }
+                }
+            }
+            else
+            {
+                v.Release();
+                Log.Info($"sidekick: {Name(rec.Villager)} walks home");
+            }
+        }
         trips.RemoveAll(t => t.Key == rec.Villager);
-        trips.Add(new HomeTrip { Key = rec.Villager, NpcId = rec.NpcId, Home = rec.Home, Bed = rec.Bed, Due = core.Step + delay, Moved = !move });
+        trips.Add(new HomeTrip
+        {
+            Key = rec.Villager, NpcId = rec.NpcId, Home = rec.Home, Bed = rec.Bed, Teleport = teleport,
+            Due = core.Step + (teleport ? lineTime : HomeSettle),
+        });
     }
 
     void Trips()
@@ -265,83 +289,69 @@ internal sealed class Sidekicks
         foreach (var t in trips.ToList())
         {
             if (core.Step < t.Due) continue;
-            if (t.Moved) { trips.Remove(t); RestoreBed(t); continue; }
-            t.Moved = true;
+            if (!t.Teleport) { trips.Remove(t); _ = CheckHomeAndBed(t); continue; }
+            t.Teleport = false;
             t.Due = core.Step + HomeSettle;
-            // Home is where they lived, inside the bed's range; without it, next to the bed.
-            var to = t.Home?.ToPosition() ?? (t.Bed is { } b ? new WorldPosition(b.X + 1.5, b.Y, b.Z + 1.5) : (WorldPosition?)null);
-            if (to is null) { Log.Warn($"sidekick: {Name(t.Key)} has no saved home or bed; they stay where they are"); continue; }
-            if (FindVillager(t.Key, t.NpcId, null) is not { } v) { Log.Warn($"sidekick: {Name(t.Key)} is not in this world; not sent home"); trips.Remove(t); continue; }
+            if (FindVillager(t.Key, t.NpcId, null) is not { } v) { Log.Warn($"sidekick: {Name(t.Key)} is not in this world; not sent home"); continue; }
+            // His own saved home: the game's Reset puts him there and sets home to where it already was.
+            var to = t.Home!.ToPosition();
             try
             {
-                if (v.IsFollowing) v.StopFollowing();
-                v.Teleport(to.Value);
-                Log.Info($"sidekick: {Name(t.Key)} is home at {to.Value}");
+                v.Teleport(to);
+                Log.Info($"sidekick: {Name(t.Key)} is home at {to}");
             }
             catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
             {
                 Log.Warn($"sidekick: {Name(t.Key)}: Teleport home refused: {ex.Message}");
-                trips.Remove(t);
             }
         }
     }
 
-    // Back home: give the old bed back if the game dropped it. Never another villager's bed, and never a new one: a
-    // bed they have now (the game's or the player's pick while they were away) stays.
-    void RestoreBed(HomeTrip t)
+    // Back home: his home and bed should be as he left them. Either one changed is a Kiln regression (Follow and holds
+    // keep both since 0.2.0-dev.31.32), so it is put back and logged as a warning. A destroyed bed leaves him homeless,
+    // and another villager's bed is never taken; a bed he has now (the game's or a player's pick) stays.
+    async Task CheckHomeAndBed(HomeTrip t)
     {
-        if (t.Bed is not { } saved) { Log.Info($"sidekick: {Name(t.Key)} had no bed when they left"); return; }
+        if (t.Home is { } saved && FindVillager(t.Key, t.NpcId, null) is { } v && v.Home is { } now
+            && now.DistanceTo(saved.ToPosition()) > HomeMatch)
+        {
+            Log.Warn($"sidekick: {Name(t.Key)}'s home moved to {Spot.Of(now)} while out (left from {saved}); a Kiln regression: putting it back");
+            try
+            {
+                // He stays where he stands; only the home field goes back (before the bed: the bed must be near it).
+                var r = await v.SetHome(saved.ToPosition());
+                if (!r.Ok) Log.Warn($"sidekick: {Name(t.Key)}'s home not put back: {r.Reason}");
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
+            {
+                Log.Warn($"sidekick: {Name(t.Key)}'s home not put back: {ex.Message}");
+            }
+        }
+        if (t.Bed is not { } bedAt) { Log.Info($"sidekick: {Name(t.Key)} had no bed when they left"); return; }
         var id = new SurvivorId(t.NpcId);
         try
         {
             if (Survivors.Find(id) is not { } s) return;
             if (s.Bed != EntityId.None) { Log.Info($"sidekick: {Name(t.Key)} still has a bed"); return; }
-            if (FindBed(t.Key, saved.ToPosition(), id, out var why) is not { } bed)
+            if (Survivors.FindBedAt(bedAt.ToPosition()) is not { } bed)
             {
-                Log.Warn($"sidekick: {Name(t.Key)}'s bed at {saved} {why}; they stay homeless in their base");
+                Log.Warn($"sidekick: {Name(t.Key)}'s bed at {bedAt} is gone (destroyed or moved); they stay homeless in their base");
                 return;
             }
-            _ = GiveBed(id, bed, t.Key);
-        }
-        catch (KilnUnavailableException ex) { Log.Warn($"sidekick: beds unavailable ({ex.Message}); {Name(t.Key)}'s bed not checked"); }
-    }
-
-    EntityId? FindBed(string key, WorldPosition at, SurvivorId id, out string why)
-    {
-        var candidates = new List<EntityId>();
-        if (bedThisSession.TryGetValue(key, out var known) && World.TryGetPosition(known, out var kp) && kp.DistanceTo(at) <= BedMatch)
-            candidates.Add(known);
-        try
-        {
-            var near = Queries.EntitiesInSphere(at, BedMatch, max: 16);
-            if (near.Ok) candidates.AddRange(near.Entities);
-        }
-        catch (KilnUnavailableException) { }
-        foreach (var e in candidates.Distinct())
-        {
-            SurvivorId? occupant;
-            try { occupant = Survivors.BedOccupant(e); }
-            catch (ArgumentException) { continue; }   // not a bed: something else stands there
-            if (occupant is null || occupant == id) { why = ""; return e; }
-            why = $"now belongs to {(VillagerKeys.KeyOf(occupant.Value.Value) is { } k ? Name(k) : "another survivor")}";
-            return null;
-        }
-        why = "is gone (destroyed or moved)";
-        return null;
-    }
-
-    async Task GiveBed(SurvivorId id, EntityId bed, string key)
-    {
-        try
-        {
-            // The server's own repair: the bed was this villager's, is free, and Follow is what lost it.
+            if (Survivors.BedOccupant(bed) is { } other && other != id)
+            {
+                Log.Warn($"sidekick: {Name(t.Key)}'s bed at {bedAt} now belongs to {(VillagerKeys.KeyOf(other.Value) is { } k ? Name(k) : "another survivor")}; they stay homeless in their base");
+                return;
+            }
+            Log.Warn($"sidekick: {Name(t.Key)} lost the bed at {bedAt} while out though it still stands; a Kiln regression: giving it back");
+            // The server's own repair: the bed was this villager's and is free.
             var r = await Survivors.AssignBed(id, bed, SurvivorAssignmentOptions.Trusted);
-            if (r.Ok) Log.Info($"sidekick: {Name(key)} has their bed back ({r.Completion})");
-            else Log.Warn($"sidekick: {Name(key)}'s bed not given back: {r.Reason}");
+            if (r.Ok) Log.Info($"sidekick: {Name(t.Key)} has their bed back ({r.Completion})");
+            else Log.Warn($"sidekick: {Name(t.Key)}'s bed not given back: {r.Reason}");
         }
         catch (Exception ex) when (ex is ArgumentException or KilnUnavailableException)
         {
-            Log.Warn($"sidekick: {Name(key)}'s bed not given back: {ex.Message}");
+            Log.Warn($"sidekick: {Name(t.Key)}'s bed not checked: {ex.Message}");
         }
     }
 
@@ -404,8 +414,9 @@ internal sealed class Sidekicks
             // Their player left: home, with the bed, so the base keeps working; still theirs.
             ownerGone.Remove(rec.Villager);
             rec.Resume = rec.Mode == SidekickMode.Follow;
+            SendHome(rec, v, wasOut: true, 0);
             rec.Mode = SidekickMode.Home;
-            StartTrip(rec, 0);
+            rec.WaitAt = null;
             Log.Info($"sidekick: {rec.PlayerName} left the world; {Name(rec.Villager)} goes home{(rec.Resume ? " and comes back to them when they return" : "")}");
         }
     }

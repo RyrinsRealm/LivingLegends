@@ -34,8 +34,9 @@ public sealed class SidekickRecord
     public string PlayerName { get; set; } = "";
     // "wait": the spot the player chose. A hold is not saved with the world, so it is set again when the player is back.
     public Spot? WaitAt { get; set; }
-    // Where home and the bed were when the villager left home: Follow, Stay and Teleport all move home, and the game
-    // then drops a bed more than 50 m away (#6). The bed is kept by position because entity ids change at every load.
+    // Where home and the bed were when the villager left home. Go home teleports a far Sidekick to this home, and the
+    // check on his return compares against both (#6). The bed is kept by position because entity ids change at every
+    // load.
     public Spot? Home { get; set; }
     public Spot? Bed { get; set; }
 }
