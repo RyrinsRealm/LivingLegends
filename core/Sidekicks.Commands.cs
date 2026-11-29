@@ -14,7 +14,7 @@ public sealed partial class LivingLegendsMod
     [Subscribe]
     void OnSurvivorBed(SurvivorAssignmentChangedEvent e)
     {
-        if (ready) sidekicks.BedChanged(e);
+        if (Ready) sidekicks.BedChanged(e);
     }
 
     // The player who ran the command (a player in chat, or the host's own console); never the first player found.
@@ -33,12 +33,12 @@ public sealed partial class LivingLegendsMod
     }
 
     [Command("legends sidekicks", Description = "Sidekicks: who follows whom, who is unlocked, who has the role")]
-    string SidekickStatus(CommandContext c) => !ready ? "Living Legends is idle; kiln.log says why." : sidekicks.Status();
+    string SidekickStatus(CommandContext c) => !Ready ? Idle : sidekicks.Status();
 
     [Command("legends sidekick come", Description = "Your Sidekick: this villager comes with you: legends sidekick come [key] (default: the nearest Sidekick within 12 m)")]
     string SidekickCome(CommandContext c, [Greedy] string text = "")
     {
-        if (!ready) return "Living Legends is idle; kiln.log says why.";
+        if (!Ready) return Idle;
         if (Caller(c) is not { } p) return NotAPlayer;
         string key;
         if (text.Trim().Length > 0)
@@ -60,16 +60,16 @@ public sealed partial class LivingLegendsMod
 
     [Command("legends sidekick wait", Description = "Your Sidekick waits where they stand")]
     string SidekickWait(CommandContext c) =>
-        !ready ? "Living Legends is idle; kiln.log says why." : Caller(c) is { } p ? sidekicks.Wait(p) : NotAPlayer;
+        !Ready ? Idle : Caller(c) is { } p ? sidekicks.Wait(p) : NotAPlayer;
 
     [Command("legends sidekick home", Description = "Your Sidekick goes home and gets their bed back")]
     string SidekickHome(CommandContext c) =>
-        !ready ? "Living Legends is idle; kiln.log says why." : Caller(c) is { } p ? sidekicks.GoHome(p) : NotAPlayer;
+        !Ready ? Idle : Caller(c) is { } p ? sidekicks.GoHome(p) : NotAPlayer;
 
     [Command("legends sidekick unlock", Description = "Unlock a villager as a Sidekick in this world, as a quest does: legends sidekick unlock <key>", Permission = CommandPermission.Admin)]
     string SidekickUnlock(CommandContext c, [Greedy] string text = "")
     {
-        if (!ready) return "Living Legends is idle; kiln.log says why.";
+        if (!Ready) return Idle;
         if (KeyFrom(text, out var error) is not { } key) return error;
         sidekicks.Unlock(key);
         return sidekicks.HasRole(key)
@@ -80,14 +80,14 @@ public sealed partial class LivingLegendsMod
     [Command("legends sidekick release", Description = "End any player's Sidekick and send them home: legends sidekick release <key>", Permission = CommandPermission.Admin)]
     string SidekickRelease(CommandContext c, [Greedy] string text = "")
     {
-        if (!ready) return "Living Legends is idle; kiln.log says why.";
+        if (!Ready) return Idle;
         return KeyFrom(text, out var error) is { } key ? sidekicks.Release(key) : error;
     }
 
     [Command("legends test sidekick", Description = "Test: give a villager the Sidekick role for this session and unlock them: legends test sidekick <key>", Permission = CommandPermission.Admin)]
     string TestSidekick(CommandContext c, [Greedy] string text = "")
     {
-        if (!ready) return "Living Legends is idle; kiln.log says why.";
+        if (!Ready) return Idle;
         return KeyFrom(text, out var error) is { } key ? sidekicks.TestRole(key) : error;
     }
 }

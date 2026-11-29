@@ -16,14 +16,21 @@ public sealed partial class LivingLegendsMod : Mod
     const double TalkRange = 12;
 
     internal LegendState State { get; private set; } = new();
-    internal bool Ready => ready;
+    // Running a world whose data is loaded. A hosted world starts about 10 s before the game loads its data, and what is
+    // written to WorldData before then is lost (Saves.WorldDataReady).
+    internal bool Ready => started && worldData;
     internal Chapters Chapters => chapters;
     internal ulong Step => step;
     internal Logger ModLog => Log;
 
+    const string Idle = "Living Legends is idle; kiln.log says why.";
+
     Chapters chapters = new();
     Sidekicks sidekicks = null!;
-    bool ready;
+    // This instance runs the world: from ServerStarted to ServerStopping. A side "both" mod stays loaded across a
+    // client's hosted worlds and into a joined one, where there is no server world and the server calls throw.
+    bool started;
+    bool worldData;
     bool speechOn;
     ulong step;
     readonly string instanceId = Guid.NewGuid().ToString("n");
@@ -43,21 +50,55 @@ public sealed partial class LivingLegendsMod : Mod
         sidekicks = new Sidekicks(this);
         sidekicks.Register();
         Context.Tick.Pre += OnPre;
+        // A hot reload loads this instance into a running world, after its ServerStarted.
+        if (Lifecycle.IsServerRunning) Start();
     }
 
     public override void OnUnload()
     {
         ClearGreetings();
+        ReleaseWorld();
         if (Legends.Core == this) Legends.Core = null;
     }
 
     [Subscribe]
-    void OnWorldLoaded(WorldLoadedEvent e) => State = WorldData.Get<LegendState>("legends");
+    void OnWorldLoaded(WorldLoadedEvent e) => LoadState();
+
+    void LoadState()
+    {
+        State = WorldData.Get<LegendState>("legends");
+        worldData = true;
+        Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags, {State.Sidekicks.Count} Sidekick(s)");
+    }
+
+    void ReleaseWorld()
+    {
+        if (AppDomain.CurrentDomain.GetData(OwnerKey) as string == instanceId) AppDomain.CurrentDomain.SetData(OwnerKey, null);
+    }
 
     [Subscribe]
-    void OnServerStarted(ServerStartedEvent e)
+    void OnServerStarted(ServerStartedEvent e) => Start();
+
+    // A client's hosted world ends (to the menu, or to join another world): the next world is another one, with its own
+    // data, and entity ids repeat between worlds.
+    [Subscribe]
+    void OnServerStopping(ServerStoppingEvent e)
     {
-        // A side "both" mod also loads in the game client; in a hosted world one instance owns the world.
+        ClearGreetings();
+        started = worldData = false;
+        State = new();
+        idleAt.Clear();
+        farewellOwed.Clear();
+        working.Clear();
+        stationTestKey = null;
+        sidekicks.Reset();
+        ReleaseWorld();
+    }
+
+    void Start()
+    {
+        if (started) return;
+        // Kiln loads a mod once per process, so a second owner means a second copy of the core in another folder.
         if (AppDomain.CurrentDomain.GetData(OwnerKey) is string other && other != instanceId)
         {
             Log.Warn("idle: another Living Legends instance already runs this world");
@@ -65,13 +106,16 @@ public sealed partial class LivingLegendsMod : Mod
         }
         AppDomain.CurrentDomain.SetData(OwnerKey, instanceId);
 
-        ready = Villagers.Available;
-        if (!ready) { Log.Warn("idle: villagers are not available on this build"); return; }
+        started = Villagers.Available;
+        if (!started) { Log.Warn("idle: villagers are not available on this build"); return; }
+        // A dedicated server's data is open from the start; a hosted world's comes with WorldLoadedEvent.
+        if (Saves.WorldDataReady) LoadState();
+        else Log.Info("waiting for the game to load the world's data");
         // Not Npcs.Available: it is false on a dedicated server, which has no bubbles of its own but still sends every Say
         // and Replace to its Kiln clients (Kiln's npc-speech.md, "Where it shows"). A refused call turns speech off below.
         speechOn = true;
         LoadChapters();
-        Log.Info($"ready; side {State.Side}, {State.Flags.Count} flags, speech {(speechOn ? "in the game's bubble" : "to chat")}");
+        Log.Info($"started; speech {(speechOn ? "in the game's bubble" : "to chat")}");
     }
 
     void LoadChapters()
@@ -85,8 +129,8 @@ public sealed partial class LivingLegendsMod : Mod
     void OnPre(in TickInfo tick)
     {
         step++;
-        if (ready && step % StepsPerSecond == 0) sidekicks.Tick();
-        if (!ready || step % (2 * StepsPerSecond) != 0) return;
+        if (Ready && step % StepsPerSecond == 0) sidekicks.Tick();
+        if (!Ready || step % (2 * StepsPerSecond) != 0) return;
         List<Villager> all;
         try { all = Villagers.List().ToList(); }
         catch (KilnUnavailableException) { return; }
@@ -186,7 +230,7 @@ public sealed partial class LivingLegendsMod : Mod
     [Subscribe]
     void OnInteract(InteractEvent e)
     {
-        if (!ready || !e.ByPlayer) return;
+        if (!Ready || !e.ByPlayer) return;
         var v = Villagers.Of(e.Host);
         if (v is not null)
         {
@@ -251,7 +295,7 @@ public sealed partial class LivingLegendsMod : Mod
     [Subscribe]
     void OnCraft(CraftEvent e)
     {
-        if (!ready || !e.ByPlayer || e.Station == e.Operator) return;
+        if (!Ready || !e.ByPlayer || e.Station == e.Operator) return;
         StationUsed(e.Station, e.StationPosition);
     }
 
@@ -329,7 +373,7 @@ public sealed partial class LivingLegendsMod : Mod
 
     [Command("legends status", Description = "Living Legends: chapters, side, flags")]
     string Status(CommandContext c) =>
-        !ready ? "Living Legends is idle; kiln.log says why."
+        !Ready ? Idle
         : $"side {State.Side}; flags: {(State.Flags.Count == 0 ? "none" : string.Join(", ", State.Flags))}\n"
           + $"chapters: {(chapters.Loaded.Count == 0 ? "none" : string.Join("; ", chapters.Loaded))}"
           + (chapters.Problems.Count == 0 ? "" : $"\nproblems: {string.Join("; ", chapters.Problems)}");
@@ -353,6 +397,7 @@ public sealed partial class LivingLegendsMod : Mod
     [Command("legends side", Description = "Test: set the feud side: legends side light|shadow|none", Permission = CommandPermission.Admin)]
     string SetSide(CommandContext c, [Greedy] string text = "")
     {
+        if (!Ready) return Idle;
         var side = text.Trim().ToLowerInvariant();
         if (side is not ("light" or "shadow" or "none")) return "Use light, shadow or none.";
         State.Side = side;
@@ -363,6 +408,7 @@ public sealed partial class LivingLegendsMod : Mod
     [Command("legends flag", Description = "Test: set or clear a story flag: legends flag <name> on|off", Permission = CommandPermission.Admin)]
     string Flag(CommandContext c, [Greedy] string text = "")
     {
+        if (!Ready) return Idle;
         var parts = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return "legends flag <name> on|off";
         var on = parts.Length < 2 || parts[1] != "off";
@@ -417,6 +463,7 @@ public sealed partial class LivingLegendsMod : Mod
     [Command("legends test stop", Description = "M0: every villager stops following and stops staying", Permission = CommandPermission.Admin)]
     string TestStop(CommandContext c)
     {
+        if (!Ready) return Idle;
         var n = 0;
         foreach (var v in Villagers.List().Where(v => v.IsFollowing))
         {

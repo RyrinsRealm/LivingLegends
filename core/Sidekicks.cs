@@ -55,6 +55,16 @@ internal sealed class Sidekicks
 
     public Sidekicks(LivingLegendsMod core) => this.core = core;
 
+    // A client's hosted world ended: what is kept here belongs to it (the next world has its own data and entity ids).
+    public void Reset()
+    {
+        testRoles.Clear();
+        bedThisSession.Clear();
+        ownerGone.Clear();
+        followAgainAt.Clear();
+        trips.Clear();
+    }
+
     public static string FlagOf(string key) => $"sidekick.{key}";
 
     // The player's key in the world's data: their character on this world (the quest engine's holder, the same in the
