@@ -620,6 +620,15 @@ public sealed partial class LivingLegendsMod : Mod
         var next = NearestSpot(spots, w.Tried, here);
         try
         {
+            // Already beside it, on its floor: that's working at it, so he stays there. On m1.11 he came within 5 m,
+            // was sent on to the next spot and wandered off to the stairs.
+            if (Math.Sqrt(Math.Pow(here.X - w.At.X, 2) + Math.Pow(here.Z - w.At.Z, 2)) <= 6 && Math.Abs(here.Y - w.At.Y) <= 2)
+            {
+                v.HoldAt(here, left);
+                working[v.Entity] = w with { Spot = here, Settled = true };
+                Log.Info($"job: {name} stopped {d:0} m from his spot but beside the station; works from {here}");
+                return;
+            }
             if (next >= 0)
             {
                 v.HoldAt(spots[next], left);
@@ -627,19 +636,11 @@ public sealed partial class LivingLegendsMod : Mod
                 Log.Info($"job: {name} stopped getting closer {d:0} m out; tries {spots[next]}");
                 return;
             }
-            // Near enough to look the part: he works from there. Farther off (on the stairs, m1.10) he gives up and goes
-            // back to his day rather than stand somewhere odd.
-            if (here.DistanceTo(w.At) <= 6)
-            {
-                v.HoldAt(here, left);
-                working[v.Entity] = w with { Spot = here, Settled = true };
-                Log.Info($"job: {name} can't reach a spot by the station; works from {here}");
-                return;
-            }
+            // Every spot tried and never beside it (on the stairs, m1.10): back to his day rather than stand somewhere odd.
             working.Remove(v.Entity);
             v.Release();
             v.GoTo(w.From);
-            Log.Info($"job: {name} can't get within 6 m of the station; goes back to his day");
+            Log.Info($"job: {name} can't get beside the station; goes back to his day");
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
