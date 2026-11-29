@@ -563,11 +563,12 @@ internal sealed class Vanguards
         }
     }
 
-    // ApplyBuffById answers with a Task (the short-lived impact entity); nothing here waits on the tick thread.
+    // ApplyBuffById answers with a Task (the short-lived impact entity); nothing here waits on the tick thread. The task
+    // faults with SpawnException when the game refuses that impact entity.
     async Task ApplyAura(EntityId player, uint buff)
     {
         try { await Abilities.ApplyBuffById(player, buff, AuraTime, player); }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException or SpawnException)
         {
             Log.Warn($"vanguard: aura 0x{buff:x8} not applied to player {player}: {ex.Message}");
         }
