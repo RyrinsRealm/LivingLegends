@@ -216,9 +216,10 @@ internal sealed class Vanguards
     (string Key, VanguardPost Post)? PostFor(BaseInfo b)
     {
         foreach (var (k, p) in State.VanguardPosts)
-            if (p.Altars.Any(a => b.Altars.Any(x => x.Id.Value == a))) return Seen(k, p, b);
-        foreach (var (k, p) in State.VanguardPosts)
             if (p.At is { } at && b.InBox(at.ToPosition()) && BaseAt(at.ToPosition())?.Id == b.Id) return Seen(k, p, b);
+        foreach (var (k, p) in State.VanguardPosts)
+            if (p.Altars.Any(a => b.Altars.Any(x => x.Id.Value == a)) &&
+                (p.At is null || BaseAt(p.At.ToPosition()) is null)) return Seen(k, p, b);
         return null;
     }
 
@@ -293,7 +294,7 @@ internal sealed class Vanguards
         // The base's id is one of its altars'. An older post can hold that key while its own altars moved on (the base was
         // split): this post then gets a key of its own.
         var postKey = b.Id.Value.ToString();
-        if (State.VanguardPosts.ContainsKey(postKey)) postKey = $"{postKey}-{v.NpcId:x8}";
+        while (State.VanguardPosts.ContainsKey(postKey)) postKey = Guid.NewGuid().ToString();
         State.VanguardPosts[postKey] = post;
         // Posted at a station job: the job ends without its walk back, so its Stay would keep him at the station for
         // good (a watch order ends it, but not every Vanguard gets one).
