@@ -69,7 +69,14 @@ internal sealed partial class Sidekicks
 
     // The player's key in the world's data: their character on this world (the quest engine's holder, the same in the
     // talk menu's conditions), so it survives reconnects and reloads.
-    public static string PlayerKey(Player p) => QuestHolder.Of(p).Key;
+    internal static bool StableKey(string key) =>
+        key.StartsWith("character:", StringComparison.Ordinal) || key.StartsWith("player:", StringComparison.Ordinal);
+
+    public static string PlayerKey(Player p)
+    {
+        var key = QuestHolder.Of(p).Key;
+        return StableKey(key) ? key : "";
+    }
 
     static string Name(string key) => VillagerKeys.NameOf(key);
 
@@ -118,16 +125,16 @@ internal sealed partial class Sidekicks
 
     bool CanCome(string who, string key, uint npcId)
     {
-        if (!core.Ready || !HasRole(key) || !Unlocked(key) || core.IsVanguard(key)) return false;
+        if (!core.Ready || !StableKey(who) || !HasRole(key) || !Unlocked(key) || core.IsVanguard(key)) return false;
         if (trips.Any(t => t.NpcId == npcId)) return false;
         return OwnerOf(key) is not { } o || o.Player == who && o.Rec.Mode != SidekickMode.Follow && Is(o.Rec, npcId);
     }
 
     bool CanWait(string who, string key, uint npcId) =>
-        core.Ready && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key && Is(r, npcId) && r.Mode == SidekickMode.Follow;
+        core.Ready && StableKey(who) && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key && Is(r, npcId) && r.Mode == SidekickMode.Follow;
 
     bool CanGoHome(string who, string key, uint npcId) =>
-        core.Ready && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key && Is(r, npcId);
+        core.Ready && StableKey(who) && State.Sidekicks.TryGetValue(who, out var r) && r.Villager == key && Is(r, npcId);
 
     // The very villager of the record: a crafter's base copies share his key, and only one of them is out.
     static bool Is(SidekickRecord r, uint npcId) => r.NpcId == 0 || r.NpcId == npcId;
@@ -167,6 +174,8 @@ internal sealed partial class Sidekicks
         if (!Unlocked(key)) return $"{Name(key)} is not unlocked as a Sidekick in this world yet.";
         if (core.IsVanguard(key)) return $"{Name(key)} guards a base as a Vanguard; stand them down first.";
         var who = PlayerKey(p);
+        if (who.Length == 0) return "Kiln has no persistent character or account id for you yet.";
+        present[p.Entity] = (who, p);
         if (OwnerOf(key) is { } o && o.Player != who) return $"{Name(key)} is already {o.Rec.PlayerName}'s Sidekick.";
         // Already theirs: the same copy of him as before.
         if (State.Sidekicks.TryGetValue(who, out var mine) && mine.Villager == key && mine.NpcId != 0) npcId = mine.NpcId;

@@ -483,7 +483,7 @@ internal sealed class Vanguards
     // takeOff: the player whose aura comes off (null: gone from the world).
     void LeftBase(EntityId player, EntityId? takeOff)
     {
-        if (auras.TryGetValue(player, out var a) && present.TryGetValue(player, out var who)) leftAt[(who, a.Post)] = DateTime.UtcNow;
+        if (auras.TryGetValue(player, out var a) && present.TryGetValue(player, out var who) && who.Length > 0) leftAt[(who, a.Post)] = DateTime.UtcNow;
         foreach (var t in tales.Where(t => t.Player == player).ToList()) EndTale(t, told: false);
         if (takeOff is { } off) AuraOff(off);
         else if (auras.Remove(player)) core.Buffs.Gone(player);
@@ -519,6 +519,7 @@ internal sealed class Vanguards
     public string? MaybeTale(Player p, string postKey, VanguardPost post, bool force)
     {
         var who = Sidekicks.PlayerKey(p);
+        if (who.Length == 0) return "Kiln has no persistent character or account id for this player";
         if (tales.Any(t => t.Player == p.Entity)) return "a tale is being told to them already";
         if (tales.Any(t => t.NpcId == post.NpcId)) return $"{Name(post.Villager)} is telling another player a tale";
         var now = DateTime.UtcNow;
