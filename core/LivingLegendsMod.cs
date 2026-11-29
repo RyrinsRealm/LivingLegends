@@ -1,4 +1,4 @@
-using Kiln;
+﻿using Kiln;
 using LivingLegends.Api;
 
 namespace LivingLegends;
@@ -31,7 +31,7 @@ public sealed class LivingLegendsMod : Mod
     // A player who talked to a villager: say a farewell when they walk away (villager, player, until step).
     readonly Dictionary<EntityId, (EntityId Player, ulong Until)> farewellOwed = new();
     // Villagers at work: where they stood before, and when they go back.
-    readonly Dictionary<EntityId, (WorldPosition From, ulong Until)> working = new();
+    readonly Dictionary<EntityId, (WorldPosition From, WorldPosition Spot, ulong Until)> working = new();
 
     public override void OnLoad()
     {
@@ -82,20 +82,28 @@ public sealed class LivingLegendsMod : Mod
         List<Villager> all;
         try { all = Villagers.List().ToList(); }
         catch (KilnUnavailableException) { return; }
-        var players = Players.All.Where(p => p.Position is not null).ToList();
+        var players = Players.All.Where(p => PosOf(p) is not null).ToList();
         if (players.Count == 0) return;
 
         foreach (var v in all)
         {
             if (v.Position is not { } at || VillagerKeys.KeyOf(v.NpcId) is not { } key) continue;
             if (!chapters.Villagers.TryGetValue(key, out var lines)) continue;
-            var near = players.FirstOrDefault(p => p.Position!.Value.DistanceTo(at) <= TalkRange);
+            var near = players.FirstOrDefault(p => PosOf(p) is { } pp && pp.DistanceTo(at) <= TalkRange);
             if (near is null) continue;
             KeepGreeting(v, lines, near);
             MaybeIdle(v, lines, near);
         }
         Farewells(all, players);
         BackFromWork(all);
+    }
+
+    // Player.Position is the step's snapshot and is null when Kiln doesn't know it. PositionOf reads it live on the
+    // tick thread; Living Larder has always used it. M0 test B/C failed on the snapshot (2026-11-28).
+    static WorldPosition? PosOf(Player p)
+    {
+        try { return Players.PositionOf(p.Entity) ?? p.Position; }
+        catch (KilnUnavailableException) { return p.Position; }
     }
 
     // ---- Lines
@@ -188,7 +196,7 @@ public sealed class LivingLegendsMod : Mod
             if (step > owed.Until) { farewellOwed.Remove(npc); continue; }
             var v = all.FirstOrDefault(x => x.Entity == npc);
             var p = players.FirstOrDefault(x => x.Entity == owed.Player);
-            if (v?.Position is not { } vp || p?.Position is not { } pp) continue;
+            if (v?.Position is not { } vp || p is null || PosOf(p) is not { } pp) continue;
             if (pp.DistanceTo(vp) < 8) continue;
             farewellOwed.Remove(npc);
             if (VillagerKeys.KeyOf(v.NpcId) is { } key && chapters.Villagers.TryGetValue(key, out var lines)
@@ -215,13 +223,15 @@ public sealed class LivingLegendsMod : Mod
 
     internal bool SayAs(string key, string line)
     {
-        var p = Players.All.FirstOrDefault(x => x.Position is not null);
-        if (p is null) return false;
-        var v = Villagers.List().FirstOrDefault(x => VillagerKeys.KeyOf(x.NpcId) == key && x.Position is { } at && at.DistanceTo(p.Position!.Value) < 40);
+        var p = Host();
+        if (p is null || PosOf(p) is not { } pp) return false;
+        var v = Villagers.List().FirstOrDefault(x => VillagerKeys.KeyOf(x.NpcId) == key && x.Position is { } at && at.DistanceTo(pp) < 40);
         return v is not null && Say(v, Fill(line, p), p);
     }
 
     // ---- Jobs: a villager walks to a station you use, stays while it runs, then goes back.
+
+    readonly HashSet<string> seenStations = new();
 
     [Subscribe]
     void OnCraft(CraftEvent e)
@@ -238,6 +248,8 @@ public sealed class LivingLegendsMod : Mod
         if (s is null) return;
         var at = where ?? s.Position;
         var template = (s.Template ?? "").ToLowerInvariant();
+        // Chapter authors match stations by this name; the log is where they find it.
+        if (seenStations.Add(template)) Log.Info($"station used: template '{s.Template}'");
         if (stationTestKey is { } testKey)
         {
             stationTestKey = null;
@@ -265,8 +277,9 @@ public sealed class LivingLegendsMod : Mod
         {
             var from = working.TryGetValue(v.Entity, out var w) ? w.From : v.Position!.Value;
             // Stand a step to the side of the station, not inside it.
-            v.GoTo(new WorldPosition(station.X + 1.5, station.Y, station.Z + 1.5));
-            working[v.Entity] = (from, step + (ulong)seconds * StepsPerSecond);
+            var spot = new WorldPosition(station.X + 1.5, station.Y, station.Z + 1.5);
+            v.GoTo(spot);
+            working[v.Entity] = (from, spot, step + (ulong)seconds * StepsPerSecond);
             Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} walks to the station at {station}");
             return true;
         }
@@ -283,10 +296,12 @@ public sealed class LivingLegendsMod : Mod
         {
             var v = all.FirstOrDefault(x => x.Entity == npc);
             if (v is null) { working.Remove(npc); continue; }
-            // Arrived: stay put until the time is up.
+            // At the station: stay put until the time is up. Still on the way: send them again, because the
+            // villager's own routine can cancel a GoTo. (m0.2 told them to stay 2 m from where they started.)
             if (step < w.Until)
             {
-                if (v.Position is { } p && p.DistanceTo(w.From) > 2) try { v.Stay(); } catch (Exception) { }
+                if (v.Position is not { } p) continue;
+                try { if (p.DistanceTo(w.Spot) <= 3) v.Stay(); else v.GoTo(w.Spot); } catch (Exception) { }
                 continue;
             }
             working.Remove(npc);
@@ -342,16 +357,32 @@ public sealed class LivingLegendsMod : Mod
 
     // ---- M0 experiments (docs/TEST-M0.md)
 
-    Player? Host() => Players.All.FirstOrDefault(p => p.Position is not null);
+    Player? Host() => Players.All.FirstOrDefault(p => PosOf(p) is not null);
 
     Villager? Nearest(string key)
     {
-        var p = Host();
-        if (p is null) return null;
+        if (Host() is not { } p || PosOf(p) is not { } at) return null;
         return Villagers.List()
             .Where(v => v.Position is not null && (key.Length == 0 || VillagerKeys.KeyOf(v.NpcId) == key))
-            .OrderBy(v => v.Position!.Value.DistanceTo(p.Position!.Value))
+            .OrderBy(v => v.Position!.Value.DistanceTo(at))
             .FirstOrDefault();
+    }
+
+    [Command("legends near", Description = "Villagers within 40 m of you: key, distance, and whether a chapter has lines for them")]
+    string Near(CommandContext c)
+    {
+        var p = Host();
+        if (p is null || PosOf(p) is not { } at) return $"No player position (snapshot {(!Players.All.Any() ?"has no players" : "position null")}).";
+        var rows = Villagers.List()
+            .Where(v => v.Position is { } vp && vp.DistanceTo(at) <= 40)
+            .OrderBy(v => v.Position!.Value.DistanceTo(at))
+            .Select(v =>
+            {
+                var key = VillagerKeys.KeyOf(v.NpcId);
+                var lines = key is not null && chapters.Villagers.ContainsKey(key) ? "lines" : "no lines";
+                return $"{(key is null ? $"unknown {v.NpcId:x8}" : $"{key} ({VillagerKeys.NameOf(key)})")} {v.Position!.Value.DistanceTo(at):0} m, {lines}";
+            }).ToList();
+        return rows.Count == 0 ? "No villagers within 40 m." : string.Join("\n", rows);
     }
 
     [Command("legends test follow", Description = "M0: the nearest villager (or one by key) follows you: legends test follow [key]", Permission = CommandPermission.Admin)]

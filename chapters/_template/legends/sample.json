@@ -1,4 +1,4 @@
-// Sample chapter lines (format: docs/legends-format.md). Replace with your cluster's villagers.
+﻿// Sample chapter lines (format: docs/legends-format.md). Replace with your cluster's villagers.
 {
   "format": 1,
   "chapter": "sample",
@@ -20,7 +20,7 @@
       "when": [
         { "if": "side:light", "idle": [ "Hannah says you're good people. I said I knew that first." ] }
       ],
-      "job": { "stations": [ "sawmill", "carpent", "workbench" ], "range": 30 }
+      "job": { "stations": [ "saw", "carpent", "workbench" ], "range": 30 }
     }
   }
 }

@@ -23,3 +23,24 @@ Commands go in the Kiln console (Insert opens the Kiln page) or I can run them f
 
 Write OK or what you saw in the Result column, or just tell me. If something fails, `kiln\logs\kiln.log` in the
 game folder has a "living-legends" line saying why; I can read it.
+
+## Results (2026-11-28, Marshall, solo world copy "The Dimming TEST WORLD", with Living Larder 1.1.0)
+
+| # | Result |
+| --- | --- |
+| A | OK |
+| B | OK from m0.2. m0.1 read `Player.Position` (a snapshot that can be null) and never saw the player |
+| C | OK from m0.2 |
+| 1 | OK. Quest, marker, report and +50 XP all worked (4979 to 5029 in kiln.log). The game shows no reward notice |
+| 1b | OK. Larder's hunger line replaces ours. A hungry base with food eats again within a minute, so look quickly |
+| 2 | OK from m0.3. m0.2 froze the villager 2 m into the walk. He stops about 3 m short of the station, and one villager ended up a floor above it |
+| 2b | Failed. The Table Saw's template name has no "sawmill" in it. Sample now matches "saw", and the core logs each station's template name on first use. Not retested |
+| 3 | Skipped: no usable buff GUID for Rested. A Legends-owned buff comes in M1 |
+| 4 | OK with limits. Follows, catches up by teleport past 40 m, follows into the Shroud and through fast travel. Does not wake a sleeping villager, his morning routine pulls him away for a while, and he loses his bed when far from it |
+
+Other findings: chat is invisible in a solo world, so nothing the player needs may go to `Chat.Tell`. The Kiln console
+folder does not run commands while the game is paused on a menu.
+
+Bed loss in detail (test 4): once the follower is far from home the game unassigns his bed. The bed reads
+"unoccupied", a house icon stays over his head and he refuses to craft. Walking him back to the bed does not restore
+it; assigning the bed by hand does. A Sidekick needs his bed saved on leaving and given back on return.
