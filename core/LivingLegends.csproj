@@ -1,4 +1,4 @@
-<Project Sdk="Kiln.Sdk/0.2.0-dev.31.19">
+﻿<Project Sdk="Kiln.Sdk/0.2.0-dev.31.19">
   <!-- Living Legends core (parent mod). Chapters depend on it by id and read nothing but its exported DLL.
          dotnet build -t:KilnPack   bin\Debug\living-legends-<version>.zip -->
   <PropertyGroup>
@@ -7,7 +7,7 @@
     <!-- The mod id above is what saves and chapters depend on; never change it. -->
     <AssemblyName>LivingLegends</AssemblyName>
     <RootNamespace>LivingLegends</RootNamespace>
-    <Version>0.0.1-m0.1</Version>
+    <Version>0.0.1-m0.4</Version>
     <Description>Villager overhaul core: personalities, lines, quests, jobs, Sidekicks and Vanguards. Chapters add the villagers.</Description>
     <NoWarn>$(NoWarn);KILN121</NoWarn>
     <KilnSide>both</KilnSide>
