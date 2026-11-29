@@ -295,8 +295,8 @@ internal sealed partial class Sidekicks
     {
         SurvivorInfo? s = null;
         try { s = Survivors.Of(v.Entity); }
-        catch (KilnUnavailableException) { }
-        var home = v.Home ?? s?.Home ?? v.Position;
+        catch (KilnUnavailableException ex) { WarnOnce("survivors", $"sidekick: could not read survivor home and bed: {ex.Message}"); }
+        var home = v.Home ?? s?.Home;
         rec.Home = home is { } h ? Spot.Of(h) : null;
         rec.Bed = null;
         if (s is { } info && info.Bed != EntityId.None && World.TryGetPosition(info.Bed, out var at)) rec.Bed = Spot.Of(at);
@@ -393,7 +393,7 @@ internal sealed partial class Sidekicks
             }
         }
         if (!core.Ready || !trips.Contains(t)) return;
-        if (t.Bed is not { } bedAt) { Log.Info($"sidekick: {Name(t.Key)} had no bed when they left"); return; }
+        if (t.Bed is not { } bedAt) return;
         var id = new SurvivorId(t.NpcId);
         try
         {
@@ -412,10 +412,11 @@ internal sealed partial class Sidekicks
             Log.Warn($"sidekick: {Name(t.Key)} lost the bed at {bedAt} while out though it still stands; a Kiln regression: giving it back");
             // The server's own repair: the bed was this villager's and is free.
             var r = await Survivors.AssignBed(id, bed, SurvivorAssignmentOptions.Trusted);
+            if (!r.DisplacedNpc.IsNone) Log.Warn($"sidekick: the bed changed during assignment; {r.DisplacedNpc} was displaced");
             if (r.Ok) Log.Info($"sidekick: {Name(t.Key)} has their bed back ({r.Completion})");
             else Log.Warn($"sidekick: {Name(t.Key)}'s bed not given back: {r.Reason}");
         }
-        catch (Exception ex) when (ex is ArgumentException or KilnUnavailableException)
+        catch (Exception ex) when (ex is ArgumentException or KilnUnavailableException or InvalidOperationException)
         {
             Log.Warn($"sidekick: {Name(t.Key)}'s bed not checked: {ex.Message}");
         }
