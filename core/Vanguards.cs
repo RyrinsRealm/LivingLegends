@@ -101,6 +101,12 @@ internal sealed class Vanguards
     // A client's hosted world ended: what is kept here belongs to it.
     public void Reset()
     {
+        if (hooked)
+        {
+            Players.JoinedOrPresent -= Arrived;
+            Players.Left -= Gone;
+            hooked = false;
+        }
         testRoles.Clear();
         present.Clear();
         inBase.Clear();
@@ -122,7 +128,7 @@ internal sealed class Vanguards
                 Players.Left += Gone;
                 hooked = true;
             }
-            catch (Exception ex) when (ex is KilnUnavailableException or NotSupportedException)
+            catch (Exception ex) when (ex is NotSupportedException)
             {
                 Log.Warn($"vanguard: no player events ({ex.Message}); a player already in a Vanguard's base at a load gets no aura until they come in again");
             }

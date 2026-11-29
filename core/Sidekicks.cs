@@ -56,6 +56,12 @@ internal sealed partial class Sidekicks
     // A client's hosted world ended: what is kept here belongs to it (the next world has its own data and entity ids).
     public void Reset()
     {
+        if (hooked)
+        {
+            Players.JoinedOrPresent -= Arrived;
+            Players.Left -= Gone;
+            hooked = false;
+        }
         testRoles.Clear();
         ownerGone.Clear();
         // Its players are gone with it; the next world's come through JoinedOrPresent again.
@@ -446,7 +452,7 @@ internal sealed partial class Sidekicks
                 Players.Left += Gone;
                 hooked = true;
             }
-            catch (Exception ex) when (ex is KilnUnavailableException or NotSupportedException)
+            catch (Exception ex) when (ex is NotSupportedException)
             {
                 Log.Warn($"sidekick: no player events ({ex.Message}); Sidekicks don't come back after a reconnect or a reload");
                 return;
@@ -462,8 +468,7 @@ internal sealed partial class Sidekicks
         }
     }
 
-    // The events stay subscribed across a client's worlds; only a world this instance runs has Sidekicks (a joined
-    // world has no server side here).
+    // Only the server running this world keeps companion ownership.
     void Arrived(Player p)
     {
         if (!core.Started) return;
