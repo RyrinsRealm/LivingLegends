@@ -6,7 +6,7 @@ namespace LivingLegends;
 // Living Legends core. Step 0 (M0): chapter loading, greetings/idle/farewell lines in the game's own bubble, a
 // per-world state, the job hook (a villager walks to a station you use and stays), and four test commands that prove
 // the risky systems before the clusters are built (docs/TEST-M0.md).
-public sealed class LivingLegendsMod : Mod
+public sealed partial class LivingLegendsMod : Mod
 {
     public const string Id = "living-legends";
     const string OwnerKey = "living-legends.owner";
@@ -17,8 +17,12 @@ public sealed class LivingLegendsMod : Mod
 
     internal LegendState State { get; private set; } = new();
     internal bool Ready => ready;
+    internal Chapters Chapters => chapters;
+    internal ulong Step => step;
+    internal Logger ModLog => Log;
 
     Chapters chapters = new();
+    Sidekicks sidekicks = null!;
     bool ready;
     bool speechOn;
     ulong step;
@@ -36,6 +40,8 @@ public sealed class LivingLegendsMod : Mod
     public override void OnLoad()
     {
         Legends.Core = this;
+        sidekicks = new Sidekicks(this);
+        sidekicks.Register();
         Context.Tick.Pre += OnPre;
     }
 
@@ -64,6 +70,7 @@ public sealed class LivingLegendsMod : Mod
         try { speechOn = Npcs.Available; }
         catch (Exception ex) when (ex is KilnUnavailableException or MissingMethodException or TypeLoadException) { speechOn = false; }
         LoadChapters();
+        sidekicks.Start();
         Log.Info($"ready; side {State.Side}, {State.Flags.Count} flags, speech {(speechOn ? "in the game's bubble" : "to chat")}");
     }
 
@@ -78,6 +85,7 @@ public sealed class LivingLegendsMod : Mod
     void OnPre(in TickInfo tick)
     {
         step++;
+        if (ready && step % StepsPerSecond == 0) sidekicks.Tick();
         if (!ready || step % (2 * StepsPerSecond) != 0) return;
         List<Villager> all;
         try { all = Villagers.List().ToList(); }
@@ -100,7 +108,7 @@ public sealed class LivingLegendsMod : Mod
 
     // Player.Position is the step's snapshot and is null when Kiln doesn't know it. PositionOf reads it live on the
     // tick thread. The snapshot was null for the host of a solo world.
-    static WorldPosition? PosOf(Player p)
+    internal static WorldPosition? PosOf(Player p)
     {
         try { return Players.PositionOf(p.Entity) ?? p.Position; }
         catch (KilnUnavailableException) { return p.Position; }
@@ -121,7 +129,7 @@ public sealed class LivingLegendsMod : Mod
         return false;
     }
 
-    static string Fill(string line, Player p) => line.Replace("{player}", p.Name ?? "Flameborn");
+    internal static string Fill(string line, Player p) => line.Replace("{player}", p.Name ?? "Flameborn");
 
     static string? PickOne(IEnumerable<string> pool)
     {
@@ -205,7 +213,14 @@ public sealed class LivingLegendsMod : Mod
         }
     }
 
-    bool Say(Villager v, string line, Player listener)
+    // A Sidekick command took this villager: no walk back from a job (a GoTo ends Follow), no farewell as they leave.
+    internal void ClaimVillager(EntityId npc)
+    {
+        working.Remove(npc);
+        farewellOwed.Remove(npc);
+    }
+
+    internal bool Say(Villager v, string line, Player listener)
     {
         if (speechOn)
         {
@@ -262,7 +277,7 @@ public sealed class LivingLegendsMod : Mod
             return;
         }
         var worker = Villagers.List()
-            .Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) is { } k && chapters.Villagers.TryGetValue(k, out var l)
+            .Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) is { } k && !sidekicks.IsOut(k) && chapters.Villagers.TryGetValue(k, out var l)
                         && l.Job is { } job && job.Stations.Any(w => template.Contains(w.ToLowerInvariant()))
                         && v.Position.Value.DistanceTo(at) <= job.Range)
             .OrderBy(v => v.Position!.Value.DistanceTo(at))

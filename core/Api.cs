@@ -21,4 +21,11 @@ public static class Legends
 
     // One line over a villager's head, by villager key ("carpenter01"). False if that villager isn't near a player.
     public static bool Say(string villagerKey, string line) => Core?.SayAs(villagerKey, line) ?? false;
+
+    // Sidekicks. Unlocks a villager for the Sidekick role in this world (the flag "sidekick.<key>"); the villager also
+    // needs "role": "sidekick" in a chapter. Quests do the same with { "call": "legends.unlock_sidekick.<key>" }.
+    public static void UnlockSidekick(string villagerKey) => Core?.UnlockSidekick(villagerKey);
+
+    // The villager key of this player's Sidekick (following, waiting, or home while the player was away), or null.
+    public static string? SidekickOf(EntityId player) => Core?.SidekickOf(player);
 }

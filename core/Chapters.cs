@@ -24,6 +24,15 @@ public sealed class VillagerLines
     public List<WhenLines> When { get; set; } = [];
     public JobSpec? Job { get; set; }
     public string? Role { get; set; }
+    // Optional: what a Sidekick says when told to come, wait or go home.
+    public SidekickLines? Sidekick { get; set; }
+}
+
+public sealed class SidekickLines
+{
+    public List<string> Follow { get; set; } = [];
+    public List<string> Wait { get; set; } = [];
+    public List<string> Home { get; set; } = [];
 }
 
 public sealed class WhenLines
@@ -42,7 +51,8 @@ public sealed class JobSpec
     public double Range { get; set; } = 25;
 }
 
-// Every chapter's villagers merged: later chapters add lines to earlier ones; a job or role is the last one given.
+// Every chapter's villagers merged: later chapters add lines (Sidekick lines too) to earlier ones; a job or role is the
+// last one given.
 public sealed class Chapters
 {
     static readonly JsonSerializerOptions Json = new()
@@ -103,6 +113,13 @@ public sealed class Chapters
             }
             have.Job = v.Job ?? have.Job;
             have.Role = v.Role ?? have.Role;
+            if (v.Sidekick is { } sk)
+            {
+                have.Sidekick ??= new SidekickLines();
+                have.Sidekick.Follow.AddRange(sk.Follow);
+                have.Sidekick.Wait.AddRange(sk.Wait);
+                have.Sidekick.Home.AddRange(sk.Home);
+            }
         }
     }
 }
