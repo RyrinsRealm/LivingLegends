@@ -20,7 +20,13 @@
       "when": [
         { "if": "side:light", "idle": [ "Hannah says you're good people. I said I knew that first." ] }
       ],
-      "job": { "stations": [ "saw", "carpent", "workbench" ], "range": 30 }
+      "job": { "stations": [ "saw", "carpent", "workbench" ], "range": 30 },
+      // Only said once a chapter (or `legends test sidekick`) makes him a Sidekick.
+      "sidekick": {
+        "follow": [ "Right behind you, {player}. Mind the low branches." ],
+        "wait": [ "I'll hold the fort. Well. The tree." ],
+        "home": [ "Back to the shavings, then." ]
+      }
     }
   }
 }
