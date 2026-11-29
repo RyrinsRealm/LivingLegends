@@ -61,6 +61,7 @@ public sealed partial class LivingLegendsMod : Mod
         sidekicks.Register();
         vanguards = new Vanguards(this);
         vanguards.Register();
+        WatchBaseChanges();
         Context.Tick.Pre += OnPre;
         // A hot reload loads this instance into a running world, after its ServerStarted.
         if (Lifecycle.IsServerRunning) Start();

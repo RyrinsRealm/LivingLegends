@@ -20,7 +20,23 @@ public sealed partial class LivingLegendsMod
     internal bool IsSidekick(string key) => sidekicks.IsSidekick(key);
     internal bool IsVanguard(string key) => vanguards.IsVanguard(key);
 
+    bool watchingBaseChanges;
+
+    void WatchBaseChanges()
+    {
+        if (watchingBaseChanges || !Capabilities.Is("stations.events")) return;
+        Events.On<BasesChangedEvent>(OnBasesChanged);
+        watchingBaseChanges = true;
+    }
+
     [Subscribe]
+    void OnCapabilityChanged(CapabilityChangedEvent e)
+    {
+        if (e.Name == "stations.events" && e.Current.State == CapabilityState.Available) WatchBaseChanges();
+        if (Ready && e.Name == "villagers.combat" && e.Current.State == CapabilityState.Available)
+            vanguards.ChaptersChanged();
+    }
+
     void OnBasesChanged(BasesChangedEvent e)
     {
         if (Ready) vanguards.RefreshBases();
