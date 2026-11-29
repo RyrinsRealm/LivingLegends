@@ -67,11 +67,6 @@ internal sealed class PlayerBuffs
         if (!h.Busy && h.Applied && h.Session.IsOnline && core.Step >= h.SafeToRemove) _ = Remove(player, buff, h);
     }
 
-    public void Gone(EntityId player)
-    {
-        foreach (var k in held.Keys.Where(k => k.Player == player).ToList()) held.Remove(k);
-    }
-
     public void Reset() => held.Clear();
 
     public void Unload()

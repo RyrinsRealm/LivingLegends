@@ -495,7 +495,6 @@ internal sealed partial class Sidekicks
         }
         // Their entity is gone: their role buff can't be taken off now (the keeper's buff time bounds it).
         roleBuffs.Remove(who);
-        core.Buffs.Gone(p.Entity);
         if (State.Sidekicks.TryGetValue(who, out var rec) && rec.Mode != SidekickMode.Home) ownerGone.TryAdd(rec.Villager, core.Step);
     }
 
