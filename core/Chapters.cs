@@ -93,6 +93,13 @@ public sealed class SidekickLines
     public List<string> Follow { get; set; } = [];
     public List<string> Wait { get; set; } = [];
     public List<string> Home { get; set; } = [];
+    // His role's buff on his player while he follows them and is near: game buff ids ("0x8e1bfb65"). More than one take
+    // turns (a bard's songs), one at a time. Null: none.
+    public List<string>? Buffs { get; set; }
+    // Lines about where he is, by biome (the game's biome names in lower case, as for Vanguards' tales), and "any".
+    public Dictionary<string, List<string>> Biomes { get; set; } = new();
+    // false: he follows without fighting. Null or true: he fights beside his player (when he has a combat body).
+    public bool? Fight { get; set; }
 }
 
 public sealed class WhenLines
@@ -111,8 +118,8 @@ public sealed class JobSpec
     public double Range { get; set; } = 25;
 }
 
-// Every chapter's villagers merged: later chapters add lines (Sidekick and Vanguard lines and tales too) to earlier ones;
-// a job, a role, a Vanguard's aura or fight switch is the last one given.
+// Every chapter's villagers merged: later chapters add lines (Sidekick and Vanguard lines, biome lines and tales too) to
+// earlier ones; a job, a role, a Vanguard's aura, a Sidekick's buffs, a fight switch is the last one given.
 public sealed class Chapters
 {
     static readonly JsonSerializerOptions Json = new()
@@ -179,6 +186,13 @@ public sealed class Chapters
                 have.Sidekick.Follow.AddRange(sk.Follow);
                 have.Sidekick.Wait.AddRange(sk.Wait);
                 have.Sidekick.Home.AddRange(sk.Home);
+                foreach (var (biome, lines) in sk.Biomes)
+                {
+                    if (!have.Sidekick.Biomes.TryGetValue(biome, out var list)) have.Sidekick.Biomes[biome] = list = [];
+                    list.AddRange(lines);
+                }
+                have.Sidekick.Buffs = sk.Buffs ?? have.Sidekick.Buffs;
+                have.Sidekick.Fight = sk.Fight ?? have.Sidekick.Fight;
             }
             if (v.Vanguard is { } vg)
             {
