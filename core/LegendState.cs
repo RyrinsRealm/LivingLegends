@@ -13,6 +13,16 @@ public sealed class LegendState
     // those saves read as before, and is not used.
     public string Sidekick { get; set; } = "";
     public List<HomeTrip> HomeTrips { get; set; } = [];
+
+    // As with Kiln quest books, the first known character inherits account-only data.
+    // If both already have records, keep them both.
+    internal void AdoptAccount(QuestHolder holder)
+    {
+        if (holder.Account == 0 || !holder.Key.StartsWith("character:", StringComparison.Ordinal)) return;
+        var previous = $"player:{holder.Account}";
+        if (!Sidekicks.ContainsKey(holder.Key) && Sidekicks.Remove(previous, out var companion)) Sidekicks[holder.Key] = companion;
+        if (!Listeners.ContainsKey(holder.Key) && Listeners.Remove(previous, out var listener)) Listeners[holder.Key] = listener;
+    }
     // Each player's Sidekick, by the player's key (Sidekicks.PlayerKey: their character on this world, stable across
     // sessions). One per player.
     public Dictionary<string, SidekickRecord> Sidekicks { get; set; } = new();

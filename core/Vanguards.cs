@@ -462,7 +462,7 @@ internal sealed class Vanguards
     {
         if (!core.Started) return;
         if (present.TryGetValue(p.Entity, out var old) && old.Player.JoinedStep != p.JoinedStep) Gone(old.Player);
-        present[p.Entity] = (Sidekicks.PlayerKey(p), p);
+        present[p.Entity] = (core.CompanionPlayerKey(p), p);
         if (core.Ready) Look(p, arriving: true);
     }
 
@@ -506,7 +506,7 @@ internal sealed class Vanguards
         AuraOn(e.Player, found.Key, AuraOf(found.Post.Villager));
         if (Players.Find(e.Player) is { } p)
         {
-            present.TryAdd(p.Entity, (Sidekicks.PlayerKey(p), p));
+            present.TryAdd(p.Entity, (core.CompanionPlayerKey(p), p));
             var why = MaybeTale(p, found.Key, found.Post, force: false);
             if (why is not null) Log.Info($"vanguard: {p.Name} came home to {found.Post.BaseName}: {why}");
         }
@@ -568,7 +568,7 @@ internal sealed class Vanguards
     // away, cooldown or chance (the test command).
     public string? MaybeTale(Player p, string postKey, VanguardPost post, bool force)
     {
-        var who = Sidekicks.PlayerKey(p);
+        var who = core.CompanionPlayerKey(p);
         if (who.Length == 0) return "Kiln has no persistent character or account id for this player";
         if (tales.Any(t => t.Player == p.Entity)) return "a tale is being told to them already";
         if (tales.Any(t => t.NpcId == post.NpcId)) return $"{Name(post.Villager)} is telling another player a tale";

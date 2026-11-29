@@ -7,6 +7,8 @@ namespace LivingLegends;
 // or chat that ran the command: nothing a player needs in play goes to chat.
 public sealed partial class LivingLegendsMod
 {
+    internal string CompanionPlayerKey(Player player) => sidekicks.PlayerKey(player);
+
     internal void UnlockSidekick(string key) => sidekicks.Unlock(key);
 
     internal string? SidekickOf(EntityId player) => Ready && Players.Available && Players.Find(player) is { InGame: true } p ? sidekicks.Of(p) : null;

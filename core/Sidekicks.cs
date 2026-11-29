@@ -78,11 +78,24 @@ internal sealed partial class Sidekicks
     internal static bool StableKey(string key) =>
         key.StartsWith("character:", StringComparison.Ordinal) || key.StartsWith("player:", StringComparison.Ordinal);
 
-    public static string PlayerKey(Player p)
+    public string PlayerKey(Player p)
     {
-        var key = QuestHolder.Of(p).Key;
-        return StableKey(key) ? key : "";
+        if (present.TryGetValue(p.Entity, out var session) && session.Player.JoinedStep == p.JoinedStep && session.Key.Length > 0) return session.Key;
+        var holder = QuestHolder.Of(p);
+        if (!StableKey(holder.Key)) return "";
+        State.AdoptAccount(holder);
+        present[p.Entity] = (holder.Key, p);
+        if (State.Sidekicks.TryGetValue(holder.Key, out var rec))
+        {
+            ownerGone.Remove(rec.Villager);
+            arrived[holder.Key] = p;
+        }
+        return holder.Key;
     }
+
+    string MenuKey(QuestHolder holder) =>
+        present.TryGetValue(holder.Entity, out var session) && session.Key.Length > 0 && ((PlayerRef)session.Player).IsOnline
+            ? session.Key : holder.Key;
 
     static string Name(string key) => VillagerKeys.NameOf(key);
 
@@ -121,9 +134,9 @@ internal sealed partial class Sidekicks
             var k = key;
             Quests.RegisterAction($"legends.unlock_sidekick.{k}", _ => { Unlock(k); return Task.CompletedTask; });
         }
-        Quests.RegisterPredicate("legends.sidekick.come", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanCome(c.Holder.Key, k, c.NpcId));
-        Quests.RegisterPredicate("legends.sidekick.wait", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanWait(c.Holder.Key, k, c.NpcId));
-        Quests.RegisterPredicate("legends.sidekick.home", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanGoHome(c.Holder.Key, k, c.NpcId));
+        Quests.RegisterPredicate("legends.sidekick.come", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanCome(MenuKey(c.Holder), k, c.NpcId));
+        Quests.RegisterPredicate("legends.sidekick.wait", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanWait(MenuKey(c.Holder), k, c.NpcId));
+        Quests.RegisterPredicate("legends.sidekick.home", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanGoHome(MenuKey(c.Holder), k, c.NpcId));
         Quests.RegisterAction("legends.sidekick.come", c => FromMenu(c, (p, k) => Come(p, k, c.NpcId)));
         Quests.RegisterAction("legends.sidekick.wait", c => FromMenu(c, (p, _) => Wait(p)));
         Quests.RegisterAction("legends.sidekick.home", c => FromMenu(c, (p, _) => GoHome(p)));
