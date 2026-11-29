@@ -90,7 +90,21 @@ internal sealed partial class Sidekicks
     {
         if (!((PlayerRef)p).IsOnline || !State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return;
         var calmAt = until ?? (core.Step + CalmAfter);
-        if (escorts.Values.FirstOrDefault(x => x.Who == who) is { } on) { on.CalmAt = Math.Max(on.CalmAt, calmAt); return; }
+        if (escorts.TryGetValue(rec.NpcId, out var on))
+        {
+            // A deferred wake or recovery can roll the order back without a combat-changed event.
+            var current = Villagers.Of(on.Villager);
+            if (on.Waiting || current?.NpcId == rec.NpcId && VillagerCombat.Get(current)?.Owner?.Id == LivingLegendsMod.Id)
+            {
+                on.CalmAt = Math.Max(on.CalmAt, calmAt);
+                return;
+            }
+            escorts.Remove(rec.NpcId);
+            if (current?.NpcId == rec.NpcId) Settle(current);
+            retryAt[rec.NpcId] = core.Step + RetryAfter;
+            Log.Warn($"sidekick: {Name(rec.Villager)}'s escort is no longer in effect");
+            return;
+        }
         if (!FightsOn(rec.Villager) || noFight.Contains(rec.NpcId)) return;
         if (retryAt.TryGetValue(rec.NpcId, out var retry) && core.Step < retry) return;
         if (FindVillager(rec.Villager, rec.NpcId, p) is not { } v) return;
