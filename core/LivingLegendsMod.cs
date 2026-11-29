@@ -70,6 +70,7 @@ public sealed partial class LivingLegendsMod : Mod
         try { speechOn = Npcs.Available; }
         catch (Exception ex) when (ex is KilnUnavailableException or MissingMethodException or TypeLoadException) { speechOn = false; }
         LoadChapters();
+        sidekicks.Start();
         Log.Info($"ready; side {State.Side}, {State.Flags.Count} flags, speech {(speechOn ? "in the game's bubble" : "to chat")}");
     }
 

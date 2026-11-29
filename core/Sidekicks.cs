@@ -35,8 +35,9 @@ internal sealed class Sidekicks
     const ulong LineTime = 3 * Second, HomeSettle = 3 * Second;
     // He stands this long for his line before the teleport home (the teleport ends it sooner).
     static readonly TimeSpan LinePause = TimeSpan.FromSeconds(10);
-    // At most this often, a Follow that ended (the player reconnected, another mod sent them somewhere) starts again.
-    const ulong FollowRetry = 10 * Second;
+    // How long after their player arrives a Sidekick may take to turn up (a hosted world gets its villagers when its
+    // player arrives) before the core stops looking for him to follow or wait again.
+    const ulong ArriveWindow = 60 * Second;
 
     readonly LivingLegendsMod core;
     LegendState State => core.State;
@@ -46,7 +47,11 @@ internal sealed class Sidekicks
     readonly HashSet<string> testRoles = new();
     // Since when each Sidekick's player has been out of the world (villager key -> step).
     readonly Dictionary<string, ulong> ownerGone = new();
-    readonly Dictionary<string, ulong> followAgainAt = new();
+    // Players in game (entity -> player key), kept by Players.JoinedOrPresent and Players.Left.
+    readonly Dictionary<EntityId, string> present = new();
+    // Players who just arrived, whose Sidekick follows or waits again once he is in the world (key -> until step).
+    readonly Dictionary<string, (Player Player, ulong Until)> arrived = new();
+    bool hooked;
     readonly List<HomeTrip> trips = [];
 
     // A villager on the way home: from far away a line first, then the teleport home; then the home and bed check.
@@ -193,7 +198,6 @@ internal sealed class Sidekicks
         rec.WaitAt = null;
         rec.Resume = false;
         ownerGone.Remove(key);
-        followAgainAt[key] = core.Step + FollowRetry;
         core.ClaimVillager(v.Entity);
         Ack(v, key, l => l.Follow, p);
         return $"{Name(key)} comes with you.";
@@ -286,6 +290,7 @@ internal sealed class Sidekicks
                 Log.Info($"sidekick: {Name(rec.Villager)} walks home");
             }
         }
+        else if (wasOut) Log.Warn($"sidekick: {Name(rec.Villager)} is not in this world; not sent home");
         trips.RemoveAll(t => t.Key == rec.Villager);
         trips.Add(new HomeTrip
         {
@@ -374,60 +379,114 @@ internal sealed class Sidekicks
         Log.Info($"sidekick: {Name(key)}: bed {e.OldBed} -> {e.NewBed} by {(e.ByKiln ? "Kiln" : "the game")}{(lost ? "; it comes back when they go home" : "")}");
     }
 
-    // ---- Every second
+    // ---- Players coming and going
+
+    // The world is live. Joins come from Players.JoinedOrPresent: first everyone already in game (a late start, a hot
+    // reload), then each join, so nothing polls Players.All for them.
+    public void Start()
+    {
+        if (!hooked)
+        {
+            try
+            {
+                Players.JoinedOrPresent += Arrived;
+                Players.Left += Gone;
+                hooked = true;
+            }
+            catch (Exception ex) when (ex is KilnUnavailableException or NotSupportedException)
+            {
+                Log.Warn($"sidekick: no player events ({ex.Message}); Sidekicks don't come back after a reconnect or a reload");
+                return;
+            }
+        }
+        // Each Sidekick out waits for their player from now: the join pass at the next step clears those in game, and
+        // the others go home after the grace.
+        foreach (var (who, rec) in State.Sidekicks)
+            if (rec.Mode != SidekickMode.Home && !present.ContainsValue(who)) ownerGone.TryAdd(rec.Villager, core.Step);
+    }
+
+    void Arrived(Player p)
+    {
+        var who = PlayerKey(p);
+        present[p.Entity] = who;
+        if (!State.Sidekicks.TryGetValue(who, out var rec)) return;
+        ownerGone.Remove(rec.Villager);
+        arrived[who] = (p, core.Step + ArriveWindow);
+    }
+
+    void Gone(Player p)
+    {
+        if (!present.Remove(p.Entity, out var who)) return;
+        arrived.Remove(who);
+        if (State.Sidekicks.TryGetValue(who, out var rec) && rec.Mode != SidekickMode.Home) ownerGone.TryAdd(rec.Villager, core.Step);
+    }
+
+    // Their player is back (a reconnect, a reload, or here when the core started). Neither a Follow nor a hold is
+    // saved with the world, and a Follow ends when its player's entity goes, so both are set again.
+    void Back(Player p, SidekickRecord rec, Villager v)
+    {
+        switch (rec.Mode)
+        {
+            case SidekickMode.Home when rec.Resume:
+                // Once: if Come refuses (the chapter or the unlock went), they stay home, still theirs.
+                rec.Resume = false;
+                Log.Info($"sidekick: {Name(rec.Villager)} comes back to {p.Name}: {Come(p, rec.Villager)}");
+                break;
+            case SidekickMode.Follow when !v.IsFollowing:
+                try
+                {
+                    v.Follow(p.Entity, FollowDistance, CatchUp);
+                    core.ClaimVillager(v.Entity);
+                    Log.Info($"sidekick: {Name(rec.Villager)} follows {p.Name} again");
+                }
+                catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
+                {
+                    Log.Warn($"sidekick: {Name(rec.Villager)}: Follow refused: {ex.Message}");
+                }
+                break;
+            case SidekickMode.Wait when !v.IsHeld && rec.WaitAt is { } spot:
+                if (Hold(v, spot.ToPosition()) is null) Log.Info($"sidekick: {Name(rec.Villager)} waits for {p.Name} again at {spot}");
+                break;
+        }
+    }
+
+    // ---- Every second: timers only (the trips home, the wait for an arrived player's Sidekick, the grace).
 
     public void Tick()
     {
         if (trips.Count > 0) Trips();
-        if (State.Sidekicks.Count == 0 || core.Step % (2 * Second) != 0) return;
+        if (arrived.Count == 0 && ownerGone.Count == 0 || core.Step % (2 * Second) != 0) return;
         List<Villager> all;
         try { all = Villagers.List().ToList(); }
         catch (KilnUnavailableException) { return; }
-        var online = new Dictionary<string, Player>();
-        foreach (var p in Players.All) online[PlayerKey(p)] = p;
 
-        foreach (var (who, rec) in State.Sidekicks.ToList())
+        foreach (var (who, (p, until)) in arrived.ToList())
         {
-            if (trips.Any(t => t.Key == rec.Villager)) continue;
-            // Not in the world now: a hosted world gets its villagers when its player arrives.
-            if (Pick(all, rec.Villager, rec.NpcId, null) is not { } v) continue;
-            if (online.TryGetValue(who, out var p))
+            if (!State.Sidekicks.TryGetValue(who, out var rec) || trips.Any(t => t.Key == rec.Villager)) { arrived.Remove(who); continue; }
+            // Not in the world yet: a hosted world gets its villagers when its player arrives.
+            if (Pick(all, rec.Villager, rec.NpcId, null) is not { } v)
             {
-                ownerGone.Remove(rec.Villager);
-                if (rec.Mode == SidekickMode.Home && rec.Resume)
-                {
-                    // Once: if Come refuses (the chapter or the unlock went), they stay home, still theirs.
-                    rec.Resume = false;
-                    Log.Info($"sidekick: {Name(rec.Villager)} comes back to {p.Name}: {Come(p, rec.Villager)}");
-                    continue;
-                }
-                // A Follow ends when the player's entity goes (a reconnect, a reload) or another command moves them.
-                if (rec.Mode == SidekickMode.Follow && !v.IsFollowing && core.Step >= followAgainAt.GetValueOrDefault(rec.Villager))
-                {
-                    followAgainAt[rec.Villager] = core.Step + FollowRetry;
-                    try
-                    {
-                        v.Follow(p.Entity, FollowDistance, CatchUp);
-                        core.ClaimVillager(v.Entity);
-                        Log.Info($"sidekick: {Name(rec.Villager)} follows {p.Name} again");
-                    }
-                    catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
-                    {
-                        Log.Warn($"sidekick: {Name(rec.Villager)}: Follow refused: {ex.Message}");
-                    }
-                }
+                if (core.Step >= until) { arrived.Remove(who); Log.Info($"sidekick: {Name(rec.Villager)} did not turn up for {p.Name}"); }
                 continue;
             }
-            if (rec.Mode == SidekickMode.Home) continue;
-            if (!ownerGone.TryGetValue(rec.Villager, out var since)) { ownerGone[rec.Villager] = core.Step; continue; }
+            arrived.Remove(who);
+            Back(p, rec, v);
+        }
+
+        foreach (var (key, since) in ownerGone.ToList())
+        {
             if (core.Step - since < OwnerGrace) continue;
+            if (OwnerOf(key) is not { } o || o.Rec.Mode == SidekickMode.Home) { ownerGone.Remove(key); continue; }
+            // Not in the world now: he goes home once he is.
+            if (Pick(all, key, o.Rec.NpcId, null) is not { } v) continue;
             // Their player left: home, with the bed, so the base keeps working; still theirs.
-            ownerGone.Remove(rec.Villager);
+            ownerGone.Remove(key);
+            var rec = o.Rec;
             rec.Resume = rec.Mode == SidekickMode.Follow;
             SendHome(rec, v, wasOut: true, 0);
             rec.Mode = SidekickMode.Home;
             rec.WaitAt = null;
-            Log.Info($"sidekick: {rec.PlayerName} left the world; {Name(rec.Villager)} goes home{(rec.Resume ? " and comes back to them when they return" : "")}");
+            Log.Info($"sidekick: {rec.PlayerName} left the world; {Name(key)} goes home{(rec.Resume ? " and comes back to them when they return" : "")}");
         }
     }
 
