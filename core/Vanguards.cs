@@ -390,7 +390,7 @@ internal sealed class Vanguards
             return true;
         }
         if (mine is { Order: VillagerFightOrder.Watch }) return true;
-        if (tales.Any(t => t.NpcId == post.NpcId)) return false;
+        if (tales.Any(t => t.NpcId == post.NpcId)) return true; // EndTale schedules the watch.
         if (!VillagerCombat.CanFight(v))
         {
             WarnOnce($"body:{post.NpcId}", $"vanguard: {Name(post.Villager)} has no combat body in this start (villagers.combat.body in kiln.log says why); guards without fighting");
@@ -409,7 +409,6 @@ internal sealed class Vanguards
             inTalk[v.NpcId] = key;
             return true;
         }
-        if (r.Refusal == VillagerCombatRefusal.Downed) return false;
         Log.Warn($"vanguard: {Name(post.Villager)}: watch order refused: {r.Refusal} ({r.Reason}); guards without fighting");
         return true;
     }
@@ -436,10 +435,17 @@ internal sealed class Vanguards
 
     public void CombatChanged(VillagerCombatChangedEvent e)
     {
-        if (e.Owner?.Id != LivingLegendsMod.Id || e.Villager is null || PostOf(e.Villager.NpcId) is not { } found) return;
+        if (PostOf(e.Villager.NpcId) is not { } found) return;
+        if (e.Owner?.Id != LivingLegendsMod.Id)
+        {
+            if (e.Order is null) toOrder.Add(found.Key);
+            return;
+        }
         Log.Info($"vanguard: {Name(found.Post.Villager)}: {e.From} -> {e.To} ({e.Reason})");
         // His order ended though he is still posted (he left the world, say): order him again once he is back.
-        if (e.Order is null && e.Reason is not VillagerCombatChange.Stand and not VillagerCombatChange.ModUnloaded) toOrder.Add(found.Key);
+        if (e.Reason == VillagerCombatChange.Recovered ||
+            e.Order is null && e.Reason is not VillagerCombatChange.Stand and not VillagerCombatChange.ModUnloaded)
+            toOrder.Add(found.Key);
     }
 
     // ---- Base aura and players

@@ -240,7 +240,13 @@ internal sealed partial class Sidekicks
 
     public void CombatChanged(VillagerCombatChangedEvent e)
     {
-        if (e.Owner?.Id != LivingLegendsMod.Id || e.Villager is not { } v) return;
+        var v = e.Villager;
+        if (e.Owner?.Id != LivingLegendsMod.Id)
+        {
+            if (e.Order is null && e.Reason != VillagerCombatChange.Gone &&
+                State.Sidekicks.Values.Any(r => r.NpcId == v.NpcId)) Settle(v);
+            return;
+        }
         if (!escorts.TryGetValue(v.NpcId, out var x) || x.Villager != v.Entity) return;
         Log.Info($"sidekick: {Name(x.Key)}: {e.From} -> {e.To} ({e.Reason})");
         if (e.Order is not null || e.Reason == VillagerCombatChange.Stand) return;
