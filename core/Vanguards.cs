@@ -57,7 +57,7 @@ internal sealed class Vanguards
     readonly HashSet<string> testRoles = new();
     // Players in game (entity -> player key), kept by Players.JoinedOrPresent and Players.Left: a player who left has no
     // Player to ask.
-    readonly Dictionary<EntityId, Player> present = new();
+    readonly Dictionary<EntityId, (string Key, Player Player)> present = new();
     // The base each player stands in, from the base events and the core's own look at an arrival.
     readonly Dictionary<EntityId, BaseId> inBase = new();
     // The aura on each player in a Vanguard's base (core/PlayerBuffs.cs keeps the buff on and renews it).
@@ -461,14 +461,14 @@ internal sealed class Vanguards
     void Arrived(Player p)
     {
         if (!core.Started) return;
-        if (present.TryGetValue(p.Entity, out var old) && old.JoinedStep != p.JoinedStep) Gone(old);
-        present[p.Entity] = p;
+        if (present.TryGetValue(p.Entity, out var old) && old.Player.JoinedStep != p.JoinedStep) Gone(old.Player);
+        present[p.Entity] = (Sidekicks.PlayerKey(p), p);
         if (core.Ready) Look(p, arriving: true);
     }
 
     void Gone(Player p)
     {
-        if (!core.Started || !present.TryGetValue(p.Entity, out var old) || old.JoinedStep != p.JoinedStep) return;
+        if (!core.Started || !present.TryGetValue(p.Entity, out var old) || old.Player.JoinedStep != p.JoinedStep) return;
         LeftBase(p.Entity);
         inBase.Remove(p.Entity);
         present.Remove(p.Entity);
@@ -506,7 +506,7 @@ internal sealed class Vanguards
         AuraOn(e.Player, found.Key, AuraOf(found.Post.Villager));
         if (Players.Find(e.Player) is { } p)
         {
-            present.TryAdd(p.Entity, p);
+            present.TryAdd(p.Entity, (Sidekicks.PlayerKey(p), p));
             var why = MaybeTale(p, found.Key, found.Post, force: false);
             if (why is not null) Log.Info($"vanguard: {p.Name} came home to {found.Post.BaseName}: {why}");
         }
@@ -516,7 +516,7 @@ internal sealed class Vanguards
     {
         // Already in the next base (its enter came first): that one counts.
         if (inBase.TryGetValue(e.Player, out var now) && now != e.Base) return;
-        if (e.Reason == BaseLeaveReason.PlayerLeft && present.TryGetValue(e.Player, out var current) && ((PlayerRef)current).IsOnline) return;
+        if (e.Reason == BaseLeaveReason.PlayerLeft && present.TryGetValue(e.Player, out var current) && ((PlayerRef)current.Player).IsOnline) return;
         inBase.Remove(e.Player);
         LeftBase(e.Player);
     }
@@ -530,8 +530,8 @@ internal sealed class Vanguards
 
     void RememberDeparture(EntityId player)
     {
-        if (auras.TryGetValue(player, out var a) && present.TryGetValue(player, out var p) && Sidekicks.PlayerKey(p) is { Length: > 0 } who)
-            Listener(who).LeftAt[a.Post] = DateTime.UtcNow;
+        if (auras.TryGetValue(player, out var a) && present.TryGetValue(player, out var owner) && owner.Key.Length > 0)
+            Listener(owner.Key).LeftAt[a.Post] = DateTime.UtcNow;
     }
 
     public void WorldStopping()
