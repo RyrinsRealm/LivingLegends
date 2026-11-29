@@ -190,6 +190,9 @@ internal sealed partial class Sidekicks
                     Log.Warn($"sidekick: {Name(rec.Villager)}: Follow refused after the fight: {ex.Message}");
                 }
                 break;
+            case SidekickMode.Home when rec.Resume:
+                if (present.Values.FirstOrDefault(x => x.Key == who).Player is { } owner) arrived[who] = owner;
+                break;
             case SidekickMode.Wait when rec.WaitAt is { } spot:
                 Hold(v, spot.ToPosition());
                 break;
