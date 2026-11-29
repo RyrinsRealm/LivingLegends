@@ -430,8 +430,14 @@ public sealed partial class LivingLegendsMod : Mod
         var template = (s.Template ?? "").ToLowerInvariant();
         // Chapter authors match stations by this name; the log is where they find it.
         if (seenStations.Add(template)) Log.Info($"station started: template '{s.Template}'");
-        if (!config.Value.Jobs) return;
-        if ((pressedBy ?? NearestPlayer(s.Position)) is not { } by) return;
+        var trade = chapters.Villagers.Where(kv => kv.Value.Job is { } j && j.Stations.Any(w => template.Contains(w.ToLowerInvariant())))
+            .ToDictionary(kv => kv.Key, kv => kv.Value.Job!);
+        if (trade.Count == 0) return;
+        // Every start of a station somebody works at is logged with what came of it: "he didn't come" is otherwise
+        // invisible.
+        var what = $"job: {s.Template} at {s.Position} started";
+        if (!config.Value.Jobs) { Log.Info($"{what}; jobs are off"); return; }
+        if ((pressedBy ?? NearestPlayer(s.Position)) is not { } by) { Log.Info($"{what}; nobody within {JobNoticeRange} m"); return; }
         // Still there from the cycle that just ended: he carries on where he stands.
         foreach (var (npc, w) in working.ToList())
         {
@@ -440,16 +446,27 @@ public sealed partial class LivingLegendsMod : Mod
             // His hold runs from when it was given, so it is given again for the new shift.
             try { Villagers.List().FirstOrDefault(x => x.Entity == npc)?.HoldAt(w.Spot, LongestShift); }
             catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { }
+            Log.Info($"{what}; the worker already there stays");
             return;
         }
-        var worker = Villagers.List()
-            .Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) is { } k && !OnDuty(v.NpcId) && !AtWorkFor(v, by, station)
-                        && chapters.Villagers.TryGetValue(k, out var l)
-                        && l.Job is { } job && job.Stations.Any(w => template.Contains(w.ToLowerInvariant()))
-                        && v.Position.Value.DistanceTo(s.Position) <= job.Range)
-            .OrderBy(v => v.Position!.Value.DistanceTo(s.Position))
-            .FirstOrDefault();
-        if (worker is null) return;
+        Villager? worker = null;
+        var skipped = new List<string>();
+        foreach (var v in Villagers.List())
+        {
+            if (VillagerKeys.KeyOf(v.NpcId) is not { } k || !trade.TryGetValue(k, out var job)) continue;
+            var name = VillagerKeys.NameOf(k);
+            if (v.Position is not { } vp) { skipped.Add($"{name}: no position"); continue; }
+            var d = vp.DistanceTo(s.Position);
+            if (OnDuty(v.NpcId)) skipped.Add($"{name}: a Sidekick or Vanguard");
+            else if (AtWorkFor(v, by, station)) skipped.Add($"{name}: working for another player");
+            else if (d > job.Range) skipped.Add($"{name}: {d:0} m away, range {job.Range}");
+            else if (worker?.Position is not { } wp || d < wp.DistanceTo(s.Position)) worker = v;
+        }
+        if (worker is null)
+        {
+            Log.Info($"{what}; nobody sent ({(skipped.Count == 0 ? "no villager of that trade in the world" : string.Join("; ", skipped))})");
+            return;
+        }
         SendToWork(worker, station, s.Position, LongestShift, by);
     }
 

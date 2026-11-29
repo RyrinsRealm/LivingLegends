@@ -7,7 +7,7 @@
     <!-- The mod id above is what saves and chapters depend on; never change it. -->
     <AssemblyName>LivingLegends</AssemblyName>
     <RootNamespace>LivingLegends</RootNamespace>
-    <Version>0.0.1-m1.8</Version>
+    <Version>0.0.1-m1.9</Version>
     <Description>Villager overhaul core: personalities, lines, quests, jobs, Sidekicks and Vanguards. Chapters add the villagers.</Description>
     <NoWarn>$(NoWarn);KILN121</NoWarn>
     <KilnSide>both</KilnSide>
