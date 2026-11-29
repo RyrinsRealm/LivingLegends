@@ -216,7 +216,8 @@ internal sealed partial class Sidekicks
         }
     }
 
-    // Every second: fights gone calm, stands and orders a talk held up, Sidekicks back in the world.
+    // Every second: fights gone calm, stands a talk held up, Sidekicks back in the world. An order a talk held up is given
+    // at the talk's end (StateChanged), as for the Vanguards, not asked again here.
     void Escorts()
     {
         if (escorts.Count == 0 && standing.Count == 0 && refollow.Count == 0) return;
@@ -232,9 +233,7 @@ internal sealed partial class Sidekicks
                 if (x.Waiting) { escorts.Remove(npcId); continue; }
                 Log.Info($"sidekick: {Name(x.Key)}: the fight is over");
                 if (StandDown(v)) Settle(v);
-                continue;
             }
-            if (x.Waiting && !Order(x, v)) escorts.Remove(npcId);
         }
         foreach (var npcId in standing.ToList())
             if (all.FirstOrDefault(v => v.NpcId == npcId) is { } v) { if (StandDown(v)) Settle(v); }
