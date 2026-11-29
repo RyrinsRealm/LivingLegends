@@ -61,10 +61,10 @@ public sealed partial class LivingLegendsMod : Mod
     readonly Dictionary<EntityId, Job> working = new();
 
     // A villager at a station: where he stood before, the station, where it stands, the spot he walks to and the spots
-    // tried (a bit each), when he goes back, the player whose station it is, his closest approach to the spot and when
-    // he last got closer, and whether he has stopped walking.
+    // tried (a bit each), when he goes back, the player whose station it is, his closest approach to the spot, where he
+    // stood when he last made progress and when, and whether he has stopped walking.
     readonly record struct Job(WorldPosition From, EntityId Station, WorldPosition At, WorldPosition Spot, int Tried,
-        ulong Until, EntityId By, double Closest, ulong GainedAt, bool Settled);
+        ulong Until, EntityId By, double Closest, WorldPosition Anchor, ulong GainedAt, bool Settled);
 
     public override void OnLoad()
     {
@@ -640,7 +640,7 @@ public sealed partial class LivingLegendsMod : Mod
             // GainedAt starts 15 s ahead: getting up from a bench or out of bed, or turning round, can take that long
             // before he gains a step (m1.16: given up on 10 s after a time jump woke him).
             working[v.Entity] = new Job(from, station, at, spot, tried, Step + (ulong)shift.TotalSeconds * StepsPerSecond, by,
-                double.MaxValue, Step + 15 * StepsPerSecond, false);
+                double.MaxValue, v.Position!.Value, Step + 15 * StepsPerSecond, false);
             Log.Info($"job: {name} works at the station at {at}, standing at {spot}{(tried == 0xFF ? " (taught)" : "")}");
             return true;
         }
@@ -728,9 +728,11 @@ public sealed partial class LivingLegendsMod : Mod
         }
     }
 
-    // He walks on until he is within 4 m or stops getting closer. 8 s without gaining half a metre means the game's walk
-    // can't get him to that spot (a wall, another floor, the station itself), so he tries the next one. Timing it from
-    // the send (m1.4) froze him 25 m short while he was still on his way.
+    // He walks on until he is within 4 m or stops making progress: getting half a metre closer, or covering 4 m of new
+    // ground. The second counts a detour (the only way down to the Alchemy Station went away from it first, and m1.18
+    // gave up while he walked it); pacing back and forth on a few metres counts as neither. 8 s without progress (20 s
+    // for a taught spot) means the game's walk can't get him there, so he tries the next spot. Timing it from the send
+    // (m1.4) froze him 25 m short while he was still on his way.
     void Settle(Villager v, Job w)
     {
         if (w.Settled || v.Position is not { } here) return;
@@ -740,9 +742,9 @@ public sealed partial class LivingLegendsMod : Mod
             working[v.Entity] = w with { Settled = true };
             return;
         }
-        if (d < w.Closest - 0.5)
+        if (d < w.Closest - 0.5 || here.DistanceTo(w.Anchor) > 4)
         {
-            working[v.Entity] = w with { Closest = d, GainedAt = Math.Max(w.GainedAt, Step) };
+            working[v.Entity] = w with { Closest = Math.Min(d, w.Closest), Anchor = here, GainedAt = Math.Max(w.GainedAt, Step) };
             return;
         }
         // A taught spot is known to be walkable, so he gets longer before it is given up on.
@@ -765,7 +767,7 @@ public sealed partial class LivingLegendsMod : Mod
             if (next >= 0)
             {
                 v.HoldAt(spots[next], left);
-                working[v.Entity] = w with { Spot = spots[next], Tried = w.Tried | 1 << next, Closest = double.MaxValue, GainedAt = Step };
+                working[v.Entity] = w with { Spot = spots[next], Tried = w.Tried | 1 << next, Closest = double.MaxValue, Anchor = here, GainedAt = Step };
                 Log.Info($"job: {name} stopped getting closer {d:0} m out; tries {spots[next]}");
                 return;
             }
@@ -773,7 +775,7 @@ public sealed partial class LivingLegendsMod : Mod
             working.Remove(v.Entity);
             v.Release();
             v.GoTo(w.From);
-            Log.Info($"job: {name} can't get beside the station; goes back to his day");
+            Log.Info($"job: {name} can't get beside the station (stuck {d:0} m from his spot, at {here}); goes back to his day");
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
