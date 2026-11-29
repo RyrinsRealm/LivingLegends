@@ -332,7 +332,15 @@ internal sealed class Vanguards
         return $"{Name(post.Villager)} stands down.";
     }
 
-    static int? LevelOf(Player p) => p.Progression?.Level is int l && l > 0 ? Math.Clamp(l, 1, 60) : null;
+    int? LevelOf(Player p)
+    {
+        try { return p.Progression.Level is var level && level > 0 ? Math.Clamp(level, 1, 60) : null; }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException)
+        {
+            WarnOnce("level", $"vanguard: could not read the posting player's level: {ex.Message}; using the default");
+            return null;
+        }
+    }
 
     public string Status()
     {
