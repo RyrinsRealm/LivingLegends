@@ -86,8 +86,10 @@ internal sealed class Sidekicks
         return null;
     }
 
-    // Out with a player (following or waiting): no station job for them, since a job's GoTo ends Follow.
-    public bool IsOut(string key) => OwnerOf(key) is { } o && o.Rec.Mode != SidekickMode.Home;
+    // Out with a player (following or waiting) or on the way home: no station job for them, since a job's GoTo ends
+    // Follow. By NpcId: a crafter's other base copies are free to work.
+    public bool IsOut(uint npcId) =>
+        State.Sidekicks.Values.Any(r => r.NpcId == npcId && r.Mode != SidekickMode.Home) || trips.Any(t => t.NpcId == npcId);
 
     public string? Of(Player p) => State.Sidekicks.TryGetValue(PlayerKey(p), out var r) ? r.Villager : null;
 

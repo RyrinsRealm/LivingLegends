@@ -42,8 +42,8 @@ public sealed partial class LivingLegendsMod : Mod
     // A player who talked to a villager: say a farewell when they walk away, until this step. One per villager and
     // player, so a second player talking to him doesn't take the first one's farewell.
     readonly Dictionary<(EntityId Npc, EntityId Player), ulong> farewellOwed = new();
-    // Villagers at work: where they stood before, and when they go back.
-    readonly Dictionary<EntityId, (WorldPosition From, WorldPosition Spot, ulong Until)> working = new();
+    // Villagers at work: where they stood before, where they work, when they go back, and the player whose station it is.
+    readonly Dictionary<EntityId, (WorldPosition From, WorldPosition Spot, ulong Until, EntityId By)> working = new();
 
     public override void OnLoad()
     {
@@ -344,29 +344,37 @@ public sealed partial class LivingLegendsMod : Mod
             var who = Villagers.List()
                 .Where(v => v.Position is not null && (test.Key.Length == 0 || VillagerKeys.KeyOf(v.NpcId) == test.Key))
                 .OrderBy(v => v.Position!.Value.DistanceTo(at)).FirstOrDefault();
-            if (who is not null && SendToWork(who, at, 60))
+            if (who is not null && SendToWork(who, at, 60, user))
                 Chat.Tell(user, $"Test: {VillagerKeys.NameOf(VillagerKeys.KeyOf(who.NpcId) ?? "?")} walks to {s.Template} and stays 60 s.");
             return;
         }
         var worker = Villagers.List()
-            .Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) is { } k && !sidekicks.IsOut(k) && chapters.Villagers.TryGetValue(k, out var l)
+            .Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) is { } k && !sidekicks.IsOut(v.NpcId) && !AtWorkFor(v, user, at)
+                        && chapters.Villagers.TryGetValue(k, out var l)
                         && l.Job is { } job && job.Stations.Any(w => template.Contains(w.ToLowerInvariant()))
                         && v.Position.Value.DistanceTo(at) <= job.Range)
             .OrderBy(v => v.Position!.Value.DistanceTo(at))
             .FirstOrDefault();
         if (worker is null) return;
-        SendToWork(worker, at, 90);
+        SendToWork(worker, at, 90, user);
     }
 
-    internal bool SendToWork(Villager v, WorldPosition station, int seconds)
+    // Stand a step to the side of the station, not inside it.
+    static WorldPosition SpotBy(WorldPosition station) => new(station.X + 1.5, station.Y, station.Z + 1.5);
+
+    // Working at another player's station that still runs: a second player's station doesn't pull him away. The same
+    // player's next station does, as in a solo world.
+    bool AtWorkFor(Villager v, EntityId user, WorldPosition station) =>
+        working.TryGetValue(v.Entity, out var w) && step < w.Until && w.By != user && w.Spot.DistanceTo(SpotBy(station)) > 1;
+
+    bool SendToWork(Villager v, WorldPosition station, int seconds, EntityId by)
     {
         try
         {
             var from = working.TryGetValue(v.Entity, out var w) ? w.From : v.Position!.Value;
-            // Stand a step to the side of the station, not inside it.
-            var spot = new WorldPosition(station.X + 1.5, station.Y, station.Z + 1.5);
+            var spot = SpotBy(station);
             v.GoTo(spot);
-            working[v.Entity] = (from, spot, step + (ulong)seconds * StepsPerSecond);
+            working[v.Entity] = (from, spot, step + (ulong)seconds * StepsPerSecond, by);
             Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} walks to the station at {station}");
             return true;
         }
