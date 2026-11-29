@@ -458,6 +458,9 @@ public sealed partial class LivingLegendsMod : Mod
             if (v.Position is not { } vp) { skipped.Add($"{name}: no position"); continue; }
             var d = vp.DistanceTo(s.Position);
             if (OnDuty(v.NpcId)) skipped.Add($"{name}: a Sidekick or Vanguard");
+            // A hold doesn't wake a sleeper (m1.8 night test): he stayed in bed while it walked nobody to the station.
+            // Asleep, he sleeps on and the station runs without him.
+            else if (Asleep(v)) skipped.Add($"{name}: asleep");
             else if (AtWorkFor(v, by, station)) skipped.Add($"{name}: working for another player");
             else if (d > job.Range) skipped.Add($"{name}: {d:0} m away, range {job.Range}");
             else if (worker?.Position is not { } wp || d < wp.DistanceTo(s.Position)) worker = v;
@@ -476,6 +479,12 @@ public sealed partial class LivingLegendsMod : Mod
     {
         foreach (var (npc, w) in working.ToList())
             if (w.Station == station) working[npc] = w with { Until = Math.Min(w.Until, step + 4 * StepsPerSecond) };
+    }
+
+    static bool Asleep(Villager v)
+    {
+        try { return v.State == VillagerState.Sleep; }
+        catch (KilnUnavailableException) { return false; }
     }
 
     static StationInfo? ReadStation(EntityId station)
