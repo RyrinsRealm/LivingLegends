@@ -36,10 +36,6 @@ internal sealed partial class Sidekicks
     const ulong LineTime = 3 * Second, HomeSettle = 3 * Second;
     // He stands this long for his line before the teleport home (the teleport ends it sooner).
     static readonly TimeSpan LinePause = TimeSpan.FromSeconds(10);
-    // How long after their player arrives a Sidekick may take to turn up (a hosted world gets its villagers when its
-    // player arrives) before the core stops looking for him to follow or wait again.
-    const ulong ArriveWindow = 60 * Second;
-
     readonly LivingLegendsMod core;
     LegendState State => core.State;
     Logger Log => core.ModLog;
@@ -50,8 +46,8 @@ internal sealed partial class Sidekicks
     readonly Dictionary<string, ulong> ownerGone = new();
     // Players in game (entity -> player key and player), kept by Players.JoinedOrPresent and Players.Left.
     readonly Dictionary<EntityId, (string Key, Player Player)> present = new();
-    // Players who just arrived, whose Sidekick follows or waits again once he is in the world (key -> until step).
-    readonly Dictionary<string, (Player Player, ulong Until)> arrived = new();
+    // Players who just arrived, whose Sidekick follows or waits again once he is in the world.
+    readonly Dictionary<string, Player> arrived = new();
     bool hooked;
     List<HomeTrip> trips => State.HomeTrips;
 
@@ -445,7 +441,7 @@ internal sealed partial class Sidekicks
         // the grace.
         foreach (var (who, rec) in State.Sidekicks)
         {
-            if (present.Values.FirstOrDefault(x => x.Key == who) is { Player: not null } here) arrived[who] = (here.Player, core.Step + ArriveWindow);
+            if (present.Values.FirstOrDefault(x => x.Key == who) is { Player: not null } here) arrived[who] = here.Player;
             else if (rec.Mode != SidekickMode.Home) ownerGone.TryAdd(rec.Villager, core.Step);
         }
     }
@@ -459,7 +455,7 @@ internal sealed partial class Sidekicks
         present[p.Entity] = (who, p);
         if (!State.Sidekicks.TryGetValue(who, out var rec)) return;
         ownerGone.Remove(rec.Villager);
-        arrived[who] = (p, core.Step + ArriveWindow);
+        arrived[who] = p;
     }
 
     void Gone(Player p)
@@ -516,16 +512,12 @@ internal sealed partial class Sidekicks
         try { all = Villagers.List().ToList(); }
         catch (KilnUnavailableException) { return; }
 
-        foreach (var (who, (p, until)) in arrived.ToList())
+        foreach (var (who, p) in arrived.ToList())
         {
             if (!State.Sidekicks.TryGetValue(who, out var rec)) { arrived.Remove(who); continue; }
             if (trips.Any(t => t.NpcId == rec.NpcId)) continue;
             // Not in the world yet: a hosted world gets its villagers when its player arrives.
-            if (Pick(all, rec.Villager, rec.NpcId, null) is not { } v)
-            {
-                if (core.Step >= until) { arrived.Remove(who); Log.Info($"sidekick: {Name(rec.Villager)} did not turn up for {p.Name}"); }
-                continue;
-            }
+            if (Pick(all, rec.Villager, rec.NpcId, null) is not { } v) continue;
             arrived.Remove(who);
             Back(p, rec, v);
         }
