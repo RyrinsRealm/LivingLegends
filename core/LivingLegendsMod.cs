@@ -35,8 +35,8 @@ public sealed partial class LivingLegendsMod : Mod
     ulong step;
     readonly string instanceId = Guid.NewGuid().ToString("n");
 
-    // Greetings we replaced, and when each villager next gets a new one.
-    readonly Dictionary<EntityId, ulong> greetingUntil = new();
+    // Greetings we replaced: when each villager next gets a new one, and whether it names a player.
+    readonly Dictionary<EntityId, (ulong Until, bool Named)> greetingUntil = new();
     // When each villager may say an idle line again.
     readonly Dictionary<EntityId, ulong> idleAt = new();
     // A player who talked to a villager: say a farewell when they walk away (villager, player, until step).
@@ -134,19 +134,21 @@ public sealed partial class LivingLegendsMod : Mod
         List<Villager> all;
         try { all = Villagers.List().ToList(); }
         catch (KilnUnavailableException) { return; }
-        var players = Players.All.Where(p => PosOf(p) is not null).ToList();
+        var players = new List<(Player P, WorldPosition At)>();
+        foreach (var p in Players.All)
+            if (PosOf(p) is { } pp) players.Add((p, pp));
         if (players.Count == 0) return;
 
         foreach (var v in all)
         {
             if (v.Position is not { } at || VillagerKeys.KeyOf(v.NpcId) is not { } key) continue;
             if (!chapters.Villagers.TryGetValue(key, out var lines)) continue;
-            var near = players.FirstOrDefault(p => PosOf(p) is { } pp && pp.DistanceTo(at) <= TalkRange);
-            if (near is null) continue;
-            KeepGreeting(v, lines, near);
-            MaybeIdle(v, lines, near);
+            var near = players.Where(x => x.At.DistanceTo(at) <= TalkRange).OrderBy(x => x.At.DistanceTo(at)).ToList();
+            if (near.Count == 0) continue;
+            KeepGreeting(v, lines, near[0].P, near.Count > 1);
+            MaybeIdle(v, lines, near[0].P, near.Count > 1);
         }
-        Farewells(all, players);
+        Farewells(all, players.ConvertAll(x => x.P));
         BackFromWork(all);
     }
 
@@ -175,24 +177,37 @@ public sealed partial class LivingLegendsMod : Mod
 
     internal static string Fill(string line, Player p) => line.Replace("{player}", p.Name ?? "Flameborn");
 
+    // A bubble is one per villager, and every player near him sees it: with more than one player in talk range, a line
+    // that names one of them is wrong for the others.
+    static bool Names(string line) => line.Contains("{player}", StringComparison.Ordinal);
+
     static string? PickOne(IEnumerable<string> pool)
     {
         var list = pool as IList<string> ?? pool.ToList();
         return list.Count == 0 ? null : list[Random.Shared.Next(list.Count)];
     }
 
-    void KeepGreeting(Villager v, VillagerLines lines, Player p)
+    // crowd: more than one player in talk range. Then only lines without {player}; with none, the game's own greeting
+    // this round. A greeting that names a player is picked again as soon as a second player comes near.
+    void KeepGreeting(Villager v, VillagerLines lines, Player p, bool crowd)
     {
-        if (!speechOn || greetingUntil.TryGetValue(v.Entity, out var until) && step < until) return;
-        if (PickOne(Pool(v: lines, w => w.Greetings, lines.Greetings)) is not { } line) return;
+        if (!speechOn) return;
+        var have = greetingUntil.TryGetValue(v.Entity, out var g);
+        var named = have && crowd && g.Named;
+        if (have && step < g.Until && !named) return;
         try
         {
+            if (PickOne(Pool(v: lines, w => w.Greetings, lines.Greetings).Where(l => !crowd || !Names(l))) is not { } line)
+            {
+                if (named) { Npcs.Speech(v.Entity).Clear(); greetingUntil.Remove(v.Entity); }
+                return;
+            }
             if (!Npcs.CanSpeak(v.Entity)) return;
             var s = Npcs.Speech(v.Entity);
             s.Priority = SpeechPriority;
             var r = s.Replace(Fill(line, p));
             if (!r.Ok) Log.Warn($"greeting refused for {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId)!)}: {r.Reason}");
-            greetingUntil[v.Entity] = step + 45 * StepsPerSecond;
+            greetingUntil[v.Entity] = (step + 45 * StepsPerSecond, Names(line));
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
         {
@@ -211,7 +226,7 @@ public sealed partial class LivingLegendsMod : Mod
         greetingUntil.Clear();
     }
 
-    void MaybeIdle(Villager v, VillagerLines lines, Player p)
+    void MaybeIdle(Villager v, VillagerLines lines, Player p, bool crowd)
     {
         if (idleAt.TryGetValue(v.Entity, out var at) && step < at) return;
         idleAt[v.Entity] = step + (ulong)Random.Shared.Next(60, 150) * StepsPerSecond;
@@ -224,7 +239,7 @@ public sealed partial class LivingLegendsMod : Mod
                 .Select(o => VillagerKeys.KeyOf(o.NpcId)).Where(k => k is not null && lines.About.ContainsKey(k)).ToList();
             if (here.Count > 0) pool = lines.About[here[Random.Shared.Next(here.Count)]!];
         }
-        if (PickOne(pool) is { } line) Say(v, Fill(line, p), p);
+        if (PickOne(pool.Where(l => !crowd || !Names(l))) is { } line) Say(v, Fill(line, p), p);
     }
 
     [Subscribe]
