@@ -1,4 +1,4 @@
-# Living Legends M1 test (core 0.0.1-m1.10, sample chapter 0.0.5)
+# Living Legends M1 test (core 0.0.1-m1.11, sample chapter 0.0.5)
 
 The core's own M1 pieces, on top of James's Sidekicks, Vanguards and multiplayer work: the Options window, jobs that
 start with the station and hold the worker without moving his home, the buff test M0 skipped, and the switches doing
@@ -9,7 +9,7 @@ checks that their switches hide the topics.
 
 **World:** slot 3, "The Dimming TEST WORLD". Never the main world. Living Larder can stay installed.
 
-**Install:** drag `living-legends-0.0.1-m1.10.zip` and `living-legends-sample-0.0.5.zip` from Downloads into the Kiln
+**Install:** drag `living-legends-0.0.1-m1.11.zip` and `living-legends-sample-0.0.5.zip` from Downloads into the Kiln
 launcher. They replace the core and sample you have. **Restart the game** after installing: Vanguards' fighting bodies
 load at boot, so the core no longer reloads in a running game.
 
@@ -40,7 +40,8 @@ Tell Claude PASS or what you saw for each line. A screenshot helps when somethin
 
 - A sleeping worker is not sent (m1.10). On m1.9 at 22:00 the hold never woke Balthazar: he stayed in bed upstairs,
   18 m away, while the core tried all four sides of the station. Follow wakes a sleeper since Kiln 31.33; HoldAt
-  doesn't.
+  doesn't. Checked on m1.10 at 22:00: kiln.log `nobody sent (Balthazar: asleep)`, and he stayed in bed. Marshall's call:
+  jobs never wake a sleeper; at night the player makes things himself.
 
 - A worker stops about 3 m short of a station, sometimes on the wrong floor. That is the game's own walk; Kiln documents
   it and doesn't change it.

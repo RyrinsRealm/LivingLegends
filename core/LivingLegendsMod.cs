@@ -56,7 +56,7 @@ public sealed partial class LivingLegendsMod : Mod
     readonly Dictionary<(EntityId Npc, EntityId Player), ulong> farewellOwed = new();
     readonly Dictionary<EntityId, Job> working = new();
 
-    // A villager at a station: where he stood before, the station, where it stands, the spot he walks to and the sides
+    // A villager at a station: where he stood before, the station, where it stands, the spot he walks to and the spots
     // tried (a bit each), when he goes back, the player whose station it is, his closest approach to the spot and when
     // he last got closer, and whether he has stopped walking.
     readonly record struct Job(WorldPosition From, EntityId Station, WorldPosition At, WorldPosition Spot, int Tried,
@@ -520,30 +520,31 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
     // Stand a step to the side of the station, not inside it.
-    // 1.6 m out from each of the station's four sides, square to its facing (World.Transform's yaw). Which side a model
-    // calls its front isn't known per template, and a side against a wall can't be walked to, so he tries the nearest
-    // side first and the next one when he stops getting closer. The old fixed corner put him behind a wall at the
-    // Alchemy Station, and he paced there.
-    static WorldPosition[] Sides(EntityId station, WorldPosition at)
+    // Places to stand by a station, nearest to him first: its four corners 1.5 m out on each axis (where he stood at the
+    // Alchemy Station on m1.3), then 2.4 m out from each side, square to its facing (World.Transform's yaw). Spots 1.6 m
+    // from its middle (m1.4 to m1.10) were inside the cauldron's own footprint: he got within 7 m and no closer. A side
+    // against a wall can't be walked to either, so he moves on to the next spot when he stops getting closer.
+    static WorldPosition[] Spots(EntityId station, WorldPosition at)
     {
         double yaw = 0;
         try { yaw = (World.Transform(station)?.YawDegrees ?? 0) * Math.PI / 180; }
         catch (KilnUnavailableException) { }
-        var sides = new WorldPosition[4];
+        var spots = new WorldPosition[8];
         for (var i = 0; i < 4; i++)
         {
+            spots[i] = new WorldPosition(at.X + (i % 2 == 0 ? 1.5 : -1.5), at.Y, at.Z + (i < 2 ? 1.5 : -1.5));
             var a = yaw + i * Math.PI / 2;
-            sides[i] = new WorldPosition(at.X + 1.6 * Math.Sin(a), at.Y, at.Z + 1.6 * Math.Cos(a));
+            spots[i + 4] = new WorldPosition(at.X + 2.4 * Math.Sin(a), at.Y, at.Z + 2.4 * Math.Cos(a));
         }
-        return sides;
+        return spots;
     }
 
-    // The untried side nearest to where he is now; tried is a bit per side. -1 when every side has been tried.
-    static int NearestSide(WorldPosition[] sides, int tried, WorldPosition from)
+    // The untried spot nearest to where he is now; tried is a bit per spot. -1 when every spot has been tried.
+    static int NearestSpot(WorldPosition[] spots, int tried, WorldPosition from)
     {
         var best = -1;
-        for (var i = 0; i < 4; i++)
-            if ((tried & (1 << i)) == 0 && (best < 0 || sides[i].DistanceTo(from) < sides[best].DistanceTo(from))) best = i;
+        for (var i = 0; i < spots.Length; i++)
+            if ((tried & (1 << i)) == 0 && (best < 0 || spots[i].DistanceTo(from) < spots[best].DistanceTo(from))) best = i;
         return best;
     }
 
@@ -557,12 +558,13 @@ public sealed partial class LivingLegendsMod : Mod
         try
         {
             var from = working.TryGetValue(v.Entity, out var w) ? w.From : v.Position!.Value;
-            var side = NearestSide(Sides(station, at), 0, v.Position!.Value);
-            var spot = Sides(station, at)[side];
+            var spots = Spots(station, at);
+            var first = NearestSpot(spots, 0, v.Position!.Value);
+            var spot = spots[first];
             // HoldAt leaves his home and bed alone (Stay used to make the spot his home, #6) and walks him back
             // whenever his routine pulls him more than 4 m off.
             v.HoldAt(spot, shift);
-            working[v.Entity] = new Job(from, station, at, spot, 1 << side, step + (ulong)shift.TotalSeconds * StepsPerSecond, by, double.MaxValue, step, false);
+            working[v.Entity] = new Job(from, station, at, spot, 1 << first, step + (ulong)shift.TotalSeconds * StepsPerSecond, by, double.MaxValue, step, false);
             Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} works at the station at {at}, standing at {spot}");
             return true;
         }
@@ -595,9 +597,8 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
     // He walks on until he is within 4 m or stops getting closer. 8 s without gaining half a metre means the game's walk
-    // can't get him to that side (a wall, another floor), so he tries the next side, and once all four have failed he
-    // works from where he stands, or the hold would keep turning him round. Timing it from the send (m1.4) froze him
-    // 25 m short while he was still on his way.
+    // can't get him to that spot (a wall, another floor, the station itself), so he tries the next one. Timing it from
+    // the send (m1.4) froze him 25 m short while he was still on his way.
     void Settle(Villager v, Job w)
     {
         if (w.Settled || v.Position is not { } here) return;
@@ -615,20 +616,30 @@ public sealed partial class LivingLegendsMod : Mod
         if (step < w.GainedAt + 8 * StepsPerSecond) return;
         var name = VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?");
         var left = TimeSpan.FromSeconds((w.Until - step) / (double)StepsPerSecond);
-        var sides = Sides(w.Station, w.At);
-        var next = NearestSide(sides, w.Tried, here);
+        var spots = Spots(w.Station, w.At);
+        var next = NearestSpot(spots, w.Tried, here);
         try
         {
             if (next >= 0)
             {
-                v.HoldAt(sides[next], left);
-                working[v.Entity] = w with { Spot = sides[next], Tried = w.Tried | 1 << next, Closest = double.MaxValue, GainedAt = step };
-                Log.Info($"job: {name} stopped getting closer {d:0} m out; tries the side at {sides[next]}");
+                v.HoldAt(spots[next], left);
+                working[v.Entity] = w with { Spot = spots[next], Tried = w.Tried | 1 << next, Closest = double.MaxValue, GainedAt = step };
+                Log.Info($"job: {name} stopped getting closer {d:0} m out; tries {spots[next]}");
                 return;
             }
-            v.HoldAt(here, left);
-            working[v.Entity] = w with { Spot = here, Settled = true };
-            Log.Info($"job: {name} can't reach any side of the station; works from {here}");
+            // Near enough to look the part: he works from there. Farther off (on the stairs, m1.10) he gives up and goes
+            // back to his day rather than stand somewhere odd.
+            if (here.DistanceTo(w.At) <= 6)
+            {
+                v.HoldAt(here, left);
+                working[v.Entity] = w with { Spot = here, Settled = true };
+                Log.Info($"job: {name} can't reach a spot by the station; works from {here}");
+                return;
+            }
+            working.Remove(v.Entity);
+            v.Release();
+            v.GoTo(w.From);
+            Log.Info($"job: {name} can't get within 6 m of the station; goes back to his day");
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
