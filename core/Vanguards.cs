@@ -155,8 +155,12 @@ internal sealed class Vanguards
     public void RefreshPosts()
     {
         if (State.VanguardPosts.Count == 0 || !Bases.Available) return;
+        // Bases.All also checks the stations.read row, which Available does not. Without a list, suspend nothing.
+        IReadOnlyList<BaseInfo> bases;
+        try { bases = Bases.All; }
+        catch (KilnUnavailableException) { return; }
         var active = new HashSet<string>();
-        foreach (var b in Bases.All)
+        foreach (var b in bases)
             if (PostFor(b) is { } found) active.Add(found.Key);
         foreach (var (key, post) in State.VanguardPosts)
         {
