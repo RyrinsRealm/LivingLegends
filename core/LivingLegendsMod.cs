@@ -103,6 +103,7 @@ public sealed partial class LivingLegendsMod : Mod
     void OnServerStopping(ServerStoppingEvent e)
     {
         ClearGreetings();
+        if (Ready) vanguards.WorldStopping();
         started = worldData = false;
         State = new();
         idleAt.Clear();

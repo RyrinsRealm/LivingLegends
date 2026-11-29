@@ -61,6 +61,7 @@ public sealed class VanguardPost
 // One player's tales of the raid.
 public sealed class TaleListener
 {
+    public Dictionary<string, DateTime> LeftAt { get; set; } = new();
     // No tale before this (UTC): a cooldown after each tale, kept with the world so leaving and coming back doesn't skip it.
     public DateTime? NextTale { get; set; }
     // Homecomings in a row that could have had a tale and didn't: each one raises the next chance.

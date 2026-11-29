@@ -62,8 +62,6 @@ internal sealed class Vanguards
     readonly Dictionary<EntityId, BaseId> inBase = new();
     // The aura on each player in a Vanguard's base (core/PlayerBuffs.cs keeps the buff on and renews it).
     readonly Dictionary<EntityId, Aura> auras = new();
-    // When each player last left each post's base (player key, post key), for the time away.
-    readonly Dictionary<(string Player, string Post), DateTime> leftAt = new();
     // Posts whose watch order is still to give or to check: after a load, a tale, a chapter reload, while he is not in the
     // world yet, or down.
     readonly HashSet<string> toOrder = new();
@@ -106,7 +104,6 @@ internal sealed class Vanguards
         present.Clear();
         inBase.Clear();
         auras.Clear();
-        leftAt.Clear();
         toOrder.Clear();
         inTalk.Clear();
         tales.Clear();
@@ -319,6 +316,7 @@ internal sealed class Vanguards
         toOrder.Remove(postKey);
         inTalk.Remove(post.NpcId);
         saferAt.Remove(postKey);
+        foreach (var listener in State.Listeners.Values) listener.LeftAt.Remove(postKey);
         foreach (var t in tales.Where(t => t.Post == postKey).ToList()) EndTale(t, told: false);
         foreach (var (who, a) in auras.ToList())
             if (a.Post == postKey) AuraOff(who);
@@ -498,10 +496,21 @@ internal sealed class Vanguards
     // takeOff: the player whose aura comes off (null: gone from the world).
     void LeftBase(EntityId player, EntityId? takeOff)
     {
-        if (auras.TryGetValue(player, out var a) && present.TryGetValue(player, out var who) && who.Length > 0) leftAt[(who, a.Post)] = DateTime.UtcNow;
+        RememberDeparture(player);
         foreach (var t in tales.Where(t => t.Player == player).ToList()) EndTale(t, told: false);
         if (takeOff is { } off) AuraOff(off);
         else if (auras.Remove(player)) core.Buffs.Gone(player);
+    }
+
+    void RememberDeparture(EntityId player)
+    {
+        if (auras.TryGetValue(player, out var a) && present.TryGetValue(player, out var who) && who.Length > 0)
+            Listener(who).LeftAt[a.Post] = DateTime.UtcNow;
+    }
+
+    public void WorldStopping()
+    {
+        foreach (var player in auras.Keys) RememberDeparture(player);
     }
 
     void AuraOn(EntityId player, string post, uint buff)
@@ -541,7 +550,8 @@ internal sealed class Vanguards
         var listener = Listener(who);
         if (!force)
         {
-            if (leftAt.TryGetValue((who, postKey), out var left) && now - left < TimeAway) return $"away only {(now - left).TotalMinutes:0.0} min";
+            if (!listener.LeftAt.TryGetValue(postKey, out var left)) return "no previous departure from this post";
+            if (now - left < TimeAway) return $"away only {(now - left).TotalMinutes:0.0} min";
             if (listener.NextTale is { } next && now < next) return $"no tale before {next.ToLocalTime():HH:mm}";
         }
         if (FindVillager(post.Villager, post.NpcId, p) is not { } v || v.Position is null) return $"{Name(post.Villager)} is not in the world";
