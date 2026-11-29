@@ -718,7 +718,12 @@ internal sealed class Vanguards
             if (core.Step < t.Due) continue;
             if (t.Next < t.Tale.Lines.Count)
             {
-                core.Say(v, LivingLegendsMod.Fill(t.Tale.Lines[t.Next++], p), p);
+                if (!core.Say(v, LivingLegendsMod.Fill(t.Tale.Lines[t.Next], p), p))
+                {
+                    EndTale(t, told: false, v, p);
+                    continue;
+                }
+                t.Next++;
                 t.Due = core.Step + LineGap;
                 continue;
             }

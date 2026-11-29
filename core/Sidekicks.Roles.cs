@@ -208,10 +208,14 @@ internal sealed partial class Sidekicks
         var fresh = pool.Where(l => l != t.Last && (!crowd || !LivingLegendsMod.Names(l))).Distinct().ToList();
         if (fresh.Count == 0) return false;
         var line = fresh[Random.Shared.Next(fresh.Count)];
-        t.Last = line;
         t.NextLine = core.Step + LineCooldown;
         if (t.NextIdle < t.NextLine) t.NextIdle = t.NextLine;
-        core.Say(v, LivingLegendsMod.Fill(line, p), p);
+        if (!core.Say(v, LivingLegendsMod.Fill(line, p), p))
+        {
+            WarnOnce("biome-speech", "sidekick: the game refused a biome line");
+            return false;
+        }
+        t.Last = line;
         Log.Info($"sidekick: {Name(t.Villager)} {why}: \"{line}\"");
         return true;
     }
