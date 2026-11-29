@@ -585,7 +585,10 @@ public sealed partial class LivingLegendsMod : Mod
             // HoldAt leaves his home and bed alone (Stay used to make the spot his home, #6) and walks him back
             // whenever his routine pulls him more than 4 m off.
             v.HoldAt(spot, shift);
-            working[v.Entity] = new Job(from, station, at, spot, tried, step + (ulong)shift.TotalSeconds * StepsPerSecond, by, double.MaxValue, step, false);
+            // GainedAt starts 15 s ahead: getting up from a bench or out of bed, or turning round, can take that long
+            // before he gains a step (m1.16: given up on 10 s after a time jump woke him).
+            working[v.Entity] = new Job(from, station, at, spot, tried, step + (ulong)shift.TotalSeconds * StepsPerSecond, by,
+                double.MaxValue, step + 15 * StepsPerSecond, false);
             Log.Info($"job: {name} works at the station at {at}, standing at {spot}{(tried == 0xFF ? " (taught)" : "")}");
             return true;
         }
@@ -682,10 +685,11 @@ public sealed partial class LivingLegendsMod : Mod
         }
         if (d < w.Closest - 0.5)
         {
-            working[v.Entity] = w with { Closest = d, GainedAt = step };
+            working[v.Entity] = w with { Closest = d, GainedAt = Math.Max(w.GainedAt, step) };
             return;
         }
-        if (step < w.GainedAt + 8 * StepsPerSecond) return;
+        // A taught spot is known to be walkable, so he gets longer before it is given up on.
+        if (step < w.GainedAt + (w.Tried == 0xFF ? 20u : 8u) * StepsPerSecond) return;
         var name = VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?");
         var left = TimeSpan.FromSeconds((w.Until - step) / (double)StepsPerSecond);
         var spots = Spots(w.Station, w.At);
