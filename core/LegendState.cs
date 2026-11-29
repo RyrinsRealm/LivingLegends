@@ -35,7 +35,7 @@ public sealed class HomeTrip
     public Spot? Bed { get; set; }
     public bool Move { get; set; }
     internal ulong Due;
-    internal bool Checking;
+    internal bool Checking, WaitingForStand;
 }
 
 // One base's Vanguard.

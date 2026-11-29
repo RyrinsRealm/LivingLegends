@@ -241,6 +241,7 @@ internal sealed partial class Sidekicks
     public void CombatChanged(VillagerCombatChangedEvent e)
     {
         var v = e.Villager;
+        if (e.Order is null && trips.Find(t => t.NpcId == v.NpcId) is { } trip) trip.WaitingForStand = false;
         if (e.Owner?.Id != LivingLegendsMod.Id)
         {
             if (e.Order is null && e.Reason != VillagerCombatChange.Gone &&

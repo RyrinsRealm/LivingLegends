@@ -311,8 +311,7 @@ internal sealed partial class Sidekicks
     }
 
     // Ends his time out. Near home he is let go and walks there himself; far from it (FarFromHome) he stands for his
-    // line, then is teleported to his saved home. Then his home and bed are checked. wasOut false: he is home already
-    // (his player was away), only the check runs.
+    // line, then is teleported to his saved home. Only a new return needs a home and bed check.
     void SendHome(SidekickRecord rec, Villager? v, bool wasOut, ulong lineTime)
     {
         // A second release of a home record must not cancel a return already in progress.
@@ -340,14 +339,15 @@ internal sealed partial class Sidekicks
         v.Release();
         if (Far(v, t))
         {
-            try { v.Teleport(t.Home!.ToPosition()); }
+            try
+            {
+                v.Teleport(t.Home!.ToPosition());
+                Log.Info($"sidekick: {Name(t.Key)} is home at {t.Home}");
+            }
             catch (Exception ex) when (ex is NotSupportedException or ArgumentException or KeyNotFoundException or InvalidOperationException)
             {
-                Log.Warn($"sidekick: {Name(t.Key)}: Teleport home refused: {ex.Message}");
-                t.Due = core.Step + HomeSettle;
-                return;
+                Log.Warn($"sidekick: {Name(t.Key)}: Teleport home refused, released to the game's home routine: {ex.Message}");
             }
-            Log.Info($"sidekick: {Name(t.Key)} is home at {t.Home}");
         }
         else Log.Info($"sidekick: {Name(t.Key)} walks home");
         t.Move = false;
@@ -358,12 +358,13 @@ internal sealed partial class Sidekicks
     {
         foreach (var t in trips.ToList())
         {
-            if (t.Checking || core.Step < t.Due) continue;
-            if (FindVillager(t.Key, t.NpcId, null) is not { } v || VillagerCombat.Get(v) is not null)
+            if (t.Checking || t.WaitingForStand || core.Step < t.Due) continue;
+            if (FindVillager(t.Key, t.NpcId, null) is not { } v)
             {
                 t.Due = core.Step + 2 * Second;
                 continue;
             }
+            if (VillagerCombat.Get(v) is not null) { t.WaitingForStand = true; continue; }
             if (t.Move) MoveHome(v, t);
             else
             {
