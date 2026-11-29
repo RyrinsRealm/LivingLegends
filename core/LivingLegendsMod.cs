@@ -24,6 +24,8 @@ public sealed partial class LivingLegendsMod : Mod
     internal Chapters Chapters => chapters;
     internal ulong Step => step;
     internal Logger ModLog => Log;
+    // The buffs the core keeps on players (Vanguards' auras, Sidekicks' role buffs).
+    internal PlayerBuffs Buffs { get; private set; } = null!;
 
     const string Idle = "Living Legends is idle; kiln.log says why.";
 
@@ -51,6 +53,7 @@ public sealed partial class LivingLegendsMod : Mod
     public override void OnLoad()
     {
         Legends.Core = this;
+        Buffs = new PlayerBuffs(this);
         sidekicks = new Sidekicks(this);
         sidekicks.Register();
         vanguards = new Vanguards(this);
@@ -105,6 +108,7 @@ public sealed partial class LivingLegendsMod : Mod
         stationTest = null;
         sidekicks.Reset();
         vanguards.Reset();
+        Buffs.Reset();
         ReleaseWorld();
     }
 
@@ -147,6 +151,7 @@ public sealed partial class LivingLegendsMod : Mod
         {
             sidekicks.Tick();
             vanguards.Tick();
+            Buffs.Tick();
         }
         if (!Ready || step % (2 * StepsPerSecond) != 0) return;
         List<Villager> all;

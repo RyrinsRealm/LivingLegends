@@ -1,4 +1,3 @@
-using System.Globalization;
 using Kiln;
 
 namespace LivingLegends;
@@ -28,14 +27,6 @@ internal sealed class Vanguards
     public const uint DefaultAura = 0xefc72030;
     const ulong Second = 60;
     const string Idle = "Living Legends is idle; kiln.log says why.";
-
-    // The aura lasts this long per application. The game keeps a buff's first time when it is applied again, so shortly
-    // before it runs out the core takes it off and puts it on again (after the removal's answer and the game's clear a
-    // step later). Short enough that a player who drops out of the world inside the base, where the core can no longer
-    // take it off, keeps it a few minutes at most.
-    static readonly TimeSpan AuraTime = TimeSpan.FromMinutes(10);
-    // Renewed AuraLead before it runs out; on again AuraGap after the removal.
-    const ulong AuraRenew = 570 * Second, AuraLead = 30 * Second, AuraGap = 2 * Second;
 
     // Tales of the raid. A homecoming counts after this long out of that base (or out of the world). The chance starts at
     // the design's 20% and grows by 10 points for each homecoming in a row without a tale, up to 60%, so a player who keeps
@@ -69,10 +60,8 @@ internal sealed class Vanguards
     readonly Dictionary<EntityId, string> present = new();
     // The base each player stands in, from the base events and the core's own look at an arrival.
     readonly Dictionary<EntityId, BaseId> inBase = new();
-    // The aura on each player in a Vanguard's base.
+    // The aura on each player in a Vanguard's base (core/PlayerBuffs.cs keeps the buff on and renews it).
     readonly Dictionary<EntityId, Aura> auras = new();
-    // The last aura taken off each player, and the step: a new one waits AuraGap after it.
-    readonly Dictionary<EntityId, (uint Buff, ulong At)> aurasOff = new();
     // When each player last left each post's base (player key, post key), for the time away.
     readonly Dictionary<(string Player, string Post), DateTime> leftAt = new();
     // Posts whose watch order is still to give or to check: after a load, a tale, a chapter reload, while he is not in the
@@ -92,9 +81,10 @@ internal sealed class Vanguards
     {
         public uint Buff;
         public string Post = "";
-        // On again at this step (0: it is on); renewed at RenewAt.
-        public ulong ApplyAt, RenewAt;
     }
+
+    // Who wants the aura's buff on a player, for core/PlayerBuffs.cs.
+    const string BuffHolder = "vanguard";
 
     sealed class TaleRun
     {
@@ -118,7 +108,6 @@ internal sealed class Vanguards
         present.Clear();
         inBase.Clear();
         auras.Clear();
-        aurasOff.Clear();
         leftAt.Clear();
         toOrder.Clear();
         inTalk.Clear();
@@ -456,9 +445,7 @@ internal sealed class Vanguards
     uint AuraOf(string key)
     {
         if (Lines(key)?.Vanguard?.Aura is not { Length: > 0 } text) return DefaultAura;
-        var t = text.Trim();
-        var hex = t.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
-        if (uint.TryParse(hex ? t[2..] : t, hex ? NumberStyles.HexNumber : NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id != 0) return id;
+        if (PlayerBuffs.TryParseId(text, out var id)) return id;
         WarnOnce($"aura:{key}", $"vanguard: {Name(key)}'s \"aura\" \"{text}\" is not a buff id (\"0x1234abcd\"); using 0x{DefaultAura:x8}");
         return DefaultAura;
     }
@@ -475,9 +462,9 @@ internal sealed class Vanguards
         if (!core.Started) return;
         LeftBase(p.Entity, null);
         inBase.Remove(p.Entity);
-        // Their entity is gone with them: the buff can't be taken off now (AuraTime bounds it).
+        // Their entity is gone with them: the buff can't be taken off now (the keeper's buff time bounds it).
         auras.Remove(p.Entity);
-        aurasOff.Remove(p.Entity);
+        core.Buffs.Gone(p.Entity);
         present.Remove(p.Entity);
     }
 
@@ -519,7 +506,7 @@ internal sealed class Vanguards
         if (auras.TryGetValue(player, out var a) && present.TryGetValue(player, out var who)) leftAt[(who, a.Post)] = DateTime.UtcNow;
         foreach (var t in tales.Where(t => t.Player == player).ToList()) EndTale(t, told: false);
         if (takeOff is { } off) AuraOff(off);
-        else auras.Remove(player);
+        else if (auras.Remove(player)) core.Buffs.Gone(player);
     }
 
     void AuraOn(EntityId player, string post, uint buff)
@@ -530,91 +517,13 @@ internal sealed class Vanguards
             if (a.Buff == buff) return;
             AuraOff(player);
         }
-        var aura = auras[player] = new Aura { Buff = buff, Post = post };
-        // Taken off this player a moment ago (they crossed straight into another guarded base, the base's id changed under
-        // them as an altar came or went, a Vanguard was posted again): the game clears a removed buff a step after the
-        // removal's answer, so an application now would only renew the buff on its way out. On after the gap, as at a
-        // renewal.
-        if (aurasOff.TryGetValue(player, out var off) && off.Buff == buff && core.Step < off.At + AuraGap)
-        {
-            aura.ApplyAt = off.At + AuraGap;
-            return;
-        }
-        // Still on from before (back in the world within its time, a hot reload): an application keeps the time it has
-        // left, so the renewal goes by that.
-        if (TimeLeft(player, buff) is { } left)
-        {
-            aura.RenewAt = core.Step + (left > AuraLead ? left - AuraLead : 0);
-            return;
-        }
-        aura.RenewAt = core.Step + AuraRenew;
-        _ = ApplyAura(player, buff);
+        auras[player] = new Aura { Buff = buff, Post = post };
+        core.Buffs.On(player, buff, BuffHolder);
     }
 
     void AuraOff(EntityId player)
     {
-        if (!auras.Remove(player, out var a)) return;
-        // Between a renewal's removal and its new application it is off already.
-        if (a.ApplyAt != 0) return;
-        aurasOff[player] = (a.Buff, core.Step);
-        _ = RemoveAura(player, a.Buff);
-    }
-
-    // Steps of this buff the player has left: null when they don't have it, 0 when the game doesn't say.
-    static ulong? TimeLeft(EntityId player, uint buff)
-    {
-        try
-        {
-            foreach (var b in Abilities.BuffsOf(player))
-                if (b.Is(buff)) return b.Remaining is { } r && r > TimeSpan.Zero ? (ulong)(r.TotalSeconds * Second) : 0;
-        }
-        catch (KilnUnavailableException) { }
-        return null;
-    }
-
-    void Auras()
-    {
-        foreach (var (player, a) in auras)
-        {
-            if (a.ApplyAt != 0)
-            {
-                if (core.Step < a.ApplyAt) continue;
-                a.ApplyAt = 0;
-                a.RenewAt = core.Step + AuraRenew;
-                _ = ApplyAura(player, a.Buff);
-            }
-            else if (core.Step >= a.RenewAt)
-            {
-                a.ApplyAt = core.Step + AuraGap;
-                aurasOff[player] = (a.Buff, core.Step);
-                _ = RemoveAura(player, a.Buff);
-            }
-        }
-    }
-
-    // ApplyBuffById answers with a Task (the short-lived impact entity); nothing here waits on the tick thread. The task
-    // faults with SpawnException when the game refuses that impact entity.
-    async Task ApplyAura(EntityId player, uint buff)
-    {
-        try { await Abilities.ApplyBuffById(player, buff, AuraTime, player); }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException or SpawnException)
-        {
-            Log.Warn($"vanguard: aura 0x{buff:x8} not applied to player {player}: {ex.Message}");
-        }
-    }
-
-    async Task RemoveAura(EntityId player, uint buff)
-    {
-        try
-        {
-            var r = await Abilities.RemoveBuff(player, buff);
-            // Not there any more (it ran out, or the player died) is fine.
-            if (!r.Ok) Log.Info($"vanguard: aura 0x{buff:x8} not removed from player {player}: {r.Reason}");
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
-        {
-            Log.Warn($"vanguard: aura 0x{buff:x8} not removed from player {player}: {ex.Message}");
-        }
+        if (auras.Remove(player, out var a)) core.Buffs.Off(player, a.Buff, BuffHolder);
     }
 
     // ---- Tales of the raid
@@ -815,7 +724,6 @@ internal sealed class Vanguards
 
     public void Tick()
     {
-        if (auras.Count > 0) Auras();
         if (tales.Count > 0) Tales();
         if (core.Step % OrderRetry == 0)
         {
