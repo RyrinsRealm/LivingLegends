@@ -291,8 +291,10 @@ public sealed partial class LivingLegendsMod : Mod
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException) { }
         }
+        // Chat reaches only this listener (and nobody in a solo world, #9); a server without chat throws.
         var key = VillagerKeys.KeyOf(v.NpcId);
-        Chat.Tell(listener.Entity, $"{(key is null ? "Villager" : VillagerKeys.NameOf(key))}: \"{line}\"");
+        try { Chat.Tell(listener.Entity, $"{(key is null ? "Villager" : VillagerKeys.NameOf(key))}: \"{line}\""); }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException) { }
         return false;
     }
 
