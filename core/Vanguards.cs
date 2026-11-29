@@ -16,7 +16,8 @@ namespace LivingLegends;
 // - Tales of the raid: coming home after time away, a chance that he walks up and tells a tale written for the base's
 //   biome, maybe with a gift at the end.
 // - Fighting: a posted Vanguard with a combat body watches his base (VillagerCombat's Watch): a civilian until a hostile
-//   comes near, then he fights. The bodies are staged in OnBoot; a chapter turns fighting off with "fight": false.
+//   comes near, then he fights. The bodies are staged in OnBoot (core/Fighters.cs); a chapter turns fighting off with
+//   "fight": false.
 //
 // Every player is handled on their own: their own aura, their own time away, cooldown and tale count.
 internal sealed class Vanguards
@@ -56,17 +57,6 @@ internal sealed class Vanguards
     const double AlertRadius = 40;
     // A post whose Vanguard is not in the world yet is looked at this often: Kiln has no event for a villager appearing.
     const ulong OrderRetry = 2 * Second;
-
-    // The Vanguards with a combat body in this build, and their fighting style (phase 1: Unarmed, SwordAndShield,
-    // DualDaggers). Oswald (blacksmith01) is a crafter on a skeleton of his own: no body before Kiln's phase 2, so he
-    // guards without fighting. Casters fight unarmed until Kiln has ranged and magic styles.
-    static readonly Dictionary<string, (string Template, VillagerFightStyle Style)> Fighters = new()
-    {
-        ["blacksmith_assistant_01"] = ("game:npc_workshop_blacksmith_assistant_01", VillagerFightStyle.SwordAndShield), // Rochelle
-        ["carpenter_assistant_01"] = ("game:npc_workshop_carpenter_assistant_01", VillagerFightStyle.DualDaggers),     // Aunt Braelyn
-        ["oscar_godwin"] = ("game:townsfolk_male_villager_03_oscargodwin", VillagerFightStyle.Unarmed),
-        ["ramone_jones"] = ("game:townsfolk_male_villager_02_ramonejones", VillagerFightStyle.Unarmed),
-    };
 
     readonly LivingLegendsMod core;
     LegendState State => core.State;
@@ -118,26 +108,6 @@ internal sealed class Vanguards
     }
 
     public Vanguards(LivingLegendsMod core) => this.core = core;
-
-    // ---- Combat bodies (OnBoot: a throwaway instance of the mod, before the game starts)
-
-    // Each fighting Vanguard's template gets a combat body for this start. A body changes nothing by itself: he stays a
-    // civilian until the core gives him a watch order.
-    public static void DefineBodies(BootContext boot, Logger log)
-    {
-        BootDefinitions defs;
-        try { defs = BootDefinitions.For(boot); }
-        catch (KilnUnavailableException ex)
-        {
-            log.Warn($"vanguard: no boot phase here ({ex.Message}); Vanguards guard without fighting");
-            return;
-        }
-        foreach (var (key, f) in Fighters)
-        {
-            var r = defs.Define($"vanguard.{key}", new VillagerCombatBlock { Villagers = [f.Template], Styles = [f.Style] });
-            if (!r.Ok) log.Warn($"vanguard: no combat body for {VillagerKeys.NameOf(key)}: {r.Reason}");
-        }
-    }
 
     // ---- World
 
@@ -373,7 +343,7 @@ internal sealed class Vanguards
         {
             var v = FindVillager(p.Villager, p.NpcId, null);
             var fight = !FightsOn(p.Villager) ? "fighting off (chapter)"
-                : !Fighters.ContainsKey(p.Villager) ? "no combat body (guards without fighting)"
+                : !Fighters.Has(p.Villager) ? "no combat body (guards without fighting)"
                 : v is null ? "not in the world now"
                 : !VillagerCombat.Available ? "villager combat off on this Kiln"
                 : VillagerCombat.Get(v) is { } snap ? $"{snap.Mode}, {snap.Order}"
@@ -396,7 +366,7 @@ internal sealed class Vanguards
     bool GiveOrder(string key, VanguardPost post)
     {
         // Only the Fighters get a body in OnBoot: anyone else never had an order of ours.
-        if (!Fighters.ContainsKey(post.Villager))
+        if (!Fighters.Has(post.Villager))
         {
             if (FightsOn(post.Villager)) WarnOnce($"body:{post.Villager}", $"vanguard: {Name(post.Villager)} has no combat body in this build (a crafter on his own skeleton waits for Kiln's phase 2); guards without fighting");
             return true;
@@ -422,7 +392,7 @@ internal sealed class Vanguards
             WarnOnce($"body:{post.NpcId}", $"vanguard: {Name(post.Villager)} has no combat body in this start (villagers.combat.body in kiln.log says why); guards without fighting");
             return true;
         }
-        var style = Fighters[post.Villager].Style;
+        var style = Fighters.StyleOf(post.Villager);
         var at = post.At?.ToPosition() ?? v.Position!.Value;
         // Down at his base, he gets up and goes on watching.
         var r = VillagerCombat.Fight(v, new VillagerFightOrder.Watch(at, AlertRadius, TimeSpan.Zero),

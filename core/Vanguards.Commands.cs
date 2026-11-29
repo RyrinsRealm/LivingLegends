@@ -6,8 +6,8 @@ namespace LivingLegends;
 // same for whoever runs them, as a fallback and for tests (docs/TEST-VANGUARDS.md).
 public sealed partial class LivingLegendsMod
 {
-    // The fighting Vanguards' combat bodies: staged before the game starts, on a throwaway instance of the mod.
-    public override void OnBoot(BootContext boot) => Vanguards.DefineBodies(boot, Log);
+    // The fighting Vanguards' and Sidekicks' combat bodies: staged before the game starts, on a throwaway instance of the mod.
+    public override void OnBoot(BootContext boot) => Fighters.DefineBodies(boot, Log);
 
     internal void UnlockVanguard(string key) => vanguards.Unlock(key);
 
