@@ -9,7 +9,7 @@ public sealed partial class LivingLegendsMod
 {
     internal void UnlockSidekick(string key) => sidekicks.Unlock(key);
 
-    internal string? SidekickOf(EntityId player) => Players.Find(player) is { } p ? sidekicks.Of(p) : null;
+    internal string? SidekickOf(EntityId player) => Ready && Players.Available && Players.Find(player) is { InGame: true } p ? sidekicks.Of(p) : null;
 
     [Subscribe]
     void OnSurvivorBed(SurvivorAssignmentChangedEvent e)

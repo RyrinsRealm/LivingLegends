@@ -112,6 +112,7 @@ public sealed partial class LivingLegendsMod
     [Command("legends biome", Description = "The game's biome where you stand, as tales name it (\"tales\": { \"<biome>\": [...] })")]
     string Biome(CommandContext c)
     {
+        if (!Ready) return Idle;
         if (Caller(c) is not { } p) return NotAPlayer;
         if (PosOf(p) is not { } at) return "Kiln has no position for you yet.";
         try { return BiomeAt(at) ?? "off the biome map"; }

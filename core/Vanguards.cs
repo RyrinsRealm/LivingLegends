@@ -157,6 +157,7 @@ internal sealed class Vanguards
 
     public void Unlock(string key)
     {
+        if (!core.Ready) { Log.Warn($"vanguard: cannot unlock {Name(key)} before world data is ready"); return; }
         if (!State.Flags.Add(FlagOf(key))) return;
         Log.Info($"vanguard: {Name(key)} unlocked in this world{(HasRole(key) ? "" : " (no chapter gives them the vanguard role yet)")}");
     }

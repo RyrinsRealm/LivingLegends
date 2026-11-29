@@ -153,6 +153,7 @@ internal sealed partial class Sidekicks
 
     public void Unlock(string key)
     {
+        if (!core.Ready) { Log.Warn($"sidekick: cannot unlock {Name(key)} before world data is ready"); return; }
         if (!State.Flags.Add(FlagOf(key))) return;
         Log.Info($"sidekick: {Name(key)} unlocked in this world{(HasRole(key) ? "" : " (no chapter gives them the sidekick role yet)")}");
     }
