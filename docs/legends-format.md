@@ -139,7 +139,7 @@ A villager with `"role": "vanguard"` becomes a Vanguard in a world once unlocked
 topics cover the design bible's five (`core/quests/vanguards.json`); a chapter with another Vanguard adds a topic for
 that villager in its own `quests/*.json`, with the conditions `{ "predicate": "legends.vanguard.post" }` and
 `legends.vanguard.standdown`, and the same names as `call` actions. `Legends.VanguardOf(position)` gives the key of the
-Vanguard guarding the base at a place.
+Vanguard guarding the base at a place. If two guarded bases merge, the first saved post inside the merged base supplies its watch and aura. The other post is suspended. A post also suspends when its base disappears. Splitting or rebuilding the base can reactivate the saved post.
 
 While he guards a base, a player inside it has the **aura**, a protection buff. A chapter can pick another with
 `"aura"`: a game buff id as `"0x..."`. The default is Protective Barrier `0xefc72030` ("Increases Physical

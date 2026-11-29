@@ -32,14 +32,20 @@ public sealed partial class LivingLegendsMod
     [Subscribe]
     void OnCapabilityChanged(CapabilityChangedEvent e)
     {
-        if (e.Name == "stations.events" && e.Current.State == CapabilityState.Available) WatchBaseChanges();
+        if (e.Name == "stations.events" && e.Current.State == CapabilityState.Available)
+        {
+            WatchBaseChanges();
+            if (Ready) { vanguards.RefreshPosts(); vanguards.RefreshBases(); }
+        }
         if (Ready && e.Name == "villagers.combat" && e.Current.State == CapabilityState.Available)
             vanguards.ChaptersChanged();
     }
 
     void OnBasesChanged(BasesChangedEvent e)
     {
-        if (Ready) vanguards.RefreshBases();
+        if (!Ready) return;
+        vanguards.RefreshPosts();
+        vanguards.RefreshBases();
     }
 
     [Subscribe]

@@ -65,6 +65,7 @@ internal sealed class Vanguards
     // Posts whose watch order is still to give or to check: after a load, a tale, a chapter reload, while he is not in the
     // world yet, or down.
     readonly HashSet<string> toOrder = new();
+    readonly HashSet<string> suspended = new();
     // Vanguards whose order a talk with them refused, by NpcId (to the post's key): it follows when the talk ends.
     readonly Dictionary<uint, string> inTalk = new();
     readonly List<TaleRun> tales = [];
@@ -112,6 +113,7 @@ internal sealed class Vanguards
         inBase.Clear();
         auras.Clear();
         toOrder.Clear();
+        suspended.Clear();
         inTalk.Clear();
         tales.Clear();
         saferAt.Clear();
@@ -134,6 +136,7 @@ internal sealed class Vanguards
             }
         }
         foreach (var key in State.VanguardPosts.Keys) toOrder.Add(key);
+        RefreshPosts();
         // Players who arrived before the world's data: the base events' first look only learned where they stand.
         foreach (var e in present.Keys.ToList())
             if (Players.Find(e) is { } p) Look(p);
@@ -145,6 +148,28 @@ internal sealed class Vanguards
     {
         foreach (var key in State.VanguardPosts.Keys) toOrder.Add(key);
         RefreshBases();
+    }
+
+    // A merge can leave two saved posts in one base, and removing the last altar can leave none.
+    // Only the post selected for a live base may watch it. Keep the others for a split or rebuild.
+    public void RefreshPosts()
+    {
+        if (State.VanguardPosts.Count == 0 || !Bases.Available) return;
+        var active = new HashSet<string>();
+        foreach (var b in Bases.All)
+            if (PostFor(b) is { } found) active.Add(found.Key);
+        foreach (var (key, post) in State.VanguardPosts)
+        {
+            if (active.Contains(key))
+            {
+                if (suspended.Remove(key)) toOrder.Add(key);
+                continue;
+            }
+            if (!suspended.Add(key)) continue;
+            inTalk.Remove(post.NpcId);
+            foreach (var t in tales.Where(t => t.Post == key).ToList()) EndTale(t, told: false);
+            if (FindVillager(post.Villager, post.NpcId, null) is { } v) EndWatch(v, post.Villager);
+        }
     }
 
     public void RefreshBases()
@@ -323,11 +348,14 @@ internal sealed class Vanguards
         toOrder.Remove(postKey);
         inTalk.Remove(post.NpcId);
         saferAt.Remove(postKey);
+        suspended.Remove(postKey);
         foreach (var listener in State.Listeners.Values) listener.LeftAt.Remove(postKey);
         foreach (var t in tales.Where(t => t.Post == postKey).ToList()) EndTale(t, told: false);
         foreach (var (who, a) in auras.ToList())
             if (a.Post == postKey) AuraOff(who);
         if (FindVillager(post.Villager, post.NpcId, null) is { } v) EndWatch(v, key);
+        RefreshPosts();
+        RefreshBases();
         Log.Info($"vanguard: {Name(post.Villager)} stands down from {post.BaseName}");
         return $"{Name(post.Villager)} stands down.";
     }
@@ -344,8 +372,10 @@ internal sealed class Vanguards
 
     public string Status()
     {
-        var rows = State.VanguardPosts.Values.Select(p =>
+        var rows = State.VanguardPosts.Select(pair =>
         {
+            var (key, p) = pair;
+            if (suspended.Contains(key)) return $"{Name(p.Villager)}: post at {p.BaseName} suspended after the base changed";
             var v = FindVillager(p.Villager, p.NpcId, null);
             var fight = !FightsOn(p.Villager) ? "fighting off (chapter)"
                 : !Fighters.Has(p.Villager) ? "no combat body (guards without fighting)"
@@ -370,6 +400,7 @@ internal sealed class Vanguards
     // the order until it is over: then the talk's end gives it (StateChanged).
     bool GiveOrder(string key, VanguardPost post)
     {
+        if (suspended.Contains(key)) return true;
         // Only the Fighters get a body in OnBoot: anyone else never had an order of ours.
         if (!Fighters.Has(post.Villager))
         {
