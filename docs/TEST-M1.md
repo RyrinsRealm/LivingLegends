@@ -1,4 +1,4 @@
-# Living Legends M1 test (core 0.0.1-m1.5, sample chapter 0.0.5)
+# Living Legends M1 test (core 0.0.1-m1.6, sample chapter 0.0.5)
 
 The core's own M1 pieces, on top of James's Sidekicks, Vanguards and multiplayer work: the Options window, jobs that
 start with the station and hold the worker without moving his home, the buff test M0 skipped, and the switches doing
@@ -9,7 +9,7 @@ checks that their switches hide the topics.
 
 **World:** slot 3, "The Dimming TEST WORLD". Never the main world. Living Larder can stay installed.
 
-**Install:** drag `living-legends-0.0.1-m1.5.zip` and `living-legends-sample-0.0.5.zip` from Downloads into the Kiln
+**Install:** drag `living-legends-0.0.1-m1.6.zip` and `living-legends-sample-0.0.5.zip` from Downloads into the Kiln
 launcher. They replace the core and sample you have. **Restart the game** after installing: Vanguards' fighting bodies
 load at boot, so the core no longer reloads in a running game.
 
@@ -51,9 +51,9 @@ Tell Claude PASS or what you saw for each line. A screenshot helps when somethin
 | A | OK on m1.2 (kiln.log: started, options window ready, holds on) |
 | 1 | OK on m1.2. The settings also show in Kiln's Mod Manager under Living Legends |
 | 2 | OK on m1.3 |
-| 3 | OK on m1.3: he came and stayed through a batch of antiseptics (each one its own cycle, 2 min apart) and left after the last. He stood at the station's corner; m1.4 picks a side of the station. Retest on m1.5 (m1.4 froze him 25 m short: it gave up 20 s after sending him, while he was still walking) |
+| 3 | OK on m1.3: he came and stayed through a batch of antiseptics (each one its own cycle, 2 min apart) and left after the last. He stood at the station's corner; m1.4 picks a side of the station. Retest on m1.6 (m1.4 froze him 25 m short while he was still walking; m1.5 stopped him at the top of the stairs, 10 m out, because the side it picked could not be walked to) |
 | 4 | OK on m1.3, and replaced by a harder check: `legends test follow alchemist01`, far past 50 m, fast travel, gliding, then `legends test stop`. He came home still owning his bed, no house icon. Kiln's #6 fix holds in a solo world. On a long glide he is teleported beside you in mid-air and falls, no damage |
-| 5 | Not run cleanly on m1.3: a cycle started while Marshall still counted as near, and Balthazar paced about 3 m because the corner spot was behind a wall. m1.4 works from where he stands after 20 s. Retest on m1.5 (m1.4 froze him 25 m short: it gave up 20 s after sending him, while he was still walking) |
+| 5 | Not run cleanly on m1.3: a cycle started while Marshall still counted as near, and Balthazar paced about 3 m because the corner spot was behind a wall. m1.4 works from where he stands after 20 s. Retest on m1.6 (m1.4 froze him 25 m short while he was still walking; m1.5 stopped him at the top of the stairs, 10 m out, because the side it picked could not be walked to) |
 | 6 | OK on m1.3: Rested refreshed, Protective Barrier (0xefc72030) showed, both toasts showed (bottom right) |
 | 7 | OK on m1.3. Ticked mid-cycle, he came at the next cycle |
 | 8 | OK on m1.3 (with no topic the talk opens straight to his craft panel) |

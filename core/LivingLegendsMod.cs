@@ -56,10 +56,11 @@ public sealed partial class LivingLegendsMod : Mod
     readonly Dictionary<(EntityId Npc, EntityId Player), ulong> farewellOwed = new();
     readonly Dictionary<EntityId, Job> working = new();
 
-    // A villager at a station: where he stood before, the station and the spot by it, when he goes back, the player whose
-    // station it is, his closest approach so far and when he last got closer, and whether he has stopped walking to it.
-    readonly record struct Job(WorldPosition From, EntityId Station, WorldPosition Spot, ulong Until, EntityId By,
-        double Closest, ulong GainedAt, bool Settled);
+    // A villager at a station: where he stood before, the station, where it stands, the spot he walks to and the sides
+    // tried (a bit each), when he goes back, the player whose station it is, his closest approach to the spot and when
+    // he last got closer, and whether he has stopped walking.
+    readonly record struct Job(WorldPosition From, EntityId Station, WorldPosition At, WorldPosition Spot, int Tried,
+        ulong Until, EntityId By, double Closest, ulong GainedAt, bool Settled);
 
     public override void OnLoad()
     {
@@ -481,23 +482,30 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
     // Stand a step to the side of the station, not inside it.
-    // 1.6 m out from one of the station's four sides, square to its facing. Which side a model calls its front isn't
-    // known per template, so he takes the side nearest to where he comes from: in a room that's the open floor more
-    // often than the wall. The old fixed corner put him behind a wall at the Alchemy Station, and he paced there.
-    WorldPosition SpotBy(EntityId station, WorldPosition at, WorldPosition from)
+    // 1.6 m out from each of the station's four sides, square to its facing (World.Transform's yaw). Which side a model
+    // calls its front isn't known per template, and a side against a wall can't be walked to, so he tries the nearest
+    // side first and the next one when he stops getting closer. The old fixed corner put him behind a wall at the
+    // Alchemy Station, and he paced there.
+    static WorldPosition[] Sides(EntityId station, WorldPosition at)
     {
         double yaw = 0;
         try { yaw = (World.Transform(station)?.YawDegrees ?? 0) * Math.PI / 180; }
         catch (KilnUnavailableException) { }
-        var best = at;
-        var bestD = double.MaxValue;
-        for (var side = 0; side < 4; side++)
+        var sides = new WorldPosition[4];
+        for (var i = 0; i < 4; i++)
         {
-            var a = yaw + side * Math.PI / 2;
-            var spot = new WorldPosition(at.X + 1.6 * Math.Sin(a), at.Y, at.Z + 1.6 * Math.Cos(a));
-            var d = spot.DistanceTo(from);
-            if (d < bestD) (best, bestD) = (spot, d);
+            var a = yaw + i * Math.PI / 2;
+            sides[i] = new WorldPosition(at.X + 1.6 * Math.Sin(a), at.Y, at.Z + 1.6 * Math.Cos(a));
         }
+        return sides;
+    }
+
+    // The untried side nearest to where he is now; tried is a bit per side. -1 when every side has been tried.
+    static int NearestSide(WorldPosition[] sides, int tried, WorldPosition from)
+    {
+        var best = -1;
+        for (var i = 0; i < 4; i++)
+            if ((tried & (1 << i)) == 0 && (best < 0 || sides[i].DistanceTo(from) < sides[best].DistanceTo(from))) best = i;
         return best;
     }
 
@@ -511,11 +519,12 @@ public sealed partial class LivingLegendsMod : Mod
         try
         {
             var from = working.TryGetValue(v.Entity, out var w) ? w.From : v.Position!.Value;
-            var spot = SpotBy(station, at, v.Position!.Value);
+            var side = NearestSide(Sides(station, at), 0, v.Position!.Value);
+            var spot = Sides(station, at)[side];
             // HoldAt leaves his home and bed alone (Stay used to make the spot his home, #6) and walks him back
             // whenever his routine pulls him more than 4 m off.
             v.HoldAt(spot, shift);
-            working[v.Entity] = new Job(from, station, spot, step + (ulong)shift.TotalSeconds * StepsPerSecond, by, double.MaxValue, step, false);
+            working[v.Entity] = new Job(from, station, at, spot, 1 << side, step + (ulong)shift.TotalSeconds * StepsPerSecond, by, double.MaxValue, step, false);
             Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} works at the station at {at}, standing at {spot}");
             return true;
         }
@@ -548,12 +557,13 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
     // He walks on until he is within 4 m or stops getting closer. 8 s without gaining half a metre means the game's walk
-    // can't get him there (a wall, another floor), and the hold would keep turning him round, so he works from where
-    // he stands. Timing it from the send (m1.4) froze him 25 m short while he was still on his way.
+    // can't get him to that side (a wall, another floor), so he tries the next side, and once all four have failed he
+    // works from where he stands, or the hold would keep turning him round. Timing it from the send (m1.4) froze him
+    // 25 m short while he was still on his way.
     void Settle(Villager v, Job w)
     {
-        if (w.Settled || v.Position is not { } at) return;
-        var d = at.DistanceTo(w.Spot);
+        if (w.Settled || v.Position is not { } here) return;
+        var d = here.DistanceTo(w.Spot);
         if (d <= 4)
         {
             working[v.Entity] = w with { Settled = true };
@@ -565,14 +575,27 @@ public sealed partial class LivingLegendsMod : Mod
             return;
         }
         if (step < w.GainedAt + 8 * StepsPerSecond) return;
-        working[v.Entity] = w with { Settled = true };
+        var name = VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?");
+        var left = TimeSpan.FromSeconds((w.Until - step) / (double)StepsPerSecond);
+        var sides = Sides(w.Station, w.At);
+        var next = NearestSide(sides, w.Tried, here);
         try
         {
-            v.HoldAt(at, TimeSpan.FromSeconds((w.Until - step) / (double)StepsPerSecond));
-            working[v.Entity] = w with { Spot = at, Settled = true };
-            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} stopped getting closer {d:0} m out; works from {at}");
+            if (next >= 0)
+            {
+                v.HoldAt(sides[next], left);
+                working[v.Entity] = w with { Spot = sides[next], Tried = w.Tried | 1 << next, Closest = double.MaxValue, GainedAt = step };
+                Log.Info($"job: {name} stopped getting closer {d:0} m out; tries the side at {sides[next]}");
+                return;
+            }
+            v.HoldAt(here, left);
+            working[v.Entity] = w with { Spot = here, Settled = true };
+            Log.Info($"job: {name} can't reach any side of the station; works from {here}");
         }
-        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
+        {
+            working[v.Entity] = w with { Settled = true };
+        }
     }
 
     // Jobs switched off: everyone at a station walks back on the next pass.
