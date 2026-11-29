@@ -67,6 +67,17 @@ internal sealed class PlayerBuffs
         if (!h.Busy && h.Applied && h.Session.IsOnline && core.Step >= h.SafeToRemove) _ = Remove(player, buff, h);
     }
 
+    public void Respawned(EntityId player)
+    {
+        foreach (var (k, h) in held)
+        {
+            if (k.Player != player || !h.Session.IsOnline || !h.Applied || h.Busy || h.By.Count == 0) continue;
+            if (Active(player, k.Buff) != false) continue;
+            h.Applied = false;
+            h.Due = core.Step + Gap; // let proximity update after an altar respawn
+        }
+    }
+
     public void Reset() => held.Clear();
 
     public void Unload()

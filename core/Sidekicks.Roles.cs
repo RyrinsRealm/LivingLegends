@@ -70,7 +70,12 @@ internal sealed partial class Sidekicks
         if (roleBuffs.Count == 0 && !State.Sidekicks.Values.Any(r => r.Mode == SidekickMode.Follow)) return;
         List<Villager> all;
         try { all = Villagers.List().ToList(); }
-        catch (KilnUnavailableException) { return; }
+        catch (KilnUnavailableException ex)
+        {
+            WarnOnce("buff-range", $"sidekick: cannot check companion range: {ex.Message}");
+            foreach (var who in roleBuffs.Keys.ToList()) RoleBuffOff(who);
+            return;
+        }
         foreach (var (who, rec) in State.Sidekicks)
         {
             Player? p = present.Values.FirstOrDefault(x => x.Key == who).Player;
