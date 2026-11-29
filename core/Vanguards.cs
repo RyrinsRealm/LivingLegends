@@ -464,6 +464,12 @@ internal sealed class Vanguards
         if (!r.Ok) Log.Warn($"vanguard: {Name(key)}: stand down refused: {r.Refusal} ({r.Reason})");
     }
 
+    public void Recovered(uint npcId)
+    {
+        // Kiln emits recovery before it tries to restore the brain. Its rollback emits no order-ended event.
+        if (PostOf(npcId) is { } found) toOrder.Add(found.Key);
+    }
+
     public void CombatChanged(VillagerCombatChangedEvent e)
     {
         if (PostOf(e.Villager.NpcId) is not { } found) return;
@@ -474,8 +480,7 @@ internal sealed class Vanguards
         }
         Log.Info($"vanguard: {Name(found.Post.Villager)}: {e.From} -> {e.To} ({e.Reason})");
         // His order ended though he is still posted (he left the world, say): order him again once he is back.
-        if (e.Reason == VillagerCombatChange.Recovered ||
-            e.Order is null && e.Reason is not VillagerCombatChange.Stand and not VillagerCombatChange.ModUnloaded)
+        if (e.Order is null && e.Reason is not VillagerCombatChange.Stand and not VillagerCombatChange.ModUnloaded)
             toOrder.Add(found.Key);
     }
 
