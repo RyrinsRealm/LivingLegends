@@ -748,6 +748,24 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
 
+    // Tests that need a time of day (a sleeper, a morning routine) set it instead of waiting for it.
+    [Command("legends test time", Description = "Sets the time of day: legends test time 22:00|noon|dusk|dawn|midnight", Permission = CommandPermission.Admin)]
+    string TestTime(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        var when = text.Trim();
+        if (when.Length == 0) return "legends test time 22:00 (or noon, dusk, dawn, midnight)";
+        try
+        {
+            Time.Set(when, TimeSetMode.Forward);
+            return $"Time set to {when}.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or FormatException or KilnUnavailableException or InvalidOperationException)
+        {
+            return $"Time not set: {ex.Message}";
+        }
+    }
+
     // Rested by default (0xcdbe9c80): ApplyBuffById takes the game's buff id, so the test needs no GUID and no buff of
     // our own.
     [Command("legends test buff", Description = "Gives you Rested (or any game buff by its 0x id) for 60 s: legends test buff [0x id]", Permission = CommandPermission.Admin)]
