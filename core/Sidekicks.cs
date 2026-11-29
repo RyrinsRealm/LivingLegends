@@ -47,8 +47,8 @@ internal sealed class Sidekicks
     readonly HashSet<string> testRoles = new();
     // Since when each Sidekick's player has been out of the world (villager key -> step).
     readonly Dictionary<string, ulong> ownerGone = new();
-    // Players in game (entity -> player key), kept by Players.JoinedOrPresent and Players.Left.
-    readonly Dictionary<EntityId, string> present = new();
+    // Players in game (entity -> player key and player), kept by Players.JoinedOrPresent and Players.Left.
+    readonly Dictionary<EntityId, (string Key, Player Player)> present = new();
     // Players who just arrived, whose Sidekick follows or waits again once he is in the world (key -> until step).
     readonly Dictionary<string, (Player Player, ulong Until)> arrived = new();
     bool hooked;
@@ -412,16 +412,20 @@ internal sealed class Sidekicks
                 return;
             }
         }
-        // Each Sidekick out waits for their player from now: the join pass at the next step clears those in game, and
-        // the others go home after the grace.
+        // A player who arrived before the world's data was loaded counts as arriving now. Each other Sidekick out waits
+        // for their player from now: the join pass at the next step clears those in game, and the rest go home after
+        // the grace.
         foreach (var (who, rec) in State.Sidekicks)
-            if (rec.Mode != SidekickMode.Home && !present.ContainsValue(who)) ownerGone.TryAdd(rec.Villager, core.Step);
+        {
+            if (present.Values.FirstOrDefault(x => x.Key == who) is { Player: not null } here) arrived[who] = (here.Player, core.Step + ArriveWindow);
+            else if (rec.Mode != SidekickMode.Home) ownerGone.TryAdd(rec.Villager, core.Step);
+        }
     }
 
     void Arrived(Player p)
     {
         var who = PlayerKey(p);
-        present[p.Entity] = who;
+        present[p.Entity] = (who, p);
         if (!State.Sidekicks.TryGetValue(who, out var rec)) return;
         ownerGone.Remove(rec.Villager);
         arrived[who] = (p, core.Step + ArriveWindow);
@@ -429,7 +433,8 @@ internal sealed class Sidekicks
 
     void Gone(Player p)
     {
-        if (!present.Remove(p.Entity, out var who)) return;
+        if (!present.Remove(p.Entity, out var gone)) return;
+        var who = gone.Key;
         arrived.Remove(who);
         if (State.Sidekicks.TryGetValue(who, out var rec) && rec.Mode != SidekickMode.Home) ownerGone.TryAdd(rec.Villager, core.Step);
     }
