@@ -33,8 +33,8 @@ internal sealed class Vanguards
     // step later). Short enough that a player who drops out of the world inside the base, where the core can no longer
     // take it off, keeps it a few minutes at most.
     static readonly TimeSpan AuraTime = TimeSpan.FromMinutes(10);
-    // On again AuraGap after the removal.
-    const ulong AuraRenew = 570 * Second, AuraGap = 2 * Second;
+    // Renewed AuraLead before it runs out; on again AuraGap after the removal.
+    const ulong AuraRenew = 570 * Second, AuraLead = 30 * Second, AuraGap = 2 * Second;
 
     // Tales of the raid. A homecoming counts after this long out of that base (or out of the world). The chance starts at
     // the design's 20% and grows by 10 points for each homecoming in a row without a tale, up to 60%, so a player who keeps
@@ -548,6 +548,13 @@ internal sealed class Vanguards
             aura.ApplyAt = off.At + AuraGap;
             return;
         }
+        // Still on from before (back in the world within its time, a hot reload): an application keeps the time it has
+        // left, so the renewal goes by that.
+        if (TimeLeft(player, buff) is { } left)
+        {
+            aura.RenewAt = core.Step + (left > AuraLead ? left - AuraLead : 0);
+            return;
+        }
         aura.RenewAt = core.Step + AuraRenew;
         _ = ApplyAura(player, buff);
     }
@@ -559,6 +566,18 @@ internal sealed class Vanguards
         if (a.ApplyAt != 0) return;
         aurasOff[player] = (a.Buff, core.Step);
         _ = RemoveAura(player, a.Buff);
+    }
+
+    // Steps of this buff the player has left: null when they don't have it, 0 when the game doesn't say.
+    static ulong? TimeLeft(EntityId player, uint buff)
+    {
+        try
+        {
+            foreach (var b in Abilities.BuffsOf(player))
+                if (b.Is(buff)) return b.Remaining is { } r && r > TimeSpan.Zero ? (ulong)(r.TotalSeconds * Second) : 0;
+        }
+        catch (KilnUnavailableException) { }
+        return null;
     }
 
     void Auras()
