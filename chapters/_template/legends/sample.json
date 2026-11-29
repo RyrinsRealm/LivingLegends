@@ -27,6 +27,32 @@
         "wait": [ "I'll hold the fort. Well. The tree." ],
         "home": [ "Back to the shavings, then." ]
       }
+    },
+    "carpenter_assistant_01": {
+      "name": "Aunt Braelyn",
+      // Placeholders that show the format. Only used once a chapter (or `legends test vanguard`) makes her a Vanguard.
+      "vanguard": {
+        // Said by the base's other villagers now and then while she guards it.
+        "safer": [
+          "With Aunt Braelyn on watch, nobody touches my planks.",
+          "Braelyn measured the walls twice. The scavengers only tried them once."
+        ],
+        // Tales of the raid, by biome (`legends biome` in game says where you stand), "any" for the rest.
+        "tales": {
+          "grassland": [
+            [ "Scavengers came over the east hill while you were out.", "I'd braced that wall already. Twice.",
+              "They left with splinters and a lesson in load-bearing." ]
+          ],
+          "any": [
+            [ "Something big sniffed at the gate last night.", "I told it the gate was rated for trolls. It believed me." ],
+            { "lines": [ "You missed a fine scrap, {player}.", "One of them dropped this on the way out. Finders, keepers." ],
+              "gift": { "item": "Ring_T1_Ring_of_Health" } },
+            // A rarer gift: only after three of her tales.
+            { "lines": [ "Third raid this month. I've started keeping score.", "Here. For coming home so often. Don't tell Cade." ],
+              "gift": { "item": "Ring_T2_Ring_of_Health", "minTales": 3 } }
+          ]
+        }
+      }
     }
   }
 }
