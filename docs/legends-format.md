@@ -31,6 +31,9 @@ A chapter's `legends/` folder holds one or more JSON files. Comments (`//`) and 
           "deepforest": ["Good timber. Wasted on trees."],
           "any": ["My boots have seen more of Embervale than I have."]
         },
+        "places": {                                            // optional: lines for the game's named places, by kind
+          "dungeon": ["I don't like {place}."]                   // {place}: the place's name
+        },
         "fight": true                                          // optional: false = he follows without fighting
       },
       "vanguard": {                                            // optional: a Vanguard's lines, tales and switches
@@ -130,7 +133,29 @@ in), and `any` for everywhere. While he follows a player within 12 m of him:
 - At most one biome line in 90 seconds, never the same line twice in a row, none mid-fight, and while another player is
   near too, none with `{player}`. Later chapters add lines like other lines.
 
-Dungeons and regions ("I don't like Hollow Halls") need the name of a place, which Kiln can't look up yet.
+#### Place lines
+
+`"places"`: lines for the game's named places, the ones a player discovers by walking in (Kiln's places: Hollow Halls,
+a village, a district of the capital). The keys are the place's **kind**: `region` (an area the map names without an
+icon: a district, a lake, a peak, a ruined village), `dungeon` (Hollow Halls, dungeons, ancient vaults, hidden tombs,
+shroud lairs, elixir wells) and `pointofinterest` (villages, camps, farms, mines, caves, enemy camps, flame shrines,
+spires, obelisks and the like). `legends place` says which place you stand in, and its kind. `{place}` in a place line
+is the place's name as the game shows it, so `"dungeon": ["I don't like {place}."]` says "I don't like Hollow Halls."
+there.
+
+The kind is the key because it is the same in every language and build. A place's name is not: it is the game's text in
+the language of the game that hosts the world, and on a dedicated server Kiln's English catalog or, without it, a name
+made from the game's template name.
+
+Place lines go with the biome lines, by their rules (while he follows a player within 12 m of him):
+
+- **Into a place:** once he has been 10 seconds in a named place other than the one he last spoke about, he says one of
+  the lines for its kind, before any biome line. The place he sets out from counts as spoken about. Leaving a place, or
+  a place whose kind has no lines, says nothing. Places nest (a district of the capital): the most specific one counts.
+- The now-and-then lines stay the biome's and `any`. One cooldown for both kinds of line: at most one in 90 seconds,
+  never the same line twice in a row, none mid-fight, and while another player is near too, none with `{player}`.
+  Later chapters add lines like other lines.
+- Near the edge of a big place Kiln's answer of where it ends is approximate.
 
 ### Vanguards
 

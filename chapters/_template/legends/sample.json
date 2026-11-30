@@ -44,6 +44,13 @@
           "grassland": [ "Good flat ground. You could build a whole town on this." ],
           "deepforest": [ "Look at the timber in these trees. Cade would weep." ],
           "any": [ "My knees know every hill we've climbed today.", "Mind your footing, {player}." ]
+        },
+        // A line when she comes into one of the game's named places, by its kind, said before a biome line. {place} is
+        // the place's name. `legends place` says where you stand and its kind.
+        "places": {
+          "region": [ "{place}. I'd heard the name. Smaller than the stories." ],
+          "dungeon": [ "I don't like {place}. Nothing down here was built to last." ],
+          "pointofinterest": [ "{place}. Somebody built this once. Badly, but they built it." ]
         }
         // "fight": false would keep her from fighting beside you.
       },

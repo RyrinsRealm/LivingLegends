@@ -98,6 +98,9 @@ public sealed class SidekickLines
     public List<string>? Buffs { get; set; }
     // Lines about where he is, by biome (the game's biome names in lower case, as for Vanguards' tales), and "any".
     public Dictionary<string, List<string>> Biomes { get; set; } = new();
+    // Lines for when he comes into one of the game's named places, by the place's kind (Kiln's PlaceKind in lower case:
+    // "region", "dungeon", "pointofinterest"); "{place}" in a line is the place's name. Said before a biome line.
+    public Dictionary<string, List<string>> Places { get; set; } = new();
     // false: he follows without fighting. Null or true: he fights beside his player (when he has a combat body).
     public bool? Fight { get; set; }
 }
@@ -118,7 +121,7 @@ public sealed class JobSpec
     public double Range { get; set; } = 25;
 }
 
-// Every chapter's villagers merged: later chapters add lines (Sidekick and Vanguard lines, biome lines and tales too) to
+// Every chapter's villagers merged: later chapters add lines (Sidekick, Vanguard, biome and place lines, tales too) to
 // earlier ones; a job, a role, a Vanguard's aura, a Sidekick's buffs, a fight switch is the last one given.
 public sealed class Chapters
 {
@@ -202,6 +205,7 @@ public sealed class Chapters
                 Entries(sk.Home, "sidekick.home");
                 if (sk.Buffs is not null) Entries(sk.Buffs, "sidekick.buffs");
                 foreach (var lines in sk.Biomes.Values) Entries(lines, "sidekick.biomes");
+                foreach (var lines in sk.Places.Values) Entries(lines, "sidekick.places");
             }
             if (v.Vanguard is not { } vg) continue;
             Entries(vg.Safer, "vanguard.safer");
@@ -240,6 +244,11 @@ public sealed class Chapters
                 foreach (var (biome, lines) in sk.Biomes)
                 {
                     if (!have.Sidekick.Biomes.TryGetValue(biome, out var list)) have.Sidekick.Biomes[biome] = list = [];
+                    list.AddRange(lines);
+                }
+                foreach (var (kind, lines) in sk.Places)
+                {
+                    if (!have.Sidekick.Places.TryGetValue(kind, out var list)) have.Sidekick.Places[kind] = list = [];
                     list.AddRange(lines);
                 }
                 have.Sidekick.Buffs = sk.Buffs ?? have.Sidekick.Buffs;

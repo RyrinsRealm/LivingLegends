@@ -1,11 +1,11 @@
-# Living Legends Sidekicks test (core 0.0.1-sk.2, sample chapter 0.0.5)
+# Living Legends Sidekicks test (core 0.0.1-sk.2, sample chapter 0.0.6)
 
 Sidekicks, stage 1 (#19): a villager follows you, waits where you say, goes home, and keeps their bed (#6). Play on
 your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.35 or later (mod API 0.2.32). Since
 31.33 Follow and Wait keep his home and bed, Follow wakes a sleeper, and the morning routine no longer takes a follower
 away.
 
-Install: drag `living-legends-0.0.1-sk.2.zip` (the core) and `living-legends-sample-0.0.5.zip` (the sample chapter,
+Install: drag `living-legends-0.0.1-sk.2.zip` (the core) and `living-legends-sample-0.0.6.zip` (the sample chapter,
 with a few Sidekick lines for Cade, and Aunt Braelyn's for stage 2 below) into the Kiln launcher. Start the game, load the test world, stand in Cade's
 base.
 
@@ -158,6 +158,18 @@ once you have landed, never in mid-air. Follow and the fight's escort both work 
 | L5 | Keep her following 10 minutes, no fights | Now and then (every 5 to 10 minutes) one of "My knees know every hill …", "Mind your footing, {your name}." or her biome's line | |
 | L6 | During a fight | No biome lines | |
 
+### Place lines
+
+The sample gives her one line for each kind of the game's named places: `region`, `dungeon`, `pointofinterest`.
+
+| # | What you do | What should happen | Result |
+| --- | --- | --- | --- |
+| P1 | `legends place` in her base | The place you stand in and its kind ("<name>: region"), or "in no named place". Write it down | |
+| P2 | With her following, `legends test placeline` (stand in a named place first if P1 said none) | She says the line for that kind with the place's name in it, e.g. "I don't like Hollow Halls. …" in a dungeon. kiln.log: "Aunt Braelyn comes into <name> (<kind>): …" | |
+| P3 | Walk (or glide) with her into another named place (`legends place` says it changed: a village, a camp, a region next door) and stay 10 s | Her line for its kind comes first, before any biome line, even if the biome changed too (at most one line in 90 s, so wait if she just spoke) | |
+| P4 | Walk back and forth over the edge of a place a few times quickly | No line for each crossing | |
+| P5 | Walk back into the place she last spoke about | Nothing new for it | |
+
 ### Reload
 
 | # | What you do | What should happen | Result |
@@ -178,7 +190,8 @@ two daggers; the sample has no buffs or lines for him).
 | MM3 | Both look at their buff bars | Only P1 has Tower | |
 | MM4 | P2 leaves the world during a fight | Hugo stands down. About a minute later he goes home (as in M4), and comes back to P2 when P2 joins again | |
 
-On a dedicated server run F1 to F5, B1 to B3 and L4 again, typing every command in chat with a leading `/`.
+On a dedicated server run F1 to F5, B1 to B3, L4 and P1 to P2 again, typing every command in chat with a leading `/`.
+There the place names are English (with Kiln's catalog on the server) or made from the game's names.
 
-`legends test escort [seconds]`, `legends test song` and `legends test biomeline` are test commands (admin): they act on
-the Sidekick of the player who runs them.
+`legends test escort [seconds]`, `legends test song`, `legends test biomeline` and `legends test placeline` are test
+commands (admin): they act on the Sidekick of the player who runs them.

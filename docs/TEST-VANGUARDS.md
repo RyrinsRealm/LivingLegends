@@ -1,12 +1,12 @@
-# Living Legends Vanguards test (core 0.0.1-vg.1, sample chapter 0.0.4)
+# Living Legends Vanguards test (core 0.0.1-sk.2, sample chapter 0.0.6)
 
 Vanguards, stage 1 (#20): a villager guards a base, players inside it get a protection buff, the base's other villagers
 say they feel safer, he tells tales of the raid when you come home (sometimes with a gift), and he fights what comes
 near his base. Play on your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.35 or later
 (mod API 0.2.32).
 
-Install: drag `living-legends-0.0.1-vg.1.zip` (the core) and `living-legends-sample-0.0.4.zip` (the sample chapter,
-now with placeholder Vanguard lines for Aunt Braelyn) into the Kiln launcher. **Restart the game** after installing: the
+Install: drag `living-legends-0.0.1-sk.2.zip` (the core) and `living-legends-sample-0.0.6.zip` (the sample chapter,
+with placeholder Vanguard lines for Aunt Braelyn) into the Kiln launcher. **Restart the game** after installing: the
 core now gives the fighting Vanguards a combat body before the game starts, so it can't be swapped in while the game
 runs. Load the test world and stand in the base where Aunt Braelyn (the carpenter's assistant) lives.
 
