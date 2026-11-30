@@ -46,7 +46,7 @@ sealed class OptionsWindow
             CloseButton = true,
             CloseOnEscape = true,
             Width = 540,
-            Height = 500,
+            Height = 580,
         });
     }
 
@@ -92,6 +92,12 @@ sealed class OptionsWindow
         ui.TextDisabled("Stand where a villager should work, right beside the station, and press the button.");
         ui.TextDisabled("From then on, whoever works that station walks to this spot.");
         if (ui.Button("Teach a work spot here")) changes.Enqueue(mod.TeachWorkSpot);
+        ui.Spacing();
+        ui.TextDisabled("Can't find the way? Walk the route from his part of the house, adding a path point at each");
+        ui.TextDisabled("turn or stair (top, then bottom), then teach the work spot at the station.");
+        if (ui.Button("Add a path point here")) changes.Enqueue(mod.AddPathPoint);
+        ui.SameLine();
+        if (ui.Button("Clear path points")) changes.Enqueue(mod.ClearPathPoints);
 
         ui.Spacing();
         ui.Separator();

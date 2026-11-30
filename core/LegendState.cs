@@ -37,6 +37,9 @@ public sealed class LegendState
     // Where a worker stands at a station, taught by a player from the Options window, by the station's key
     // (LivingLegendsMod.StationKey: its template and where it stands, so moving the station means teaching it again).
     public Dictionary<string, Spot> WorkSpots { get; set; } = new();
+    // The path points a worker walks through on the way to a station's work spot, in order, by the same key. Taught with
+    // the work spot: points added in the Options window go with the next spot taught.
+    public Dictionary<string, List<Spot>> WorkRoutes { get; set; } = new();
     // The "teach your villagers where to stand" notice has been shown in this world.
     public bool WorkSpotHintShown { get; set; }
 }

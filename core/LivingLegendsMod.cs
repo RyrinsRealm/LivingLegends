@@ -62,9 +62,11 @@ public sealed partial class LivingLegendsMod : Mod
 
     // A villager at a station: where he stood before, the station, where it stands, the spot he walks to and the spots
     // tried (a bit each), when he goes back, the player whose station it is, his closest approach to the spot, where he
-    // stood when he last made progress and when, and whether he has stopped walking.
+    // stood when he last made progress and when, whether he has stopped walking, and a taught route: its path points,
+    // the one he is walking to (Route.Length once he is on the last leg) and his work spot at the end of it.
     readonly record struct Job(WorldPosition From, EntityId Station, WorldPosition At, WorldPosition Spot, int Tried,
-        ulong Until, EntityId By, double Closest, WorldPosition Anchor, ulong GainedAt, bool Settled);
+        ulong Until, EntityId By, double Closest, WorldPosition Anchor, ulong GainedAt, bool Settled,
+        WorldPosition[] Route, int Leg, WorldPosition Goal);
 
     public override void OnLoad()
     {
@@ -131,6 +133,7 @@ public sealed partial class LivingLegendsMod : Mod
         working.Clear();
         stationTest = null;
         testFollowers.Clear();
+        routeDraft.Clear();
         sidekicks.Reset();
         vanguards.Reset();
         Buffs.Reset();
@@ -620,11 +623,18 @@ public sealed partial class LivingLegendsMod : Mod
             // rather than wandering off to a guess.
             int tried;
             WorldPosition spot;
+            WorldPosition[] route = [];
+            var leg = 0;
             var info = ReadStation(station);
             if (info is not null && State.WorkSpots.TryGetValue(StationKey(info), out var taught))
             {
                 spot = taught.ToPosition();
                 tried = 0xFF;
+                if (State.WorkRoutes.TryGetValue(StationKey(info), out var points) && points.Count > 0)
+                {
+                    route = points.Select(x => x.ToPosition()).ToArray();
+                    leg = FirstLeg(route, spot, v.Position!.Value);
+                }
             }
             else
             {
@@ -640,12 +650,15 @@ public sealed partial class LivingLegendsMod : Mod
             }
             // HoldAt leaves his home and bed alone (Stay used to make the spot his home, #6) and walks him back
             // whenever his routine pulls him more than 4 m off.
+            var goal = spot;
+            if (leg < route.Length) spot = route[leg];
             v.HoldAt(spot, shift);
             // GainedAt starts 15 s ahead: getting up from a bench or out of bed, or turning round, can take that long
             // before he gains a step (m1.16: given up on 10 s after a time jump woke him).
             working[v.Entity] = new Job(from, station, at, spot, tried, Step + (ulong)shift.TotalSeconds * StepsPerSecond, by,
-                double.MaxValue, v.Position!.Value, Step + 15 * StepsPerSecond, false);
-            Log.Info($"job: {name} works at the station at {at}, standing at {spot}{(tried == 0xFF ? " (taught)" : "")}");
+                double.MaxValue, v.Position!.Value, Step + 15 * StepsPerSecond, false, route, leg, goal);
+            Log.Info($"job: {name} works at the station at {at}, standing at {goal}{(tried == 0xFF ? " (taught)" : "")}"
+                     + (leg < route.Length ? $", by way of path point {leg + 1} of {route.Length}" : ""));
             return true;
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
@@ -677,8 +690,46 @@ public sealed partial class LivingLegendsMod : Mod
         Log.Info($"station offset: {s.Template} ahead {ahead:0.00} right {right:0.00} up {up:0.00} (yaw {yaw:0})");
     }
 
+    // Where on a taught route he starts: the path point nearest to him, or past the end when he is already nearer his
+    // spot than to any point (sent again from beside the station, he shouldn't walk back up the stairs).
+    static int FirstLeg(WorldPosition[] route, WorldPosition spot, WorldPosition from)
+    {
+        var best = route.Length;
+        var bestD = from.DistanceTo(spot);
+        for (var i = 0; i < route.Length; i++)
+            if (from.DistanceTo(route[i]) < bestD) (best, bestD) = (i, from.DistanceTo(route[i]));
+        return best;
+    }
+
     // A station as the save knows it: its template and where it stands, to the metre. Entity ids change between loads.
     static string StationKey(StationInfo s) => $"{s.Template}@{s.Position.X:0},{s.Position.Y:0},{s.Position.Z:0}";
+
+    // Path points added since the last work spot was taught, in order. Session only: they belong to the next spot taught.
+    readonly List<Spot> routeDraft = new();
+
+    // From the Options window, on the tick thread, for the host's player (as TeachWorkSpot).
+    internal void AddPathPoint()
+    {
+        if (!Ready) return;
+        if (Players.All.FirstOrDefault(p => PosOf(p) is not null) is not { } p || PosOf(p) is not { } here) return;
+        if (routeDraft.Count == 8)
+        {
+            Notify(p.Entity, "Eight path points is the most. Teach the work spot at the station now.", ToastKind.Warning);
+            return;
+        }
+        routeDraft.Add(Spot.Of(here));
+        Notify(p.Entity, $"Path point {routeDraft.Count} saved. Add the next one, or teach the work spot at the station.");
+        Log.Info($"work spot: path point {routeDraft.Count} at {Spot.Of(here)}");
+    }
+
+    internal void ClearPathPoints()
+    {
+        if (!Ready) return;
+        var p = Players.All.FirstOrDefault(x => PosOf(x) is not null);
+        var n = routeDraft.Count;
+        routeDraft.Clear();
+        if (p is not null) Notify(p.Entity, n == 0 ? "No path points to clear." : $"Cleared {n} path point{(n == 1 ? "" : "s")}.");
+    }
 
     // From the Options window, on the tick thread. The window is drawn on the host's own game, so it acts for the
     // host's player (the first one Kiln has a position for, as in a solo world). A joined player's window would need a
@@ -696,13 +747,17 @@ public sealed partial class LivingLegendsMod : Mod
             return;
         }
         State.WorkSpots[StationKey(s)] = Spot.Of(here);
+        // Teaching a spot again without points clears the old route, so a station can go back to a straight walk.
+        State.WorkRoutes[StationKey(s)] = routeDraft.ToList();
+        var via = routeDraft.Count == 0 ? "" : $" by way of {routeDraft.Count} path point{(routeDraft.Count == 1 ? "" : "s")}";
+        routeDraft.Clear();
         var template = (s.Template ?? "").ToLowerInvariant();
         var who = chapters.Villagers.Where(kv => kv.Value.Job is { } j && j.Stations.Any(x => template.Contains(x.ToLowerInvariant())))
             .Select(kv => VillagerKeys.NameOf(kv.Key)).ToList();
         Notify(p.Entity, who.Count == 0
             ? $"Saved for the {s.DisplayName}. Nobody's job uses it yet."
-            : $"{string.Join(" and ", who)} will stand here to work the {s.DisplayName}.", ToastKind.Success);
-        Log.Info($"work spot: {StationKey(s)} taught at {Spot.Of(here)}");
+            : $"{string.Join(" and ", who)} will stand here to work the {s.DisplayName}{via}.", ToastKind.Success);
+        Log.Info($"work spot: {StationKey(s)} taught at {Spot.Of(here)}{via}");
         LogStationOffset(s, here);
     }
 
@@ -742,6 +797,25 @@ public sealed partial class LivingLegendsMod : Mod
     {
         if (w.Settled || v.Position is not { } here) return;
         var d = here.DistanceTo(w.Spot);
+        // On a taught route: within 2.5 m of a path point (or stuck short of it) he heads for the next one, then his spot.
+        if (w.Leg < w.Route.Length)
+        {
+            var stuck = d > 2.5 && !(d < w.Closest - 0.5 || here.DistanceTo(w.Anchor) > 4) && Step >= w.GainedAt + 20 * StepsPerSecond;
+            if (d > 2.5 && !stuck)
+            {
+                if (d < w.Closest - 0.5 || here.DistanceTo(w.Anchor) > 4)
+                    working[v.Entity] = w with { Closest = Math.Min(d, w.Closest), Anchor = here, GainedAt = Math.Max(w.GainedAt, Step) };
+                return;
+            }
+            var nextLeg = w.Leg + 1;
+            var target = nextLeg < w.Route.Length ? w.Route[nextLeg] : w.Goal;
+            try { v.HoldAt(target, TimeSpan.FromSeconds((w.Until - Step) / (double)StepsPerSecond)); }
+            catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { return; }
+            working[v.Entity] = w with { Leg = nextLeg, Spot = target, Closest = double.MaxValue, Anchor = here, GainedAt = Step + 5 * StepsPerSecond };
+            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} {(stuck ? $"stuck {d:0} m short of" : "reached")} path point {w.Leg + 1}; "
+                     + (nextLeg < w.Route.Length ? $"on to point {nextLeg + 1}" : "on to his work spot"));
+            return;
+        }
         if (d <= 4)
         {
             working[v.Entity] = w with { Settled = true };
