@@ -90,19 +90,10 @@ internal sealed partial class Sidekicks
     {
         if (!((PlayerRef)p).IsOnline || !State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return;
         var calmAt = until ?? (core.Step + CalmAfter);
+        // An order Kiln drops later says so (CombatChanged, Refused), so one in escorts is in effect or waits for a talk.
         if (escorts.TryGetValue(rec.NpcId, out var on))
         {
-            // A deferred wake or recovery can roll the order back without a combat-changed event.
-            var current = Villagers.Of(on.Villager);
-            if (on.Waiting || current?.NpcId == rec.NpcId && VillagerCombat.Get(current)?.Owner?.Id == LivingLegendsMod.Id)
-            {
-                on.CalmAt = Math.Max(on.CalmAt, calmAt);
-                return;
-            }
-            escorts.Remove(rec.NpcId);
-            if (current?.NpcId == rec.NpcId) Settle(current);
-            retryAt[rec.NpcId] = core.Step + RetryAfter;
-            Log.Warn($"sidekick: {Name(rec.Villager)}'s escort is no longer in effect");
+            on.CalmAt = Math.Max(on.CalmAt, calmAt);
             return;
         }
         if (!FightsOn(rec.Villager) || noFight.Contains(rec.NpcId)) return;
@@ -266,7 +257,7 @@ internal sealed partial class Sidekicks
             return;
         }
         if (!escorts.TryGetValue(v.NpcId, out var x) || x.Villager != v.Entity) return;
-        Log.Info($"sidekick: {Name(x.Key)}: {e.From} -> {e.To} ({e.Reason})");
+        Log.Info($"sidekick: {Name(x.Key)}: {e.From} -> {e.To} ({e.Reason}{(e.Reason == VillagerCombatChange.Refused ? $": {e.Refusal}, {e.RefusalReason}" : "")})");
         if (e.Order is not null || e.Reason == VillagerCombatChange.Stand) return;
         // Kiln ended his escort: his player left (the stage 1 grace sends him home if they stay away), he left the world,
         // the mod unloads, or he got up a civilian walking home (a downing handler, maybe another mod's, set GoHome for
@@ -274,6 +265,14 @@ internal sealed partial class Sidekicks
         escorts.Remove(v.NpcId);
         if (e.Reason == VillagerCombatChange.Gone) ResumeWhenPresent(x);
         else if (e.Reason == VillagerCombatChange.Recovered) Settle(v);
+        // Kiln took the escort, then the game refused his switch (#39: a sleeper's once he was up, a Recover after a
+        // downing). He is a civilian with no order, and the Fight ended his Follow: he follows again, and a hit within
+        // RetryAfter does not order him again at once.
+        else if (e.Reason == VillagerCombatChange.Refused)
+        {
+            retryAt[v.NpcId] = core.Step + RetryAfter;
+            Settle(v);
+        }
     }
 
     // A chapter reload can turn a Sidekick's fighting off.

@@ -123,6 +123,7 @@ her and pick "Come with me.". She answers "Lead on, {your name}. …".
 | F9 | In a fight, pick "Wait here." (or `legends sidekick wait`) | She stands down as soon as the order is taken and holds her position. kiln.log: "stands down from the fight". Walk 30 m: she stays | |
 | F10 | "Come with me.", start another fight, then "Go home." (or `legends sidekick home`) | She stops fighting, says a home line and goes home (as in 12 or 15) | |
 | F11 | `legends test sidekick carpenter01`, take Cade along, start a fight | Cade does not fight; he keeps following. kiln.log, once: "Cade Hawthorn has no combat body in this start …; follows without fighting" | |
+| F12 | After F1 to F10, search kiln.log for "(Refused" (Kiln took her order and the game refused her switch later, e.g. getting up after F7) | Rare. If it is there, the next "sidekick:" line says she "follows <you> again after the fight", and she does: she never stands still while you fight on. She fights again at a hit 10 s or more later | |
 
 No hostile handy? `legends test escort 60` makes your following Sidekick fight beside you for 60 s as in a fight (no
 enemy to hit, so she just escorts you), then F5 follows. Use it for F8 to F10 too.

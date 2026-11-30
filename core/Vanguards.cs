@@ -481,12 +481,6 @@ internal sealed class Vanguards
         if (!r.Ok) Log.Warn($"vanguard: {Name(key)}: stand down refused: {r.Refusal} ({r.Reason})");
     }
 
-    public void Recovered(uint npcId)
-    {
-        // Kiln emits recovery before it tries to restore the brain. Its rollback emits no order-ended event.
-        if (PostOf(npcId) is { } found) toOrder.Add(found.Key);
-    }
-
     public void CombatChanged(VillagerCombatChangedEvent e)
     {
         if (PostOf(e.Villager.NpcId) is not { } found) return;
@@ -495,8 +489,11 @@ internal sealed class Vanguards
             if (e.Order is null) toOrder.Add(found.Key);
             return;
         }
-        Log.Info($"vanguard: {Name(found.Post.Villager)}: {e.From} -> {e.To} ({e.Reason})");
-        // His order ended though he is still posted (he left the world, say): order him again once he is back.
+        Log.Info($"vanguard: {Name(found.Post.Villager)}: {e.From} -> {e.To} ({e.Reason}{(e.Reason == VillagerCombatChange.Refused ? $": {e.Refusal}, {e.RefusalReason}" : "")})");
+        // His order ended though he is still posted (he left the world, say): order him again once he is back. Kiln
+        // refusing his switch to a fighter later (#39: a Recover after a downing, an alarm) keeps the Watch his: he is a
+        // civilian of his base again, his routine takes over, and he still watches from his post (Order is the watch), so
+        // nothing is ordered twice. A Refused that drops the order gets the watch again.
         if (e.Order is null && e.Reason is not VillagerCombatChange.Stand and not VillagerCombatChange.ModUnloaded)
             toOrder.Add(found.Key);
     }

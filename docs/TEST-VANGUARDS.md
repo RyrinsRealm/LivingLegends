@@ -47,6 +47,7 @@ combat body from mod living-legends`. If it is not there, tell me and skip F1 to
 | F2 | Stand next to her while she fights | Her hits never land on you | |
 | F3 | Let the hostile die (or lead it away) and wait 10 s | She goes back to her day. kiln.log: "Fighting -> Civilian (Calm)" | |
 | F4 | If she goes down in a fight | She lies down about 20 s, gets up, and fights on or goes back to watching. She never dies | |
+| F5 | After F1 to F4, search kiln.log for "(Refused" (Kiln took her switch and the game refused it later, e.g. getting up after F4) | Rare. If it is there, she is a civilian of the base again and `legends vanguards` still says Civilian with a Watch order: the next hostile is fought as in F1. No second "watches …" line follows it | |
 
 ### Stand down, and a Vanguard who can't fight
 
