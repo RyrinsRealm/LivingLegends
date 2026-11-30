@@ -77,13 +77,13 @@ internal sealed partial class Sidekicks
     }
 
     // Does the target fight the player (the game's own check)? An unclassified target cannot start an outgoing fight.
+    // TryBetween has no answer when one of them has no faction (a pot or a crate a hit gave health to, an entity gone after
+    // its killing blow), or without kiln.npcai or its hooks.
     bool Hostile(EntityId target, EntityId player)
     {
-        try { return Factions.Available && Factions.Between(target, player).Fights; }
-        // One of them has no faction (a pot or a crate a hit gave health to, an entity gone after its killing blow): no fight.
-        catch (KeyNotFoundException) { return false; }
-        // kiln.npcai missing (KilnUnavailableException is one) or its hooks off.
-        catch (NotSupportedException ex) { WarnOnce("factions", $"sidekick: cannot classify an outgoing hit: {ex.Message}"); return false; }
+        if (Factions.TryBetween(target, player) is { } between) return between.Fights;
+        if (!Factions.Available) WarnOnce("factions", "sidekick: cannot classify an outgoing hit: kiln.npcai is not available; a Sidekick joins a fight when his player is hit");
+        return false;
     }
 
     void InFight(string who, Player p, ulong? until = null)
