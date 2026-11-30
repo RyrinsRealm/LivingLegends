@@ -68,4 +68,4 @@ Tell Claude PASS or what you saw for each line. A screenshot helps when somethin
 | 9 | OK on m1.3 |
 | 10 | |
 | 11 | OK on m1.19: walked to the exact taught spot. From upstairs the route down to the lab detours away from it first (m1.18 gave up during the detour); one try on m1.19 still stopped him a floor above, the next cycle got him down |
-| 12 | |
+| 12 | Blocked on Kiln (m1.20): at a cycle boundary he stays ("the worker already there stays"), but mid-hold the game moved him back near his home, 38 m off, with no release from us; draft question for James on HoldAt |
