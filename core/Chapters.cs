@@ -138,6 +138,10 @@ public sealed class Chapters
     public List<string> Loaded { get; } = [];
     public List<string> Problems { get; } = [];
 
+    // Place-line keys, as Sidekicks.Roles.KindOf writes them.
+    static readonly SortedSet<string> PlaceKinds =
+        new(Enum.GetNames<PlaceKind>().Select(n => n.ToLowerInvariant()), StringComparer.OrdinalIgnoreCase);
+
     public static Chapters Load(string coreId)
     {
         var c = new Chapters();
@@ -223,6 +227,10 @@ public sealed class Chapters
         foreach (var (key, v) in data.Villagers)
         {
             if (!VillagerKeys.Names.ContainsKey(key)) Problems.Add($"{from}: unknown villager key '{key}' (see `legends villagers`)");
+            // A place key that isn't a Kiln PlaceKind ("village", "hollow-halls") loads but is never said: say so.
+            foreach (var kind in v.Sidekick?.Places.Keys ?? Enumerable.Empty<string>())
+                if (!PlaceKinds.Contains(kind))
+                    Problems.Add($"{from}: {key}: unknown place kind '{kind}' (use {string.Join(", ", PlaceKinds)})");
             if (!Villagers.TryGetValue(key, out var have)) { Villagers[key] = v; continue; }
             have.Greetings.AddRange(v.Greetings);
             have.Farewells.AddRange(v.Farewells);

@@ -139,7 +139,8 @@ in), and `any` for everywhere. While he follows a player within 12 m of him:
 a village, a district of the capital). The keys are the place's **kind**: `region` (an area the map names without an
 icon: a district, a lake, a peak, a ruined village), `dungeon` (Hollow Halls, dungeons, ancient vaults, hidden tombs,
 shroud lairs, elixir wells) and `pointofinterest` (villages, camps, farms, mines, caves, enemy camps, flame shrines,
-spires, obelisks and the like). `legends place` says which place you stand in, and its kind. `{place}` in a place line
+spires, obelisks and the like). Any other key loads but is never said, and the log warns about it at load. `legends
+place` says which place you stand in, and its kind. `{place}` in a place line
 is the place's name as the game shows it, so `"dungeon": ["I don't like {place}."]` says "I don't like Hollow Halls."
 there.
 
