@@ -56,7 +56,7 @@ internal sealed class PlayerBuffs
         var session = (PlayerRef)p;
         if (held.TryGetValue(k, out var h) && h.Session.Entity == session.Entity)
         {
-            // Let go of a moment ago and wanted again: a removal on its way grants it again when it is done (Tick).
+            // Held already, or let go of a moment ago: a removal on its way grants it again when it is done (Tick).
             h.Wanted = true;
             return;
         }
