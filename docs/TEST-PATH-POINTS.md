@@ -23,5 +23,5 @@ game didn't move him home mid-hold this time (#44 comes and goes).
 | 1 | OK on m1.21 |
 | 2 | OK on m1.23 with Marshall's own stairs: "reached path point 1" 6 s after the send, "reached path point 2" 8 s later, then his work spot. Keen's built-in stairs (m1.21, m1.22) were never walked |
 | 3 | OK on m1.23: "the worker already there stays" at the next cycle |
-| 4 | m1.23: "No path points to clear" while the cauldron's route stood; fixed in m1.24, retest |
+| 4 | OK on m1.24: route cleared, and with Marshall's own stairs in place he walked straight to his spot with no path points. Points are for houses the game can't route by itself |
 | 5 | |
