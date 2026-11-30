@@ -720,13 +720,33 @@ public sealed partial class LivingLegendsMod : Mod
         Log.Info($"work spot: path point {routeDraft.Count} at {Spot.Of(here)}");
     }
 
+    // Unsaved points first. With none, standing near a station clears that station's saved route (on m1.23 the button
+    // said "no path points" while the cauldron's route stood: once taught, points belong to the station).
     internal void ClearPathPoints()
     {
         if (!Ready) return;
-        var p = Players.All.FirstOrDefault(x => PosOf(x) is not null);
-        var n = routeDraft.Count;
-        routeDraft.Clear();
-        if (p is not null) Notify(p.Entity, n == 0 ? "No path points to clear." : $"Cleared {n} path point{(n == 1 ? "" : "s")}.");
+        if (Players.All.FirstOrDefault(x => PosOf(x) is not null) is not { } p) return;
+        if (routeDraft.Count > 0)
+        {
+            var n = routeDraft.Count;
+            routeDraft.Clear();
+            Notify(p.Entity, $"Cleared {n} unsaved path point{(n == 1 ? "" : "s")}.");
+            return;
+        }
+        StationInfo? s;
+        try { s = Stations.Nearest(p.Entity, null, 6) is { } id ? ReadStation(id) : null; }
+        catch (KilnUnavailableException) { s = null; }
+        if (s is not null && State.WorkRoutes.TryGetValue(StationKey(s), out var route) && route.Count > 0)
+        {
+            var n = route.Count;
+            State.WorkRoutes.Remove(StationKey(s));
+            Notify(p.Entity, $"Cleared the {s.DisplayName}'s route ({n} path point{(n == 1 ? "" : "s")}). Its worker now walks straight to his spot.");
+            Log.Info($"work spot: route cleared for {StationKey(s)}");
+            return;
+        }
+        Notify(p.Entity, s is null
+            ? "No unsaved path points. To clear a station's route, stand beside the station and press it again."
+            : $"The {s.DisplayName} has no route, and there are no unsaved path points.");
     }
 
     // From the Options window, on the tick thread. The window is drawn on the host's own game, so it acts for the
