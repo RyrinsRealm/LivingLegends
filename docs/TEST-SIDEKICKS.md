@@ -53,6 +53,8 @@ Before you start, check that Cade has a bed (it doesn't read "unoccupied") and r
 | R3 | `legends sidekicks` | Says Cade follows you | |
 | R4 | Pick "Wait here.", then save and quit, and load the world again | Cade is back at the spot where he waited (he may walk there from home first). kiln.log: "Cade Hawthorn waits for <you> again at …" | |
 | R5 | Talk to him, "Go home." (the test role is gone after the reload; a Sidekick who is already yours still listens) | He goes home and his bed is his (as in 12 and 13) | |
+| R6 | `legends test sidekick carpenter01`, take him along 100 m out of the base, "Wait here.", then fast-travel far away (another region) and stay there a minute | Nothing to see | |
+| R7 | Travel back to where he waits | He is at his spot when you get there. If he was out of the world while you were away, kiln.log has "Cade Hawthorn waits for <you> again at …" within a few seconds of his coming back into it. "Go home." to finish | |
 
 ### Home and bed check
 

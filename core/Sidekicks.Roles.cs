@@ -81,7 +81,6 @@ internal sealed partial class Sidekicks
             Player? p = present.Values.FirstOrDefault(x => x.Key == who).Player;
             if (p is not null && !((PlayerRef)p).IsOnline) p = null;
             var v = rec.Mode == SidekickMode.Follow && p is not null ? Pick(all, rec.Villager, rec.NpcId, p) : null;
-            if (v is null && rec.Mode == SidekickMode.Follow && p is not null) arrived[who] = p;
             double? apart = v?.Position is { } vp && p is not null && LivingLegendsMod.PosOf(p) is { } pp ? vp.DistanceTo(pp) : null;
             uint want = 0;
             if (apart <= NearDistance && BuffIds(rec.Villager) is { Count: > 0 } ids) want = ids[Song(who, ids.Count)];

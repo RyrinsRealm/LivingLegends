@@ -67,9 +67,12 @@ public sealed partial class LivingLegendsMod : Mod
         if (Lifecycle.IsServerRunning) Start();
     }
 
-    // Kiln ends the mod's buff grants with it (core/PlayerBuffs.cs).
+    // Kiln ends the mod's buff grants with it (core/PlayerBuffs.cs). The player and villager handlers go here as at a
+    // world's stop.
     public override void OnUnload()
     {
+        sidekicks.Reset();
+        vanguards.Reset();
         ClearGreetings();
         ReleaseWorld();
         if (Legends.Core == this) Legends.Core = null;
