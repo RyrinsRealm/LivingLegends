@@ -67,7 +67,7 @@ combat body from mod living-legends`. If it is not there, tell me and skip F1 to
 | R2 | Stand inside the base, save and quit to the menu, load the world again | kiln.log: "world data: …, 1 Vanguard(s)", "vanguard: 1 post(s) in this world", then "Aunt Braelyn watches …". You have the buff without leaving and coming back (if not, say so, then walk out and in) | |
 | R3 | `legends vanguards`, then `legends test tale` | She still guards the base; kiln.log's tale number goes on from where it was (it is kept with the world) | |
 | R4 | Talk to her, "Stand down." (the test role is gone after the reload; a posted Vanguard still listens) | She stands down as in S1 | |
-| R5 | Post her again (as R1), fast-travel far away (another region), stay a minute, travel back to the base | She still guards it. If she was out of the world while you were away, kiln.log has "Aunt Braelyn watches …" again within a few seconds of her coming back into it; F1 works as before | |
+| R5 | Post her again (as R1), fast-travel far away (another region), stay a minute, travel back to the base | She still guards it, and F1 works as before. If her watch ended while she was out of the world, kiln.log has "Aunt Braelyn watches …" again within a few seconds of her coming back into it | |
 
 ### Commands (only if the talk menu shows no topics)
 
