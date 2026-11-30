@@ -1,9 +1,9 @@
-# Living Legends path points test (core 0.0.1-m1.21, sample chapter 0.0.6)
+# Living Legends path points test (core 0.0.1-m1.22, sample chapter 0.0.6)
 
 A worker who can't find his own way to a station (Balthazar and the basement lab) walks a route the player teaches:
 path points in order, then his work spot.
 
-**World:** slot 3, "The Dimming TEST WORLD". **Install:** `living-legends-0.0.1-m1.21.zip` from Downloads, restart.
+**World:** slot 3, "The Dimming TEST WORLD". **Install:** `living-legends-0.0.1-m1.22.zip` from Downloads, restart.
 Tell Claude "watch" before starting the station, and Claude reads the log as he walks.
 
 | # | What you do | Pass | Fail |
@@ -17,7 +17,8 @@ Tell Claude "watch" before starting the station, and Claude reads the log as he 
 
 | # | Result |
 | --- | --- |
-| 1 | |
-| 2 | |
+| 1 | OK on m1.21 |
+| 2 | m1.21: started at point 2 (nearest as the crow flies) and stood on the floor above it. m1.22 starts at point 1 unless he's on the station's floor. Retest |
 | 3 | |
 | 4 | |
+| 5 | |

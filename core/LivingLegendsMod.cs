@@ -690,15 +690,13 @@ public sealed partial class LivingLegendsMod : Mod
         Log.Info($"station offset: {s.Template} ahead {ahead:0.00} right {right:0.00} up {up:0.00} (yaw {yaw:0})");
     }
 
-    // Where on a taught route he starts: the path point nearest to him, or past the end when he is already nearer his
-    // spot than to any point (sent again from beside the station, he shouldn't walk back up the stairs).
+    // Where on a taught route he starts: at point 1, unless he is already on the work spot's floor and near it (sent
+    // again from beside the station, he shouldn't walk back up the stairs). Not the nearest point: from upstairs the
+    // bottom of the stairs is nearer as the crow flies, and he stood on the floor above it trying to reach it (m1.21).
     static int FirstLeg(WorldPosition[] route, WorldPosition spot, WorldPosition from)
     {
-        var best = route.Length;
-        var bestD = from.DistanceTo(spot);
-        for (var i = 0; i < route.Length; i++)
-            if (from.DistanceTo(route[i]) < bestD) (best, bestD) = (i, from.DistanceTo(route[i]));
-        return best;
+        var across = Math.Sqrt(Math.Pow(from.X - spot.X, 2) + Math.Pow(from.Z - spot.Z, 2));
+        return across <= 12 && Math.Abs(from.Y - spot.Y) <= 2 ? route.Length : 0;
     }
 
     // A station as the save knows it: its template and where it stands, to the metre. Entity ids change between loads.
@@ -1013,6 +1011,30 @@ public sealed partial class LivingLegendsMod : Mod
         if (!Ready) return Idle;
         State.WorkSpotHintShown = false;
         return "The work-spot hint will show the next time a worker has to guess where to stand.";
+    }
+
+    // Whether the game's villagers take a speed factor at all (Kiln documents it for creatures). If they do, workers and
+    // Sidekicks could keep up with a player.
+    [Command("legends test speed", Description = "Sets a villager's movement speed factor: legends test speed <key> <factor> (1 = normal)", Permission = CommandPermission.Admin)]
+    string TestSpeed(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        var parts = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2 || !double.TryParse(parts[1], System.Globalization.CultureInfo.InvariantCulture, out var factor) || factor <= 0 || factor > 5)
+            return "legends test speed <key> <factor from 0.1 to 5>";
+        if (Nearest(p, parts[0]) is not { } v) return $"No {parts[0]} found.";
+        try
+        {
+            var creature = Creatures.Of(v.Entity);
+            var before = creature.SpeedFactor;
+            creature.SpeedFactor = (float)factor;
+            return $"{VillagerKeys.NameOf(parts[0])}: speed factor {before} -> {creature.SpeedFactor}. Watch whether he walks faster.";
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException or NotSupportedException)
+        {
+            return $"Speed refused: {ex.GetType().Name}: {ex.Message}";
+        }
     }
 
     // Tests that need a time of day (a sleeper, a morning routine) set it instead of waiting for it.
