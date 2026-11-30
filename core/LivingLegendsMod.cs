@@ -510,6 +510,7 @@ public sealed partial class LivingLegendsMod : Mod
             if (v.Position is not { } vp) { skipped.Add($"{name}: no position"); continue; }
             var d = vp.DistanceTo(s.Position);
             if (OnDuty(v.NpcId)) skipped.Add($"{name}: a Sidekick or Vanguard");
+            else if (v.IsFollowing) skipped.Add($"{name}: following someone");
             // A hold doesn't wake a sleeper (m1.8 night test): he stayed in bed while it walked nobody to the station.
             // Asleep, he sleeps on and the station runs without him.
             else if (Asleep(v)) skipped.Add($"{name}: asleep");
@@ -987,6 +988,8 @@ public sealed partial class LivingLegendsMod : Mod
         if (Nearest(p, text.Trim()) is not { } v) return "No villager found.";
         try
         {
+            // Off any station job first: its hold would keep him at the station and the follow would do nothing (m1.24).
+            if (ClaimVillager(v.Entity)) v.Release();
             v.Follow(p.Entity, 4, 40);
             testFollowers.Add(v.Entity);
             return $"{VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} follows you. Walk 100 m, glide, use a waypoint. legends test stop ends it.";
