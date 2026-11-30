@@ -18,6 +18,12 @@ internal sealed class PlayerBuffs
     static readonly TimeSpan GrantTime = TimeSpan.FromSeconds(30);
     // Renew this long after a grant or a renewal. Try a refused grant again this long after.
     const ulong RenewAfter = 10 * Second, Retry = 10 * Second;
+    // A grant Kiln ends this soon after it was made never held: Kiln reads the buff missing 3 s after its write, at its
+    // once-a-second look. GrantBuff takes an id the game has no buff for (a chapter's typo) and the game applies nothing.
+    // After ShortLimit such grants in a row the buff is tried again only after Retry, not at every look (a player dead
+    // that long who can't hold it gets it back within Retry of the respawn).
+    const ulong HeldFor = 6 * Second;
+    const int ShortLimit = 3;
 
     sealed class Held
     {
@@ -31,10 +37,15 @@ internal sealed class PlayerBuffs
         public ulong Due;
         // A refused grant or renewal is logged once per entry.
         public bool Warned;
+        // When the grant was made, and how many grants in a row ended before HeldFor.
+        public ulong GrantedAt;
+        public int ShortLived;
     }
 
     readonly LivingLegendsMod core;
     readonly Dictionary<(EntityId Player, uint Buff, string By), Held> held = new();
+    // Buff ids that did not stay on a player, logged once each.
+    readonly HashSet<uint> warnedShort = new();
     Logger Log => core.ModLog;
 
     public PlayerBuffs(LivingLegendsMod core) => this.core = core;
@@ -90,6 +101,13 @@ internal sealed class PlayerBuffs
             {
                 h.Grant = null;
                 h.Due = core.Step;
+                h.ShortLived = core.Step - h.GrantedAt < HeldFor ? h.ShortLived + 1 : 0;
+                if (h.ShortLived >= ShortLimit)
+                {
+                    if (warnedShort.Add(k.Buff))
+                        Log.Warn($"buffs: 0x{k.Buff:x8} ({k.By}) does not stay on player {k.Player}: the game takes nothing or takes it off at once (an id it has no buff for, or a player who can't have it now); tried again every {Retry / Second} s");
+                    h.Due = core.Step + Retry;
+                }
             }
             if (core.Step < h.Due) continue;
             _ = h.Grant is { } g ? Renew(k, h, g) : Grant(k, h);
@@ -125,6 +143,7 @@ internal sealed class PlayerBuffs
         }
         h.Busy = false;
         h.Grant = g;
+        h.GrantedAt = core.Step;
         h.Due = core.Step + RenewAfter;
         // A late answer (let go meanwhile, the player gone, a newer entry for the slot's next occupant): ours ends.
         if (!h.Wanted || !h.Session.IsOnline || !held.TryGetValue(k, out var current) || current != h) Let(k, h);
@@ -132,6 +151,8 @@ internal sealed class PlayerBuffs
 
     async Task Renew((EntityId Player, uint Buff, string By) k, Held h, BuffGrant g)
     {
+        // Still on at its renewal: it held.
+        h.ShortLived = 0;
         h.Busy = true;
         try
         {
