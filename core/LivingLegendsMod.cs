@@ -241,6 +241,7 @@ public sealed partial class LivingLegendsMod : Mod
         while (uiChanges.TryDequeue(out var change)) change();
         previousClock = Step;
         Step += tick.ClockDelta;
+        if (Ready) Watch();
         if (Ready && Crossed(StepsPerSecond))
         {
             sidekicks.Tick();
@@ -1058,6 +1059,44 @@ public sealed partial class LivingLegendsMod : Mod
         {
             return $"Speed refused: {ex.GetType().Name}: {ex.Message}";
         }
+    }
+
+    // Why a follower pauses: his state, whether Kiln still has him following or held, and how far he is from the player,
+    // twice a second into kiln.log for the given time. Only one watch at a time.
+    (EntityId Npc, EntityId Player, string Name, ulong Until, ulong Next)? watch;
+
+    [Command("legends test watch", Description = "Logs a villager's state and distance twice a second: legends test watch <key> [seconds, default 30]", Permission = CommandPermission.Admin)]
+    string TestWatch(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        var parts = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "legends test watch <key> [seconds]";
+        var seconds = parts.Length > 1 && int.TryParse(parts[1], out var s) ? Math.Clamp(s, 5, 300) : 30;
+        if (Nearest(p, parts[0]) is not { } v) return $"No {parts[0]} found.";
+        watch = (v.Entity, p.Entity, VillagerKeys.NameOf(parts[0]), Step + (ulong)seconds * StepsPerSecond, Step);
+        return $"Watching {VillagerKeys.NameOf(parts[0])} for {seconds} s; lines go to kiln.log as \"watch:\".";
+    }
+
+    void Watch()
+    {
+        if (watch is not { } w || Step < w.Next) return;
+        if (Step > w.Until)
+        {
+            watch = null;
+            Log.Info($"watch: {w.Name} done");
+            return;
+        }
+        watch = w with { Next = Step + StepsPerSecond / 2 };
+        try
+        {
+            var v = Villagers.List().FirstOrDefault(x => x.Entity == w.Npc);
+            var player = Players.All.FirstOrDefault(x => x.Entity == w.Player);
+            if (v?.Position is not { } at) { Log.Info($"watch: {w.Name} not in the world"); return; }
+            var gap = player is not null && PosOf(player) is { } pp ? $"{at.DistanceTo(pp):0.0} m from you" : "player unknown";
+            Log.Info($"watch: {w.Name} {v.State}, {gap}, following {v.IsFollowing}, held {v.IsHeld}, at {at}");
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException) { Log.Info($"watch: {ex.Message}"); }
     }
 
     // Tests that need a time of day (a sleeper, a morning routine) set it instead of waiting for it.
