@@ -795,11 +795,11 @@ public sealed partial class LivingLegendsMod : Mod
     {
         if (w.Settled || v.Position is not { } here) return;
         var d = here.DistanceTo(w.Spot);
-        // On a taught route: within 2.5 m of a path point (or stuck short of it) he heads for the next one, then his spot.
+        // On a taught route: within 4 m of a path point (he stops about 3 m short of one, as of a work spot) (or stuck short of it) he heads for the next one, then his spot.
         if (w.Leg < w.Route.Length)
         {
-            var stuck = d > 2.5 && !(d < w.Closest - 0.5 || here.DistanceTo(w.Anchor) > 4) && Step >= w.GainedAt + 20 * StepsPerSecond;
-            if (d > 2.5 && !stuck)
+            var stuck = d > 4 && !(d < w.Closest - 0.5 || here.DistanceTo(w.Anchor) > 4) && Step >= w.GainedAt + 20 * StepsPerSecond;
+            if (d > 4 && !stuck)
             {
                 if (d < w.Closest - 0.5 || here.DistanceTo(w.Anchor) > 4)
                     working[v.Entity] = w with { Closest = Math.Min(d, w.Closest), Anchor = here, GainedAt = Math.Max(w.GainedAt, Step) };
