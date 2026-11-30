@@ -13,12 +13,15 @@ Tell Claude "watch" before starting the station, and Claude reads the log as he 
 | 3 | Start the station again while he's already at it | He stays put; the log says "the worker already there stays" | He walks back up to point 1 |
 | 4 | Press **Clear path points** with none added, then teach the work spot again without adding any | "No path points to clear", then the teach toast has no "by way of": the route is gone and he walks straight | The old route is still used |
 
+Test 12 of TEST-M1 (worker sees a batch through with the player away) also passed on m1.23 at 20:16 and 20:18: the
+game didn't move him home mid-hold this time (#44 comes and goes).
+
 ## Results
 
 | # | Result |
 | --- | --- |
 | 1 | OK on m1.21 |
-| 2 | m1.21: started at point 2 (nearest as the crow flies) and stood on the floor above it. m1.22 started at point 1 but he stopped 3 m short of the top of Keen's built-in stairs and wandered off when sent to the bottom: that doorway likely still counts as blocked by the prefab's barricade. Retest with Marshall's own stairs and a route along them |
-| 3 | |
+| 2 | OK on m1.23 with Marshall's own stairs: "reached path point 1" 6 s after the send, "reached path point 2" 8 s later, then his work spot. Keen's built-in stairs (m1.21, m1.22) were never walked |
+| 3 | OK on m1.23: "the worker already there stays" at the next cycle |
 | 4 | |
 | 5 | |
