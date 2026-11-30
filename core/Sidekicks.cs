@@ -46,8 +46,8 @@ internal sealed partial class Sidekicks
     readonly Dictionary<string, ulong> ownerGone = new();
     // Players in game (entity -> player key and player), kept by Players.JoinedOrPresent and Players.Left.
     readonly Dictionary<EntityId, (string Key, Player Player)> present = new();
-    // Players whose Sidekick follows or waits again, looked at once at the next pass: they just arrived, or he just came
-    // into the world (Appeared).
+    // Players whose Sidekick follows or waits again, looked at once at the next pass: they just arrived, or he just
+    // came into the world (Appeared).
     readonly Dictionary<string, Player> arrived = new();
     bool hooked;
     List<HomeTrip> trips => State.HomeTrips;
@@ -409,8 +409,8 @@ internal sealed partial class Sidekicks
 
     // Back home: his home and bed should be as he left them. Either one changed is a Kiln regression (Follow and holds
     // keep both since 0.2.0-dev.31.32), so it is put back and logged as a warning. A destroyed bed leaves him homeless,
-    // and another villager's bed is never taken (AssignBedIfFree, #38); a bed he has now (the game's or a player's pick)
-    // stays.
+    // and another villager's bed is never taken (AssignBedIfFree, #38); a bed he has now (the game's or a player's
+    // pick) stays.
     async Task CheckHomeAndBed(HomeTrip t)
     {
         if (t.Home is { } saved && FindVillager(t.Key, t.NpcId, null) is { } v && v.Home is { } now
@@ -446,12 +446,12 @@ internal sealed partial class Sidekicks
                 return;
             }
             Log.Warn($"sidekick: {Name(t.Key)} lost the bed at {bedAt} while out though it still stands; a Kiln regression: giving it back");
-            // The server's own repair: the bed was this villager's and is free. Kiln checks it is still free when it writes,
-            // so a survivor who took it meanwhile keeps it.
+            // The server's own repair: the bed was this villager's and is free. Kiln checks it is still free when it
+            // writes, so a survivor who took it meanwhile keeps it.
             var r = await Survivors.AssignBedIfFree(id, bed, SurvivorAssignmentOptions.Trusted);
             if (r.Ok) Log.Info($"sidekick: {Name(t.Key)} has their bed back ({r.Completion})");
-            // Taken meanwhile: nothing was written, and he stays homeless in his base, as with a bed another villager holds
-            // above. The player gives him a bed as in the game.
+            // Taken meanwhile: nothing was written, and he stays homeless in his base, as with a bed another villager
+            // holds above. The player gives him a bed as in the game.
             else if (r.Completion == SurvivorCompletion.Refused && r.Reason?.StartsWith("BedTaken", StringComparison.Ordinal) == true)
                 Log.Warn($"sidekick: {Name(t.Key)}'s bed at {bedAt} was taken meanwhile ({r.Reason}); they stay homeless in their base");
             else Log.Warn($"sidekick: {Name(t.Key)}'s bed not given back: {r.Reason}");
@@ -526,7 +526,7 @@ internal sealed partial class Sidekicks
             escorts.Remove(outWith.NpcId);
             if (FindVillager(outWith.Villager, outWith.NpcId, null) is { } v && StandDown(v)) v.Release();
         }
-        // Their session is gone: Kiln ended their role buff's grant with it, and the keeper lets go of it (PlayerBuffs.Tick).
+        // Their session is gone: Kiln ended their role buff's grant with it; the keeper lets go of it (PlayerBuffs).
         roleBuffs.Remove(who);
         if (State.Sidekicks.TryGetValue(who, out var rec) && rec.Mode != SidekickMode.Home) ownerGone.TryAdd(rec.Villager, core.Step);
     }
@@ -594,8 +594,8 @@ internal sealed partial class Sidekicks
             if (trips.Any(t => t.NpcId == rec.NpcId)) continue;
             if ((all ??= AllVillagers()) is not { } now) return;
             arrived.Remove(who);
-            // Not in the world yet (a hosted world gets its villagers when its player arrives): Appeared puts his player
-            // back in arrived once he is.
+            // Not in the world yet (a hosted world gets its villagers when its player arrives): Appeared puts his
+            // player back in arrived once he is.
             if (Pick(now, rec.Villager, rec.NpcId, null) is { } v) Back(p, rec, v);
         }
 

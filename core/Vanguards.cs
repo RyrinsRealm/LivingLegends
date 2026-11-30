@@ -60,9 +60,9 @@ internal sealed class Vanguards
     readonly Dictionary<EntityId, BaseId> inBase = new();
     // The aura on each player in a Vanguard's base (core/PlayerBuffs.cs keeps the buff on and renews it).
     readonly Dictionary<EntityId, Aura> auras = new();
-    // Posts whose watch order is to give or to check at the next second: after a load, a tale, a chapter reload, an order
-    // that ended, or when he comes into the world (Appeared). One look each: a Vanguard not in the world is not looked for
-    // again.
+    // Posts whose watch order is to give or to check at the next second: after a load, a tale, a chapter reload, an
+    // order that ended, or when he comes into the world (Appeared). One look each: a Vanguard not in the world is not
+    // looked for again.
     readonly HashSet<string> toOrder = new();
     readonly HashSet<string> suspended = new();
     // Vanguards whose order a talk with them refused, by NpcId (to the post's key): it follows when the talk ends.
@@ -401,8 +401,8 @@ internal sealed class Vanguards
     // ---- Fighting
 
     // Gives a post's Vanguard his watch order, or ends it when the chapter turned fighting off. False: he is not in the
-    // world now, and Appeared gives it when he comes. A tale's hold would end with a fight order: the tale's end gives it.
-    // A talk with him refuses the order until it is over: then the talk's end gives it (StateChanged).
+    // world now, and Appeared gives it when he comes. A tale's hold would end with a fight order: the tale's end gives
+    // it. A talk with him refuses the order until it is over: then the talk's end gives it (StateChanged).
     bool GiveOrder(string key, VanguardPost post)
     {
         if (suspended.Contains(key)) return true;
@@ -491,9 +491,9 @@ internal sealed class Vanguards
         }
         Log.Info($"vanguard: {Name(found.Post.Villager)}: {e.From} -> {e.To} ({e.Reason}{(e.Reason == VillagerCombatChange.Refused ? $": {e.Refusal}, {e.RefusalReason}" : "")})");
         // His order ended though he is still posted (he left the world, say): order him again once he is back. Kiln
-        // refusing his switch to a fighter later (#39: a Recover after a downing, an alarm) keeps the Watch his: he is a
-        // civilian of his base again, his routine takes over, and he still watches from his post (Order is the watch), so
-        // nothing is ordered twice. A Refused that drops the order gets the watch again.
+        // refusing his switch to a fighter later (#39: a Recover after a downing, an alarm) keeps the Watch his: he
+        // is a civilian of his base again, his routine takes over, and he still watches from his post (Order is the
+        // watch), so nothing is ordered twice. A Refused that drops the order gets the watch again.
         if (e.Order is null && e.Reason is not VillagerCombatChange.Stand and not VillagerCombatChange.ModUnloaded)
             toOrder.Add(found.Key);
     }

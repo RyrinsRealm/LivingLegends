@@ -77,8 +77,8 @@ internal sealed partial class Sidekicks
     }
 
     // Does the target fight the player (the game's own check)? An unclassified target cannot start an outgoing fight.
-    // TryBetween has no answer when one of them has no faction (a pot or a crate a hit gave health to, an entity gone after
-    // its killing blow), or without kiln.npcai or its hooks.
+    // TryBetween has no answer when one of them has no faction (a pot or a crate a hit gave health to, an entity gone
+    // after its killing blow), or without kiln.npcai or its hooks.
     bool Hostile(EntityId target, EntityId player)
     {
         if (Factions.TryBetween(target, player) is { } between) return between.Fights;
@@ -90,7 +90,7 @@ internal sealed partial class Sidekicks
     {
         if (!((PlayerRef)p).IsOnline || !State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return;
         var calmAt = until ?? (core.Step + CalmAfter);
-        // An order Kiln drops later says so (CombatChanged, Refused), so one in escorts is in effect or waits for a talk.
+        // An order Kiln drops later says so (CombatChanged, Refused): one in escorts is in effect or waits for a talk.
         if (escorts.TryGetValue(rec.NpcId, out var on))
         {
             on.CalmAt = Math.Max(on.CalmAt, calmAt);

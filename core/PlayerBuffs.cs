@@ -4,9 +4,9 @@ using Kiln;
 namespace LivingLegends;
 
 // The game buffs the core keeps on players: a Vanguard's base aura, a Sidekick's role buff. Each holder ("vanguard",
-// "sidekick") has its own Kiln grant per player and buff id (Abilities.GrantBuff, #31). Kiln counts the shares of a buff,
-// so ending one grant never takes off a Vanguard's aura and a Sidekick's buff of the same id, another mod's, or the
-// game's own: the buff comes off only with the last share.
+// "sidekick") has its own Kiln grant per player and buff id (Abilities.GrantBuff, #31). Kiln counts the shares of a
+// buff, so ending one grant never takes off a Vanguard's aura and a Sidekick's buff of the same id, another mod's, or
+// the game's own: the buff comes off only with the last share.
 //
 // A grant is short and renewed before it runs out, with no gap. Kiln ends grants by itself with the player's session,
 // the world and the mod, and a buff type the game saves with the character comes back at the next join with the time it
@@ -14,7 +14,7 @@ namespace LivingLegends;
 internal sealed class PlayerBuffs
 {
     const ulong Second = 60;
-    // Kiln's advice for a buff type the game saves with the character (abilities.md, "Limits"): 30 s, renewed every 10 s.
+    // Kiln's advice for a buff type the game saves with the character (abilities.md, "Limits"): 30 s, renewed at 10 s.
     static readonly TimeSpan GrantTime = TimeSpan.FromSeconds(30);
     // Renew this long after a grant or a renewal. Try a refused grant again this long after.
     const ulong RenewAfter = 10 * Second, Retry = 10 * Second;
@@ -85,7 +85,7 @@ internal sealed class PlayerBuffs
             if (h.Busy) continue;
             // Gone from the world, or another connection has the slot: their grant ends.
             if (!h.Wanted || !h.Session.IsOnline) { Let(k, h); continue; }
-            // Taken off by the game (a death, a cleanse) or by a plain RemoveBuff: Kiln ended the grant. Grant it again.
+            // Taken off by the game (a death, a cleanse) or a plain RemoveBuff: Kiln ended the grant. Grant it again.
             if (h.Grant is { Active: false })
             {
                 h.Grant = null;
@@ -96,8 +96,8 @@ internal sealed class PlayerBuffs
         }
     }
 
-    // This holder lets go: the grant ends (the buff stays while another share holds it), then the entry goes, unless it is
-    // wanted again by then.
+    // This holder lets go: the grant ends (the buff stays while another share holds it), then the entry goes, unless it
+    // is wanted again by then.
     void Let((EntityId Player, uint Buff, string By) k, Held h)
     {
         h.Wanted = false;
@@ -106,9 +106,9 @@ internal sealed class PlayerBuffs
         else if (held.TryGetValue(k, out var current) && current == h) held.Remove(k);
     }
 
-    // GrantBuff answers with a Task; nothing here waits on the tick thread. It faults for a player not in the world, with
-    // InvalidOperationException while the last share's removal is still running, and as RenewBuff and ApplyBuffById do.
-    // A refused grant leaves the role or aura without its buff: logged once, tried again after Retry.
+    // GrantBuff answers with a Task; nothing here waits on the tick thread. It faults for a player not in the world,
+    // with InvalidOperationException while the last share's removal is still running, and as RenewBuff and
+    // ApplyBuffById do. A refused grant leaves the role or aura without its buff: logged once, tried again after Retry.
     async Task Grant((EntityId Player, uint Buff, string By) k, Held h)
     {
         h.Busy = true;
@@ -126,7 +126,7 @@ internal sealed class PlayerBuffs
         h.Busy = false;
         h.Grant = g;
         h.Due = core.Step + RenewAfter;
-        // A late answer (let go meanwhile, the player gone, a newer entry for the slot's next occupant): ours ends again.
+        // A late answer (let go meanwhile, the player gone, a newer entry for the slot's next occupant): ours ends.
         if (!h.Wanted || !h.Session.IsOnline || !held.TryGetValue(k, out var current) || current != h) Let(k, h);
     }
 
@@ -138,7 +138,7 @@ internal sealed class PlayerBuffs
             await g.Renew(GrantTime);
             h.Due = core.Step + RenewAfter;
         }
-        // The grant ended between the look and the renewal (InvalidOperationException): granted again at the next second.
+        // The grant ended between the look and the renewal (InvalidOperationException): granted again next second.
         catch (InvalidOperationException) when (!g.Active)
         {
             h.Grant = null;
