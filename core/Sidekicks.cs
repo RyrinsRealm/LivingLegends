@@ -409,7 +409,8 @@ internal sealed partial class Sidekicks
 
     // Back home: his home and bed should be as he left them. Either one changed is a Kiln regression (Follow and holds
     // keep both since 0.2.0-dev.31.32), so it is put back and logged as a warning. A destroyed bed leaves him homeless,
-    // and another villager's bed is never taken; a bed he has now (the game's or a player's pick) stays.
+    // and another villager's bed is never taken (AssignBedIfFree, #38); a bed he has now (the game's or a player's pick)
+    // stays.
     async Task CheckHomeAndBed(HomeTrip t)
     {
         if (t.Home is { } saved && FindVillager(t.Key, t.NpcId, null) is { } v && v.Home is { } now
@@ -445,10 +446,14 @@ internal sealed partial class Sidekicks
                 return;
             }
             Log.Warn($"sidekick: {Name(t.Key)} lost the bed at {bedAt} while out though it still stands; a Kiln regression: giving it back");
-            // The server's own repair: the bed was this villager's and is free.
-            var r = await Survivors.AssignBed(id, bed, SurvivorAssignmentOptions.Trusted);
-            if (!r.DisplacedNpc.IsNone) Log.Warn($"sidekick: the bed changed during assignment; {r.DisplacedNpc} was displaced");
+            // The server's own repair: the bed was this villager's and is free. Kiln checks it is still free when it writes,
+            // so a survivor who took it meanwhile keeps it.
+            var r = await Survivors.AssignBedIfFree(id, bed, SurvivorAssignmentOptions.Trusted);
             if (r.Ok) Log.Info($"sidekick: {Name(t.Key)} has their bed back ({r.Completion})");
+            // Taken meanwhile: nothing was written, and he stays homeless in his base, as with a bed another villager holds
+            // above. The player gives him a bed as in the game.
+            else if (r.Completion == SurvivorCompletion.Refused && r.Reason?.StartsWith("BedTaken", StringComparison.Ordinal) == true)
+                Log.Warn($"sidekick: {Name(t.Key)}'s bed at {bedAt} was taken meanwhile ({r.Reason}); they stay homeless in their base");
             else Log.Warn($"sidekick: {Name(t.Key)}'s bed not given back: {r.Reason}");
         }
         catch (Exception ex) when (ex is ArgumentException or KilnUnavailableException or InvalidOperationException)

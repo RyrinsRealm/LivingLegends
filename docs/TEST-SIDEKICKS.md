@@ -65,6 +65,7 @@ Tell me if you ever see one.
 | # | What you do | What should happen | Result |
 | --- | --- | --- | --- |
 | H1 | After any of the tests above, search kiln.log for "Kiln regression" | Not there | |
+| H2 | Also search it for "was taken meanwhile" (rare: another survivor took the bed in the moment the core gave it back) | If it is there, the villager it names still has that bed, and the Sidekick is homeless in his base: give him a bed as usual. Nobody lost a bed | |
 | B1 | `legends test sidekick carpenter01`, "Come with me." | He follows | |
 | B2 | In the base, break his bed while he follows | Another villager's bed stays theirs | |
 | B3 | "Go home." | He goes home with no bed. kiln.log: "Cade Hawthorn's bed at … is gone (destroyed or moved); they stay homeless in their base". No other villager loses a bed | |
