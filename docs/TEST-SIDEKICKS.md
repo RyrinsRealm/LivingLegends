@@ -1,8 +1,9 @@
 # Living Legends Sidekicks test (core 0.0.1-sk.2, sample chapter 0.0.5)
 
 Sidekicks, stage 1 (#19): a villager follows you, waits where you say, goes home, and keeps their bed (#6). Play on
-your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.33 or later: Follow and Wait keep his
-home and bed, Follow wakes a sleeper, and the morning routine no longer takes a follower away.
+your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.35 or later (mod API 0.2.32). Since
+31.33 Follow and Wait keep his home and bed, Follow wakes a sleeper, and the morning routine no longer takes a follower
+away.
 
 Install: drag `living-legends-0.0.1-sk.2.zip` (the core) and `living-legends-sample-0.0.5.zip` (the sample chapter,
 with a few Sidekick lines for Cade, and Aunt Braelyn's for stage 2 below) into the Kiln launcher. Start the game, load the test world, stand in Cade's
@@ -123,9 +124,8 @@ her and pick "Come with me.". She answers "Lead on, {your name}. …".
 No hostile handy? `legends test escort 60` makes your following Sidekick fight beside you for 60 s as in a fight (no
 enemy to hit, so she just escorts you), then F5 follows. Use it for F8 to F10 too.
 
-**Known limit (kiln-ask #34):** on a long glide, the catch-up teleports her next to you in mid-air; she falls, falls
-behind, and is teleported again (no damage). Follow and the fight's escort both do it. It is a Kiln fix; note it but
-don't count it as a failure.
+**Long glides (#34, fixed in Kiln 0.2.0-dev.31.34):** she walks after you while you glide or fall and is brought to you
+once you have landed, never in mid-air. Follow and the fight's escort both work so.
 
 ### Role buffs
 

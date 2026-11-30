@@ -1,4 +1,4 @@
-﻿<Project Sdk="Kiln.Sdk/0.2.0-dev.31.33">
+﻿<Project Sdk="Kiln.Sdk/0.2.0-dev.31.35">
   <!-- Living Legends core (parent mod). Chapters depend on it by id and read nothing but its exported DLL.
          dotnet build -t:KilnPack   bin\Debug\living-legends-<version>.zip -->
   <PropertyGroup>

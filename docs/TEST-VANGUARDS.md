@@ -2,7 +2,8 @@
 
 Vanguards, stage 1 (#20): a villager guards a base, players inside it get a protection buff, the base's other villagers
 say they feel safer, he tells tales of the raid when you come home (sometimes with a gift), and he fights what comes
-near his base. Play on your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.33 or later.
+near his base. Play on your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.35 or later
+(mod API 0.2.32).
 
 Install: drag `living-legends-0.0.1-vg.1.zip` (the core) and `living-legends-sample-0.0.4.zip` (the sample chapter,
 now with placeholder Vanguard lines for Aunt Braelyn) into the Kiln launcher. **Restart the game** after installing: the
