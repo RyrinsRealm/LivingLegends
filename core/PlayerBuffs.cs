@@ -83,7 +83,7 @@ internal sealed class PlayerBuffs
         foreach (var (k, h) in held.ToList())
         {
             if (h.Busy) continue;
-            // Gone from the world, or another connection has the slot: their grant ends.
+            // Let go while a call was on its way, the player gone, or another connection in the slot: the grant ends.
             if (!h.Wanted || !h.Session.IsOnline) { Let(k, h); continue; }
             // Taken off by the game (a death, a cleanse) or a plain RemoveBuff: Kiln ended the grant. Grant it again.
             if (h.Grant is { Active: false })
@@ -152,6 +152,8 @@ internal sealed class PlayerBuffs
             h.Warned = true;
         }
         finally { h.Busy = false; }
+        // Let go (or the player gone) while it was on its way: ours ends now, not at the next second.
+        if (!h.Wanted || !h.Session.IsOnline) Let(k, h);
     }
 
     // Remove answers Ok when nothing of this grant is left on the player (also when it had ended already); not Ok only
