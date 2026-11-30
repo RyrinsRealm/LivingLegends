@@ -133,8 +133,7 @@ internal sealed partial class Sidekicks
     string BuffStatus(string who)
     {
         if (!roleBuffs.TryGetValue(who, out var on)) return "no role buff on";
-        var status = core.Buffs.Active(on.Player, on.Buff) switch { true => "on", false => "requested, absent", null => "requested, unreadable" };
-        return $"role buff 0x{on.Buff:x8} {status}";
+        return $"role buff 0x{on.Buff:x8} {(core.Buffs.Holds(on.Player, on.Buff, BuffHolder) ? "on" : "requested, not granted yet")}";
     }
 
     // A test: the next of the player's Sidekick's buffs now.

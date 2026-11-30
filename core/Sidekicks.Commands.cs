@@ -26,12 +26,6 @@ public sealed partial class LivingLegendsMod
         if (Ready) sidekicks.Damaged(e);
     }
 
-    [Subscribe]
-    void OnPlayerRespawn(PlayerRespawnEvent e)
-    {
-        if (Ready) Buffs.Respawned(e.Player);
-    }
-
     // The player who ran the command (a player in chat, or the host's own console); never the first player found.
     static Player? Caller(CommandContext c) =>
         c.Source.Player != EntityId.None && Players.Available && Players.Find(c.Source.Player) is { InGame: true } p ? p : null;

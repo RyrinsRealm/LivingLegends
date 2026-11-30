@@ -137,7 +137,11 @@ once you have landed, never in mid-air. Follow and the fight's escort both work 
 | B4 | Walk about 35 m away from her, then `legends sidekick come carpenter_assistant_01` | No buff while she walks up to you; it comes once she is within 30 m | |
 | B5 | "Go home." | The buff goes | |
 | B6 | Take her along again, then take Cade instead (`legends test sidekick carpenter01` if F11 was not run, then `legends sidekick come carpenter01`) | Her buff goes when she goes home; Cade has none | |
-| B7 | Wait about 10 minutes with her following | The buff stays on the whole time (kiln.log may show nothing, or Tower and Healing Over Time taking turns) | |
+| B7 | Wait about 10 minutes with her following | The buff stays on the whole time, never gone for a moment (Kiln renews it every 10 s; kiln.log may show nothing, or Tower and Healing Over Time taking turns) | |
+| B8 | With her following and her buff on, die (fall, or let a hostile kill you) and respawn | Within a few seconds of the respawn the buff is back while she is near you | |
+| B9 | Same buff from a Vanguard and a Sidekick: post Braelyn as a Vanguard (TEST-VANGUARDS.md 2 to 4). In the installed mod's `legends/sample.json`, give Cade `"buffs": [ "0xefc72030" ]` in his `sidekick` block, `legends reload`, then `legends test sidekick carpenter01` and take Cade along inside her base | Protective Barrier is on (both hold it) | |
+| B10 | Pick "Wait here." to Cade | Protective Barrier stays on (her aura still holds it). kiln.log: "role buff 0xefc72030 off" | |
+| B11 | "Come with me.", and walk out of the base with him | It stays on (his buff now). Walk back in, "Go home." to Cade: it stays (her aura). Walk out of the base: it goes. Put the chapter back and `legends reload` | |
 
 ### Biome lines
 

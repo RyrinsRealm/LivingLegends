@@ -27,6 +27,7 @@ combat body from mod living-legends`. If it is not there, tell me and skip F1 to
 | 4 | Pick "Guard this base." | She answers "Nothing gets past me." and the talk ends. The Protective Barrier buff shows in your buff bar at once. kiln.log: "Aunt Braelyn guards …", then, as the talk ends, "Aunt Braelyn watches … (DualDaggers, alert 40 m)" | |
 | 5 | Talk to her again | Only "Stand down." | |
 | 6 | Walk out of the base (out of the flame altar's zone), wait a few seconds, walk back in | The buff goes within a second or two of leaving and comes back when you are in again | |
+| 6a | Stay in the base 5 minutes, then die in it and respawn at its altar | The buff never goes while you stay (Kiln renews it every 10 s, no gap), and is back within a few seconds of the respawn | |
 | 7 | `legends vanguards` | Braelyn guards the base, posted by you, and her fight line says Civilian with a Watch order | |
 | 8 | Stay within a few steps of Cade (or any other villager of the base) for about five minutes | Now and then one of them says "With Aunt Braelyn on watch, nobody touches my planks." or the line about the walls. Braelyn herself never says it | |
 | 9 | `legends biome` | A biome name such as `grassland`. Write it down | |

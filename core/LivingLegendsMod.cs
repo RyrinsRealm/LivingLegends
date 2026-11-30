@@ -67,9 +67,9 @@ public sealed partial class LivingLegendsMod : Mod
         if (Lifecycle.IsServerRunning) Start();
     }
 
+    // Kiln ends the mod's buff grants with it (core/PlayerBuffs.cs).
     public override void OnUnload()
     {
-        if (Ready) Buffs.Unload();
         ClearGreetings();
         ReleaseWorld();
         if (Legends.Core == this) Legends.Core = null;

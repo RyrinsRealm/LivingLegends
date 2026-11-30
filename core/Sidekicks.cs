@@ -517,7 +517,7 @@ internal sealed partial class Sidekicks
             escorts.Remove(outWith.NpcId);
             if (FindVillager(outWith.Villager, outWith.NpcId, null) is { } v && StandDown(v)) v.Release();
         }
-        // Their entity is gone: their role buff can't be taken off now (the keeper's buff time bounds it).
+        // Their session is gone: Kiln ended their role buff's grant with it, and the keeper lets go of it (PlayerBuffs.Tick).
         roleBuffs.Remove(who);
         if (State.Sidekicks.TryGetValue(who, out var rec) && rec.Mode != SidekickMode.Home) ownerGone.TryAdd(rec.Villager, core.Step);
     }

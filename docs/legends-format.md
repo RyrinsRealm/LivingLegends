@@ -113,8 +113,10 @@ bar):
 | | `0x16c8ff44` | Storm's Eye | Lightning jumps to recently hit enemies (a hidden buff: no icon) |
 
 The game's food buffs (Meat, Vegetable "Ranged damage bonus", Mushroom "Magic Damage bonus", ...) are left out on
-purpose: they sit in the player's food slots. As for the Vanguards' aura, a player who has the same buff from somewhere
-else loses it when it comes off. A Sidekick's buff and a Vanguard's aura of the same id don't take each other off.
+purpose: they sit in the player's food slots. Like the Vanguards' aura, the buff is the core's own share of it (Kiln's
+buff grants): when it comes off, the same buff from somewhere else stays on, be it a Vanguard's aura of the same id,
+another mod's or the game's own. Kiln's one exception: the same buff given again while the core's share had the later
+end goes with it.
 
 #### Biome lines
 
@@ -153,8 +155,10 @@ Resistance."). Other buffs that fit, from the game's own list:
 | `0xf6cc7240` | Armored | You resist any damage. (likely far too strong) |
 | `0xe3b00187` | Earth Aura | Embervale protects the companions around you. |
 
-A player who already has that buff from somewhere else loses it on leaving the base, so a buff players can't get
-otherwise is the safer pick.
+The aura is the core's own share of that buff (Kiln's buff grants), so a player who has the same buff from somewhere
+else (a Sidekick's buff, another mod, the game) keeps it on leaving the base. Kiln's one exception: the same buff given
+again while the aura had the later end goes with the aura, so a buff players can't get otherwise is still the safer
+pick.
 
 All of the `vanguard` block is optional, and later chapters add to it like other lines:
 
