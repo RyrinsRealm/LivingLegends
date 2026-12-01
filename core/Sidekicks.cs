@@ -312,8 +312,11 @@ internal sealed partial class Sidekicks
 
     public string Wait(Player p)
     {
-        if (!State.Sidekicks.TryGetValue(PlayerKey(p), out var rec) || rec.Mode != SidekickMode.Follow)
+        var who = PlayerKey(p);
+        if (!State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow)
             return "No Sidekick is following you.";
+        // A newer order of theirs: a "Come with me." a talk still holds up would undo it when the talk ends (#49).
+        DropComeAfterTalk(c => c.Who == who);
         if (FindVillager(rec.Villager, rec.NpcId, p) is not { } v) return $"{Name(rec.Villager)} is not in this world.";
         if (v.Position is not { } here) return $"Kiln has no position for {Name(rec.Villager)} yet.";
         if (!StandDown(v)) return $"{Name(rec.Villager)} is under another combat order.";
