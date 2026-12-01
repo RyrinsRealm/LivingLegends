@@ -529,7 +529,7 @@ internal sealed partial class Sidekicks
             // #51: SetHome answers once the game took the write, yet a bed asked for right after it was still measured
             // from the moved home (BedOutOfHomeRange, 3 km). The bed waits until the home reads back on the villager's
             // side and the survivor roster's, for HomeLandLimit at most; then it is asked for anyway.
-            if (putBack is not null && !await HomeReads(putBack, id, saved, HomeLandLimit, untilTrue: true))
+            if (putBack is not null && !await HomeReads(t, putBack, id, saved, HomeLandLimit, untilTrue: true))
                 Log.Warn($"sidekick: {Name(t.Key)}'s home put-back has not landed: {HomeLandLimit / Second} s after Kiln took it {HomesOf(putBack, id)}; asking for the bed anyway");
         }
         if (!core.Ready || !trips.Contains(t)) return;
@@ -571,27 +571,32 @@ internal sealed partial class Sidekicks
     // later, so kiln.log says when the put-back did not hold (the game then drops a bed far from the new home).
     async Task HomeStillPutBack(HomeTrip t, Villager? v, SurvivorId id)
     {
-        if (v is null || t.Home is not { } saved || !core.Ready || !trips.Contains(t)) return;
-        if (await HomeReads(v, id, saved, HomeHoldCheck, untilTrue: false)) return;
-        if (core.Ready && trips.Contains(t))
+        if (v is null || t.Home is not { } saved || !InThisWorld(t)) return;
+        if (await HomeReads(t, v, id, saved, HomeHoldCheck, untilTrue: false)) return;
+        if (InThisWorld(t))
             Log.Warn($"sidekick: {Name(t.Key)}'s home put-back did not hold: {HomeHoldCheck / Second} s later {HomesOf(v, id)} (left from {saved}); a Kiln regression");
     }
 
     // Whether his home reads `saved` on both sides, looked at each step: untilTrue, until it does (false: not within
-    // `limit`); else, whether it still does once `limit` has passed (false as soon as it does not). Tick thread: SetHome
-    // and AssignBedIfFree answer there, and Scheduler.NextTick continues there.
-    async Task<bool> HomeReads(Villager v, SurvivorId id, Spot saved, ulong limit, bool untilTrue)
+    // `limit`); else, whether it still does once `limit` has passed (false as soon as it does not). True as well once
+    // trip t is not this world's any more (the world ended): nothing to report then, and nothing of his is read. Tick
+    // thread: SetHome and AssignBedIfFree answer there, and Scheduler.NextTick continues there.
+    async Task<bool> HomeReads(HomeTrip t, Villager v, SurvivorId id, Spot saved, ulong limit, bool untilTrue)
     {
         var until = core.Step + limit;
         // A bound on the steps too, should the clock not move (a paused game).
-        for (var steps = 0UL; core.Ready && steps <= 2 * limit; steps++)
+        for (var steps = 0UL; steps <= 2 * limit; steps++)
         {
+            if (!InThisWorld(t)) return true;
             var reads = HomeIs(v, id, saved);
             if (reads == untilTrue || core.Step >= until) return reads;
             await core.Context.Scheduler.NextTick();
         }
-        return HomeIs(v, id, saved);
+        return !InThisWorld(t) || HomeIs(v, id, saved);
     }
+
+    // The trip belongs to the running world (a world's end replaces State, and with it the trips).
+    bool InThisWorld(HomeTrip t) => core.Ready && trips.Contains(t);
 
     // The villager's home (Villager.Home, the game's spawnPosition) and the survivor roster's (SurvivorInfo.Home, what
     // a bed is measured from) both at the saved one. A side that has no answer now (he left the world, survivors.read
@@ -601,14 +606,15 @@ internal sealed partial class Sidekicks
         var at = saved.ToPosition();
         if (v.Home is { } home && home.DistanceTo(at) > HomeMatch) return false;
         try { return Survivors.Find(id)?.Home is not { } roster || roster.DistanceTo(at) <= HomeMatch; }
-        catch (KilnUnavailableException) { return true; }
+        // Find also throws InvalidOperationException for a roster answer it does not know.
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException) { return true; }
     }
 
     static string HomesOf(Villager v, SurvivorId id)
     {
         string roster;
         try { roster = Survivors.Find(id)?.Home is { } h ? Spot.Of(h).ToString() : "none"; }
-        catch (KilnUnavailableException ex) { roster = $"unread ({ex.Message})"; }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException) { roster = $"unread ({ex.Message})"; }
         return $"his home reads {(v.Home is { } home ? Spot.Of(home).ToString() : "none")}, the survivor roster's {roster}";
     }
 
