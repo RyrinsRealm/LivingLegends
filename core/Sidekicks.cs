@@ -170,6 +170,13 @@ internal sealed partial class Sidekicks
         return Task.CompletedTask;
     }
 
+    // A command's answer goes to kiln.log as a topic's does (FromMenu), so an order reads the same either way (#53).
+    public string Logged(Player p, string? key, string reply)
+    {
+        if (key is not null) Log.Info($"sidekick: {p.Name} to {Name(key)}: {reply}");
+        return reply;
+    }
+
     // ---- Unlock
 
     public void Unlock(string key)

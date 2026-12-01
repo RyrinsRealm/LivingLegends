@@ -64,16 +64,18 @@ public sealed partial class LivingLegendsMod
             if (near is null) return "No Sidekick within 12 m. Name one: legends sidekick come <key>.";
             key = VillagerKeys.KeyOf(near.NpcId)!;
         }
-        return sidekicks.Come(p, key);
+        // Logged as the talk menu's "Come with me." is (#53).
+        return sidekicks.Logged(p, key, sidekicks.Come(p, key));
     }
 
     [Command("legends sidekick wait", Description = "Your Sidekick waits where they stand")]
     string SidekickWait(CommandContext c) =>
-        !Ready ? Idle : Caller(c) is { } p ? sidekicks.Wait(p) : NotAPlayer;
+        !Ready ? Idle : Caller(c) is { } p ? sidekicks.Logged(p, sidekicks.Of(p), sidekicks.Wait(p)) : NotAPlayer;
 
     [Command("legends sidekick home", Description = "Your Sidekick goes home and gets their bed back")]
+    // Who it is about is read before GoHome ends the record (arguments run left to right).
     string SidekickHome(CommandContext c) =>
-        !Ready ? Idle : Caller(c) is { } p ? sidekicks.GoHome(p) : NotAPlayer;
+        !Ready ? Idle : Caller(c) is { } p ? sidekicks.Logged(p, sidekicks.Of(p), sidekicks.GoHome(p)) : NotAPlayer;
 
     [Command("legends sidekick unlock", Description = "Unlock a villager as a Sidekick in this world, as a quest does: legends sidekick unlock <key>", Permission = CommandPermission.Admin)]
     string SidekickUnlock(CommandContext c, [Greedy] string text = "")
