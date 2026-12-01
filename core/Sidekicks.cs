@@ -36,6 +36,11 @@ internal sealed partial class Sidekicks
     const ulong LineTime = 3 * Second, HomeSettle = 3 * Second;
     // He stands this long for his line before the teleport home (the teleport ends it sooner).
     static readonly TimeSpan LinePause = TimeSpan.FromSeconds(10);
+    // #49: the game's talk stays open after a Sidekick topic (Kiln's "close" plays the outro but does not end the talk
+    // here), and a Follow start or a teleport while it is open drags the player's talk camera with him. Both wait for
+    // the talk to end (his state leaves WaitingCloseToPlayer, which the game sets only for a player talking to him), at
+    // most this long: past it they go ahead, so a state that never clears cannot keep him.
+    const ulong TalkWait = 30 * Second;
     readonly LivingLegendsMod core;
     LegendState State => core.State;
     Logger Log => core.ModLog;
@@ -49,7 +54,13 @@ internal sealed partial class Sidekicks
     // Players whose Sidekick follows or waits again, looked at once at the next pass: they just arrived, or he just
     // came into the world (Appeared).
     readonly Dictionary<string, Player> arrived = new();
+    // "Come with me." given while a talk with him is open (#49), by NpcId: he sets out when it ends.
+    readonly Dictionary<uint, ComeAfterTalk> comeAfterTalk = new();
+    // Trips home whose teleport waits for a talk to end (#49), by NpcId: until when at the latest.
+    readonly Dictionary<uint, ulong> teleportAfterTalk = new();
     bool hooked;
+
+    sealed record ComeAfterTalk(Player Player, string Who, string Key, uint NpcId, EntityId Villager, ulong Until);
     List<HomeTrip> trips => State.HomeTrips;
 
     public Sidekicks(LivingLegendsMod core) => this.core = core;
@@ -69,6 +80,8 @@ internal sealed partial class Sidekicks
         // Its players are gone with it; the next world's come through JoinedOrPresent again.
         present.Clear();
         arrived.Clear();
+        comeAfterTalk.Clear();
+        teleportAfterTalk.Clear();
         ResetEscorts();
         ResetRoles();
     }
@@ -177,6 +190,36 @@ internal sealed partial class Sidekicks
         return reply;
     }
 
+    // ---- After a talk (#49)
+
+    // The game sets WaitingCloseToPlayer only while a player talks to him (docs/re/creatures.md, the interrupt pass).
+    // Tick thread.
+    static bool Talking(Villager v) => v.State == VillagerState.WaitingCloseToPlayer;
+
+    void DropComeAfterTalk(Func<ComeAfterTalk, bool> which)
+    {
+        foreach (var (npcId, c) in comeAfterTalk.ToList())
+            if (which(c)) comeAfterTalk.Remove(npcId);
+    }
+
+    // The talk that held up a "Come with me." ended (or TalkWait passed): the order is given now, checked again in full
+    // (the menu's answer, "Lead the way.", was shown at the pick), and logged as a topic is.
+    void ComeAfterTalkEnds(uint npcId)
+    {
+        if (!comeAfterTalk.Remove(npcId, out var c) || !((PlayerRef)c.Player).IsOnline) return;
+        Log.Info($"sidekick: {c.Player.Name} to {Name(c.Key)}: {Come(c.Player, c.Key, c.NpcId, afterTalk: true)}");
+    }
+
+    // Every second: talks that ended without a state event seen for them, and those past TalkWait.
+    void ComesAfterTalk()
+    {
+        foreach (var (npcId, c) in comeAfterTalk.ToList())
+        {
+            var v = Villagers.Of(c.Villager);
+            if (core.Step >= c.Until || v is null || v.NpcId != npcId || !Talking(v)) ComeAfterTalkEnds(npcId);
+        }
+    }
+
     // ---- Unlock
 
     public void Unlock(string key)
@@ -196,7 +239,8 @@ internal sealed partial class Sidekicks
     // ---- Commands for one player
 
     // npcId: the villager talked to (a crafter's base copies share his key); 0 for the one nearest the player.
-    public string Come(Player p, string key, uint npcId = 0)
+    // afterTalk: the talk that held this order up has ended, or TalkWait has passed (#49).
+    public string Come(Player p, string key, uint npcId = 0, bool afterTalk = false)
     {
         if (!core.Ready) return "Living Legends is idle; kiln.log says why.";
         if (!HasRole(key)) return $"{Name(key)} is not a Sidekick: no chapter gives them \"role\": \"sidekick\".";
@@ -205,6 +249,8 @@ internal sealed partial class Sidekicks
         var who = PlayerKey(p);
         if (who.Length == 0) return "Kiln has no persistent character or account id for you yet.";
         present[p.Entity] = (who, p);
+        // A newer order of theirs replaces one a talk still holds up.
+        DropComeAfterTalk(c => c.Who == who);
         if (OwnerOf(key) is { } o && o.Player != who) return $"{Name(key)} is already {o.Rec.PlayerName}'s Sidekick.";
         // Already theirs: the same copy of him as before.
         if (State.Sidekicks.TryGetValue(who, out var mine) && mine.Villager == key && mine.NpcId != 0) npcId = mine.NpcId;
@@ -214,6 +260,14 @@ internal sealed partial class Sidekicks
         if (escorts.ContainsKey(v.NpcId)) return $"{Name(key)} is fighting beside you.";
 
         if (VillagerCombat.Get(v) is not null) return $"{Name(key)} is under another combat order.";
+        // #49: in a talk (this player's or another's), he sets out once it has ended: nothing changes before then.
+        if (!afterTalk && Talking(v))
+        {
+            comeAfterTalk[v.NpcId] = new ComeAfterTalk(p, who, key, v.NpcId, v.Entity, core.Step + TalkWait);
+            // State events for him four times a second, so the talk's end is seen at once (StateChanged).
+            Villagers.Watch(v.Entity);
+            return $"{Name(key)} comes with you once the talk ends.";
+        }
         var old = State.Sidekicks.GetValueOrDefault(who);
         var rec = old?.Villager == key ? old : null;
         var fresh = rec is null;
@@ -276,6 +330,7 @@ internal sealed partial class Sidekicks
     public string GoHome(Player p)
     {
         var who = PlayerKey(p);
+        DropComeAfterTalk(c => c.Who == who);
         if (!State.Sidekicks.TryGetValue(who, out var rec)) return "You have no Sidekick.";
         State.Sidekicks.Remove(who);
         EndRole(who);
@@ -294,6 +349,7 @@ internal sealed partial class Sidekicks
     // An admin's way out: ends any player's Sidekick and sends them home.
     public string Release(string key)
     {
+        DropComeAfterTalk(c => c.Key == key);
         if (OwnerOf(key) is not { } o) return DropStuckTrip(key) ?? $"{Name(key)} is nobody's Sidekick.";
         State.Sidekicks.Remove(o.Player);
         EndRole(o.Player);
@@ -354,21 +410,43 @@ internal sealed partial class Sidekicks
         if (v is null || VillagerCombat.Get(v) is not null) return;
         if (Far(v, trip) && lineTime > 0 && v.Position is { } here)
         {
-            try { v.HoldAt(here, LinePause); }
-            catch (Exception ex) when (ex is NotSupportedException or ArgumentException or KeyNotFoundException or InvalidOperationException)
-            {
-                v.Release();
-                Log.Warn($"sidekick: {Name(trip.Key)} could not pause for the line: {ex.Message}");
-            }
+            Pause(v, trip.Key, here, LinePause);
             trip.Due = core.Step + lineTime;
         }
         else MoveHome(v, trip);
+    }
+
+    // He stands where he is for a while (his line before the teleport home).
+    void Pause(Villager v, string key, WorldPosition here, TimeSpan time)
+    {
+        try { v.HoldAt(here, time); }
+        catch (Exception ex) when (ex is NotSupportedException or ArgumentException or KeyNotFoundException or InvalidOperationException)
+        {
+            v.Release();
+            Log.Warn($"sidekick: {Name(key)} could not pause for the line: {ex.Message}");
+        }
     }
 
     static bool Far(Villager v, HomeTrip t) => t.Home is { } h && v.Position is { } at && at.DistanceTo(h.ToPosition()) > FarFromHome;
 
     void MoveHome(Villager v, HomeTrip t)
     {
+        // #49: never teleported while a talk with him is open. He stays (his line's pause, or his Follow) and Trips looks
+        // again each second; past TalkWait he goes anyway.
+        if (Far(v, t) && Talking(v))
+        {
+            if (!teleportAfterTalk.TryGetValue(t.NpcId, out var until))
+            {
+                teleportAfterTalk[t.NpcId] = until = core.Step + TalkWait;
+                Log.Info($"sidekick: {Name(t.Key)} goes home once the talk ends");
+                // The line's pause would end first: his hold lasts until the teleport (which ends it), so neither the
+                // game's own way home nor his routine moves him meanwhile.
+                if (v.IsHeld && v.Position is { } here) Pause(v, t.Key, here, TimeSpan.FromSeconds((double)(TalkWait / Second) + 5));
+            }
+            if (core.Step < until) return;
+            Log.Info($"sidekick: {Name(t.Key)}'s talk still reads open after {TalkWait / Second} s; teleported home anyway");
+        }
+        teleportAfterTalk.Remove(t.NpcId);
         v.Release();
         if (Far(v, t))
         {
@@ -527,6 +605,7 @@ internal sealed partial class Sidekicks
         present.Remove(p.Entity);
         var who = gone.Key;
         arrived.Remove(who);
+        DropComeAfterTalk(c => c.Who == who);
         if (State.Sidekicks.TryGetValue(who, out var outWith) && outWith.Mode == SidekickMode.Follow)
         {
             // The numeric player slot may already name a newcomer before Kiln checks its follow target.
@@ -589,6 +668,7 @@ internal sealed partial class Sidekicks
     public void Tick()
     {
         if (trips.Count > 0) Trips();
+        if (comeAfterTalk.Count > 0) ComesAfterTalk();
         Escorts();
         if (core.Crossed(2 * Second)) Roles();
         if (arrived.Count == 0 && ownerGone.Count == 0 || !core.Crossed(2 * Second)) return;

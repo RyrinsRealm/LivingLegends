@@ -239,6 +239,9 @@ internal sealed partial class Sidekicks
     public void StateChanged(VillagerStateEvent e)
     {
         if (e.From != VillagerState.WaitingCloseToPlayer) return;
+        // A "Come with me." the talk held up goes first (#49): an escort order given after it ends the Follow, and the
+        // fight's end gives it back (Settle).
+        if (comeAfterTalk.TryGetValue(e.NpcId, out var come) && come.Villager == e.Entity) ComeAfterTalkEnds(e.NpcId);
         var waiting = escorts.TryGetValue(e.NpcId, out var x) && x.Waiting ? x : null;
         if (waiting is null || waiting.Villager != e.Entity) return;
         if (!present.TryGetValue(waiting.Player, out var owner) || owner.Key != waiting.Who || !((PlayerRef)owner.Player).IsOnline ||
