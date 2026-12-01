@@ -41,6 +41,9 @@ internal sealed partial class Sidekicks
     // the talk to end (his state leaves WaitingCloseToPlayer, which the game sets only for a player talking to him), at
     // most this long: past it they go ahead, so a state that never clears cannot keep him.
     const ulong TalkWait = 30 * Second;
+    // #51: how long the bed give-back waits for a put-back home to read back on both sides, and how long after it the
+    // home must still read so.
+    const ulong HomeLandLimit = 5 * Second, HomeHoldCheck = 3 * Second;
     readonly LivingLegendsMod core;
     LegendState State => core.State;
     Logger Log => core.ModLog;
@@ -498,6 +501,9 @@ internal sealed partial class Sidekicks
     // pick) stays.
     async Task CheckHomeAndBed(HomeTrip t)
     {
+        var id = new SurvivorId(t.NpcId);
+        // The villager whose home was put back, to look at it again after the bed (#51).
+        Villager? putBack = null;
         if (t.Home is { } saved && FindVillager(t.Key, t.NpcId, null) is { } v && v.Home is { } now
             && now.DistanceTo(saved.ToPosition()) > HomeMatch)
         {
@@ -507,17 +513,22 @@ internal sealed partial class Sidekicks
                 // He stays where he stands; only the home field goes back (before the bed: the bed must be near it).
                 var r = await v.SetHome(saved.ToPosition());
                 if (!r.Ok) Log.Warn($"sidekick: {Name(t.Key)}'s home not put back: {r.Reason}");
+                else putBack = v;
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
             {
                 Log.Warn($"sidekick: {Name(t.Key)}'s home not put back: {ex.Message}");
             }
+            // #51: SetHome answers once the game took the write, yet a bed asked for right after it was still measured
+            // from the moved home (BedOutOfHomeRange, 3 km). The bed waits until the home reads back on the villager's
+            // side and the survivor roster's, for HomeLandLimit at most; then it is asked for anyway.
+            if (putBack is not null && !await HomeReads(putBack, id, saved, HomeLandLimit, untilTrue: true))
+                Log.Warn($"sidekick: {Name(t.Key)}'s home put-back has not landed: {HomeLandLimit / Second} s after Kiln took it {HomesOf(putBack, id)}; asking for the bed anyway");
         }
         if (!core.Ready || !trips.Contains(t)) return;
-        if (t.Bed is not { } bedAt) return;
-        var id = new SurvivorId(t.NpcId);
         try
         {
+            if (t.Bed is not { } bedAt) return;
             if (Survivors.Find(id) is not { } s) return;
             if (s.Bed != EntityId.None) { Log.Info($"sidekick: {Name(t.Key)} still has a bed"); return; }
             if (Survivors.FindBedAt(bedAt.ToPosition()) is not { } bed)
@@ -545,6 +556,53 @@ internal sealed partial class Sidekicks
         {
             Log.Warn($"sidekick: {Name(t.Key)}'s bed not checked: {ex.Message}");
         }
+        // Whichever way the bed went, a home put back is looked at once more.
+        finally { await HomeStillPutBack(t, putBack, id); }
+    }
+
+    // #51: a put-back home that reads back can still be moved again by the game; looked at once more HomeHoldCheck
+    // later, so kiln.log says when the put-back did not hold (the game then drops a bed far from the new home).
+    async Task HomeStillPutBack(HomeTrip t, Villager? v, SurvivorId id)
+    {
+        if (v is null || t.Home is not { } saved || !core.Ready || !trips.Contains(t)) return;
+        if (await HomeReads(v, id, saved, HomeHoldCheck, untilTrue: false)) return;
+        if (core.Ready && trips.Contains(t))
+            Log.Warn($"sidekick: {Name(t.Key)}'s home put-back did not hold: {HomeHoldCheck / Second} s later {HomesOf(v, id)} (left from {saved}); a Kiln regression");
+    }
+
+    // Whether his home reads `saved` on both sides, looked at each step: untilTrue, until it does (false: not within
+    // `limit`); else, whether it still does once `limit` has passed (false as soon as it does not). Tick thread: SetHome
+    // and AssignBedIfFree answer there, and Scheduler.NextTick continues there.
+    async Task<bool> HomeReads(Villager v, SurvivorId id, Spot saved, ulong limit, bool untilTrue)
+    {
+        var until = core.Step + limit;
+        // A bound on the steps too, should the clock not move (a paused game).
+        for (var steps = 0UL; core.Ready && steps <= 2 * limit; steps++)
+        {
+            var reads = HomeIs(v, id, saved);
+            if (reads == untilTrue || core.Step >= until) return reads;
+            await core.Context.Scheduler.NextTick();
+        }
+        return HomeIs(v, id, saved);
+    }
+
+    // The villager's home (Villager.Home, the game's spawnPosition) and the survivor roster's (SurvivorInfo.Home, what
+    // a bed is measured from) both at the saved one. A side that has no answer now (he left the world, survivors.read
+    // off) does not hold the bed up.
+    static bool HomeIs(Villager v, SurvivorId id, Spot saved)
+    {
+        var at = saved.ToPosition();
+        if (v.Home is { } home && home.DistanceTo(at) > HomeMatch) return false;
+        try { return Survivors.Find(id)?.Home is not { } roster || roster.DistanceTo(at) <= HomeMatch; }
+        catch (KilnUnavailableException) { return true; }
+    }
+
+    static string HomesOf(Villager v, SurvivorId id)
+    {
+        string roster;
+        try { roster = Survivors.Find(id)?.Home is { } h ? Spot.Of(h).ToString() : "none"; }
+        catch (KilnUnavailableException ex) { roster = $"unread ({ex.Message})"; }
+        return $"his home reads {(v.Home is { } home ? Spot.Of(home).ToString() : "none")}, the survivor roster's {roster}";
     }
 
     public void BedChanged(SurvivorAssignmentChangedEvent e)
