@@ -372,6 +372,8 @@ internal sealed partial class Sidekicks
         if (trips.Find(t => t.Key == key) is not { } trip) return null;
         if (trip.Checking || FindVillager(key, trip.NpcId, null) is not null) return $"{Name(key)} is on the way home; that finishes by itself.";
         trips.Remove(trip);
+        // Its talk wait goes with it: a later trip of his must not find it run out and teleport him mid-talk (#49).
+        teleportAfterTalk.Remove(trip.NpcId);
         Log.Info($"sidekick: dropped {Name(key)}'s trip home (not in the world); home and bed are left as the game has them");
         return $"{Name(key)}'s trip home is dropped; free to be taken along or posted again.";
     }
@@ -480,6 +482,8 @@ internal sealed partial class Sidekicks
             if (FindVillager(t.Key, t.NpcId, null) is not { } v)
             {
                 t.Away = true;
+                // A talk that held up his teleport is over; one when he is back waits its own TalkWait (#49).
+                teleportAfterTalk.Remove(t.NpcId);
                 continue;
             }
             if (VillagerCombat.Get(v) is not null) { t.WaitingForStand = true; continue; }
