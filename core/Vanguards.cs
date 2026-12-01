@@ -283,7 +283,7 @@ internal sealed class Vanguards
             var k = key;
             Quests.RegisterAction($"legends.unlock_vanguard.{k}", _ => { Unlock(k); return Task.CompletedTask; });
         }
-        Quests.RegisterPredicate("legends.vanguard.post", c => VillagerKeys.KeyOf(c.NpcId) is { } k && CanPost(k, c.Npc));
+        Quests.RegisterPredicate("legends.vanguard.post", c => core.VanguardsOn && VillagerKeys.KeyOf(c.NpcId) is { } k && CanPost(k, c.Npc));
         Quests.RegisterPredicate("legends.vanguard.standdown", c => core.Ready && PostOf(c.NpcId) is not null);
         Quests.RegisterAction("legends.vanguard.post", c => FromMenu(c, (p, k) => Post(p, k, c.NpcId)));
         Quests.RegisterAction("legends.vanguard.standdown", c => FromMenu(c, (_, k) => StandDown(k, c.NpcId)));

@@ -34,6 +34,11 @@ public sealed class LegendState
     public Dictionary<string, VanguardPost> VanguardPosts { get; set; } = new();
     // Tales of the raid each player has heard, by the player's key (Sidekicks.PlayerKey).
     public Dictionary<string, TaleListener> Listeners { get; set; } = new();
+    // Where a worker stands at a station, taught by a player from the Options window, by the station's key
+    // (LivingLegendsMod.StationKey: its template and where it stands, so moving the station means teaching it again).
+    public Dictionary<string, Spot> WorkSpots { get; set; } = new();
+    // The "teach your villagers where to stand" notice has been shown in this world.
+    public bool WorkSpotHintShown { get; set; }
 }
 
 // Saved until the villager is home and the bed check has finished. Delays belong to the running world.
