@@ -44,8 +44,23 @@ public sealed partial class LivingLegendsMod
             WatchBaseChanges();
             if (Ready) { vanguards.RefreshPosts(); vanguards.RefreshBases(); }
         }
-        if (Ready && e.Name == "villagers.combat" && e.Current.State == CapabilityState.Available)
+        if (Ready && e.Name == Fighters.CombatCapability) CombatCapabilityChanged(e.Previous, e.Current);
+    }
+
+    // Villager combat going on or off is logged as it happens, with Kiln's reason (#52): the fight warnings come once per
+    // reason, so a fight after a change would otherwise say nothing. Pending (the session not decided yet) is not logged.
+    void CombatCapabilityChanged(Capability was, Capability now)
+    {
+        if (now.State == was.State && now.Reason == was.Reason && now.ReasonText == was.ReasonText) return;
+        if (now.IsAvailable)
+        {
+            if (!was.IsAvailable) Log.Info("villager combat is available on this Kiln now: Sidekicks and Vanguards fight");
             vanguards.ChaptersChanged();
+            // Sidekicks refused for it are asked again at the next hit.
+            sidekicks.ChaptersChanged();
+        }
+        else if (now.State == CapabilityState.Unavailable)
+            Log.Warn($"villager combat is off on this Kiln: {Fighters.WhyOff(now)}; Sidekicks and Vanguards don't fight");
     }
 
     void OnBasesChanged(BasesChangedEvent e)
