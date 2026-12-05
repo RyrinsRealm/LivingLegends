@@ -195,3 +195,54 @@ There the place names are English (with Kiln's catalog on the server) or made fr
 
 `legends test escort [seconds]`, `legends test song`, `legends test biomeline` and `legends test placeline` are test
 commands (admin): they act on the Sidekick of the player who runs them.
+
+# Results (2026-11-29 and 2026-11-30, Marshall, solo world)
+
+Core 0.0.1-m1.26, sample chapter 0.0.6. Solo 1 to 14 on Kiln 0.2.0-dev.31.35, everything after on 0.2.0-dev.32.1. A
+fresh copy of the pre-Legends save. Commands went through Kiln's console command folder. Multiplayer, stage 2 with two
+players and the dedicated-server pass are not run yet. To be updated after #48 and #52.
+
+**Filed from this run:** #48 (Follow from a bed), #49 (talk stays open, camera), #50 (Follow out of reach), #51 (home
+moves when a catch-up lands in a base), #52 (villager combat off), #53 (small things).
+
+### Stage 1
+
+| # | Result |
+| --- | --- |
+| 1 to 7 | OK |
+| 8 | OK. No "bed … -> none" line while he was out |
+| 9 to 11 | OK. At 11 the camera jumped: picking "Come with me." from Wait teleports him 0.24 m onto his own spot while the talk is still open (#49) |
+| 12 | OK on what he does. The talk stays open after the pick, so the trip-home teleport dragged the camera and left it broken until a reload (#49) |
+| 13 to 15 | OK. 15: "walks home", no teleport, "still has a bed" |
+| N1 | **Fails.** `legends sidekick come` wakes him; he stands on his bed and never follows (held awake the whole time, no follow line). Woken from the ground with no bed, he follows fine (#48) |
+| N2, N3 | Blocked by N1 |
+| N4 | OK. Home and straight back to sleep |
+| R1 | OK. Follows with a 4 to 9 s start delay each time the player moves off (#45). Stops short of some bridges, ladders, jump-up platforms and spiral stairs and drifts toward home (#50) |
+| R2 | OK. "follows Ryrin again" 6 s after the load |
+| R3 | OK |
+| R4 | OK on the spot. "Come with me." is gone after the reload because the test role is (#53) |
+| R5 | **Fails.** Home again, but the R2 catch-up had landed him at a Flame Altar and made it his home. The core caught it ("a Kiln regression: putting it back") but the bed give-back was refused (BedOutOfHomeRange) and the home stayed moved. Fixed by hand with the summoning staff (#51) |
+| H1 | **Fails** (see R5). Braelyn showed it too, after a fast-travel catch-up into her own base; that time the core put both back |
+| B1 to B4 | OK. B3: "is gone (destroyed or moved); they stay homeless in their base" |
+
+### Stage 2
+
+Combat bodies load for Braelyn and Hugo at boot, but Kiln reports villager combat unavailable on 31.35 and 32.1, so
+no Sidekick fights (#52).
+
+| # | Result |
+| --- | --- |
+| F1 | OK, but "fights when they do" is shown while fighting is off (#52) |
+| F2 | **Fails.** She stands still; `legends test escort` says she does not fight (#52) |
+| F3 to F11 | Blocked by #52 |
+| B1 to B3 | OK |
+| B4 | Can't run as written: `legends sidekick come` from Wait teleports her straight to the player, so there is no walk-up without the buff |
+| B5 to B7 | OK. B7: Tower stayed on over 10 minutes. kiln.log shows the buff taken off and put back every few seconds in bursts; the buff bar doesn't show it (the stopgap #46 replaces) |
+| L1 to L5 | OK. L2: "Look at the timber in these trees. Cade would weep." L5: one idle line in 10 minutes |
+| L6 | Blocked by #52 |
+| RR1 | OK. Follows 5 s after the load, buff 2 s later, home and bed unchanged (the catch-up landed in open woods) |
+| RR2 | Blocked by #52 |
+| RR3 | OK on the status ("fighting off (chapter)", then "fights when they do" after putting it back). Not fighting itself is blocked by #52 |
+
+Bed loss seen once more: Braelyn lost her bed (not her home) one second after "Wait here." about 5 km from base; the
+game let Marshall reassign it at base. A following Sidekick leaves no footprints in sand (cosmetic, parked).
