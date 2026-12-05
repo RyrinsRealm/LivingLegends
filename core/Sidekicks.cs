@@ -46,7 +46,8 @@ internal sealed partial class Sidekicks
     readonly Dictionary<string, ulong> ownerGone = new();
     // Players in game (entity -> player key and player), kept by Players.JoinedOrPresent and Players.Left.
     readonly Dictionary<EntityId, (string Key, Player Player)> present = new();
-    // Players who just arrived, whose Sidekick follows or waits again once he is in the world.
+    // Players whose Sidekick follows or waits again, looked at once at the next pass: they just arrived, or he just
+    // came into the world (Appeared).
     readonly Dictionary<string, Player> arrived = new();
     bool hooked;
     List<HomeTrip> trips => State.HomeTrips;
@@ -60,6 +61,7 @@ internal sealed partial class Sidekicks
         {
             Players.JoinedOrPresent -= Arrived;
             Players.Left -= Gone;
+            Villagers.AppearedOrPresent -= Appeared;
             hooked = false;
         }
         testRoles.Clear();
@@ -382,10 +384,11 @@ internal sealed partial class Sidekicks
     {
         foreach (var t in trips.ToList())
         {
-            if (t.Checking || t.WaitingForStand || core.Step < t.Due) continue;
+            if (t.Checking || t.WaitingForStand || t.Away || core.Step < t.Due) continue;
+            // Not in the world now: Appeared takes the trip on once he is.
             if (FindVillager(t.Key, t.NpcId, null) is not { } v)
             {
-                t.Due = core.Step + 2 * Second;
+                t.Away = true;
                 continue;
             }
             if (VillagerCombat.Get(v) is not null) { t.WaitingForStand = true; continue; }
@@ -406,7 +409,8 @@ internal sealed partial class Sidekicks
 
     // Back home: his home and bed should be as he left them. Either one changed is a Kiln regression (Follow and holds
     // keep both since 0.2.0-dev.31.32), so it is put back and logged as a warning. A destroyed bed leaves him homeless,
-    // and another villager's bed is never taken; a bed he has now (the game's or a player's pick) stays.
+    // and another villager's bed is never taken (AssignBedIfFree, #38); a bed he has now (the game's or a player's
+    // pick) stays.
     async Task CheckHomeAndBed(HomeTrip t)
     {
         if (t.Home is { } saved && FindVillager(t.Key, t.NpcId, null) is { } v && v.Home is { } now
@@ -442,10 +446,14 @@ internal sealed partial class Sidekicks
                 return;
             }
             Log.Warn($"sidekick: {Name(t.Key)} lost the bed at {bedAt} while out though it still stands; a Kiln regression: giving it back");
-            // The server's own repair: the bed was this villager's and is free.
-            var r = await Survivors.AssignBed(id, bed, SurvivorAssignmentOptions.Trusted);
-            if (!r.DisplacedNpc.IsNone) Log.Warn($"sidekick: the bed changed during assignment; {r.DisplacedNpc} was displaced");
+            // The server's own repair: the bed was this villager's and is free. Kiln checks it is still free when it
+            // writes, so a survivor who took it meanwhile keeps it.
+            var r = await Survivors.AssignBedIfFree(id, bed, SurvivorAssignmentOptions.Trusted);
             if (r.Ok) Log.Info($"sidekick: {Name(t.Key)} has their bed back ({r.Completion})");
+            // Taken meanwhile: nothing was written, and he stays homeless in his base, as with a bed another villager
+            // holds above. The player gives him a bed as in the game.
+            else if (r.Completion == SurvivorCompletion.Refused && r.Reason?.StartsWith("BedTaken", StringComparison.Ordinal) == true)
+                Log.Warn($"sidekick: {Name(t.Key)}'s bed at {bedAt} was taken meanwhile ({r.Reason}); they stay homeless in their base");
             else Log.Warn($"sidekick: {Name(t.Key)}'s bed not given back: {r.Reason}");
         }
         catch (Exception ex) when (ex is ArgumentException or KilnUnavailableException or InvalidOperationException)
@@ -475,6 +483,7 @@ internal sealed partial class Sidekicks
             {
                 Players.JoinedOrPresent += Arrived;
                 Players.Left += Gone;
+                Villagers.AppearedOrPresent += Appeared;
                 hooked = true;
             }
             catch (Exception ex) when (ex is NotSupportedException)
@@ -517,7 +526,7 @@ internal sealed partial class Sidekicks
             escorts.Remove(outWith.NpcId);
             if (FindVillager(outWith.Villager, outWith.NpcId, null) is { } v && StandDown(v)) v.Release();
         }
-        // Their entity is gone: their role buff can't be taken off now (the keeper's buff time bounds it).
+        // Their session is gone: Kiln ended their role buff's grant with it; the keeper lets go of it (PlayerBuffs).
         roleBuffs.Remove(who);
         if (State.Sidekicks.TryGetValue(who, out var rec) && rec.Mode != SidekickMode.Home) ownerGone.TryAdd(rec.Villager, core.Step);
     }
@@ -553,7 +562,22 @@ internal sealed partial class Sidekicks
         }
     }
 
-    // ---- Every second: timers only (the trips home, the wait for an arrived player's Sidekick, the grace).
+    // A villager came into the world, or was there when the core subscribed (Villagers.AppearedOrPresent, #30: those
+    // already there first, then each one that appears, and again after he went and came back). A trip home that waited
+    // for him goes on, and his player, if here, has him follow or wait again.
+    void Appeared(Villager v)
+    {
+        if (!core.Ready || VillagerKeys.KeyOf(v.NpcId) is not { } key) return;
+        foreach (var t in trips)
+            if (t.Away && t.Key == key && (t.NpcId == 0 || t.NpcId == v.NpcId)) t.Away = false;
+        foreach (var (who, rec) in State.Sidekicks)
+            if (rec.Villager == key && Is(rec, v.NpcId) && (rec.Mode != SidekickMode.Home || rec.Resume)
+                && present.Values.FirstOrDefault(x => x.Key == who) is { Player: not null } here)
+                arrived[who] = here.Player;
+    }
+
+    // ---- Every second: the trips home, one look for each player in arrived, the grace. Nothing looks again for a
+    // Sidekick who is not in the world: Appeared says when he is.
 
     public void Tick()
     {
@@ -561,30 +585,30 @@ internal sealed partial class Sidekicks
         Escorts();
         if (core.Crossed(2 * Second)) Roles();
         if (arrived.Count == 0 && ownerGone.Count == 0 || !core.Crossed(2 * Second)) return;
-        List<Villager> all;
-        try { all = Villagers.List().ToList(); }
-        catch (KilnUnavailableException) { return; }
+        // Read once for this pass, and only when one needs a look (a trip home and the grace are timers).
+        List<Villager>? all = null;
 
         foreach (var (who, p) in arrived.ToList())
         {
             if (!State.Sidekicks.TryGetValue(who, out var rec)) { arrived.Remove(who); continue; }
             if (trips.Any(t => t.NpcId == rec.NpcId)) continue;
-            // Not in the world yet: a hosted world gets its villagers when its player arrives.
-            if (Pick(all, rec.Villager, rec.NpcId, null) is not { } v) continue;
+            if ((all ??= AllVillagers()) is not { } now) return;
             arrived.Remove(who);
-            Back(p, rec, v);
+            // Not in the world yet (a hosted world gets its villagers when its player arrives): Appeared puts his
+            // player back in arrived once he is.
+            if (Pick(now, rec.Villager, rec.NpcId, null) is { } v) Back(p, rec, v);
         }
 
         foreach (var (key, since) in ownerGone.ToList())
         {
             if (core.Step - since < OwnerGrace) continue;
             if (OwnerOf(key) is not { } o || o.Rec.Mode == SidekickMode.Home) { ownerGone.Remove(key); continue; }
-            // Not in the world now: he goes home once he is.
-            if (Pick(all, key, o.Rec.NpcId, null) is not { } v) continue;
+            if ((all ??= AllVillagers()) is not { } now) return;
             // Their player left: home, with the bed, so the base keeps working; still theirs. Kiln ended an escort when
-            // they left; any fight of ours that is left ends too.
+            // they left; any fight of ours that is left ends too. Not in the world now: his trip home waits for him.
             ownerGone.Remove(key);
-            StandDown(v);
+            var v = Pick(now, key, o.Rec.NpcId, null);
+            if (v is not null) StandDown(v);
             var rec = o.Rec;
             rec.Resume = rec.Mode == SidekickMode.Follow;
             SendHome(rec, v, wasOut: true, 0);
@@ -620,6 +644,13 @@ internal sealed partial class Sidekicks
     Villager? FindVillager(string key, uint npcId, Player? near)
     {
         try { return Pick(Villagers.List(), key, npcId, near); }
+        catch (KilnUnavailableException) { return null; }
+    }
+
+    // Every villager now; null when Kiln can't list them (the next pass looks again).
+    static List<Villager>? AllVillagers()
+    {
+        try { return Villagers.List().ToList(); }
         catch (KilnUnavailableException) { return null; }
     }
 

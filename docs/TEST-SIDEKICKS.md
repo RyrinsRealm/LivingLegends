@@ -1,10 +1,11 @@
-# Living Legends Sidekicks test (core 0.0.1-sk.2, sample chapter 0.0.5)
+# Living Legends Sidekicks test (core 0.0.1-sk.2, sample chapter 0.0.6)
 
 Sidekicks, stage 1 (#19): a villager follows you, waits where you say, goes home, and keeps their bed (#6). Play on
-your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.33 or later: Follow and Wait keep his
-home and bed, Follow wakes a sleeper, and the morning routine no longer takes a follower away.
+your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.35 or later (mod API 0.2.32). Since
+31.33 Follow and Wait keep his home and bed, Follow wakes a sleeper, and the morning routine no longer takes a follower
+away.
 
-Install: drag `living-legends-0.0.1-sk.2.zip` (the core) and `living-legends-sample-0.0.5.zip` (the sample chapter,
+Install: drag `living-legends-0.0.1-sk.2.zip` (the core) and `living-legends-sample-0.0.6.zip` (the sample chapter,
 with a few Sidekick lines for Cade, and Aunt Braelyn's for stage 2 below) into the Kiln launcher. Start the game, load the test world, stand in Cade's
 base.
 
@@ -52,6 +53,8 @@ Before you start, check that Cade has a bed (it doesn't read "unoccupied") and r
 | R3 | `legends sidekicks` | Says Cade follows you | |
 | R4 | Pick "Wait here.", then save and quit, and load the world again | Cade is back at the spot where he waited (he may walk there from home first). kiln.log: "Cade Hawthorn waits for <you> again at …" | |
 | R5 | Talk to him, "Go home." (the test role is gone after the reload; a Sidekick who is already yours still listens) | He goes home and his bed is his (as in 12 and 13) | |
+| R6 | `legends test sidekick carpenter01`, take him along 100 m out of the base, "Wait here.", then fast-travel far away (another region) and stay there a minute | Nothing to see | |
+| R7 | Travel back to where he waits | He is at his spot when you get there, and stays. If his hold went while he was out of the world, kiln.log has "Cade Hawthorn waits for <you> again at …" within a few seconds of his coming back into it. "Go home." to finish | |
 
 ### Home and bed check
 
@@ -62,6 +65,7 @@ Tell me if you ever see one.
 | # | What you do | What should happen | Result |
 | --- | --- | --- | --- |
 | H1 | After any of the tests above, search kiln.log for "Kiln regression" | Not there | |
+| H2 | Also search it for "was taken meanwhile" (rare: another survivor took the bed in the moment the core gave it back) | If it is there, the villager it names still has that bed, and the Sidekick is homeless in his base: give him a bed as usual. Nobody lost a bed | |
 | B1 | `legends test sidekick carpenter01`, "Come with me." | He follows | |
 | B2 | In the base, break his bed while he follows | Another villager's bed stays theirs | |
 | B3 | "Go home." | He goes home with no bed. kiln.log: "Cade Hawthorn's bed at … is gone (destroyed or moved); they stay homeless in their base". No other villager loses a bed | |
@@ -119,13 +123,13 @@ her and pick "Come with me.". She answers "Lead on, {your name}. …".
 | F9 | In a fight, pick "Wait here." (or `legends sidekick wait`) | She stands down as soon as the order is taken and holds her position. kiln.log: "stands down from the fight". Walk 30 m: she stays | |
 | F10 | "Come with me.", start another fight, then "Go home." (or `legends sidekick home`) | She stops fighting, says a home line and goes home (as in 12 or 15) | |
 | F11 | `legends test sidekick carpenter01`, take Cade along, start a fight | Cade does not fight; he keeps following. kiln.log, once: "Cade Hawthorn has no combat body in this start …; follows without fighting" | |
+| F12 | After F1 to F10, search kiln.log for "(Refused" (Kiln took her order and the game refused her switch later, e.g. getting up after F7) | Rare. If it is there, the next "sidekick:" line says she "follows <you> again after the fight", and she does: she never stands still while you fight on. She fights again at a hit 10 s or more later | |
 
 No hostile handy? `legends test escort 60` makes your following Sidekick fight beside you for 60 s as in a fight (no
 enemy to hit, so she just escorts you), then F5 follows. Use it for F8 to F10 too.
 
-**Known limit (kiln-ask #34):** on a long glide, the catch-up teleports her next to you in mid-air; she falls, falls
-behind, and is teleported again (no damage). Follow and the fight's escort both do it. It is a Kiln fix; note it but
-don't count it as a failure.
+**Long glides (#34, fixed in Kiln 0.2.0-dev.31.34):** she walks after you while you glide or fall and is brought to you
+once you have landed, never in mid-air. Follow and the fight's escort both work so.
 
 ### Role buffs
 
@@ -137,7 +141,11 @@ don't count it as a failure.
 | B4 | Walk about 35 m away from her, then `legends sidekick come carpenter_assistant_01` | No buff while she walks up to you; it comes once she is within 30 m | |
 | B5 | "Go home." | The buff goes | |
 | B6 | Take her along again, then take Cade instead (`legends test sidekick carpenter01` if F11 was not run, then `legends sidekick come carpenter01`) | Her buff goes when she goes home; Cade has none | |
-| B7 | Wait about 10 minutes with her following | The buff stays on the whole time (kiln.log may show nothing, or Tower and Healing Over Time taking turns) | |
+| B7 | Wait about 10 minutes with her following | The buff stays on the whole time, never gone for a moment (Kiln renews it every 10 s; kiln.log may show nothing, or Tower and Healing Over Time taking turns) | |
+| B8 | With her following and her buff on, die (fall, or let a hostile kill you) and respawn | Within ten seconds or so of the respawn the buff is back while she is near you | |
+| B9 | Same buff from a Vanguard and a Sidekick: post Braelyn as a Vanguard (TEST-VANGUARDS.md 2 to 4). In the installed mod's `legends/sample.json`, give Cade `"buffs": [ "0xefc72030" ]` in his `sidekick` block, `legends reload`, then `legends test sidekick carpenter01` and take Cade along inside her base | Protective Barrier is on (both hold it) | |
+| B10 | Pick "Wait here." to Cade | Protective Barrier stays on (her aura still holds it). kiln.log: "role buff 0xefc72030 off" | |
+| B11 | "Come with me.", and walk out of the base with him | It stays on (his buff now). Walk back in, "Go home." to Cade: it stays (her aura). Walk out of the base: it goes. Put the chapter back and `legends reload` | |
 
 ### Biome lines
 
@@ -149,6 +157,18 @@ don't count it as a failure.
 | L4 | `legends test biomeline` a few times | A line each time; never the same line twice in a row. kiln.log says which kind | |
 | L5 | Keep her following 10 minutes, no fights | Now and then (every 5 to 10 minutes) one of "My knees know every hill …", "Mind your footing, {your name}." or her biome's line | |
 | L6 | During a fight | No biome lines | |
+
+### Place lines
+
+The sample gives her one line for each kind of the game's named places: `region`, `dungeon`, `pointofinterest`.
+
+| # | What you do | What should happen | Result |
+| --- | --- | --- | --- |
+| P1 | `legends place` in her base | The place you stand in and its kind ("<name>: region"), or "in no named place". Write it down | |
+| P2 | With her following, `legends test placeline` (stand in a named place first if P1 said none) | She says the line for that kind with the place's name in it, e.g. "I don't like Hollow Halls. …" in a dungeon. kiln.log: "Aunt Braelyn comes into <name> (<kind>): …" | |
+| P3 | Walk (or glide) with her into another named place (`legends place` says it changed: a village, a camp, a region next door) and stay 10 s | Her line for its kind comes first, before any biome line, even if the biome changed too (at most one line in 90 s, so wait if she just spoke) | |
+| P4 | Walk back and forth over the edge of a place a few times quickly | No line for each crossing | |
+| P5 | Walk back into the place she last spoke about | Nothing new for it | |
 
 ### Reload
 
@@ -170,10 +190,11 @@ two daggers; the sample has no buffs or lines for him).
 | MM3 | Both look at their buff bars | Only P1 has Tower | |
 | MM4 | P2 leaves the world during a fight | Hugo stands down. About a minute later he goes home (as in M4), and comes back to P2 when P2 joins again | |
 
-On a dedicated server run F1 to F5, B1 to B3 and L4 again, typing every command in chat with a leading `/`.
+On a dedicated server run F1 to F5, B1 to B3, L4 and P1 to P2 again, typing every command in chat with a leading `/`.
+There the place names are English (with Kiln's catalog on the server) or made from the game's names.
 
-`legends test escort [seconds]`, `legends test song` and `legends test biomeline` are test commands (admin): they act on
-the Sidekick of the player who runs them.
+`legends test escort [seconds]`, `legends test song`, `legends test biomeline` and `legends test placeline` are test
+commands (admin): they act on the Sidekick of the player who runs them.
 
 # Results (2026-11-29 and 2026-11-30, Marshall, solo world)
 

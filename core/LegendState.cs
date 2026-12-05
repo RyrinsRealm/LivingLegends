@@ -45,7 +45,8 @@ public sealed class HomeTrip
     public Spot? Bed { get; set; }
     public bool Move { get; set; }
     internal ulong Due;
-    internal bool Checking, WaitingForStand;
+    // Away: he was not in the world at the trip's last look; Sidekicks.Appeared takes it on.
+    internal bool Checking, WaitingForStand, Away;
 }
 
 // One base's Vanguard.

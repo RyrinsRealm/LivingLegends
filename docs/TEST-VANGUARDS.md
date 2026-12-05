@@ -1,11 +1,12 @@
-# Living Legends Vanguards test (core 0.0.1-vg.1, sample chapter 0.0.4)
+# Living Legends Vanguards test (core 0.0.1-sk.2, sample chapter 0.0.6)
 
 Vanguards, stage 1 (#20): a villager guards a base, players inside it get a protection buff, the base's other villagers
 say they feel safer, he tells tales of the raid when you come home (sometimes with a gift), and he fights what comes
-near his base. Play on your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.33 or later.
+near his base. Play on your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.35 or later
+(mod API 0.2.32).
 
-Install: drag `living-legends-0.0.1-vg.1.zip` (the core) and `living-legends-sample-0.0.4.zip` (the sample chapter,
-now with placeholder Vanguard lines for Aunt Braelyn) into the Kiln launcher. **Restart the game** after installing: the
+Install: drag `living-legends-0.0.1-sk.2.zip` (the core) and `living-legends-sample-0.0.6.zip` (the sample chapter,
+with placeholder Vanguard lines for Aunt Braelyn) into the Kiln launcher. **Restart the game** after installing: the
 core now gives the fighting Vanguards a combat body before the game starts, so it can't be swapped in while the game
 runs. Load the test world and stand in the base where Aunt Braelyn (the carpenter's assistant) lives.
 
@@ -26,6 +27,7 @@ combat body from mod living-legends`. If it is not there, tell me and skip F1 to
 | 4 | Pick "Guard this base." | She answers "Nothing gets past me." and the talk ends. The Protective Barrier buff shows in your buff bar at once. kiln.log: "Aunt Braelyn guards …", then, as the talk ends, "Aunt Braelyn watches … (DualDaggers, alert 40 m)" | |
 | 5 | Talk to her again | Only "Stand down." | |
 | 6 | Walk out of the base (out of the flame altar's zone), wait a few seconds, walk back in | The buff goes within a second or two of leaving and comes back when you are in again | |
+| 6a | Stay in the base 5 minutes, then die in it and respawn at its altar | The buff never goes while you stay (Kiln renews it every 10 s, no gap), and is back within ten seconds or so of the respawn | |
 | 7 | `legends vanguards` | Braelyn guards the base, posted by you, and her fight line says Civilian with a Watch order | |
 | 8 | Stay within a few steps of Cade (or any other villager of the base) for about five minutes | Now and then one of them says "With Aunt Braelyn on watch, nobody touches my planks." or the line about the walls. Braelyn herself never says it | |
 | 9 | `legends biome` | A biome name such as `grassland`. Write it down | |
@@ -45,6 +47,7 @@ combat body from mod living-legends`. If it is not there, tell me and skip F1 to
 | F2 | Stand next to her while she fights | Her hits never land on you | |
 | F3 | Let the hostile die (or lead it away) and wait 10 s | She goes back to her day. kiln.log: "Fighting -> Civilian (Calm)" | |
 | F4 | If she goes down in a fight | She lies down about 20 s, gets up, and fights on or goes back to watching. She never dies | |
+| F5 | After F1 to F4, search kiln.log for "(Refused" (Kiln took her switch and the game refused it later, e.g. getting up after F4) | Rare. If it is there, she is a civilian of the base again and `legends vanguards` still says Civilian with a Watch order: the next hostile is fought as in F1. No second "watches …" line follows it | |
 
 ### Stand down, and a Vanguard who can't fight
 
@@ -64,6 +67,7 @@ combat body from mod living-legends`. If it is not there, tell me and skip F1 to
 | R2 | Stand inside the base, save and quit to the menu, load the world again | kiln.log: "world data: …, 1 Vanguard(s)", "vanguard: 1 post(s) in this world", then "Aunt Braelyn watches …". You have the buff without leaving and coming back (if not, say so, then walk out and in) | |
 | R3 | `legends vanguards`, then `legends test tale` | She still guards the base; kiln.log's tale number goes on from where it was (it is kept with the world) | |
 | R4 | Talk to her, "Stand down." (the test role is gone after the reload; a posted Vanguard still listens) | She stands down as in S1 | |
+| R5 | Post her again (as R1), fast-travel far away (another region), stay a minute, travel back to the base | She still guards it, and F1 works as before. If her watch ended while she was out of the world, kiln.log has "Aunt Braelyn watches …" again within a few seconds of her coming back into it | |
 
 ### Commands (only if the talk menu shows no topics)
 

@@ -75,12 +75,6 @@ public sealed partial class LivingLegendsMod
         sidekicks.CombatChanged(e);
     }
 
-    [Subscribe]
-    void OnVillagerRecovered(VillagerRecoveredEvent e)
-    {
-        if (Ready) vanguards.Recovered(e.Villager.NpcId);
-    }
-
     // The end of a talk with a Vanguard whose watch order it refused, or with a Sidekick whose escort or stand it refused.
     [Subscribe]
     void OnVillagerState(VillagerStateEvent e)

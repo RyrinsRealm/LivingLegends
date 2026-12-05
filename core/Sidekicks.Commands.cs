@@ -26,12 +26,6 @@ public sealed partial class LivingLegendsMod
         if (Ready) sidekicks.Damaged(e);
     }
 
-    [Subscribe]
-    void OnPlayerRespawn(PlayerRespawnEvent e)
-    {
-        if (Ready) Buffs.Respawned(e.Player);
-    }
-
     // The player who ran the command (a player in chat, or the host's own console); never the first player found.
     static Player? Caller(CommandContext c) =>
         c.Source.Player != EntityId.None && Players.Available && Players.Find(c.Source.Player) is { InGame: true } p ? p : null;
@@ -116,6 +110,20 @@ public sealed partial class LivingLegendsMod
     [Command("legends test biomeline", Description = "Test: your following Sidekick says a biome line now (a new biome's, else an idle one), whatever the rates", Permission = CommandPermission.Admin)]
     string TestBiomeLine(CommandContext c) =>
         !Ready ? Idle : Caller(c) is { } p ? sidekicks.ForceBiomeLine(p) : NotAPlayer;
+
+    [Command("legends test placeline", Description = "Test: your following Sidekick says a line for the named place he stands in now, whatever the rates", Permission = CommandPermission.Admin)]
+    string TestPlaceLine(CommandContext c) =>
+        !Ready ? Idle : Caller(c) is { } p ? sidekicks.ForcePlaceLine(p) : NotAPlayer;
+
+    [Command("legends place", Description = "The game's named place where you stand, and its kind, as Sidekicks' place lines name it (\"places\": { \"<kind>\": [...] })")]
+    string PlaceHere(CommandContext c)
+    {
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        if (PosOf(p) is not { } at) return "Kiln has no position for you yet.";
+        try { return Places.At(at) is { } here ? $"{here.DisplayName}: {Sidekicks.KindOf(here)}" : "in no named place"; }
+        catch (KilnUnavailableException ex) { return $"No place map: {ex.Message}"; }
+    }
 
     [Command("legends test sidekick", Description = "Test: give a villager the Sidekick role for this session and unlock them: legends test sidekick <key>", Permission = CommandPermission.Admin)]
     string TestSidekick(CommandContext c, [Greedy] string text = "")

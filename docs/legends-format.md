@@ -31,6 +31,9 @@ A chapter's `legends/` folder holds one or more JSON files. Comments (`//`) and 
           "deepforest": ["Good timber. Wasted on trees."],
           "any": ["My boots have seen more of Embervale than I have."]
         },
+        "places": {                                            // optional: lines for the game's named places, by kind
+          "dungeon": ["I don't like {place}."]                   // {place}: the place's name
+        },
         "fight": true                                          // optional: false = he follows without fighting
       },
       "vanguard": {                                            // optional: a Vanguard's lines, tales and switches
@@ -113,8 +116,10 @@ bar):
 | | `0x16c8ff44` | Storm's Eye | Lightning jumps to recently hit enemies (a hidden buff: no icon) |
 
 The game's food buffs (Meat, Vegetable "Ranged damage bonus", Mushroom "Magic Damage bonus", ...) are left out on
-purpose: they sit in the player's food slots. As for the Vanguards' aura, a player who has the same buff from somewhere
-else loses it when it comes off. A Sidekick's buff and a Vanguard's aura of the same id don't take each other off.
+purpose: they sit in the player's food slots. Like the Vanguards' aura, the buff is the core's own share of it (Kiln's
+buff grants): when it comes off, the same buff from somewhere else stays on, be it a Vanguard's aura of the same id,
+another mod's or the game's own. Kiln's one exception: the same buff given again while the core's share had the later
+end goes with it.
 
 #### Biome lines
 
@@ -128,7 +133,30 @@ in), and `any` for everywhere. While he follows a player within 12 m of him:
 - At most one biome line in 90 seconds, never the same line twice in a row, none mid-fight, and while another player is
   near too, none with `{player}`. Later chapters add lines like other lines.
 
-Dungeons and regions ("I don't like Hollow Halls") need the name of a place, which Kiln can't look up yet.
+#### Place lines
+
+`"places"`: lines for the game's named places, the ones a player discovers by walking in (Kiln's places: Hollow Halls,
+a village, a district of the capital). The keys are the place's **kind**: `region` (an area the map names without an
+icon: a district, a lake, a peak, a ruined village), `dungeon` (Hollow Halls, dungeons, ancient vaults, hidden tombs,
+shroud lairs, elixir wells) and `pointofinterest` (villages, camps, farms, mines, caves, enemy camps, flame shrines,
+spires, obelisks and the like). Any other key loads but is never said, and the log warns about it at load. `legends
+place` says which place you stand in, and its kind. `{place}` in a place line
+is the place's name as the game shows it, so `"dungeon": ["I don't like {place}."]` says "I don't like Hollow Halls."
+there.
+
+The kind is the key because it is the same in every language and build. A place's name is not: it is the game's text in
+the language of the game that hosts the world, and on a dedicated server Kiln's English catalog or, without it, a name
+made from the game's template name.
+
+Place lines go with the biome lines, by their rules (while he follows a player within 12 m of him):
+
+- **Into a place:** once he has been 10 seconds in a named place other than the one he last spoke about, he says one of
+  the lines for its kind, before any biome line. The place he sets out from counts as spoken about. Leaving a place, or
+  a place whose kind has no lines, says nothing. Places nest (a district of the capital): the most specific one counts.
+- The now-and-then lines stay the biome's and `any`. One cooldown for both kinds of line: at most one in 90 seconds,
+  never the same line twice in a row, none mid-fight, and while another player is near too, none with `{player}`.
+  Later chapters add lines like other lines.
+- Near the edge of a big place Kiln's answer of where it ends is approximate.
 
 ### Vanguards
 
@@ -153,8 +181,10 @@ Resistance."). Other buffs that fit, from the game's own list:
 | `0xf6cc7240` | Armored | You resist any damage. (likely far too strong) |
 | `0xe3b00187` | Earth Aura | Embervale protects the companions around you. |
 
-A player who already has that buff from somewhere else loses it on leaving the base, so a buff players can't get
-otherwise is the safer pick.
+The aura is the core's own share of that buff (Kiln's buff grants), so a player who has the same buff from somewhere
+else (a Sidekick's buff, another mod, the game) keeps it on leaving the base. Kiln's one exception: the same buff given
+again while the aura had the later end goes with the aura, so a buff players can't get otherwise is still the safer
+pick.
 
 All of the `vanguard` block is optional, and later chapters add to it like other lines:
 
