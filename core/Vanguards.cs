@@ -117,6 +117,8 @@ internal sealed class Vanguards
         inTalk.Clear();
         tales.Clear();
         saferAt.Clear();
+        // The next world warns about villager combat being off once again.
+        warned.RemoveWhere(w => w.StartsWith("combat:", StringComparison.Ordinal));
     }
 
     // The world's data is loaded. A fight is not saved: every post gets its watch order again once he is in the world.
@@ -384,8 +386,9 @@ internal sealed class Vanguards
             var v = FindVillager(p.Villager, p.NpcId, null);
             var fight = !FightsOn(p.Villager) ? "fighting off (chapter)"
                 : !Fighters.Has(p.Villager) ? "no combat body (guards without fighting)"
+                // Before "not in the world" (#52): with villager combat off he would not fight there either.
+                : !VillagerCombat.Available ? $"can't fight: villager combat is off on this Kiln: {Fighters.WhyCombatOff()}"
                 : v is null ? "not in the world now"
-                : !VillagerCombat.Available ? "villager combat off on this Kiln"
                 : VillagerCombat.Get(v) is { } snap ? $"{snap.Mode}, {snap.Order}"
                 : "no fight order yet";
             return $"{Name(p.Villager)} guards {p.BaseName} (posted by {p.PostedBy}, level {p.Level?.ToString() ?? "default"}); {fight}";
@@ -415,7 +418,9 @@ internal sealed class Vanguards
         if (FindVillager(post.Villager, post.NpcId, null) is not { } v) return !FightsOn(post.Villager);
         if (!VillagerCombat.Available)
         {
-            if (FightsOn(post.Villager)) WarnOnce("combat", "vanguard: villager combat is off on this Kiln (capability villagers.combat); Vanguards guard without fighting");
+            // Once per reason (#52); the change itself is logged as it happens (LivingLegendsMod.OnCapabilityChanged).
+            var why = Fighters.WhyCombatOff();
+            if (FightsOn(post.Villager)) WarnOnce($"combat:{why}", $"vanguard: villager combat is off on this Kiln: {why}; Vanguards guard without fighting");
             return true;
         }
         var mine = VillagerCombat.Get(v) is { } snap && snap.Owner?.Id == LivingLegendsMod.Id ? snap : null;

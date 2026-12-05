@@ -48,6 +48,8 @@ internal sealed partial class Sidekicks
         escorts.Clear();
         noFight.Clear();
         retryAt.Clear();
+        // The next world warns about villager combat being off once again.
+        warned.RemoveWhere(w => w.StartsWith("combat:", StringComparison.Ordinal));
     }
 
     bool FightsOn(string key) =>
@@ -108,7 +110,10 @@ internal sealed partial class Sidekicks
     {
         if (!VillagerCombat.Available)
         {
-            WarnOnce("combat", "sidekick: villager combat is off on this Kiln (capability villagers.combat); Sidekicks follow without fighting");
+            // Once per reason (#52): a fight after the reason changed says so again. The change itself is logged as it
+            // happens (LivingLegendsMod.OnCapabilityChanged).
+            var why = Fighters.WhyCombatOff();
+            WarnOnce($"combat:{why}", $"sidekick: villager combat is off on this Kiln: {why}; Sidekicks follow without fighting");
             // Not looked for again at every hit (a pass over every villager each time).
             retryAt[v.NpcId] = core.Step + RetryAfter;
             return false;
@@ -234,6 +239,9 @@ internal sealed partial class Sidekicks
     public void StateChanged(VillagerStateEvent e)
     {
         if (e.From != VillagerState.WaitingCloseToPlayer) return;
+        // A "Come with me." the talk held up goes first (#49): an escort order given after it ends the Follow, and the
+        // fight's end gives it back (Settle).
+        if (comeAfterTalk.TryGetValue(e.NpcId, out var come) && come.Villager == e.Entity) ComeAfterTalkEnds(e.NpcId);
         var waiting = escorts.TryGetValue(e.NpcId, out var x) && x.Waiting ? x : null;
         if (waiting is null || waiting.Villager != e.Entity) return;
         if (!present.TryGetValue(waiting.Player, out var owner) || owner.Key != waiting.Who || !((PlayerRef)owner.Player).IsOnline ||
@@ -291,6 +299,8 @@ internal sealed partial class Sidekicks
 
     string FightStatus(SidekickRecord rec)
     {
+        // First (#52): with villager combat off nobody fights, whatever else holds.
+        if (!VillagerCombat.Available) return $"can't fight: {CombatOff()}";
         if (!FightsOn(rec.Villager)) return "fighting off (chapter)";
         if (escorts.TryGetValue(rec.NpcId, out var x)) return x.Waiting ? "joins a fight once the talk ends" : "fighting beside them";
         if (noFight.Contains(rec.NpcId)) return "can't fight (kiln.log says why)";
@@ -303,6 +313,7 @@ internal sealed partial class Sidekicks
         if (!core.Ready) return "Living Legends is idle; kiln.log says why.";
         var who = PlayerKey(p);
         if (!State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return "No Sidekick is following you.";
+        if (!VillagerCombat.Available) return $"{Name(rec.Villager)} can't fight: {CombatOff()}.";
         noFight.Remove(rec.NpcId);
         retryAt.Remove(rec.NpcId);
         var until = core.Step + (ulong)Math.Max(0, seconds) * Second;
@@ -311,6 +322,8 @@ internal sealed partial class Sidekicks
             ? x.Waiting ? $"{Name(rec.Villager)} joins once the talk ends." : $"{Name(rec.Villager)} fights beside you for {seconds} s with no hostile near (kiln.log has the order)."
             : $"{Name(rec.Villager)} does not fight: {FightStatus(rec)}.";
     }
+
+    static string CombatOff() => $"villager combat is off on this Kiln: {Fighters.WhyCombatOff()}";
 
     void WarnOnce(string what, string text)
     {

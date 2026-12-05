@@ -1,17 +1,21 @@
-# Living Legends Sidekicks test (core 0.0.1-sk.2, sample chapter 0.0.6)
+# Living Legends Sidekicks test (core 0.0.1-sk.3, sample chapter 0.0.6)
 
 Sidekicks, stage 1 (#19): a villager follows you, waits where you say, goes home, and keeps their bed (#6). Play on
 your **test copy** of the world, never your main one. Needs Kiln 0.2.0-dev.31.35 or later (mod API 0.2.32). Since
 31.33 Follow and Wait keep his home and bed, Follow wakes a sleeper, and the morning routine no longer takes a follower
 away.
 
-Install: drag `living-legends-0.0.1-sk.2.zip` (the core) and `living-legends-sample-0.0.6.zip` (the sample chapter,
+Install: drag `living-legends-0.0.1-sk.3.zip` (the core) and `living-legends-sample-0.0.6.zip` (the sample chapter,
 with a few Sidekick lines for Cade, and Aunt Braelyn's for stage 2 below) into the Kiln launcher. Start the game, load the test world, stand in Cade's
 base.
 
 No chapter makes anyone a Sidekick yet, so the test gives Cade the role for this session with a test command. Commands
 go in the Kiln console. The talk menu's topics follow the state about a second late: if a topic you expect is missing,
 close the menu and talk again.
+
+The talk screen may stay open after you pick a Sidekick topic (#49: Kiln's "close" does not end it yet). The core waits
+for it: he sets out, or is teleported home, once you have closed the talk (Esc), and at the latest 30 s after the pick.
+Nothing he does moves the talk camera any more.
 
 Before you start, check that Cade has a bed (it doesn't read "unoccupied") and remember which one it is.
 
@@ -22,15 +26,15 @@ Before you start, check that Cade has a bed (it doesn't read "unoccupied") and r
 | 1 | Talk to Cade (E) | No "Come with me." topic: he is not a Sidekick yet | |
 | 2 | `legends test sidekick carpenter01`, then `legends sidekicks` | Says Cade is unlocked and has the sidekick role, and "No Sidekicks out." | |
 | 3 | Talk to Cade | "Come with me." is in his menu. "Wait here." and "Go home." are not | |
-| 4 | Pick "Come with me." | He answers "Lead the way.", the talk ends, a Sidekick line shows over his head ("Right behind you, {your name}…"), and he walks after you | |
+| 4 | Pick "Come with me." | He answers "Lead the way.". If the talk stays open, he stays put until you close it (Esc); kiln.log: "<you> to Cade Hawthorn: Cade Hawthorn comes with you once the talk ends.". Once it is closed: a Sidekick line shows over his head ("Right behind you, {your name}…"), he walks after you, and kiln.log has "Cade Hawthorn leaves home …" and "<you> to Cade Hawthorn: Cade Hawthorn comes with you." | |
 | 5 | Talk to him again | Only "Wait here." and "Go home." (no "Come with me.") | |
 | 6 | While he follows, use his Table Saw (craft something) | He does **not** walk to the saw: a Sidekick has no station job | |
 | 7 | Walk 100 m out of the base, glide, then use a fast-travel point | He follows, catches up by teleport when far behind, and turns up after fast travel (as in M0 test 4) | |
 | 8 | Stay away from the base for 2 minutes | Nothing to see. kiln.log has no "Cade Hawthorn: bed … -> none" line: his bed stays his while he is out | |
 | 9 | Pick "Wait here." | He says a wait line and stands where he is. Walk 30 m: he does not follow, wander off, sit down or walk home | |
 | 10 | Talk to him | "Come with me." and "Go home." | |
-| 11 | Pick "Come with me." | He follows again | |
-| 12 | Far from the base (more than about 50 m from his home), pick "Go home." | He stops, says a home line, and about 3 s later he is gone. kiln.log: "Cade Hawthorn is home at …" | |
+| 11 | Pick "Come with me." | He follows again once the talk is closed. The camera does not jump while the talk is open | |
+| 12 | Far from the base (more than about 50 m from his home), pick "Go home." | He stops and says a home line. He is gone about 3 s later, or, if the talk is still open then, as soon as you close it (kiln.log: "Cade Hawthorn goes home once the talk ends"). kiln.log: "Cade Hawthorn is home at …". The camera is fine | |
 | 13 | Go back to the base | Cade is home. His bed has him (not "unoccupied"), no house icon over his head, and he crafts. kiln.log: "Cade Hawthorn still has a bed" | |
 | 14 | `legends sidekicks` | "No Sidekicks out." | |
 | 15 | In the base, "Come with me.", walk 20 m, then "Go home." | He says a home line and walks back home himself (no teleport). kiln.log: "Cade Hawthorn walks home", then "still has a bed" | |
@@ -62,6 +66,11 @@ When a Sidekick comes home the core checks that his home and his bed are the one
 and later they always are; if one moved, the core puts it back and kiln.log has a **warning** with "a Kiln regression".
 Tell me if you ever see one.
 
+When the home was put back, the bed is asked for only once the home reads back on both sides (#51). If it does not
+within 5 s, kiln.log says "home put-back has not landed: … his home reads …, the survivor roster's …; asking for the bed
+anyway". 3 s after the bed, the home is looked at once more: "home put-back did not hold: …" means the game moved it
+again. Copy those lines into #51.
+
 | # | What you do | What should happen | Result |
 | --- | --- | --- | --- |
 | H1 | After any of the tests above, search kiln.log for "Kiln regression" | Not there | |
@@ -74,7 +83,8 @@ Tell me if you ever see one.
 ### Commands (only if the talk menu shows no topics)
 
 `legends sidekick come carpenter01`, `legends sidekick wait`, `legends sidekick home` do the same as the three topics,
-for the player who runs them. If you needed them, say so: then the menu part didn't work.
+for the player who runs them, and log the same "<you> to <villager>: …" line as the topics. If you needed them, say
+so: then the menu part didn't work.
 
 ## Multiplayer (a second player, P2, joins your world)
 
@@ -112,7 +122,7 @@ her and pick "Come with me.". She answers "Lead on, {your name}. …".
 
 | # | What you do | What should happen | Result |
 | --- | --- | --- | --- |
-| F1 | `legends sidekicks` | Braelyn follows you; "fights when they do"; "role buff 0x8e1bfb65 on" | |
+| F1 | `legends sidekicks` | Braelyn follows you; "fights when they do"; "role buff 0x8e1bfb65 on". If it says "can't fight: villager combat is off on this Kiln: <reason>" instead, copy the line into #52 and skip F2 to F12 (kiln.log has the same reason in a warning) | |
 | F2 | Walk up to a hostile (a wolf, a scavenger) and hit it | Within a moment she fights it with two daggers. kiln.log: "Aunt Braelyn fights beside <you> (DualDaggers)" | |
 | F3 | Next time, let a hostile hit you first without swinging | She joins in the same way | |
 | F4 | Stand next to her while she fights | Her hits never land on you | |
@@ -138,7 +148,7 @@ once you have landed, never in mid-air. Follow and the fight's escort both work 
 | B1 | Braelyn follows you | Within 2 s Tower ("Incoming physical damage is reduced.") is in your buff bar. kiln.log: "requested role buff 0x8e1bfb65 for <you>" | |
 | B2 | `legends test song` | Within 2 s Tower goes and Healing Over Time comes (her two buffs take turns, 5 minutes each). Run it again: Tower is back | |
 | B3 | "Wait here." | The buff goes (kiln.log "role buff … off <you>") | |
-| B4 | Walk about 35 m away from her, then `legends sidekick come carpenter_assistant_01` | No buff while she walks up to you; it comes once she is within 30 m | |
+| B4 | Walk about 35 m away from her, then `legends sidekick come carpenter_assistant_01` | No buff while she is more than 30 m away; it comes once she is within 30 m. Kiln's Follow may bring her to you at once from a Wait (a teleport, #49): then the buff comes within 2 s of her arriving. Write down whether she walked or was teleported | |
 | B5 | "Go home." | The buff goes | |
 | B6 | Take her along again, then take Cade instead (`legends test sidekick carpenter01` if F11 was not run, then `legends sidekick come carpenter01`) | Her buff goes when she goes home; Cade has none | |
 | B7 | Wait about 10 minutes with her following | The buff stays on the whole time, never gone for a moment (Kiln renews it every 10 s; kiln.log may show nothing, or Tower and Healing Over Time taking turns) | |
