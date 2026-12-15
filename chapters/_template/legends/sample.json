@@ -28,6 +28,25 @@
         "home": [ "Back to the shavings, then." ]
       }
     },
+    // A second test villager: Balthazar keeps longer hours than Cade, so jobs and lines can be tested into the evening.
+    "alchemist01": {
+      "name": "Balthazar",
+      "greetings": [
+        "Careful, {player}. That flask is either a cure or a very short nap.",
+        "Back again? Good. I need someone to sniff this."
+      ],
+      "idle": [
+        "Shroud spores, dried. Shroud spores, wet. Shroud spores, regrettable.",
+        "If the fumes turn green, open a window. If they turn blue, run."
+      ],
+      "farewells": [ "Don't lick anything on the way out, {player}." ],
+      "job": { "stations": [ "alchemy", "laboratory" ], "range": 30 },
+      "sidekick": {
+        "follow": [ "Lead on. I'll gather samples as we go." ],
+        "wait": [ "I'll stay. Something here wants studying anyway." ],
+        "home": [ "My cauldron will have missed me." ]
+      }
+    },
     "carpenter_assistant_01": {
       "name": "Aunt Braelyn",
       // Placeholders that show the format. Only used once a chapter (or `legends test sidekick`) makes her a Sidekick.
