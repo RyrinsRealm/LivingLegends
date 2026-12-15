@@ -39,6 +39,18 @@ internal static class Fighters
         : SidekickBodies.TryGetValue(key, out var s) ? s.Style
         : VillagerFightStyle.SwordAndShield;
 
+    public const string CombatCapability = "villagers.combat";
+
+    // Why villager combat is off here (#52), from Kiln's row for it: its words and its code, "<text> (<Reason>)", or the
+    // code alone when Kiln gives no words. A name with no row reads Unknown (Capabilities.Get): Kiln never reported it.
+    public static string WhyCombatOff() => WhyOff(Capabilities.Get(CombatCapability));
+
+    public static string WhyOff(Capability row) =>
+        row.IsAvailable ? "its row reads available again"
+        : !string.IsNullOrEmpty(row.ReasonText) ? $"{row.ReasonText} ({row.Reason})"
+        : row.Reason == CapabilityReason.Unknown ? $"Kiln reported no {CombatCapability} row ({row.Reason})"
+        : row.Reason.ToString();
+
     // OnBoot, on a throwaway instance of the mod. A body changes nothing by itself: he stays a civilian until the core
     // gives him an order. One block per villager, so a refusal names him; the Vanguards' keep the names they had.
     public static void DefineBodies(BootContext boot, Logger log)

@@ -46,8 +46,6 @@ internal sealed class Vanguards
 
     // How near his post a hostile comes before he fights (Kiln's default 25 m is a small base).
     const double AlertRadius = 40;
-    // A post whose Vanguard is not in the world yet is looked at this often: Kiln has no event for a villager appearing.
-    const ulong OrderRetry = 2 * Second;
 
     readonly LivingLegendsMod core;
     LegendState State => core.State;
@@ -62,8 +60,9 @@ internal sealed class Vanguards
     readonly Dictionary<EntityId, BaseId> inBase = new();
     // The aura on each player in a Vanguard's base (core/PlayerBuffs.cs keeps the buff on and renews it).
     readonly Dictionary<EntityId, Aura> auras = new();
-    // Posts whose watch order is still to give or to check: after a load, a tale, a chapter reload, while he is not in the
-    // world yet, or down.
+    // Posts whose watch order is to give or to check at the next second: after a load, a tale, a chapter reload, an
+    // order that ended, or when he comes into the world (Appeared). One look each: a Vanguard not in the world is not
+    // looked for again.
     readonly HashSet<string> toOrder = new();
     readonly HashSet<string> suspended = new();
     // Vanguards whose order a talk with them refused, by NpcId (to the post's key): it follows when the talk ends.
@@ -106,6 +105,7 @@ internal sealed class Vanguards
         {
             Players.JoinedOrPresent -= Arrived;
             Players.Left -= Gone;
+            Villagers.AppearedOrPresent -= Appeared;
             hooked = false;
         }
         testRoles.Clear();
@@ -117,6 +117,8 @@ internal sealed class Vanguards
         inTalk.Clear();
         tales.Clear();
         saferAt.Clear();
+        // The next world warns about villager combat being off once again.
+        warned.RemoveWhere(w => w.StartsWith("combat:", StringComparison.Ordinal));
     }
 
     // The world's data is loaded. A fight is not saved: every post gets its watch order again once he is in the world.
@@ -128,6 +130,7 @@ internal sealed class Vanguards
             {
                 Players.JoinedOrPresent += Arrived;
                 Players.Left += Gone;
+                Villagers.AppearedOrPresent += Appeared;
                 hooked = true;
             }
             catch (Exception ex) when (ex is NotSupportedException)
@@ -383,8 +386,9 @@ internal sealed class Vanguards
             var v = FindVillager(p.Villager, p.NpcId, null);
             var fight = !FightsOn(p.Villager) ? "fighting off (chapter)"
                 : !Fighters.Has(p.Villager) ? "no combat body (guards without fighting)"
+                // Before "not in the world" (#52): with villager combat off he would not fight there either.
+                : !VillagerCombat.Available ? $"can't fight: villager combat is off on this Kiln: {Fighters.WhyCombatOff()}"
                 : v is null ? "not in the world now"
-                : !VillagerCombat.Available ? "villager combat off on this Kiln"
                 : VillagerCombat.Get(v) is { } snap ? $"{snap.Mode}, {snap.Order}"
                 : "no fight order yet";
             return $"{Name(p.Villager)} guards {p.BaseName} (posted by {p.PostedBy}, level {p.Level?.ToString() ?? "default"}); {fight}";
@@ -399,9 +403,9 @@ internal sealed class Vanguards
 
     // ---- Fighting
 
-    // Gives a post's Vanguard his watch order, or ends it when the chapter turned fighting off. False: try again later
-    // (he is not in the world yet, down, or telling a tale, whose hold a fight order would end). A talk with him refuses
-    // the order until it is over: then the talk's end gives it (StateChanged).
+    // Gives a post's Vanguard his watch order, or ends it when the chapter turned fighting off. False: he is not in the
+    // world now, and Appeared gives it when he comes. A tale's hold would end with a fight order: the tale's end gives
+    // it. A talk with him refuses the order until it is over: then the talk's end gives it (StateChanged).
     bool GiveOrder(string key, VanguardPost post)
     {
         if (suspended.Contains(key)) return true;
@@ -414,7 +418,9 @@ internal sealed class Vanguards
         if (FindVillager(post.Villager, post.NpcId, null) is not { } v) return !FightsOn(post.Villager);
         if (!VillagerCombat.Available)
         {
-            if (FightsOn(post.Villager)) WarnOnce("combat", "vanguard: villager combat is off on this Kiln (capability villagers.combat); Vanguards guard without fighting");
+            // Once per reason (#52); the change itself is logged as it happens (LivingLegendsMod.OnCapabilityChanged).
+            var why = Fighters.WhyCombatOff();
+            if (FightsOn(post.Villager)) WarnOnce($"combat:{why}", $"vanguard: villager combat is off on this Kiln: {why}; Vanguards guard without fighting");
             return true;
         }
         var mine = VillagerCombat.Get(v) is { } snap && snap.Owner?.Id == LivingLegendsMod.Id ? snap : null;
@@ -448,10 +454,22 @@ internal sealed class Vanguards
         return true;
     }
 
+    // Each post once. One whose Vanguard is not in the world waits for Appeared.
     void Orders()
     {
         foreach (var key in toOrder.ToList())
-            if (!State.VanguardPosts.TryGetValue(key, out var post) || GiveOrder(key, post)) toOrder.Remove(key);
+        {
+            toOrder.Remove(key);
+            if (State.VanguardPosts.TryGetValue(key, out var post)) GiveOrder(key, post);
+        }
+    }
+
+    // A villager came into the world, or was there when the core subscribed (Villagers.AppearedOrPresent, #30: those
+    // already there first, then each one that appears, and again after he went and came back): a posted one gets his
+    // watch at the next second.
+    void Appeared(Villager v)
+    {
+        if (core.Ready && PostOf(v.NpcId) is { } found) toOrder.Add(found.Key);
     }
 
     // A talk with a Vanguard ended (the state a fight order's Busy refusal reads): the order it held up.
@@ -468,12 +486,6 @@ internal sealed class Vanguards
         if (!r.Ok) Log.Warn($"vanguard: {Name(key)}: stand down refused: {r.Refusal} ({r.Reason})");
     }
 
-    public void Recovered(uint npcId)
-    {
-        // Kiln emits recovery before it tries to restore the brain. Its rollback emits no order-ended event.
-        if (PostOf(npcId) is { } found) toOrder.Add(found.Key);
-    }
-
     public void CombatChanged(VillagerCombatChangedEvent e)
     {
         if (PostOf(e.Villager.NpcId) is not { } found) return;
@@ -482,8 +494,11 @@ internal sealed class Vanguards
             if (e.Order is null) toOrder.Add(found.Key);
             return;
         }
-        Log.Info($"vanguard: {Name(found.Post.Villager)}: {e.From} -> {e.To} ({e.Reason})");
-        // His order ended though he is still posted (he left the world, say): order him again once he is back.
+        Log.Info($"vanguard: {Name(found.Post.Villager)}: {e.From} -> {e.To} ({e.Reason}{(e.Reason == VillagerCombatChange.Refused ? $": {e.Refusal}, {e.RefusalReason}" : "")})");
+        // His order ended though he is still posted (he left the world, say): order him again once he is back. Kiln
+        // refusing his switch to a fighter later (#39: a Recover after a downing, an alarm) keeps the Watch his: he
+        // is a civilian of his base again, his routine takes over, and he still watches from his post (Order is the
+        // watch), so nothing is ordered twice. A Refused that drops the order gets the watch again.
         if (e.Order is null && e.Reason is not VillagerCombatChange.Stand and not VillagerCombatChange.ModUnloaded)
             toOrder.Add(found.Key);
     }
@@ -811,10 +826,7 @@ internal sealed class Vanguards
     public void Tick()
     {
         if (tales.Count > 0) Tales();
-        if (core.Crossed(OrderRetry))
-        {
-            if (toOrder.Count > 0) Orders();
-        }
+        if (toOrder.Count > 0) Orders();
         if (core.Crossed(SaferEvery) && State.VanguardPosts.Count > 0) Safer();
     }
 

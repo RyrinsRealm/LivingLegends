@@ -48,6 +48,8 @@ internal sealed partial class Sidekicks
         escorts.Clear();
         noFight.Clear();
         retryAt.Clear();
+        // The next world warns about villager combat being off once again.
+        warned.RemoveWhere(w => w.StartsWith("combat:", StringComparison.Ordinal));
     }
 
     bool FightsOn(string key) =>
@@ -77,32 +79,23 @@ internal sealed partial class Sidekicks
     }
 
     // Does the target fight the player (the game's own check)? An unclassified target cannot start an outgoing fight.
+    // TryBetween has no answer when one of them has no faction (a pot or a crate a hit gave health to, an entity gone
+    // after its killing blow), or without kiln.npcai or its hooks.
     bool Hostile(EntityId target, EntityId player)
     {
-        try { return Factions.Available && Factions.Between(target, player).Fights; }
-        // One of them has no faction (a pot or a crate a hit gave health to, an entity gone after its killing blow): no fight.
-        catch (KeyNotFoundException) { return false; }
-        // kiln.npcai missing (KilnUnavailableException is one) or its hooks off.
-        catch (NotSupportedException ex) { WarnOnce("factions", $"sidekick: cannot classify an outgoing hit: {ex.Message}"); return false; }
+        if (Factions.TryBetween(target, player) is { } between) return between.Fights;
+        if (!Factions.Available) WarnOnce("factions", "sidekick: cannot classify an outgoing hit: kiln.npcai is not available; a Sidekick joins a fight when his player is hit");
+        return false;
     }
 
     void InFight(string who, Player p, ulong? until = null)
     {
         if (!((PlayerRef)p).IsOnline || !State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return;
         var calmAt = until ?? (core.Step + CalmAfter);
+        // An order Kiln drops later says so (CombatChanged, Refused): one in escorts is in effect or waits for a talk.
         if (escorts.TryGetValue(rec.NpcId, out var on))
         {
-            // A deferred wake or recovery can roll the order back without a combat-changed event.
-            var current = Villagers.Of(on.Villager);
-            if (on.Waiting || current?.NpcId == rec.NpcId && VillagerCombat.Get(current)?.Owner?.Id == LivingLegendsMod.Id)
-            {
-                on.CalmAt = Math.Max(on.CalmAt, calmAt);
-                return;
-            }
-            escorts.Remove(rec.NpcId);
-            if (current?.NpcId == rec.NpcId) Settle(current);
-            retryAt[rec.NpcId] = core.Step + RetryAfter;
-            Log.Warn($"sidekick: {Name(rec.Villager)}'s escort is no longer in effect");
+            on.CalmAt = Math.Max(on.CalmAt, calmAt);
             return;
         }
         if (!FightsOn(rec.Villager) || noFight.Contains(rec.NpcId)) return;
@@ -117,7 +110,10 @@ internal sealed partial class Sidekicks
     {
         if (!VillagerCombat.Available)
         {
-            WarnOnce("combat", "sidekick: villager combat is off on this Kiln (capability villagers.combat); Sidekicks follow without fighting");
+            // Once per reason (#52): a fight after the reason changed says so again. The change itself is logged as it
+            // happens (LivingLegendsMod.OnCapabilityChanged).
+            var why = Fighters.WhyCombatOff();
+            WarnOnce($"combat:{why}", $"sidekick: villager combat is off on this Kiln: {why}; Sidekicks follow without fighting");
             // Not looked for again at every hit (a pass over every villager each time).
             retryAt[v.NpcId] = core.Step + RetryAfter;
             return false;
@@ -243,6 +239,9 @@ internal sealed partial class Sidekicks
     public void StateChanged(VillagerStateEvent e)
     {
         if (e.From != VillagerState.WaitingCloseToPlayer) return;
+        // A "Come with me." the talk held up goes first (#49): an escort order given after it ends the Follow, and the
+        // fight's end gives it back (Settle).
+        if (comeAfterTalk.TryGetValue(e.NpcId, out var come) && come.Villager == e.Entity) ComeAfterTalkEnds(e.NpcId);
         var waiting = escorts.TryGetValue(e.NpcId, out var x) && x.Waiting ? x : null;
         if (waiting is null || waiting.Villager != e.Entity) return;
         if (!present.TryGetValue(waiting.Player, out var owner) || owner.Key != waiting.Who || !((PlayerRef)owner.Player).IsOnline ||
@@ -266,7 +265,7 @@ internal sealed partial class Sidekicks
             return;
         }
         if (!escorts.TryGetValue(v.NpcId, out var x) || x.Villager != v.Entity) return;
-        Log.Info($"sidekick: {Name(x.Key)}: {e.From} -> {e.To} ({e.Reason})");
+        Log.Info($"sidekick: {Name(x.Key)}: {e.From} -> {e.To} ({e.Reason}{(e.Reason == VillagerCombatChange.Refused ? $": {e.Refusal}, {e.RefusalReason}" : "")})");
         if (e.Order is not null || e.Reason == VillagerCombatChange.Stand) return;
         // Kiln ended his escort: his player left (the stage 1 grace sends him home if they stay away), he left the world,
         // the mod unloads, or he got up a civilian walking home (a downing handler, maybe another mod's, set GoHome for
@@ -274,6 +273,14 @@ internal sealed partial class Sidekicks
         escorts.Remove(v.NpcId);
         if (e.Reason == VillagerCombatChange.Gone) ResumeWhenPresent(x);
         else if (e.Reason == VillagerCombatChange.Recovered) Settle(v);
+        // Kiln took the escort, then the game refused his switch (#39: a sleeper's once he was up, a Recover after a
+        // downing). He is a civilian with no order, and the Fight ended his Follow: he follows again, and a hit within
+        // RetryAfter does not order him again at once.
+        else if (e.Reason == VillagerCombatChange.Refused)
+        {
+            retryAt[v.NpcId] = core.Step + RetryAfter;
+            Settle(v);
+        }
     }
 
     // A chapter reload can turn a Sidekick's fighting off.
@@ -292,6 +299,8 @@ internal sealed partial class Sidekicks
 
     string FightStatus(SidekickRecord rec)
     {
+        // First (#52): with villager combat off nobody fights, whatever else holds.
+        if (!VillagerCombat.Available) return $"can't fight: {CombatOff()}";
         if (!FightsOn(rec.Villager)) return "fighting off (chapter)";
         if (escorts.TryGetValue(rec.NpcId, out var x)) return x.Waiting ? "joins a fight once the talk ends" : "fighting beside them";
         if (noFight.Contains(rec.NpcId)) return "can't fight (kiln.log says why)";
@@ -304,6 +313,7 @@ internal sealed partial class Sidekicks
         if (!core.Ready) return "Living Legends is idle; kiln.log says why.";
         var who = PlayerKey(p);
         if (!State.Sidekicks.TryGetValue(who, out var rec) || rec.Mode != SidekickMode.Follow) return "No Sidekick is following you.";
+        if (!VillagerCombat.Available) return $"{Name(rec.Villager)} can't fight: {CombatOff()}.";
         noFight.Remove(rec.NpcId);
         retryAt.Remove(rec.NpcId);
         var until = core.Step + (ulong)Math.Max(0, seconds) * Second;
@@ -312,6 +322,8 @@ internal sealed partial class Sidekicks
             ? x.Waiting ? $"{Name(rec.Villager)} joins once the talk ends." : $"{Name(rec.Villager)} fights beside you for {seconds} s with no hostile near (kiln.log has the order)."
             : $"{Name(rec.Villager)} does not fight: {FightStatus(rec)}.";
     }
+
+    static string CombatOff() => $"villager combat is off on this Kiln: {Fighters.WhyCombatOff()}";
 
     void WarnOnce(string what, string text)
     {
