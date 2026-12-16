@@ -71,10 +71,12 @@ sealed partial class PlayerCounters
 
     public IReadOnlyList<string> Ids => (saved ? defined : memory.Keys.Select(k => k.Id)).Distinct().Order().ToList();
 
-    // Public: add-ons read flags straight from Kiln; only core can write them whatever the policy. OwnerMod: each
-    // player's own game gets a copy of its values (ModValues.Synced), so a joined game can read its welcome mark.
-    public ModValueOptions OptionsFor(string id) =>
-        new(ModValueKind.Counter, id, ReadPolicy: ModValueReadPolicy.Public, Sync: ModValueSyncPolicy.OwnerMod);
+    // Public: add-ons read flags straight from Kiln; only core can write them whatever the policy. Only the welcome mark
+    // is OwnerMod: each player's own game gets a copy (ModValues.Synced) so a joined game can read it. Other counters
+    // keep Kiln's default sync.
+    public ModValueOptions OptionsFor(string id) => id == "welcome.seen"
+        ? new(ModValueKind.Counter, id, ReadPolicy: ModValueReadPolicy.Public, Sync: ModValueSyncPolicy.OwnerMod)
+        : new(ModValueKind.Counter, id, ReadPolicy: ModValueReadPolicy.Public);
 
     bool Define(string id)
     {
