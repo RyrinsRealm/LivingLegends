@@ -190,17 +190,17 @@ public sealed partial class LivingLegendsMod : Mod
         try { return page.Read!(name); }
         catch (Exception ex)
         {
-            WarnOnce(page.ModId, $"options: {page.ModId} could not read its switch {name}: {ex.Message}");
+            WarnOnce(page.ModId, "read", $"options: {page.ModId} could not read its switch {name}: {ex.Message}");
             return null;
         }
     }
 
-    // Add-ons are read every second, so a callback that keeps failing is logged the first time only, per add-on.
-    readonly HashSet<string> warnedAddOns = [];
+    // Add-ons are read every second, so a callback that keeps failing is logged the first time only, per add-on and kind of failure.
+    readonly HashSet<(string ModId, string Kind)> warnedAddOns = [];
 
-    void WarnOnce(string modId, string message)
+    void WarnOnce(string modId, string kind, string message)
     {
-        if (warnedAddOns.Add(modId)) Log.Warn($"{message} (logged once for {modId})");
+        if (warnedAddOns.Add((modId, kind))) Log.Warn($"{message} (logged once per add-on for {kind} failures: {modId})");
     }
 
     // Queued by the Options window when it opens, so it never shows the view from when it was last open.
@@ -244,7 +244,7 @@ public sealed partial class LivingLegendsMod : Mod
         try { page.Write(switchName, on); }
         catch (Exception ex)
         {
-            WarnOnce(modId, $"options: {modId} refused {switchName} {OnOff(on)}: {ex.Message}");
+            WarnOnce(modId, "write", $"options: {modId} refused {switchName} {OnOff(on)}: {ex.Message}");
             return $"{page.Title} refused it: {ex.Message}";
         }
         ShowOptions("Changes are saved at once.");
@@ -306,7 +306,7 @@ public sealed partial class LivingLegendsMod : Mod
     void RunUiChange(Action change)
     {
         try { change(); }
-        catch (Exception ex) { WarnOnce(Id, $"options: a queued change failed: {ex.Message}"); }
+        catch (Exception ex) { WarnOnce(Id, "queued change", $"options: a queued change failed: {ex.Message}"); }
     }
 
     void OnPre(in TickInfo tick)
