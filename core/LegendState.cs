@@ -2,8 +2,9 @@ using Kiln;
 
 namespace LivingLegends;
 
-// What Living Legends remembers about one world (WorldData "legends"): the player's side in the feud, story flags
-// set by quests and commands, and who is a Sidekick or Vanguard.
+// What Living Legends remembers about one world (WorldData "legends"): the player's side in the feud and the world's
+// flags. Sidekicks, Vanguards, tales and work spots run in their own mods now; their records stay here as they were
+// saved, so a world keeps them for those mods and a save never drops them.
 public sealed class LegendState
 {
     // "none", "light" or "shadow". Picked by the first feud quest a player accepts; one per world.
@@ -14,15 +15,6 @@ public sealed class LegendState
     public string Sidekick { get; set; } = "";
     public List<HomeTrip> HomeTrips { get; set; } = [];
 
-    // As with Kiln quest books, the first known character inherits account-only data.
-    // If both already have records, keep them both.
-    internal void AdoptAccount(QuestHolder holder)
-    {
-        if (holder.Account == 0 || !holder.Key.StartsWith("character:", StringComparison.Ordinal)) return;
-        var previous = $"player:{holder.Account}";
-        if (!Sidekicks.ContainsKey(holder.Key) && Sidekicks.Remove(previous, out var companion)) Sidekicks[holder.Key] = companion;
-        if (!Listeners.ContainsKey(holder.Key) && Listeners.Remove(previous, out var listener)) Listeners[holder.Key] = listener;
-    }
     // Each player's Sidekick, by the player's key (Sidekicks.PlayerKey: their character on this world, stable across
     // sessions). One per player.
     public Dictionary<string, SidekickRecord> Sidekicks { get; set; } = new();
@@ -44,7 +36,7 @@ public sealed class LegendState
     public bool WorkSpotHintShown { get; set; }
 }
 
-// Saved until the villager is home and the bed check has finished. Delays belong to the running world.
+// A Sidekick's trip home that was under way when the world was saved.
 public sealed class HomeTrip
 {
     public string Key { get; set; } = "";
@@ -52,9 +44,6 @@ public sealed class HomeTrip
     public Spot? Home { get; set; }
     public Spot? Bed { get; set; }
     public bool Move { get; set; }
-    internal ulong Due;
-    // Away: he was not in the world at the trip's last look; Sidekicks.Appeared takes it on.
-    internal bool Checking, WaitingForStand, Away;
 }
 
 // One base's Vanguard.
