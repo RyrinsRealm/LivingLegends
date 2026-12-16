@@ -1,3 +1,5 @@
+> Old sheet: in 1.0 the system this tests (Sidekicks) moved out of core into the add-ons Liegemen, Lookout and Labor.
+
 # Living Legends Sidekicks test (core 0.0.1-sk.3, sample chapter 0.0.6)
 
 Sidekicks, stage 1 (#19): a villager follows you, waits where you say, goes home, and keeps their bed (#6). Play on

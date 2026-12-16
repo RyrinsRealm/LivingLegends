@@ -6,14 +6,14 @@ with Living Larder.
 **Status: early development, not playable yet.** The core mod and a sample chapter exist; the first test build
 (M0) is checking the basics in game.
 
-Every survivor gets a personality, more lines, a short questline across the biomes, and most get a job at a
-station. Some become Sidekicks (travel with you) or Vanguards (guard a base).
+Every survivor gets a personality, more lines, and a short questline across the biomes. Systems that change how
+villagers live (Liegemen, Lookout, Labor) are add-on mods built on the core.
 
 ## Layout
 
 | Folder | What it is |
 | --- | --- |
-| `core/` | The parent mod, id `living-legends`. All shared systems: lines and speech, saved choices per world, jobs, Sidekicks, Vanguards, buffs. Chapters need it. |
+| `core/` | The parent mod, id `living-legends`, version 1.0. The shared code every add-on uses: the API in `Api/`, one intensity setting (Off, Gentle, Normal, Harsh), the Options window (F8, or the pause menu) with every loaded add-on's switches, the first-join welcome, per-player story flags, lines and speech, a per-world state, and the buffs and fighting bodies add-ons share. Chapters and add-ons need it. |
 | `chapters/_template/` | A chapter to copy. A chapter is one Kiln mod per cluster of villagers, mostly data. |
 | `chapters/<name>/` | One cluster each, e.g. `hawthorn` (Cade and Mei-Yin). |
 | `docs/` | Notes, test sheets. |
@@ -22,11 +22,17 @@ station. Some become Sidekicks (travel with you) or Vanguards (guard a base).
 
 A chapter is its own Kiln mod (`living-legends-<name>`) that lists `living-legends` as a required dependency, so
 Kiln never loads it without the core. When the world starts, the core finds every loaded mod that depends on it and
-reads that mod's `legends/*.json` (lines, jobs, roles). Quests go in the chapter's `quests/*.json`, which Kiln reads
+reads that mod's `legends/*.json` (lines, and whatever the add-ons read from it). Quests go in the chapter's `quests/*.json`, which Kiln reads
 by itself. A chapter needs C# only for something the core can't do yet; then it builds against the core's exported
 `LivingLegends.dll`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to build and add a chapter.
+
+## Story flags and Kiln's limit
+
+Story flags are saved per player as Kiln ModValues. Each distinct flag name uses one of Kiln's 128 ModValue
+definitions per mod, so add-ons should keep their flag names few and reuse a name with different values rather than
+making a new name for every fact (see `core/PlayerCounters.cs`).
 
 ## Authors and license
 

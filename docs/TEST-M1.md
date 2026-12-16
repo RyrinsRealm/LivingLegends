@@ -1,3 +1,5 @@
+> Old sheet: in 1.0 the system this tests (jobs, Sidekicks and Vanguards) moved out of core into the add-ons Liegemen, Lookout and Labor.
+
 # Living Legends M1 test (core 0.0.1-m1.20, sample chapter 0.0.6)
 
 The core's own M1 pieces, on top of James's Sidekicks, Vanguards and multiplayer work: the Options window, jobs that

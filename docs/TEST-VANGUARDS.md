@@ -1,3 +1,5 @@
+> Old sheet: in 1.0 the system this tests (Vanguards) moved out of core into the add-ons Liegemen, Lookout and Labor.
+
 # Living Legends Vanguards test (core 0.0.1-sk.2, sample chapter 0.0.6)
 
 Vanguards, stage 1 (#20): a villager guards a base, players inside it get a protection buff, the base's other villagers
