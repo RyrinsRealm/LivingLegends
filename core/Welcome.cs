@@ -1,0 +1,71 @@
+namespace LivingLegends.Api;
+
+// Steps of the first-join welcome, each from the mod that registered it ("living-larder:foods"). A step shows only
+// while its mod is loaded. One with a "comes after" mod shows after every step of that mod when it is loaded, and in
+// its own place when it is not: a missing mod never holds a step back.
+public sealed class Walkthrough
+{
+    sealed record Step(string ModId, string StepId, string Text, string? ComesAfter);
+
+    readonly List<Step> steps = [];
+    readonly Lock gate = new();
+
+    // Adding a step id again replaces its text and gate (a reloaded add-on registers again).
+    public void Add(string modId, string stepId, string text, string? comesAfter)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(modId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(stepId);
+        lock (gate)
+        {
+            var step = new Step(modId, stepId, text, comesAfter);
+            var at = steps.FindIndex(s => s.ModId == modId && s.StepId == stepId);
+            if (at >= 0) steps[at] = step;
+            else steps.Add(step);
+        }
+    }
+
+    // "modId:stepId" of each step to show, in order.
+    public IReadOnlyList<string> StepsFor(Func<string, bool> isLoaded) =>
+        Ordered(isLoaded).Select(s => $"{s.ModId}:{s.StepId}").ToList();
+
+    internal IReadOnlyList<(string ModId, string Text)> TextsFor(Func<string, bool> isLoaded) =>
+        Ordered(isLoaded).Select(s => (s.ModId, s.Text)).ToList();
+
+    // In the order they were added, except that a step waits for the steps of its loaded "comes after" mod. Steps that
+    // wait on each other in a ring go last, in the order they were added.
+    List<Step> Ordered(Func<string, bool> isLoaded)
+    {
+        List<Step> waiting;
+        lock (gate) waiting = steps.Where(s => isLoaded(s.ModId)).ToList();
+        var placed = new List<Step>();
+        while (waiting.Count > 0)
+        {
+            var next = waiting.FirstOrDefault(s => s.ComesAfter is not { } after || after == s.ModId || !isLoaded(after)
+                                                   || waiting.All(w => w.ModId != after));
+            next ??= waiting[0];
+            placed.Add(next);
+            waiting.Remove(next);
+        }
+        return placed;
+    }
+}
+
+// Whether each player has seen the welcome, by character key. Saved with the character on this world, so a player new to
+// a world gets it there once.
+public sealed class WelcomeBook
+{
+    const string Seen = "welcome.seen";
+
+    readonly PlayerCounters counters;
+
+    internal WelcomeBook() : this(new PlayerCounters()) { }
+
+    internal WelcomeBook(PlayerCounters counters) => this.counters = counters;
+
+    public bool HasSeen(string playerKey) => counters.Get(playerKey, Seen) > 0;
+
+    // Marked when the player closes the welcome, never on join: core writes nothing into a character by joining.
+    internal void MarkSeen(string playerKey) => counters.Set(playerKey, Seen, 1);
+
+    internal void Forget(string playerKey) => counters.Set(playerKey, Seen, 0);
+}

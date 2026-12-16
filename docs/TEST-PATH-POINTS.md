@@ -1,3 +1,5 @@
+> Old sheet: in 1.0 the system this tests (jobs and path points) moved out of core into the add-ons Liegemen, Lookout and Labor.
+
 # Living Legends path points test (core 0.0.1-m1.26, sample chapter 0.0.6)
 
 A worker who can't find his own way to a station (Balthazar and the basement lab) walks a route the player teaches:

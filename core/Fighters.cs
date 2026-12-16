@@ -62,6 +62,11 @@ internal static class Fighters
             log.Warn($"fighters: no boot phase here ({ex.Message}); Vanguards and Sidekicks don't fight");
             return;
         }
+        if (!Capabilities.Is("mods.boot"))
+        {
+            log.Warn("fighters: Kiln's mods.boot row is off; Vanguards and Sidekicks don't fight");
+            return;
+        }
         Define(defs, log, "vanguard", VanguardBodies);
         Define(defs, log, "sidekick", SidekickBodies);
     }

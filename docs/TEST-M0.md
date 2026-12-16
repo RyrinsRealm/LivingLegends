@@ -1,4 +1,6 @@
-﻿# Living Legends M0 test (core 0.0.1-m0.1)
+﻿> Old sheet: in 1.0 the system this tests (jobs and Sidekicks) moved out of core into the add-ons Liegemen, Lookout and Labor.
+
+# Living Legends M0 test (core 0.0.1-m0.1)
 
 Four experiments that decide how the rest of the mod is built, plus one check that a chapter attaches to the core.
 Play on your **test copy** of the world ("Legends Test"), never your main one. Living Larder can stay installed:

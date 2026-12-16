@@ -63,7 +63,7 @@ internal sealed class PlayerBuffs
     public void On(EntityId player, uint buff, string by)
     {
         var k = (player, buff, by);
-        if (Players.Find(player) is not { InGame: true } p) return;
+        if (!Capabilities.Is("kiln.players") || Players.Find(player) is not { InGame: true } p) return;
         var session = (PlayerRef)p;
         if (held.TryGetValue(k, out var h) && h.Session.Entity == session.Entity)
         {

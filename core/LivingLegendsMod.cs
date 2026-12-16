@@ -4,9 +4,9 @@ using LivingLegends.Api;
 
 namespace LivingLegends;
 
-// Living Legends core: chapter loading, greetings/idle/farewell lines in the game's own bubble, a per-world state, the
-// job hook (a villager works at a station of his trade while it runs), Sidekicks and Vanguards, an Options window with a
-// switch per system, and the test commands from docs/TEST-M0.md and docs/TEST-M1.md.
+// Living Legends core: the shared API (Api/), the one intensity setting, per-player story flags, the Options window with
+// every loaded add-on's switches, the first-join welcome, chapter lines in the game's own bubble, a per-world state, and
+// the fighting bodies and player buffs the add-ons share.
 public sealed partial class LivingLegendsMod : Mod
 {
     public const string Id = "living-legends";
@@ -28,22 +28,20 @@ public sealed partial class LivingLegendsMod : Mod
     ulong previousClock;
     internal bool Crossed(ulong interval) => previousClock / interval != Step / interval;
     internal Logger ModLog => Log;
-    // The buffs the core keeps on players (Vanguards' auras, Sidekicks' role buffs).
+    // The buffs the core keeps on players for the add-ons (a Vanguard's aura, a Sidekick's role buff).
     internal PlayerBuffs Buffs { get; private set; } = null!;
 
     const string Idle = "Living Legends is idle; kiln.log says why.";
 
     ModConfig<LegendsConfig> config = null!;
+    internal Intensity Intensity => config.Value.Intensity;
+    // The local player's welcome was looked at in this world (a host's own player; joined players get a notice).
+    bool welcomeChecked;
     // The Options window exists only where there is a game client to draw on. Its changes run on the tick thread.
     OptionsWindow? options;
     readonly ConcurrentQueue<Action> uiChanges = new();
-    // The talk-menu topics that start a Sidekick or post a Vanguard read these.
-    internal bool SidekicksOn => config.Value.Sidekicks;
-    internal bool VanguardsOn => config.Value.Vanguards;
 
     Chapters chapters = new();
-    Sidekicks sidekicks = null!;
-    Vanguards vanguards = null!;
     // This instance runs the world: from ServerStarted to ServerStopping. A side "both" mod stays loaded across a
     // client's hosted worlds and into a joined one, where there is no server world and the server calls throw.
     bool started;
@@ -58,43 +56,33 @@ public sealed partial class LivingLegendsMod : Mod
     // A player who talked to a villager: say a farewell when they walk away, until this time on the clock. One per villager and
     // player, so a second player talking to him doesn't take the first one's farewell.
     readonly Dictionary<(EntityId Npc, EntityId Player), ulong> farewellOwed = new();
-    readonly Dictionary<EntityId, Job> working = new();
 
-    // A villager at a station: where he stood before, the station, where it stands, the spot he walks to and the spots
-    // tried (a bit each), when he goes back, the player whose station it is, his closest approach to the spot, where he
-    // stood when he last made progress and when, whether he has stopped walking, and a taught route: its path points,
-    // the one he is walking to (Route.Length once he is on the last leg) and his work spot at the end of it.
-    readonly record struct Job(WorldPosition From, EntityId Station, WorldPosition At, WorldPosition Spot, int Tried,
-        ulong Until, EntityId By, double Closest, WorldPosition Anchor, ulong GainedAt, bool Settled,
-        WorldPosition[] Route, int Leg, WorldPosition Goal);
+    // The villagers who fight for the add-ons get their combat bodies here; the block ids stay "vanguard.<key>" and
+    // "sidekick.<key>" so worlds and add-ons keep finding them.
+    public override void OnBoot(BootContext boot) => Fighters.DefineBodies(boot, Log);
 
     public override void OnLoad()
     {
-        Legends.Core = this;
         config = Config.Register<LegendsConfig>();
+        Legends.Core = this;
+        Legends.Walkthrough.Add(Id, "intensity", "Intensity sets how hard the Living mods push. Off does nothing; "
+                                                 + "Gentle is a good start.", null);
+        Legends.Walkthrough.Add(Id, "switches", "Each system has its own switch in Options (F8, or Living Legends in the "
+                                                + "pause menu). Turn on the ones you want.", null);
         Buffs = new PlayerBuffs(this);
-        sidekicks = new Sidekicks(this);
-        sidekicks.Register();
-        vanguards = new Vanguards(this);
-        vanguards.Register();
-        WatchBaseChanges();
         Context.Tick.Pre += OnPre;
         // A hot reload loads this instance into a running world, after its ServerStarted.
         if (Lifecycle.IsServerRunning) Start();
     }
 
-    // Kiln ends the mod's buff grants with it (core/PlayerBuffs.cs). The player and villager handlers of a running
-    // world go here as at its stop.
+    // Kiln ends the mod's buff grants with it (core/PlayerBuffs.cs).
     public override void OnUnload()
     {
-        if (started)
-        {
-            sidekicks.Reset();
-            vanguards.Reset();
-        }
         ClearGreetings();
         ReleaseWorld();
-        if (Legends.Core == this) Legends.Core = null;
+        if (Legends.Core != this) return;
+        Legends.Core = null;
+        Legends.Counters.UseMemory();
     }
 
     [Subscribe]
@@ -106,15 +94,11 @@ public sealed partial class LivingLegendsMod : Mod
 
     void LoadState()
     {
+        if (!Capabilities.Is("kiln.saves")) return;
         State = WorldData.Get<LegendState>("legends");
         worldData = true;
-        Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags, {State.Sidekicks.Count} Sidekick(s), {State.VanguardPosts.Count} Vanguard(s)");
-        // Sidekicks and Vanguards start with the world's data: who is out or posted, and whose player is here.
-        if (started)
-        {
-            sidekicks.Start();
-            vanguards.Start();
-        }
+        Legends.Counters.UseModValues(State.Counters);
+        Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags");
     }
 
     void ReleaseWorld()
@@ -131,17 +115,11 @@ public sealed partial class LivingLegendsMod : Mod
     void OnServerStopping(ServerStoppingEvent e)
     {
         ClearGreetings();
-        if (Ready) vanguards.WorldStopping();
-        started = worldData = false;
+        started = worldData = welcomeChecked = false;
         State = new();
+        Legends.Counters.UseMemory();
         idleAt.Clear();
         farewellOwed.Clear();
-        working.Clear();
-        stationTest = null;
-        testFollowers.Clear();
-        routeDraft.Clear();
-        sidekicks.Reset();
-        vanguards.Reset();
         Buffs.Reset();
         ReleaseWorld();
     }
@@ -170,9 +148,7 @@ public sealed partial class LivingLegendsMod : Mod
         speechOn = true;
         LoadChapters();
         if (Ui.Available) OpenUi();
-        var c = config.Value;
-        Log.Info($"started; speech in the game's bubble, lines {OnOff(c.Lines)}, jobs {OnOff(c.Jobs)}, "
-                 + $"sidekicks {OnOff(c.Sidekicks)}, vanguards {OnOff(c.Vanguards)}, holds {OnOff(Villagers.CanHold)}");
+        Log.Info($"started; intensity {config.Value.Intensity}, lines {OnOff(config.Value.Lines)}");
     }
 
     static string OnOff(bool on) => on ? "on" : "off";
@@ -196,31 +172,118 @@ public sealed partial class LivingLegendsMod : Mod
         }
     }
 
+    static bool IsLoaded(string modId) => Mods.All.Any(m => m.Id == modId && m.IsLoaded);
+
+    // Add-on switches are read here on the tick thread, where their mods expect to be called.
     void ShowOptions(string saved)
     {
-        var c = config.Value;
-        options?.Show(new OptionsView(c.Lines, c.Jobs, c.Sidekicks, c.Vanguards, saved));
+        if (options is null) return;
+        var pages = Legends.Settings.Loaded(IsLoaded)
+            .Select(p => new PageView(p.ModId, p.Title, p.Switches.Select(n => (n, p.Read is null ? null : ReadSwitch(p, n))).ToList()))
+            .ToList();
+        options.Show(new OptionsView(config.Value.Intensity, config.Value.Lines, pages, saved));
     }
 
-    // From the Options window, on the tick thread. Null leaves a switch as it is.
-    internal void SetSystem(bool? lines = null, bool? jobs = null, bool? sidekicks = null, bool? vanguards = null)
+    // An add-on's callback that throws, whatever it throws, is its fault, not the window's: the switch shows as unreadable.
+    bool? ReadSwitch(SettingsRegistry.Page page, string name)
     {
-        var c = config.Value;
-        if (lines is { } l)
+        try { return page.Read!(name); }
+        catch (Exception ex)
         {
-            c.Lines = l;
-            if (!l) ClearGreetings();
+            WarnOnce(page.ModId, "read", $"options: {page.ModId} could not read its switch {name}: {ex.Message}");
+            return null;
         }
-        if (jobs is { } j)
-        {
-            c.Jobs = j;
-            if (!j) SendEveryoneBack();
-        }
-        if (sidekicks is { } s) c.Sidekicks = s;
-        if (vanguards is { } v) c.Vanguards = v;
+    }
+
+    // Add-ons are read every second, so a callback that keeps failing is logged the first time only, per add-on and kind of failure.
+    readonly HashSet<(string ModId, string Kind)> warnedAddOns = [];
+
+    void WarnOnce(string modId, string kind, string message)
+    {
+        if (warnedAddOns.Add((modId, kind))) Log.Warn($"{message} (logged once per add-on for {kind} failures: {modId})");
+    }
+
+    // Queued by the Options window when it opens, so it never shows the view from when it was last open.
+    internal void RefreshOptions() => ShowOptions(SavedNote());
+
+    string SavedNote() => config.LastWriteError is { } e ? $"Not saved: {e}" : "Changes are saved at once.";
+
+    // From the Options window and `legends intensity`, on the tick thread.
+    internal void SetIntensity(Intensity step)
+    {
+        config.Value.Intensity = step;
         config.Save();
-        ShowOptions(config.LastWriteError is { } e ? $"Not saved: {e}" : "Changes are saved at once.");
-        Log.Info($"options: lines {OnOff(c.Lines)}, jobs {OnOff(c.Jobs)}, sidekicks {OnOff(c.Sidekicks)}, vanguards {OnOff(c.Vanguards)}");
+        ShowOptions(SavedNote());
+        Log.Info($"options: intensity {step}");
+    }
+
+    // From the Options window and `legends switch`, on the tick thread.
+    internal void SetLines(bool on)
+    {
+        config.Value.Lines = on;
+        if (!on) ClearGreetings();
+        config.Save();
+        ShowOptions(SavedNote());
+        Log.Info($"options: lines {OnOff(on)}");
+    }
+
+    // "lines", or "<mod id>:<switch>" for an add-on's. The answer is for the window's log line and the command.
+    internal string SetSwitch(string name, bool on)
+    {
+        if (name == "lines")
+        {
+            SetLines(on);
+            return $"lines {OnOff(on)}";
+        }
+        var cut = name.IndexOf(':');
+        if (cut < 1) return $"No switch '{name}'. legends switch lists them.";
+        var (modId, switchName) = (name[..cut], name[(cut + 1)..]);
+        var page = Legends.Settings.Loaded(IsLoaded).FirstOrDefault(p => p.ModId == modId);
+        if (page is null || !page.Switches.Contains(switchName)) return $"No switch '{name}'. legends switch lists them.";
+        if (page.Write is null) return $"{page.Title} sets {switchName} in its own settings.";
+        try { page.Write(switchName, on); }
+        catch (Exception ex)
+        {
+            WarnOnce(modId, "write", $"options: {modId} refused {switchName} {OnOff(on)}: {ex.Message}");
+            return $"{page.Title} refused it: {ex.Message}";
+        }
+        ShowOptions("Changes are saved at once.");
+        Log.Info($"options: {name} {OnOff(on)}");
+        return $"{name} {OnOff(on)}";
+    }
+
+    WelcomeView WelcomeFor(string playerKey) => new(playerKey, Legends.Walkthrough.TextsFor(IsLoaded));
+
+    // The host's own player, once a world's data is open. A joined player's game has no window of ours to open from
+    // here: they get a notice (OnPlayerJoined).
+    void CheckWelcome()
+    {
+        if (welcomeChecked || options is null || !Client.HasLocalPlayer || Client.LocalPlayer == EntityId.None) return;
+        welcomeChecked = true;
+        var key = Legends.PlayerKey(Client.LocalPlayer);
+        if (!Legends.Welcome.HasSeen(key)) options.OpenWelcome(WelcomeFor(key));
+    }
+
+    // From the Options window and `legends welcome now`: shows it whether seen or not.
+    internal void ShowWelcomeToLocalPlayer()
+    {
+        if (options is null || !Client.HasLocalPlayer || Client.LocalPlayer == EntityId.None) return;
+        options.OpenWelcome(WelcomeFor(Legends.PlayerKey(Client.LocalPlayer)));
+    }
+
+    // The player closed the welcome. Their own choice, so it may write into their character.
+    internal void WelcomeSeen(string playerKey)
+    {
+        if (Ready) Legends.Welcome.MarkSeen(playerKey);
+    }
+
+    [Subscribe]
+    void OnPlayerJoined(PlayerJoinedEvent e)
+    {
+        if (!Ready || e.Player.Entity == Client.LocalPlayer) return;
+        if (Legends.Welcome.HasSeen(Legends.PlayerKey(e.Player.Entity))) return;
+        Notify(e.Player.Entity, "Welcome to Living Legends. Everything starts off: the host turns systems on in Options. "
+                                + "Type legends welcome done to stop this notice.");
     }
 
     [Subscribe]
@@ -237,34 +300,40 @@ public sealed partial class LivingLegendsMod : Mod
         foreach (var l in chapters.Loaded) Log.Info($"chapter: {l}");
         foreach (var p in chapters.Problems) Log.Warn($"chapter problem: {p}");
         ClearGreetings();
-        if (!Ready) return;
-        vanguards.ChaptersChanged();
-        sidekicks.ChaptersChanged();
+    }
+
+    // A queued Options change runs add-on code (a switch's Write). One that throws must not stop the tick or the rest of the queue.
+    void RunUiChange(Action change)
+    {
+        try { change(); }
+        catch (Exception ex) { WarnOnce(Id, "queued change", $"options: a queued change failed: {ex.Message}"); }
     }
 
     void OnPre(in TickInfo tick)
     {
-        while (uiChanges.TryDequeue(out var change)) change();
+        while (uiChanges.TryDequeue(out var change)) RunUiChange(change);
         previousClock = Step;
         Step += tick.ClockDelta;
-        if (Ready) Watch();
         if (Ready && Crossed(StepsPerSecond))
         {
-            sidekicks.Tick();
-            vanguards.Tick();
             Buffs.Tick();
+            CheckWelcome();
+            // Add-ons change their switches on their own too (their settings file, a command): look again only while
+            // someone is looking. Opening the window asks for a fresh view (RefreshOptions).
+            if (options is { IsOpen: true }) ShowOptions(SavedNote());
         }
         if (!Ready || !Crossed(2 * StepsPerSecond)) return;
-        List<Villager> all;
-        try { all = Villagers.List().ToList(); }
-        catch (KilnUnavailableException) { return; }
-        var players = new List<(Player P, WorldPosition At)>();
-        foreach (var p in Players.All)
-            if (PosOf(p) is { } pp) players.Add((p, pp));
-        // Jobs end on time with nobody in the world too (#40).
-        BackFromWork(all);
-        if (players.Count == 0) return;
         if (!config.Value.Lines) return;
+        List<Villager> all;
+        var players = new List<(Player P, WorldPosition At)>();
+        try
+        {
+            all = Villagers.List().ToList();
+            foreach (var p in Players.All)
+                if (PosOf(p) is { } pp) players.Add((p, pp));
+        }
+        catch (KilnUnavailableException) { return; }
+        if (players.Count == 0) return;
 
         foreach (var v in all)
         {
@@ -388,15 +457,8 @@ public sealed partial class LivingLegendsMod : Mod
     void OnInteract(InteractEvent e)
     {
         if (!Ready || !e.ByPlayer) return;
-        var v = Villagers.Of(e.Host);
-        if (v is not null)
-        {
-            // Talking to a villager: a farewell is owed when the player walks off within a minute.
-            farewellOwed[(v.Entity, e.Guest)] = Step + 60 * StepsPerSecond;
-            return;
-        }
-        // Opening a station is only the `legends test station` trigger. A job starts when the station does.
-        StationTest(e.Guest, e.Host, e.HostPosition);
+        // Talking to a villager: a farewell is owed when the player walks off within a minute.
+        if (Villagers.Of(e.Host) is { } v) farewellOwed[(v.Entity, e.Guest)] = Step + 60 * StepsPerSecond;
     }
 
     void Farewells(List<Villager> all, List<(Player P, WorldPosition At)> players)
@@ -413,14 +475,6 @@ public sealed partial class LivingLegendsMod : Mod
                 && PickOne(Pool(lines, w => w.Farewells, lines.Farewells)) is { } line)
                 Say(v, Fill(line, p), p);
         }
-    }
-
-    // A Sidekick or Vanguard took this villager: no walk back from a job (a GoTo ends Follow), no farewell as they leave.
-    // True when he was at a job: its hold at the station still holds him, so the caller releases it.
-    internal bool ClaimVillager(EntityId npc)
-    {
-        foreach (var owed in farewellOwed.Keys.Where(k => k.Npc == npc).ToList()) farewellOwed.Remove(owed);
-        return working.Remove(npc);
     }
 
     internal bool Say(Villager v, string line, Player listener)
@@ -447,10 +501,15 @@ public sealed partial class LivingLegendsMod : Mod
     {
         if (!Ready) return false;
         List<Villager> all;
-        try { all = Villagers.List().Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) == key).ToList(); }
+        List<Player> players;
+        try
+        {
+            all = Villagers.List().Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) == key).ToList();
+            players = Players.All.ToList();
+        }
         catch (KilnUnavailableException) { return false; }
         (Villager V, Player P, double D)? best = null;
-        foreach (var p in Players.All)
+        foreach (var p in players)
         {
             if (PosOf(p) is not { } pp) continue;
             foreach (var v in all)
@@ -460,439 +519,6 @@ public sealed partial class LivingLegendsMod : Mod
             }
         }
         return best is { } b && Say(b.V, Fill(line, b.P), b.P);
-    }
-
-    // ---- Jobs: when a station of his trade starts near a player, the villager walks over and works there while it runs.
-
-    // Villagers only find their way where the game keeps a path grid, which is near players, so a station far from
-    // everyone starts and stops on its own.
-    const double JobNoticeRange = 30;
-    // A station that runs for longer than this lets him go back to his own day.
-    static readonly TimeSpan LongestShift = TimeSpan.FromMinutes(10);
-
-    readonly HashSet<string> seenStations = new();
-
-    // A cycle a player starts, one the game starts when materials arrive, and one a mod starts all post this. Back-to-back
-    // cycles stay Running and post nothing between them (Kiln's stations.md, "A villager at a station").
-    [Subscribe]
-    void OnStationState(StationStateChangedEvent e)
-    {
-        if (!Ready) return;
-        if (e.After == StationState.Running && e.Before != StationState.Running) StationStarted(e.Station, e.Player);
-        else if (e.Before == StationState.Running && e.After != StationState.Running) StationStopped(e.Station, e.After);
-    }
-
-    void StationStarted(EntityId station, EntityId? pressedBy)
-    {
-        if (ReadStation(station) is not { } s) return;
-        var template = (s.Template ?? "").ToLowerInvariant();
-        // Chapter authors match stations by this name; the log is where they find it.
-        if (seenStations.Add(template)) Log.Info($"station started: template '{s.Template}'");
-        var trade = chapters.Villagers.Where(kv => kv.Value.Job is { } j && j.Stations.Any(w => template.Contains(w.ToLowerInvariant())))
-            .ToDictionary(kv => kv.Key, kv => kv.Value.Job!);
-        if (trade.Count == 0) return;
-        // Every start of a station somebody works at is logged with what came of it: "he didn't come" is otherwise
-        // invisible.
-        var what = $"job: {s.Template} at {s.Position} started";
-        if (!config.Value.Jobs) { Log.Info($"{what}; jobs are off"); return; }
-        // Still there from the cycle that just ended: he carries on where he stands, whether a player is near or not.
-        // Once at work he sees the batch through (Marshall, 2026-11-29); only starting a job needs someone near.
-        foreach (var (npc, w) in working.ToList())
-        {
-            if (w.Station != station) continue;
-            working[npc] = w with { Until = Step + (ulong)LongestShift.TotalSeconds * StepsPerSecond };
-            // His hold runs from when it was given, so it is given again for the new shift.
-            try { Villagers.List().FirstOrDefault(x => x.Entity == npc)?.HoldAt(w.Spot, LongestShift); }
-            catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { }
-            Log.Info($"{what}; the worker already there stays");
-            return;
-        }
-        if ((pressedBy ?? NearestPlayer(s.Position)) is not { } by) { Log.Info($"{what}; nobody within {JobNoticeRange} m"); return; }
-        Villager? worker = null;
-        var skipped = new List<string>();
-        foreach (var v in Villagers.List())
-        {
-            if (VillagerKeys.KeyOf(v.NpcId) is not { } k || !trade.TryGetValue(k, out var job)) continue;
-            var name = VillagerKeys.NameOf(k);
-            if (v.Position is not { } vp) { skipped.Add($"{name}: no position"); continue; }
-            var d = vp.DistanceTo(s.Position);
-            if (OnDuty(v.NpcId)) skipped.Add($"{name}: a Sidekick or Vanguard");
-            else if (v.IsFollowing) skipped.Add($"{name}: following someone");
-            // A hold doesn't wake a sleeper (m1.8 night test): he stayed in bed while it walked nobody to the station.
-            // Asleep, he sleeps on and the station runs without him.
-            else if (Asleep(v)) skipped.Add($"{name}: asleep");
-            else if (AtWorkFor(v, by, station)) skipped.Add($"{name}: working for another player");
-            else if (d > job.Range) skipped.Add($"{name}: {d:0} m away, range {job.Range}");
-            else if (worker?.Position is not { } wp || d < wp.DistanceTo(s.Position)) worker = v;
-        }
-        if (worker is null)
-        {
-            Log.Info($"{what}; nobody sent ({(skipped.Count == 0 ? "no villager of that trade in the world" : string.Join("; ", skipped))})");
-            return;
-        }
-        SendToWork(worker, station, s.Position, LongestShift, by);
-    }
-
-    // A few seconds' grace: the next cycle of a batch often starts right after, and he should stay put for it rather
-    // than walk off and be sent back to a different side.
-    void StationStopped(EntityId station, StationState now)
-    {
-        foreach (var (npc, w) in working.ToList())
-        {
-            if (w.Station != station) continue;
-            working[npc] = w with { Until = Math.Min(w.Until, Step + 4 * StepsPerSecond) };
-            Log.Info($"job: station at {w.At} stopped ({now}); its worker leaves in 4 s unless it starts again");
-        }
-    }
-
-    static bool Asleep(Villager v)
-    {
-        try { return v.State == VillagerState.Sleep; }
-        catch (KilnUnavailableException) { return false; }
-    }
-
-    static StationInfo? ReadStation(EntityId station)
-    {
-        try { return Stations.Available && Stations.IsStation(station) ? Stations.Read(station) : null; }
-        catch (KilnUnavailableException) { return null; }
-    }
-
-    static EntityId? NearestPlayer(WorldPosition at)
-    {
-        (EntityId Who, double D)? best = null;
-        foreach (var p in Players.All)
-        {
-            if (PosOf(p) is not { } pp) continue;
-            var d = pp.DistanceTo(at);
-            if (d <= JobNoticeRange && (best is null || d < best.Value.D)) best = (p.Entity, d);
-        }
-        return best?.Who;
-    }
-
-    // `legends test station`: the next station the player who armed it opens gets the chosen villager for 60 s.
-    void StationTest(EntityId user, EntityId station, WorldPosition? where)
-    {
-        if (stationTest is not { } test || (test.By != EntityId.None && test.By != user)) return;
-        if (Step > test.Until)
-        {
-            stationTest = null;
-            return;
-        }
-        if (ReadStation(station) is not { } s) return;
-        stationTest = null;
-        var at = where ?? s.Position;
-        var who = Villagers.List()
-            .Where(v => v.Position is not null && !OnDuty(v.NpcId) && (test.Key.Length == 0 || VillagerKeys.KeyOf(v.NpcId) == test.Key))
-            .OrderBy(v => v.Position!.Value.DistanceTo(at)).FirstOrDefault();
-        if (who is not null && SendToWork(who, station, at, TimeSpan.FromSeconds(60), user))
-            Notify(user, $"Test: {VillagerKeys.NameOf(VillagerKeys.KeyOf(who.NpcId) ?? "?")} walks to {s.Template} and stays 60 s.");
-    }
-
-    // Places to stand by a station, nearest to him first: its four corners 1.5 m out on each axis (where he stood at the
-    // Alchemy Station on m1.3), then 2.4 m out from each side, square to its facing (World.Transform's yaw). Spots 1.6 m
-    // from its middle (m1.4 to m1.10) were inside the cauldron's own footprint: he got within 7 m and no closer. A side
-    // against a wall can't be walked to either, so he moves on to the next spot when he stops getting closer.
-    static WorldPosition[] Spots(EntityId station, WorldPosition at)
-    {
-        double yaw = 0;
-        try { yaw = (World.Transform(station)?.YawDegrees ?? 0) * Math.PI / 180; }
-        catch (KilnUnavailableException) { }
-        var spots = new WorldPosition[8];
-        for (var i = 0; i < 4; i++)
-        {
-            spots[i] = new WorldPosition(at.X + (i % 2 == 0 ? 1.5 : -1.5), at.Y, at.Z + (i < 2 ? 1.5 : -1.5));
-            var a = yaw + i * Math.PI / 2;
-            spots[i + 4] = new WorldPosition(at.X + 2.4 * Math.Sin(a), at.Y, at.Z + 2.4 * Math.Cos(a));
-        }
-        return spots;
-    }
-
-    // The untried spot nearest to where he is now; tried is a bit per spot. -1 when every spot has been tried.
-    static int NearestSpot(WorldPosition[] spots, int tried, WorldPosition from)
-    {
-        var best = -1;
-        for (var i = 0; i < spots.Length; i++)
-            if ((tried & (1 << i)) == 0 && (best < 0 || spots[i].DistanceTo(from) < spots[best].DistanceTo(from))) best = i;
-        return best;
-    }
-
-    // Working at another player's station that still runs: a second player's station doesn't pull him away. The same
-    // player's next station does, as in a solo world.
-    bool AtWorkFor(Villager v, EntityId user, EntityId station) =>
-        working.TryGetValue(v.Entity, out var w) && Step < w.Until && w.By != user && w.Station != station;
-
-    bool SendToWork(Villager v, EntityId station, WorldPosition at, TimeSpan shift, EntityId by)
-    {
-        try
-        {
-            var from = working.TryGetValue(v.Entity, out var w) ? w.From : v.Position!.Value;
-            var name = VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?");
-            // A spot a player taught stands alone: every guessed spot counts as tried, so a stall there ends the job
-            // rather than wandering off to a guess.
-            int tried;
-            WorldPosition spot;
-            WorldPosition[] route = [];
-            var leg = 0;
-            var info = ReadStation(station);
-            if (info is not null && State.WorkSpots.TryGetValue(StationKey(info), out var taught))
-            {
-                spot = taught.ToPosition();
-                tried = 0xFF;
-                if (State.WorkRoutes.TryGetValue(StationKey(info), out var points) && points.Count > 0)
-                {
-                    route = points.Select(x => x.ToPosition()).ToArray();
-                    leg = FirstLeg(route, spot, v.Position!.Value);
-                }
-            }
-            else
-            {
-                var spots = Spots(station, at);
-                var first = NearestSpot(spots, 0, v.Position!.Value);
-                spot = spots[first];
-                tried = 1 << first;
-                if (!State.WorkSpotHintShown && by != EntityId.None)
-                {
-                    State.WorkSpotHintShown = true;
-                    Notify(by, $"{name} guesses where to stand at the {info?.DisplayName ?? "station"}.\nTeach him: stand there, press F8, Teach a work spot here.");
-                }
-            }
-            // HoldAt leaves his home and bed alone (Stay used to make the spot his home, #6) and walks him back
-            // whenever his routine pulls him more than 4 m off.
-            var goal = spot;
-            if (leg < route.Length) spot = route[leg];
-            v.HoldAt(spot, shift);
-            // GainedAt starts 15 s ahead: getting up from a bench or out of bed, or turning round, can take that long
-            // before he gains a step (m1.16: given up on 10 s after a time jump woke him).
-            working[v.Entity] = new Job(from, station, at, spot, tried, Step + (ulong)shift.TotalSeconds * StepsPerSecond, by,
-                double.MaxValue, v.Position!.Value, Step + 15 * StepsPerSecond, false, route, leg, goal);
-            Log.Info($"job: {name} works at the station at {at}, standing at {goal}{(tried == 0xFF ? " (taught)" : "")}"
-                     + (leg < route.Length ? $", by way of path point {leg + 1} of {route.Length}" : ""));
-            return true;
-        }
-        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
-        {
-            Log.Warn($"job: HoldAt refused: {ex.Message}");
-            return false;
-        }
-    }
-
-    // Where a taught spot lies in the station's own frame: ahead along its facing, to its right, and up, in metres. One
-    // line per teach; collected from kiln.log, they become the per-template "front centre" table that later stands in
-    // when nobody has taught a station.
-    void LogStationOffset(StationInfo s, WorldPosition here)
-    {
-        double yaw;
-        try { yaw = World.Transform(s.Entity)?.YawDegrees ?? double.NaN; }
-        catch (KilnUnavailableException) { yaw = double.NaN; }
-        var dx = here.X - s.Position.X;
-        var dz = here.Z - s.Position.Z;
-        var up = here.Y - s.Position.Y;
-        if (double.IsNaN(yaw))
-        {
-            Log.Info($"station offset: {s.Template} yaw unknown; world offset x {dx:0.00} z {dz:0.00} up {up:0.00}");
-            return;
-        }
-        var a = yaw * Math.PI / 180;
-        var ahead = dx * Math.Sin(a) + dz * Math.Cos(a);
-        var right = dx * Math.Cos(a) - dz * Math.Sin(a);
-        Log.Info($"station offset: {s.Template} ahead {ahead:0.00} right {right:0.00} up {up:0.00} (yaw {yaw:0})");
-    }
-
-    // Where on a taught route he starts: at point 1, unless he is already on the work spot's floor and near it (sent
-    // again from beside the station, he shouldn't walk back up the stairs). Not the nearest point: from upstairs the
-    // bottom of the stairs is nearer as the crow flies, and he stood on the floor above it trying to reach it (m1.21).
-    static int FirstLeg(WorldPosition[] route, WorldPosition spot, WorldPosition from)
-    {
-        var across = Math.Sqrt(Math.Pow(from.X - spot.X, 2) + Math.Pow(from.Z - spot.Z, 2));
-        return across <= 12 && Math.Abs(from.Y - spot.Y) <= 2 ? route.Length : 0;
-    }
-
-    // A station as the save knows it: its template and where it stands, to the metre. Entity ids change between loads.
-    static string StationKey(StationInfo s) => $"{s.Template}@{s.Position.X:0},{s.Position.Y:0},{s.Position.Z:0}";
-
-    // Path points added since the last work spot was taught, in order. Session only: they belong to the next spot taught.
-    readonly List<Spot> routeDraft = new();
-
-    // From the Options window, on the tick thread, for the host's player (as TeachWorkSpot).
-    internal void AddPathPoint()
-    {
-        if (!Ready) return;
-        if (Players.All.FirstOrDefault(p => PosOf(p) is not null) is not { } p || PosOf(p) is not { } here) return;
-        if (routeDraft.Count == 8)
-        {
-            Notify(p.Entity, "Eight path points is the most. Teach the work spot at the station now.", ToastKind.Warning);
-            return;
-        }
-        routeDraft.Add(Spot.Of(here));
-        Notify(p.Entity, $"Path point {routeDraft.Count} saved. Add the next one, or teach the work spot at the station.");
-        Log.Info($"work spot: path point {routeDraft.Count} at {Spot.Of(here)}");
-    }
-
-    // Unsaved points first. With none, standing near a station clears that station's saved route (on m1.23 the button
-    // said "no path points" while the cauldron's route stood: once taught, points belong to the station).
-    internal void ClearPathPoints()
-    {
-        if (!Ready) return;
-        if (Players.All.FirstOrDefault(x => PosOf(x) is not null) is not { } p) return;
-        if (routeDraft.Count > 0)
-        {
-            var n = routeDraft.Count;
-            routeDraft.Clear();
-            Notify(p.Entity, $"Cleared {n} unsaved path point{(n == 1 ? "" : "s")}.");
-            return;
-        }
-        StationInfo? s;
-        try { s = Stations.Nearest(p.Entity, null, 6) is { } id ? ReadStation(id) : null; }
-        catch (KilnUnavailableException) { s = null; }
-        if (s is not null && State.WorkRoutes.TryGetValue(StationKey(s), out var route) && route.Count > 0)
-        {
-            var n = route.Count;
-            State.WorkRoutes.Remove(StationKey(s));
-            Notify(p.Entity, $"Cleared the {s.DisplayName}'s route ({n} path point{(n == 1 ? "" : "s")}). Its worker now walks straight to his spot.");
-            Log.Info($"work spot: route cleared for {StationKey(s)}");
-            return;
-        }
-        Notify(p.Entity, s is null
-            ? "No unsaved path points. To clear a station's route, stand beside the station and press it again."
-            : $"The {s.DisplayName} has no route, and there are no unsaved path points.");
-    }
-
-    // From the Options window, on the tick thread. The window is drawn on the host's own game, so it acts for the
-    // host's player (the first one Kiln has a position for, as in a solo world). A joined player's window would need a
-    // message of its own to the server; that comes with the multiplayer pass.
-    internal void TeachWorkSpot()
-    {
-        if (!Ready) return;
-        if (Players.All.FirstOrDefault(p => PosOf(p) is not null) is not { } p || PosOf(p) is not { } here) return;
-        StationInfo? s;
-        try { s = Stations.Nearest(p.Entity, null, 6) is { } id ? ReadStation(id) : null; }
-        catch (KilnUnavailableException) { s = null; }
-        if (s is null)
-        {
-            Notify(p.Entity, "No station within 6 m. Stand beside one and press it again.", ToastKind.Warning);
-            return;
-        }
-        State.WorkSpots[StationKey(s)] = Spot.Of(here);
-        // Teaching a spot again without points clears the old route, so a station can go back to a straight walk.
-        State.WorkRoutes[StationKey(s)] = routeDraft.ToList();
-        var via = routeDraft.Count == 0 ? "" : $" by way of {routeDraft.Count} path point{(routeDraft.Count == 1 ? "" : "s")}";
-        routeDraft.Clear();
-        var template = (s.Template ?? "").ToLowerInvariant();
-        var who = chapters.Villagers.Where(kv => kv.Value.Job is { } j && j.Stations.Any(x => template.Contains(x.ToLowerInvariant())))
-            .Select(kv => VillagerKeys.NameOf(kv.Key)).ToList();
-        Notify(p.Entity, who.Count == 0
-            ? $"Saved for the {s.DisplayName}. Nobody's job uses it yet."
-            : $"{string.Join(" and ", who)} will stand here to work the {s.DisplayName}{via}.", ToastKind.Success);
-        Log.Info($"work spot: {StationKey(s)} taught at {Spot.Of(here)}{via}");
-        LogStationOffset(s, here);
-    }
-
-    void BackFromWork(List<Villager> all)
-    {
-        foreach (var (npc, w) in working.ToList())
-        {
-            var v = all.FirstOrDefault(x => x.Entity == npc);
-            if (v is null) { working.Remove(npc); continue; }
-            if (Step < w.Until)
-            {
-                Settle(v, w);
-                continue;
-            }
-            working.Remove(npc);
-            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} goes back to his day");
-            // Released first and on its own, so a walk back the game refuses doesn't leave him held at the station (#40).
-            try { v.Release(); }
-            catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
-            {
-                Log.Warn($"job: release refused: {ex.Message}");
-            }
-            try { v.GoTo(w.From); }
-            catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
-            {
-                Log.Warn($"job: walk back refused ({ex.Message}); his own routine takes him from here");
-            }
-        }
-    }
-
-    // He walks on until he is within 4 m or stops making progress: getting half a metre closer, or covering 4 m of new
-    // ground. The second counts a detour (the only way down to the Alchemy Station went away from it first, and m1.18
-    // gave up while he walked it); pacing back and forth on a few metres counts as neither. 8 s without progress (20 s
-    // for a taught spot) means the game's walk can't get him there, so he tries the next spot. Timing it from the send
-    // (m1.4) froze him 25 m short while he was still on his way.
-    void Settle(Villager v, Job w)
-    {
-        if (w.Settled || v.Position is not { } here) return;
-        var d = here.DistanceTo(w.Spot);
-        // On a taught route: within 4 m of a path point (he stops about 3 m short of one, as of a work spot) (or stuck short of it) he heads for the next one, then his spot.
-        if (w.Leg < w.Route.Length)
-        {
-            var stuck = d > 4 && !(d < w.Closest - 0.5 || here.DistanceTo(w.Anchor) > 4) && Step >= w.GainedAt + 20 * StepsPerSecond;
-            if (d > 4 && !stuck)
-            {
-                if (d < w.Closest - 0.5 || here.DistanceTo(w.Anchor) > 4)
-                    working[v.Entity] = w with { Closest = Math.Min(d, w.Closest), Anchor = here, GainedAt = Math.Max(w.GainedAt, Step) };
-                return;
-            }
-            var nextLeg = w.Leg + 1;
-            var target = nextLeg < w.Route.Length ? w.Route[nextLeg] : w.Goal;
-            try { v.HoldAt(target, TimeSpan.FromSeconds((w.Until - Step) / (double)StepsPerSecond)); }
-            catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { return; }
-            working[v.Entity] = w with { Leg = nextLeg, Spot = target, Closest = double.MaxValue, Anchor = here, GainedAt = Step + 5 * StepsPerSecond };
-            Log.Info($"job: {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} {(stuck ? $"stuck {d:0} m short of" : "reached")} path point {w.Leg + 1}; "
-                     + (nextLeg < w.Route.Length ? $"on to point {nextLeg + 1}" : "on to his work spot"));
-            return;
-        }
-        if (d <= 4)
-        {
-            working[v.Entity] = w with { Settled = true };
-            return;
-        }
-        if (d < w.Closest - 0.5 || here.DistanceTo(w.Anchor) > 4)
-        {
-            working[v.Entity] = w with { Closest = Math.Min(d, w.Closest), Anchor = here, GainedAt = Math.Max(w.GainedAt, Step) };
-            return;
-        }
-        // A taught spot is known to be walkable, so he gets longer before it is given up on.
-        if (Step < w.GainedAt + (w.Tried == 0xFF ? 20u : 8u) * StepsPerSecond) return;
-        var name = VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?");
-        var left = TimeSpan.FromSeconds((w.Until - Step) / (double)StepsPerSecond);
-        var spots = Spots(w.Station, w.At);
-        var next = NearestSpot(spots, w.Tried, here);
-        try
-        {
-            // Already beside it, on its floor: that's working at it, so he stays there. On m1.11 he came within 5 m,
-            // was sent on to the next spot and wandered off to the stairs.
-            if (Math.Sqrt(Math.Pow(here.X - w.At.X, 2) + Math.Pow(here.Z - w.At.Z, 2)) <= 6 && Math.Abs(here.Y - w.At.Y) <= 2)
-            {
-                v.HoldAt(here, left);
-                working[v.Entity] = w with { Spot = here, Settled = true };
-                Log.Info($"job: {name} stopped {d:0} m from his spot but beside the station; works from {here}");
-                return;
-            }
-            if (next >= 0)
-            {
-                v.HoldAt(spots[next], left);
-                working[v.Entity] = w with { Spot = spots[next], Tried = w.Tried | 1 << next, Closest = double.MaxValue, Anchor = here, GainedAt = Step };
-                Log.Info($"job: {name} stopped getting closer {d:0} m out; tries {spots[next]}");
-                return;
-            }
-            // Every spot tried and never beside it (on the stairs, m1.10): back to his day rather than stand somewhere odd.
-            working.Remove(v.Entity);
-            v.Release();
-            v.GoTo(w.From);
-            Log.Info($"job: {name} can't get beside the station (stuck {d:0} m from his spot, at {here}); goes back to his day");
-        }
-        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
-        {
-            working[v.Entity] = w with { Settled = true };
-        }
-    }
-
-    // Jobs switched off: everyone at a station walks back on the next pass.
-    void SendEveryoneBack()
-    {
-        foreach (var (npc, w) in working.ToList())
-            working[npc] = w with { Until = 0 };
     }
 
     // Something for one player to read now: a toast on the host's screen or a joined Kiln player's, nothing in chat.
@@ -911,6 +537,12 @@ public sealed partial class LivingLegendsMod : Mod
 
     // ---- Commands
 
+    // The player who ran the command (a player in chat, or the host's own console); never the first player found.
+    static Player? Caller(CommandContext c) =>
+        c.Source.Player != EntityId.None && Players.Available && Players.Find(c.Source.Player) is { InGame: true } p ? p : null;
+
+    const string NotAPlayer = "Run this as a player in the world (chat, or the Kiln console of the game that hosts it).";
+
     [Command("legends status", Description = "Living Legends: chapters, side, flags")]
     string Status(CommandContext c) =>
         !Ready ? Idle
@@ -920,7 +552,7 @@ public sealed partial class LivingLegendsMod : Mod
 
     [Command("legends villagers", Description = "Every villager key chapters can use, and whether lines are loaded")]
     string ListVillagers(CommandContext c) => string.Join("\n", VillagerKeys.Names.OrderBy(n => n.Value)
-        .Select(n => $"{n.Key} = {n.Value}{(chapters.Villagers.TryGetValue(n.Key, out var l) ? $" ({l.Greetings.Count + l.Idle.Count + l.Farewells.Count} lines{(l.Job is null ? "" : ", job")})" : "")}"));
+        .Select(n => $"{n.Key} = {n.Value}{(chapters.Villagers.TryGetValue(n.Key, out var l) ? $" ({l.Greetings.Count + l.Idle.Count + l.Farewells.Count} lines)" : "")}"));
 
     [Command("legends lines", Description = "The lines loaded for one villager: legends lines <key>")]
     string ShowLines(CommandContext c, [Greedy] string text = "")
@@ -928,7 +560,7 @@ public sealed partial class LivingLegendsMod : Mod
         var key = text.Trim();
         if (!chapters.Villagers.TryGetValue(key, out var l)) return $"No lines for '{key}'. Try legends villagers.";
         return $"{VillagerKeys.NameOf(key)}: {l.Greetings.Count} greetings, {l.Idle.Count} idle, {l.Farewells.Count} farewells, "
-               + $"{l.About.Values.Sum(a => a.Count)} about others, {l.When.Count} conditional sets{(l.Job is null ? "" : $", job at {string.Join("/", l.Job.Stations)}")}";
+               + $"{l.About.Values.Sum(a => a.Count)} about others, {l.When.Count} conditional sets";
     }
 
     [Command("legends reload", Description = "Read every chapter's legends/*.json again", Permission = CommandPermission.Admin)]
@@ -959,14 +591,93 @@ public sealed partial class LivingLegendsMod : Mod
 
     // ---- M0 experiments (docs/TEST-M0.md)
 
-    // The villager (or the copy of one by key) nearest to this player.
-    static Villager? Nearest(Player p, string key)
+    [Command("legends intensity", Description = "Shows the intensity, or sets it: legends intensity off|gentle|normal|harsh")]
+    string IntensityCommand(CommandContext c, [Greedy] string text = "")
     {
-        if (PosOf(p) is not { } at) return null;
-        return Villagers.List()
-            .Where(v => v.Position is not null && (key.Length == 0 || VillagerKeys.KeyOf(v.NpcId) == key))
-            .OrderBy(v => v.Position!.Value.DistanceTo(at))
-            .FirstOrDefault();
+        var word = text.Trim();
+        if (word.Length == 0) return $"Intensity is {config.Value.Intensity}. legends intensity off|gentle|normal|harsh";
+        if (!c.Source.IsAdmin) return "Only an admin sets the intensity.";
+        if (!Enum.TryParse<Intensity>(word, true, out var step) || !Enum.IsDefined(step)) return "Use off, gentle, normal or harsh.";
+        SetIntensity(step);
+        return $"Intensity is now {step}.";
+    }
+
+    [Command("legends switch", Description = "Lists every switch, or sets one: legends switch <name> on|off")]
+    string SwitchCommand(CommandContext c, [Greedy] string text = "")
+    {
+        var parts = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return ListSwitches();
+        if (parts.Length != 2 || parts[1] is not ("on" or "off")) return "legends switch <name> on|off (legends switch lists them)";
+        if (!c.Source.IsAdmin) return "Only an admin sets a switch.";
+        return SetSwitch(parts[0], parts[1] == "on");
+    }
+
+    string ListSwitches()
+    {
+        var rows = new List<string> { $"lines {OnOff(config.Value.Lines)}" };
+        foreach (var page in Legends.Settings.Loaded(IsLoaded))
+            foreach (var name in page.Switches)
+                rows.Add($"{page.ModId}:{name} {(page.Read is null ? "(its own settings)" : ReadSwitch(page, name) is { } on ? OnOff(on) : "(unreadable)")}");
+        return string.Join("\n", rows);
+    }
+
+    [Command("legends welcome now", Description = "Test: opens the welcome window now, seen or not", Permission = CommandPermission.Admin)]
+    string WelcomeNow(CommandContext c)
+    {
+        if (!Ready) return Idle;
+        if (options is null) return "No game window here (a dedicated server has no UI).";
+        ShowWelcomeToLocalPlayer();
+        return "Welcome window opened.";
+    }
+
+    [Command("legends welcome reset", Description = "Test: you get the welcome again at your next join", Permission = CommandPermission.Admin)]
+    string WelcomeReset(CommandContext c)
+    {
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        Legends.Welcome.Forget(Legends.PlayerKey(p.Entity));
+        welcomeChecked = false;
+        return "Your welcome is unseen again.";
+    }
+
+    [Command("legends welcome done", Description = "Marks the welcome seen for you (stops the join notice)")]
+    string WelcomeDone(CommandContext c)
+    {
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        Legends.Welcome.MarkSeen(Legends.PlayerKey(p.Entity));
+        return "Welcome marked seen.";
+    }
+
+    [Command("legends flags check", Description = "Test: every story flag of every player in the world: legends flags check [flag]", Permission = CommandPermission.Admin)]
+    string FlagsCheck(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        var only = text.Trim();
+        var names = only.Length > 0 ? [only] : Legends.Flags.Names;
+        if (names.Count == 0) return "No story flags set in this world yet. legends flags set <flag> <value> sets one for you.";
+        List<Player> players;
+        try { players = Players.All.Where(p => p.InGame).ToList(); }
+        catch (KilnUnavailableException) { return "Kiln can't list players here."; }
+        if (players.Count == 0) return "Nobody is in the world.";
+        return string.Join("\n", players.Select(p =>
+        {
+            var key = Legends.PlayerKey(p.Entity);
+            return $"{p.Name} ({key}): {string.Join(", ", names.Select(n => $"{n}={Legends.Flags.Get(key, n)}"))}";
+        }));
+    }
+
+    [Command("legends flags set", Description = "Test: sets one of your story flags through the add-ons' door: legends flags set <flag> <value>", Permission = CommandPermission.Admin)]
+    string FlagsSet(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        var parts = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2 || !long.TryParse(parts[1], out var value)) return "legends flags set <flag> <value>";
+        if (!StoryFlags.IsValidName(parts[0])) return "A flag name is lower-case letters, digits, '.', '_' and '-', starting with a letter.";
+        return Legends.SetFlag(Legends.PlayerKey(p.Entity), parts[0], value)
+            ? $"{parts[0]} = {value} for {p.Name}."
+            : $"{parts[0]} not set; kiln.log says why.";
     }
 
     [Command("legends near", Description = "Villagers within 40 m of you: key, distance, and whether a chapter has lines for them")]
@@ -985,124 +696,6 @@ public sealed partial class LivingLegendsMod : Mod
                 return $"{(key is null ? $"unknown {v.NpcId:x8}" : $"{key} ({VillagerKeys.NameOf(key)})")} {v.Position!.Value.DistanceTo(at):0} m, {lines}";
             }).ToList();
         return rows.Count == 0 ? "No villagers within 40 m." : string.Join("\n", rows);
-    }
-
-    [Command("legends test follow", Description = "M0: the nearest villager (or one by key) follows you: legends test follow [key]", Permission = CommandPermission.Admin)]
-    string TestFollow(CommandContext c, [Greedy] string text = "")
-    {
-        if (!Ready) return Idle;
-        if (Caller(c) is not { } p) return NotAPlayer;
-        if (Nearest(p, text.Trim()) is not { } v) return "No villager found.";
-        try
-        {
-            // Off any station job first: its hold would keep him at the station and the follow would do nothing (m1.24).
-            if (ClaimVillager(v.Entity)) v.Release();
-            v.Follow(p.Entity, 4, 40);
-            testFollowers.Add(v.Entity);
-            return $"{VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId) ?? "?")} follows you. Walk 100 m, glide, use a waypoint. legends test stop ends it.";
-        }
-        catch (Exception ex) { return $"Follow refused: {ex.GetType().Name}: {ex.Message}"; }
-    }
-
-    // Who `legends test follow` set following. Only these stop: a Sidekick following his player is left alone (#40).
-    readonly HashSet<EntityId> testFollowers = new();
-
-    [Command("legends test stop", Description = "Every villager `legends test follow` set following stops", Permission = CommandPermission.Admin)]
-    string TestStop(CommandContext c)
-    {
-        if (!Ready) return Idle;
-        var n = 0;
-        foreach (var v in Villagers.List().Where(v => testFollowers.Contains(v.Entity) && v.IsFollowing))
-        {
-            try { v.StopFollowing(); n++; }
-            catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException) { Log.Warn($"test stop: {ex.Message}"); }
-        }
-        testFollowers.Clear();
-        return $"{n} villager(s) stopped following.";
-    }
-
-    // Armed by `legends test station`: the next station the player who armed it uses (any player's, when the server
-    // console armed it) within a minute gets this villager ("" = the nearest one who isn't a Sidekick or Vanguard).
-    (string Key, EntityId By, ulong Until)? stationTest;
-
-    [Command("legends test station", Description = "M0: open any station next; the nearest villager (or one by key) walks to it and stays 60 s", Permission = CommandPermission.Admin)]
-    string TestStation(CommandContext c, [Greedy] string text = "")
-    {
-        if (!Ready) return Idle;
-        stationTest = (text.Trim(), Caller(c)?.Entity ?? EntityId.None, Step + 60 * StepsPerSecond);
-        return "Armed. Press E on any crafting station in this base within the next minute.";
-    }
-
-
-    // The work-spot hint shows once per world; this lets a test see it again.
-    [Command("legends test hint", Description = "Shows the work-spot hint again the next time a worker has to guess", Permission = CommandPermission.Admin)]
-    string TestHint(CommandContext c)
-    {
-        if (!Ready) return Idle;
-        State.WorkSpotHintShown = false;
-        return "The work-spot hint will show the next time a worker has to guess where to stand.";
-    }
-
-    // Whether the game's villagers take a speed factor at all (Kiln documents it for creatures). If they do, workers and
-    // Sidekicks could keep up with a player.
-    [Command("legends test speed", Description = "Sets a villager's movement speed factor: legends test speed <key> <factor> (1 = normal)", Permission = CommandPermission.Admin)]
-    string TestSpeed(CommandContext c, [Greedy] string text = "")
-    {
-        if (!Ready) return Idle;
-        if (Caller(c) is not { } p) return NotAPlayer;
-        var parts = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length != 2 || !double.TryParse(parts[1], System.Globalization.CultureInfo.InvariantCulture, out var factor) || factor <= 0 || factor > 5)
-            return "legends test speed <key> <factor from 0.1 to 5>";
-        if (Nearest(p, parts[0]) is not { } v) return $"No {parts[0]} found.";
-        try
-        {
-            var creature = Creatures.Of(v.Entity);
-            var before = creature.SpeedFactor;
-            creature.SpeedFactor = (float)factor;
-            return $"{VillagerKeys.NameOf(parts[0])}: speed factor {before} -> {creature.SpeedFactor}. Watch whether he walks faster.";
-        }
-        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException or NotSupportedException)
-        {
-            return $"Speed refused: {ex.GetType().Name}: {ex.Message}";
-        }
-    }
-
-    // Why a follower pauses: his state, whether Kiln still has him following or held, and how far he is from the player,
-    // twice a second into kiln.log for the given time. Only one watch at a time.
-    (EntityId Npc, EntityId Player, string Name, ulong Until, ulong Next)? watch;
-
-    [Command("legends test watch", Description = "Logs a villager's state and distance twice a second: legends test watch <key> [seconds, default 30]", Permission = CommandPermission.Admin)]
-    string TestWatch(CommandContext c, [Greedy] string text = "")
-    {
-        if (!Ready) return Idle;
-        if (Caller(c) is not { } p) return NotAPlayer;
-        var parts = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0) return "legends test watch <key> [seconds]";
-        var seconds = parts.Length > 1 && int.TryParse(parts[1], out var s) ? Math.Clamp(s, 5, 300) : 30;
-        if (Nearest(p, parts[0]) is not { } v) return $"No {parts[0]} found.";
-        watch = (v.Entity, p.Entity, VillagerKeys.NameOf(parts[0]), Step + (ulong)seconds * StepsPerSecond, Step);
-        return $"Watching {VillagerKeys.NameOf(parts[0])} for {seconds} s; lines go to kiln.log as \"watch:\".";
-    }
-
-    void Watch()
-    {
-        if (watch is not { } w || Step < w.Next) return;
-        if (Step > w.Until)
-        {
-            watch = null;
-            Log.Info($"watch: {w.Name} done");
-            return;
-        }
-        watch = w with { Next = Step + StepsPerSecond / 2 };
-        try
-        {
-            var v = Villagers.List().FirstOrDefault(x => x.Entity == w.Npc);
-            var player = Players.All.FirstOrDefault(x => x.Entity == w.Player);
-            if (v?.Position is not { } at) { Log.Info($"watch: {w.Name} not in the world"); return; }
-            var gap = player is not null && PosOf(player) is { } pp ? $"{at.DistanceTo(pp):0.0} m from you" : "player unknown";
-            Log.Info($"watch: {w.Name} {v.State}, {gap}, following {v.IsFollowing}, held {v.IsHeld}, at {at}");
-        }
-        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException) { Log.Info($"watch: {ex.Message}"); }
     }
 
     // Tests that need a time of day (a sleeper, a morning routine) set it instead of waiting for it.

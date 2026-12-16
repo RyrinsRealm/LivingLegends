@@ -33,7 +33,7 @@ Drag the zips into the Kiln launcher. Test on a copy of your world, never your m
 1. Copy `chapters/_template` to `chapters/<name>` (lowercase, one word: `hawthorn`, `anders`, `farm`).
 2. In `kiln.mod.json`, set `id` to `living-legends-<name>`, plus `name`, `version`, `authors`. Keep the
    `living-legends` dependency.
-3. Write `legends/<name>.json`: one entry per villager (lines, job, role). The file's format is
+3. Write `legends/<name>.json`: one entry per villager (greetings, idle lines, farewells, lines about other villagers). The file's format is
    `docs/legends-format.md`. Every villager key must match the core's list (`legends villagers` in game prints it).
 4. Write quests in `quests/<name>.json` (Kiln's quest format: https://frostdev.io/kiln/api/modding/quests.html).
 5. Run `legends reload` in game (or restart) and `legends lines <villager>` to see your lines loaded.
