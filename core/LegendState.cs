@@ -9,7 +9,11 @@ public sealed class LegendState
 {
     // "none", "light" or "shadow". Picked by the first feud quest a player accepts; one per world.
     public string Side { get; set; } = "none";
+    // World-level flags, for events that change the shared land. Story flags are per player (Api.StoryFlags).
     public HashSet<string> Flags { get; set; } = new();
+    // Every per-player counter id core has defined in this world ("flag.feud.accepted", "welcome.seen"), so they are
+    // defined again at the next load before anyone reads them.
+    public HashSet<string> Counters { get; set; } = new();
     // Before Sidekicks were per player (0.0.1-m0.x): one villager key per world. Nothing ever set it; it stays so
     // those saves read as before, and is not used.
     public string Sidekick { get; set; } = "";

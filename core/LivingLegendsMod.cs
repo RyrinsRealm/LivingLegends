@@ -4,8 +4,9 @@ using LivingLegends.Api;
 
 namespace LivingLegends;
 
-// Living Legends core: chapter loading, greetings/idle/farewell lines in the game's own bubble, a per-world state, the
-// fighting bodies and player buffs the add-ons share, and an Options window with a switch per system.
+// Living Legends core: the shared API (Api/), the one intensity setting, per-player story flags, the Options window with
+// every loaded add-on's switches, the first-join welcome, chapter lines in the game's own bubble, a per-world state, and
+// the fighting bodies and player buffs the add-ons share.
 public sealed partial class LivingLegendsMod : Mod
 {
     public const string Id = "living-legends";
@@ -33,6 +34,9 @@ public sealed partial class LivingLegendsMod : Mod
     const string Idle = "Living Legends is idle; kiln.log says why.";
 
     ModConfig<LegendsConfig> config = null!;
+    internal Intensity Intensity => config.Value.Intensity;
+    // The local player's welcome was looked at in this world (a host's own player; joined players get a notice).
+    bool welcomeChecked;
     // The Options window exists only where there is a game client to draw on. Its changes run on the tick thread.
     OptionsWindow? options;
     readonly ConcurrentQueue<Action> uiChanges = new();
@@ -59,8 +63,12 @@ public sealed partial class LivingLegendsMod : Mod
 
     public override void OnLoad()
     {
-        Legends.Core = this;
         config = Config.Register<LegendsConfig>();
+        Legends.Core = this;
+        Legends.Walkthrough.Add(Id, "intensity", "Intensity sets how hard the Living mods push. Off does nothing; "
+                                                 + "Gentle is a good start.", null);
+        Legends.Walkthrough.Add(Id, "switches", "Each system has its own switch in Options (F8, or Living Legends in the "
+                                                + "pause menu). Turn on the ones you want.", null);
         Buffs = new PlayerBuffs(this);
         Context.Tick.Pre += OnPre;
         // A hot reload loads this instance into a running world, after its ServerStarted.
@@ -72,7 +80,9 @@ public sealed partial class LivingLegendsMod : Mod
     {
         ClearGreetings();
         ReleaseWorld();
-        if (Legends.Core == this) Legends.Core = null;
+        if (Legends.Core != this) return;
+        Legends.Core = null;
+        Legends.Counters.UseMemory();
     }
 
     [Subscribe]
@@ -87,6 +97,7 @@ public sealed partial class LivingLegendsMod : Mod
         if (!Capabilities.Is("kiln.saves")) return;
         State = WorldData.Get<LegendState>("legends");
         worldData = true;
+        Legends.Counters.UseModValues(State.Counters);
         Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags");
     }
 
@@ -104,8 +115,9 @@ public sealed partial class LivingLegendsMod : Mod
     void OnServerStopping(ServerStoppingEvent e)
     {
         ClearGreetings();
-        started = worldData = false;
+        started = worldData = welcomeChecked = false;
         State = new();
+        Legends.Counters.UseMemory();
         idleAt.Clear();
         farewellOwed.Clear();
         Buffs.Reset();
@@ -136,7 +148,7 @@ public sealed partial class LivingLegendsMod : Mod
         speechOn = true;
         LoadChapters();
         if (Ui.Available) OpenUi();
-        Log.Info($"started; speech in the game's bubble, lines {OnOff(config.Value.Lines)}");
+        Log.Info($"started; intensity {config.Value.Intensity}, lines {OnOff(config.Value.Lines)}");
     }
 
     static string OnOff(bool on) => on ? "on" : "off";
@@ -160,16 +172,107 @@ public sealed partial class LivingLegendsMod : Mod
         }
     }
 
-    void ShowOptions(string saved) => options?.Show(new OptionsView(config.Value.Lines, saved));
+    static bool IsLoaded(string modId) => Mods.All.Any(m => m.Id == modId && m.IsLoaded);
 
-    // From the Options window, on the tick thread.
+    // Add-on switches are read here on the tick thread, where their mods expect to be called.
+    void ShowOptions(string saved)
+    {
+        if (options is null) return;
+        var pages = Legends.Settings.Loaded(IsLoaded)
+            .Select(p => new PageView(p.ModId, p.Title, p.Switches.Select(n => (n, p.Read is null ? null : ReadSwitch(p, n))).ToList()))
+            .ToList();
+        options.Show(new OptionsView(config.Value.Intensity, config.Value.Lines, pages, saved));
+    }
+
+    // An add-on's callback that throws is its fault, not the window's: the switch shows as unreadable.
+    bool? ReadSwitch(SettingsRegistry.Page page, string name)
+    {
+        try { return page.Read!(name); }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            Log.Warn($"options: {page.ModId} could not read its switch {name}: {ex.Message}");
+            return null;
+        }
+    }
+
+    string SavedNote() => config.LastWriteError is { } e ? $"Not saved: {e}" : "Changes are saved at once.";
+
+    // From the Options window and `legends intensity`, on the tick thread.
+    internal void SetIntensity(Intensity step)
+    {
+        config.Value.Intensity = step;
+        config.Save();
+        ShowOptions(SavedNote());
+        Log.Info($"options: intensity {step}");
+    }
+
+    // From the Options window and `legends switch`, on the tick thread.
     internal void SetLines(bool on)
     {
         config.Value.Lines = on;
         if (!on) ClearGreetings();
         config.Save();
-        ShowOptions(config.LastWriteError is { } e ? $"Not saved: {e}" : "Changes are saved at once.");
+        ShowOptions(SavedNote());
         Log.Info($"options: lines {OnOff(on)}");
+    }
+
+    // "lines", or "<mod id>:<switch>" for an add-on's. The answer is for the window's log line and the command.
+    internal string SetSwitch(string name, bool on)
+    {
+        if (name == "lines")
+        {
+            SetLines(on);
+            return $"lines {OnOff(on)}";
+        }
+        var cut = name.IndexOf(':');
+        if (cut < 1) return $"No switch '{name}'. legends switch lists them.";
+        var (modId, switchName) = (name[..cut], name[(cut + 1)..]);
+        var page = Legends.Settings.Loaded(IsLoaded).FirstOrDefault(p => p.ModId == modId);
+        if (page is null || !page.Switches.Contains(switchName)) return $"No switch '{name}'. legends switch lists them.";
+        if (page.Write is null) return $"{page.Title} sets {switchName} in its own settings.";
+        try { page.Write(switchName, on); }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            Log.Warn($"options: {modId} refused {switchName} {OnOff(on)}: {ex.Message}");
+            return $"{page.Title} refused it: {ex.Message}";
+        }
+        ShowOptions("Changes are saved at once.");
+        Log.Info($"options: {name} {OnOff(on)}");
+        return $"{name} {OnOff(on)}";
+    }
+
+    WelcomeView WelcomeFor(string playerKey) => new(playerKey, Legends.Walkthrough.TextsFor(IsLoaded));
+
+    // The host's own player, once a world's data is open. A joined player's game has no window of ours to open from
+    // here: they get a notice (OnPlayerJoined).
+    void CheckWelcome()
+    {
+        if (welcomeChecked || options is null || !Client.HasLocalPlayer || Client.LocalPlayer == EntityId.None) return;
+        welcomeChecked = true;
+        var key = Legends.PlayerKey(Client.LocalPlayer);
+        if (!Legends.Welcome.HasSeen(key)) options.OpenWelcome(WelcomeFor(key));
+    }
+
+    // From the Options window and `legends welcome now`: shows it whether seen or not.
+    internal void ShowWelcomeToLocalPlayer()
+    {
+        if (options is null || !Client.HasLocalPlayer || Client.LocalPlayer == EntityId.None) return;
+        options.OpenWelcome(WelcomeFor(Legends.PlayerKey(Client.LocalPlayer)));
+    }
+
+    // The player closed the welcome. Their own choice, so it may write into their character.
+    internal void WelcomeSeen(string playerKey)
+    {
+        if (Ready) Legends.Welcome.MarkSeen(playerKey);
+    }
+
+    [Subscribe]
+    void OnPlayerJoined(PlayerJoinedEvent e)
+    {
+        if (!Ready || e.Player.Entity == Client.LocalPlayer) return;
+        if (Legends.Welcome.HasSeen(Legends.PlayerKey(e.Player.Entity))) return;
+        Notify(e.Player.Entity, "Welcome to Living Legends. Everything starts off: the host turns systems on in Options. "
+                                + "Type legends welcome done to stop this notice.");
     }
 
     [Subscribe]
@@ -193,7 +296,13 @@ public sealed partial class LivingLegendsMod : Mod
         while (uiChanges.TryDequeue(out var change)) change();
         previousClock = Step;
         Step += tick.ClockDelta;
-        if (Ready && Crossed(StepsPerSecond)) Buffs.Tick();
+        if (Ready && Crossed(StepsPerSecond))
+        {
+            Buffs.Tick();
+            CheckWelcome();
+            // Add-ons change their switches on their own too (their settings file, a command).
+            ShowOptions(SavedNote());
+        }
         if (!Ready || !Crossed(2 * StepsPerSecond)) return;
         if (!config.Value.Lines) return;
         List<Villager> all;
@@ -462,6 +571,95 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
     // ---- M0 experiments (docs/TEST-M0.md)
+
+    [Command("legends intensity", Description = "Shows the intensity, or sets it: legends intensity off|gentle|normal|harsh")]
+    string IntensityCommand(CommandContext c, [Greedy] string text = "")
+    {
+        var word = text.Trim();
+        if (word.Length == 0) return $"Intensity is {config.Value.Intensity}. legends intensity off|gentle|normal|harsh";
+        if (!c.Source.IsAdmin) return "Only an admin sets the intensity.";
+        if (!Enum.TryParse<Intensity>(word, true, out var step) || !Enum.IsDefined(step)) return "Use off, gentle, normal or harsh.";
+        SetIntensity(step);
+        return $"Intensity is now {step}.";
+    }
+
+    [Command("legends switch", Description = "Lists every switch, or sets one: legends switch <name> on|off")]
+    string SwitchCommand(CommandContext c, [Greedy] string text = "")
+    {
+        var parts = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return ListSwitches();
+        if (parts.Length != 2 || parts[1] is not ("on" or "off")) return "legends switch <name> on|off (legends switch lists them)";
+        if (!c.Source.IsAdmin) return "Only an admin sets a switch.";
+        return SetSwitch(parts[0], parts[1] == "on");
+    }
+
+    string ListSwitches()
+    {
+        var rows = new List<string> { $"lines {OnOff(config.Value.Lines)}" };
+        foreach (var page in Legends.Settings.Loaded(IsLoaded))
+            foreach (var name in page.Switches)
+                rows.Add($"{page.ModId}:{name} {(page.Read is null ? "(its own settings)" : ReadSwitch(page, name) is { } on ? OnOff(on) : "(unreadable)")}");
+        return string.Join("\n", rows);
+    }
+
+    [Command("legends welcome now", Description = "Test: opens the welcome window now, seen or not", Permission = CommandPermission.Admin)]
+    string WelcomeNow(CommandContext c)
+    {
+        if (!Ready) return Idle;
+        if (options is null) return "No game window here (a dedicated server has no UI).";
+        ShowWelcomeToLocalPlayer();
+        return "Welcome window opened.";
+    }
+
+    [Command("legends welcome reset", Description = "Test: you get the welcome again at your next join", Permission = CommandPermission.Admin)]
+    string WelcomeReset(CommandContext c)
+    {
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        Legends.Welcome.Forget(Legends.PlayerKey(p.Entity));
+        welcomeChecked = false;
+        return "Your welcome is unseen again.";
+    }
+
+    [Command("legends welcome done", Description = "Marks the welcome seen for you (stops the join notice)")]
+    string WelcomeDone(CommandContext c)
+    {
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        Legends.Welcome.MarkSeen(Legends.PlayerKey(p.Entity));
+        return "Welcome marked seen.";
+    }
+
+    [Command("legends flags check", Description = "Test: every story flag of every player in the world: legends flags check [flag]", Permission = CommandPermission.Admin)]
+    string FlagsCheck(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        var only = text.Trim();
+        var names = only.Length > 0 ? [only] : Legends.Flags.Names;
+        if (names.Count == 0) return "No story flags set in this world yet. legends flags set <flag> <value> sets one for you.";
+        List<Player> players;
+        try { players = Players.All.Where(p => p.InGame).ToList(); }
+        catch (KilnUnavailableException) { return "Kiln can't list players here."; }
+        if (players.Count == 0) return "Nobody is in the world.";
+        return string.Join("\n", players.Select(p =>
+        {
+            var key = Legends.PlayerKey(p.Entity);
+            return $"{p.Name} ({key}): {string.Join(", ", names.Select(n => $"{n}={Legends.Flags.Get(key, n)}"))}";
+        }));
+    }
+
+    [Command("legends flags set", Description = "Test: sets one of your story flags through the add-ons' door: legends flags set <flag> <value>", Permission = CommandPermission.Admin)]
+    string FlagsSet(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        if (Caller(c) is not { } p) return NotAPlayer;
+        var parts = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2 || !long.TryParse(parts[1], out var value)) return "legends flags set <flag> <value>";
+        if (!StoryFlags.IsValidName(parts[0])) return "A flag name is lower-case letters, digits, '.', '_' and '-', starting with a letter.";
+        return Legends.SetFlag(Legends.PlayerKey(p.Entity), parts[0], value)
+            ? $"{parts[0]} = {value} for {p.Name}."
+            : $"{parts[0]} not set; kiln.log says why.";
+    }
 
     [Command("legends near", Description = "Villagers within 40 m of you: key, distance, and whether a chapter has lines for them")]
     string Near(CommandContext c)
