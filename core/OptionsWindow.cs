@@ -165,7 +165,7 @@ sealed class OptionsWindow
         if (ui.Button("Open Options"))
         {
             CloseWelcome(v);
-            screen.Open();
+            Open();
         }
         ui.SameLine();
         if (ui.Button("Got it")) CloseWelcome(v);
