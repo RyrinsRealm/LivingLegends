@@ -35,11 +35,14 @@ public sealed partial class LivingLegendsMod : Mod
 
     ModConfig<LegendsConfig> config = null!;
     internal Intensity Intensity => config.Value.Intensity;
-    // The local player's welcome was looked at in this world (a host's own player; joined players get a notice).
+    // The local player's welcome was looked at in this world (a host's own player; joined players get theirs from the
+    // host, JoinedWelcome.cs).
     bool welcomeChecked;
-    // The Options window exists only where there is a game client to draw on. Its changes run on the tick thread.
+    // The Options window exists only where there is a game client to draw on. Its changes run on the tick thread, or in a
+    // joined game, which runs no world, on the client's main thread.
     OptionsWindow? options;
     readonly ConcurrentQueue<Action> uiChanges = new();
+    ulong clientSteps;
 
     Chapters chapters = new();
     // This instance runs the world: from ServerStarted to ServerStopping. A side "both" mod stays loaded across a
@@ -71,6 +74,9 @@ public sealed partial class LivingLegendsMod : Mod
                                                 + "pause menu). Turn on the ones you want.", null);
         Buffs = new PlayerBuffs(this);
         Context.Tick.Pre += OnPre;
+        OpenWelcomeChannel();
+        try { Client.Tick += OnClientTick; }
+        catch (KilnUnavailableException) { }
         // A hot reload loads this instance into a running world, after its ServerStarted.
         if (Lifecycle.IsServerRunning) Start();
     }
@@ -78,6 +84,8 @@ public sealed partial class LivingLegendsMod : Mod
     // Kiln ends the mod's buff grants with it (core/PlayerBuffs.cs).
     public override void OnUnload()
     {
+        try { Client.Tick -= OnClientTick; }
+        catch (KilnUnavailableException) { }
         ClearGreetings();
         ReleaseWorld();
         if (Legends.Core != this) return;
@@ -120,6 +128,7 @@ public sealed partial class LivingLegendsMod : Mod
         Legends.Counters.UseMemory();
         idleAt.Clear();
         farewellOwed.Clear();
+        welcomeOwed.Clear();
         Buffs.Reset();
         ReleaseWorld();
     }
@@ -154,7 +163,7 @@ public sealed partial class LivingLegendsMod : Mod
     static string OnOff(bool on) => on ? "on" : "off";
 
     // F8 (Living Larder has F6, Kiln's creative panel F7) and an entry in the pause menu. Once per game: the window
-    // outlives a world.
+    // outlives a world. A hosted world opens it at its start, a joined game once it is in the world (OnClientTick).
     void OpenUi()
     {
         if (options is not null) return;
@@ -181,7 +190,8 @@ public sealed partial class LivingLegendsMod : Mod
         var pages = Legends.Settings.Loaded(IsLoaded)
             .Select(p => new PageView(p.ModId, p.Title, p.Switches.Select(n => (n, p.Read is null ? null : ReadSwitch(p, n))).ToList()))
             .ToList();
-        options.Show(new OptionsView(config.Value.Intensity, config.Value.Lines, pages, saved));
+        // A joined game runs no world: it shows the host's [Synced] values and cannot change them.
+        options.Show(new OptionsView(config.Value.Intensity, config.Value.Lines, pages, saved, OptionsAccess.ReadOnlyNote(started)));
     }
 
     // An add-on's callback that throws, whatever it throws, is its fault, not the window's: the switch shows as unreadable.
@@ -252,10 +262,9 @@ public sealed partial class LivingLegendsMod : Mod
         return $"{name} {OnOff(on)}";
     }
 
-    WelcomeView WelcomeFor(string playerKey) => new(playerKey, Legends.Walkthrough.TextsFor(IsLoaded));
+    WelcomeView WelcomeFor(string? playerKey) => new(playerKey, Legends.Walkthrough.TextsFor(IsLoaded));
 
-    // The host's own player, once a world's data is open. A joined player's game has no window of ours to open from
-    // here: they get a notice (OnPlayerJoined).
+    // The host's own player, once a world's data is open. Joined players are told by the host (OnPlayerJoined).
     void CheckWelcome()
     {
         if (welcomeChecked || options is null || !Client.HasLocalPlayer || Client.LocalPlayer == EntityId.None) return;
@@ -264,26 +273,20 @@ public sealed partial class LivingLegendsMod : Mod
         if (!Legends.Welcome.HasSeen(key)) options.OpenWelcome(WelcomeFor(key));
     }
 
-    // From the Options window and `legends welcome now`: shows it whether seen or not.
+    // From the Options window and `legends welcome now`: shows it whether seen or not. In a joined game the key is the
+    // host's business (WelcomeView.PlayerKey).
     internal void ShowWelcomeToLocalPlayer()
     {
         if (options is null || !Client.HasLocalPlayer || Client.LocalPlayer == EntityId.None) return;
-        options.OpenWelcome(WelcomeFor(Legends.PlayerKey(Client.LocalPlayer)));
+        options.OpenWelcome(WelcomeFor(started ? Legends.PlayerKey(Client.LocalPlayer) : null));
     }
 
-    // The player closed the welcome. Their own choice, so it may write into their character.
-    internal void WelcomeSeen(string playerKey)
+    // The player closed the welcome. Their own choice, so it may write into their character. No key: a joined game,
+    // which asks the host to mark it.
+    internal void WelcomeSeen(string? playerKey)
     {
-        if (Ready) Legends.Welcome.MarkSeen(playerKey);
-    }
-
-    [Subscribe]
-    void OnPlayerJoined(PlayerJoinedEvent e)
-    {
-        if (!Ready || e.Player.Entity == Client.LocalPlayer) return;
-        if (Legends.Welcome.HasSeen(Legends.PlayerKey(e.Player.Entity))) return;
-        Notify(e.Player.Entity, "Welcome to Living Legends. Everything starts off: the host turns systems on in Options. "
-                                + "Type legends welcome done to stop this notice.");
+        if (playerKey is null) SendWelcomeSeen();
+        else if (Ready) Legends.Welcome.MarkSeen(playerKey);
     }
 
     [Subscribe]
@@ -318,6 +321,7 @@ public sealed partial class LivingLegendsMod : Mod
         {
             Buffs.Tick();
             CheckWelcome();
+            SendOwedWelcomes();
             // Add-ons change their switches on their own too (their settings file, a command): look again only while
             // someone is looking. Opening the window asks for a fresh view (RefreshOptions).
             if (options is { IsOpen: true }) ShowOptions(SavedNote());
@@ -345,6 +349,20 @@ public sealed partial class LivingLegendsMod : Mod
             MaybeIdle(v, lines, near[0].P, near.Count > 1);
         }
         Farewells(all, players);
+    }
+
+    // A joined game runs no world, so no world tick: its window opens, takes its changes and refreshes on the client's
+    // own steps instead. A game that runs the world does all of that in OnPre.
+    void OnClientTick(in TickInfo tick)
+    {
+        if (started || Client.IsHosting || !Client.InGame) return;
+        if (options is null)
+        {
+            if (Ui.Available) OpenUi();
+            return;
+        }
+        while (uiChanges.TryDequeue(out var change)) RunUiChange(change);
+        if (++clientSteps % StepsPerSecond == 0 && options.IsOpen) ShowOptions(SavedNote());
     }
 
     // Player.Position is the step's snapshot and is null when Kiln doesn't know it. PositionOf reads it live on the
@@ -630,17 +648,61 @@ public sealed partial class LivingLegendsMod : Mod
         return "Welcome window opened.";
     }
 
-    [Command("legends welcome reset", Description = "Test: you get the welcome again at your next join", Permission = CommandPermission.Admin)]
-    string WelcomeReset(CommandContext c)
+    [Command("legends welcome show", Description = "Test: opens the welcome on a player's screen, seen or not: legends welcome show [player name]", Permission = CommandPermission.Admin)]
+    string WelcomeShow(CommandContext c, [Greedy] string text = "")
     {
         if (!Ready) return Idle;
-        if (Caller(c) is not { } p) return NotAPlayer;
-        Legends.Welcome.Forget(Legends.PlayerKey(p.Entity));
-        welcomeChecked = false;
-        return "Your welcome is unseen again.";
+        if (PlayerNamed(c, text) is not { } p) return NoSuchPlayer(text);
+        if (p.Entity == Client.LocalPlayer)
+        {
+            if (options is null) return "No game window here.";
+            ShowWelcomeToLocalPlayer();
+            return "Welcome window opened.";
+        }
+        return SendWelcome(p.Entity) ? $"Welcome sent to {p.Name}." : $"Welcome not sent to {p.Name}; kiln.log says why.";
     }
 
-    [Command("legends welcome done", Description = "Marks the welcome seen for you (stops the join notice)")]
+    [Command("legends welcome check", Description = "Test: every player in the world, with their welcome seen or unseen", Permission = CommandPermission.Admin)]
+    string WelcomeCheck(CommandContext c)
+    {
+        if (!Ready) return Idle;
+        List<Player> players;
+        try { players = Players.All.Where(p => p.InGame).ToList(); }
+        catch (KilnUnavailableException) { return "Kiln can't list players here."; }
+        if (players.Count == 0) return "Nobody is in the world.";
+        var rows = players.Select(p => $"{p.Name} {(Legends.Welcome.HasSeen(Legends.PlayerKey(p.Entity)) ? "seen" : "unseen")}").ToList();
+        foreach (var row in rows) Log.Info($"welcome check: {row}");
+        return string.Join("\n", rows);
+    }
+
+    [Command("legends welcome reset", Description = "Test: a player's welcome is unseen again (you, or legends welcome reset <player name>)", Permission = CommandPermission.Admin)]
+    string WelcomeReset(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        if (PlayerNamed(c, text) is not { } p) return NoSuchPlayer(text);
+        var (ok, why) = Legends.Welcome.Forget(Legends.PlayerKey(p.Entity));
+        if (!ok) return $"Not reset: {why}";
+        if (p.Entity == Client.LocalPlayer)
+        {
+            welcomeChecked = false;
+            return "Your welcome is unseen again.";
+        }
+        return $"{p.Name}'s welcome is unseen again; they get it at their next join.";
+    }
+
+    // The player a test command names, or with no name the one who ran it.
+    static Player? PlayerNamed(CommandContext c, string text)
+    {
+        var name = text.Trim();
+        if (name.Length == 0) return Caller(c);
+        try { return Players.All.FirstOrDefault(p => p.InGame && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)); }
+        catch (KilnUnavailableException) { return null; }
+    }
+
+    static string NoSuchPlayer(string text) =>
+        text.Trim().Length == 0 ? NotAPlayer : $"No player called '{text.Trim()}' is in the world. legends welcome check lists them.";
+
+    [Command("legends welcome done", Description = "Marks the welcome seen for you")]
     string WelcomeDone(CommandContext c)
     {
         if (!Ready) return Idle;

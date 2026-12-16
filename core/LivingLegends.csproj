@@ -11,7 +11,7 @@
     <Description>The core every Living mod needs: one Options window, one intensity setting, story flags and a first-join welcome. Everything starts off.</Description>
     <KilnSide>both</KilnSide>
     <KilnClients>mod</KilnClients>
-    <KilnServices>Creatures;Stations;Gameplay;Chat;Saves;Players;Quests;ModValues;Client;Blocks;Abilities;Items;World;Queries;Terrain;Spawn;Combat;Ui;Time</KilnServices>
+    <KilnServices>Creatures;Stations;Gameplay;Chat;Saves;Players;Quests;ModValues;Client;Blocks;Abilities;Items;World;Queries;Terrain;Spawn;Combat;Ui;Time;Network</KilnServices>
     <!-- OnBoot stages the combat bodies (VillagerCombatBlock) the add-ons' fighting villagers use, before the game starts. -->
     <KilnBoot>true</KilnBoot>
     <!-- Chapters with C# compile against the core's public types (namespace LivingLegends.Api). -->
