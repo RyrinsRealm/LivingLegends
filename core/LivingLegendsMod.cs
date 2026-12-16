@@ -184,15 +184,23 @@ public sealed partial class LivingLegendsMod : Mod
         options.Show(new OptionsView(config.Value.Intensity, config.Value.Lines, pages, saved));
     }
 
-    // An add-on's callback that throws is its fault, not the window's: the switch shows as unreadable.
+    // An add-on's callback that throws, whatever it throws, is its fault, not the window's: the switch shows as unreadable.
     bool? ReadSwitch(SettingsRegistry.Page page, string name)
     {
         try { return page.Read!(name); }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        catch (Exception ex)
         {
-            Log.Warn($"options: {page.ModId} could not read its switch {name}: {ex.Message}");
+            WarnOnce(page.ModId, $"options: {page.ModId} could not read its switch {name}: {ex.Message}");
             return null;
         }
+    }
+
+    // Add-ons are read every second, so a callback that keeps failing is logged the first time only, per add-on.
+    readonly HashSet<string> warnedAddOns = [];
+
+    void WarnOnce(string modId, string message)
+    {
+        if (warnedAddOns.Add(modId)) Log.Warn($"{message} (logged once for {modId})");
     }
 
     string SavedNote() => config.LastWriteError is { } e ? $"Not saved: {e}" : "Changes are saved at once.";
@@ -231,9 +239,9 @@ public sealed partial class LivingLegendsMod : Mod
         if (page is null || !page.Switches.Contains(switchName)) return $"No switch '{name}'. legends switch lists them.";
         if (page.Write is null) return $"{page.Title} sets {switchName} in its own settings.";
         try { page.Write(switchName, on); }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        catch (Exception ex)
         {
-            Log.Warn($"options: {modId} refused {switchName} {OnOff(on)}: {ex.Message}");
+            WarnOnce(modId, $"options: {modId} refused {switchName} {OnOff(on)}: {ex.Message}");
             return $"{page.Title} refused it: {ex.Message}";
         }
         ShowOptions("Changes are saved at once.");
@@ -291,9 +299,16 @@ public sealed partial class LivingLegendsMod : Mod
         ClearGreetings();
     }
 
+    // A queued Options change runs add-on code (a switch's Write). One that throws must not stop the tick or the rest of the queue.
+    void RunUiChange(Action change)
+    {
+        try { change(); }
+        catch (Exception ex) { WarnOnce(Id, $"options: a queued change failed: {ex.Message}"); }
+    }
+
     void OnPre(in TickInfo tick)
     {
-        while (uiChanges.TryDequeue(out var change)) change();
+        while (uiChanges.TryDequeue(out var change)) RunUiChange(change);
         previousClock = Step;
         Step += tick.ClockDelta;
         if (Ready && Crossed(StepsPerSecond))
