@@ -203,6 +203,9 @@ public sealed partial class LivingLegendsMod : Mod
         if (warnedAddOns.Add(modId)) Log.Warn($"{message} (logged once for {modId})");
     }
 
+    // Queued by the Options window when it opens, so it never shows the view from when it was last open.
+    internal void RefreshOptions() => ShowOptions(SavedNote());
+
     string SavedNote() => config.LastWriteError is { } e ? $"Not saved: {e}" : "Changes are saved at once.";
 
     // From the Options window and `legends intensity`, on the tick thread.
@@ -315,8 +318,9 @@ public sealed partial class LivingLegendsMod : Mod
         {
             Buffs.Tick();
             CheckWelcome();
-            // Add-ons change their switches on their own too (their settings file, a command).
-            ShowOptions(SavedNote());
+            // Add-ons change their switches on their own too (their settings file, a command): look again only while
+            // someone is looking. Opening the window asks for a fresh view (RefreshOptions).
+            if (options is { IsOpen: true }) ShowOptions(SavedNote());
         }
         if (!Ready || !Crossed(2 * StepsPerSecond)) return;
         if (!config.Value.Lines) return;

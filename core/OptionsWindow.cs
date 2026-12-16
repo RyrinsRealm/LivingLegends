@@ -71,8 +71,20 @@ sealed class OptionsWindow
     }
 
     public void Show(OptionsView v) => view = v;
-    public void Toggle() => screen.Toggle();
-    public void Open() => screen.Open();
+    public bool IsOpen => screen.IsOpen;
+
+    // Opening asks the tick thread for a fresh view first: the core stops rebuilding it while the window is closed.
+    public void Toggle()
+    {
+        if (!screen.IsOpen) changes.Enqueue(mod.RefreshOptions);
+        screen.Toggle();
+    }
+
+    public void Open()
+    {
+        changes.Enqueue(mod.RefreshOptions);
+        screen.Open();
+    }
 
     public void OpenWelcome(WelcomeView v)
     {
