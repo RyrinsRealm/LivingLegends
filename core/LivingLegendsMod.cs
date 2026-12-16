@@ -84,6 +84,7 @@ public sealed partial class LivingLegendsMod : Mod
 
     void LoadState()
     {
+        if (!Capabilities.Is("kiln.saves")) return;
         State = WorldData.Get<LegendState>("legends");
         worldData = true;
         Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags");
@@ -196,11 +197,14 @@ public sealed partial class LivingLegendsMod : Mod
         if (!Ready || !Crossed(2 * StepsPerSecond)) return;
         if (!config.Value.Lines) return;
         List<Villager> all;
-        try { all = Villagers.List().ToList(); }
-        catch (KilnUnavailableException) { return; }
         var players = new List<(Player P, WorldPosition At)>();
-        foreach (var p in Players.All)
-            if (PosOf(p) is { } pp) players.Add((p, pp));
+        try
+        {
+            all = Villagers.List().ToList();
+            foreach (var p in Players.All)
+                if (PosOf(p) is { } pp) players.Add((p, pp));
+        }
+        catch (KilnUnavailableException) { return; }
         if (players.Count == 0) return;
 
         foreach (var v in all)
@@ -369,10 +373,15 @@ public sealed partial class LivingLegendsMod : Mod
     {
         if (!Ready) return false;
         List<Villager> all;
-        try { all = Villagers.List().Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) == key).ToList(); }
+        List<Player> players;
+        try
+        {
+            all = Villagers.List().Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) == key).ToList();
+            players = Players.All.ToList();
+        }
         catch (KilnUnavailableException) { return false; }
         (Villager V, Player P, double D)? best = null;
-        foreach (var p in Players.All)
+        foreach (var p in players)
         {
             if (PosOf(p) is not { } pp) continue;
             foreach (var v in all)

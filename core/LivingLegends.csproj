@@ -9,7 +9,6 @@
     <RootNamespace>LivingLegends</RootNamespace>
     <Version>0.0.1-m1.27</Version>
     <Description>Villager overhaul core: personalities, lines, quests, jobs, Sidekicks and Vanguards. Chapters add the villagers.</Description>
-    <NoWarn>$(NoWarn);KILN121</NoWarn>
     <KilnSide>both</KilnSide>
     <KilnClients>mod</KilnClients>
     <KilnServices>Creatures;Stations;Gameplay;Chat;Saves;Players;Quests;Blocks;Abilities;Items;World;Queries;Terrain;Spawn;Combat;Ui;Time</KilnServices>
