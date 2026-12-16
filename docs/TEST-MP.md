@@ -1,3 +1,5 @@
+> Old sheet: in 1.0 the system this tests (Sidekicks) moved out of core into the add-ons Liegemen, Lookout and Labor.
+
 # Living Legends multiplayer test (issue #21)
 
 Two players in one world: a hosted co-op world first, then a dedicated server. Everything before this was tested in
