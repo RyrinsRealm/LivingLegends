@@ -174,6 +174,7 @@ public sealed partial class LivingLegendsMod : Mod
             Ui.Menus.Add(MenuLocation.PauseMenu, "Living Legends", options.Open);
             ShowOptions("Changes are saved at once.");
             Log.Info("options window ready (F8, or Living Legends in the pause menu)");
+            MenuPage.Add(options, Log);
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
@@ -646,6 +647,16 @@ public sealed partial class LivingLegendsMod : Mod
         if (options is null) return "No game window here (a dedicated server has no UI).";
         ShowWelcomeToLocalPlayer();
         return "Welcome window opened.";
+    }
+
+    // The same call F8 will make once the page is proven (spec rule 4).
+    [Command("legends page", Description = "Opens Kiln's menu on the Living Legends page (your own game only)")]
+    string Page(CommandContext c)
+    {
+        if (options is null) return "No game window here (a dedicated server has no UI).";
+        if (Caller(c) is not { } p) return NotAPlayer;
+        if (p.Entity != Client.LocalPlayer) return "The page opens only on the game that hosts the world. Use F8 for your own Options.";
+        return MenuPage.Open() ? "Living Legends page opened." : "The Living Legends page is not in Kiln's menu; kiln.log says why.";
     }
 
     [Command("legends welcome show", Description = "Test: opens the welcome on a player's screen, seen or not: legends welcome show [player name]", Permission = CommandPermission.Admin)]
