@@ -1,0 +1,1419 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.Skills</name>
+    </assembly>
+    <members>
+        <member name="T:Kiln.ClientSkillsNative">
+            <summary>The blittable mirror of kiln.skills.client v1: a node 32 bytes, a link 16, the state 216, the table 32 (x64).</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillsNative.T">
+            <summary>The table, or null when kiln-skills.dll does not serve it. Looked up until found.</summary>
+        </member>
+        <member name="T:Kiln.ClientSkills">
+            <summary>
+            The local player's skill tree as the game client itself holds it, read-only: the tree's layout (every node, its
+            position on the skill screen, its links), the player's unlocked nodes and levels, and their skill points. For a player
+            who joined someone else's world, where <see cref="T:Kiln.Progression"/> has no server world; it works the same on a hosting
+            player's own client. Since 0.2.0-dev.31.13, mod API 0.2.22. Thanks XHL.
+            </summary>
+            <remarks>
+            <para><b>Where it comes from.</b> The client's own world: the skill tree it loaded (with the nodes mods add) and what the
+            game's skill screen program fills every client step for the local player from the replicated character data (its
+            unlock masks and levels), with the screen's skill points (spent: the game's own sum; available: total minus spent).
+            Shadow nodes (past the game's caps, <see cref="T:Kiln.GameTree"/>) read as the table the server sent their client.</para>
+            <para><b>Stale.</b> What the server changes (an unlock, a respec, a level-up's points) shows on the client's next update
+            of its player, as on the game's own screen; nothing here asks the server.</para>
+            <para><b>Threads.</b> Any thread: every read answers from the copy of the client world's last step. The first read
+            after a pause of 5 seconds starts the copying and answers from the previous copy (or none yet: null, empty). Nothing here
+            writes or sends anything: unlocking is still the game's own screen or your server half's
+            (<see cref="T:Kiln.Progression"/>).</para>
+            <para><b>Off.</b> <see cref="F:Kiln.ClientSkills.Capability"/> (<c>skills.client_view</c>) is off on a dedicated server, on a game build
+            whose screen data sigdb does not qualify, and after a fault; then every member but <see cref="P:Kiln.ClientSkills.Available"/> throws
+            <see cref="T:Kiln.KilnUnavailableException"/> naming it.</para>
+            </remarks>
+        </member>
+        <member name="F:Kiln.ClientSkills.Capability">
+            <summary>The capability row: the client's skill tree can be read here (sigdb feature, since 0.2.0-dev.31.13, mod
+            API 0.2.22).</summary>
+        </member>
+        <member name="P:Kiln.ClientSkills.Available">
+            <summary>The view works here now (a game client whose build qualifies the screen data, nothing faulted). Since
+            0.2.0-dev.31.13, mod API 0.2.22.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkills.Points">
+            <summary>The local player's skill points and counts; null before the first copy (no local player, the tree not
+            loaded, or the copying just started). Since 0.2.0-dev.31.13, mod API 0.2.22.</summary>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.ClientSkills.Capability"/> is off.</exception>
+        </member>
+        <member name="P:Kiln.ClientSkills.Nodes">
+            <summary>Every node of the client's tree by tree index, with the local player's level of it: the tree's layout and
+            the player's state in one list. Empty before the first copy. Since 0.2.0-dev.31.13, mod API 0.2.22.</summary>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.ClientSkills.Capability"/> is off.</exception>
+        </member>
+        <member name="P:Kiln.ClientSkills.Unlocked">
+            <summary>The nodes the local player has (level above 0), by tree index. Since 0.2.0-dev.31.13, mod API 0.2.22.</summary>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.ClientSkills.Capability"/> is off.</exception>
+        </member>
+        <member name="P:Kiln.ClientSkills.Links">
+            <summary>Every link of the client's tree (node ids; bidirectional links work both ways). Since 0.2.0-dev.31.13, mod
+            API 0.2.22.</summary>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.ClientSkills.Capability"/> is off.</exception>
+        </member>
+        <member name="M:Kiln.ClientSkills.Find(System.UInt32)">
+            <summary>The node with this id in the client's tree, or null. Since 0.2.0-dev.31.13, mod API 0.2.22.</summary>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.ClientSkills.Capability"/> is off.</exception>
+        </member>
+        <member name="T:Kiln.ClientSkillPoints">
+            <summary>The local player's skill points as the client's skill screen has them (<see cref="P:Kiln.ClientSkills.Points"/>).
+            Since 0.2.0-dev.31.13, mod API 0.2.22.</summary>
+            <param name="Player">The local player.</param>
+            <param name="Total">Skill points in all (from the level and the skill-point knowledge, as the server counts them).</param>
+            <param name="Spent">Spent on unlocked nodes, shadow nodes included.</param>
+            <param name="Available">Left to spend: <paramref name="Total"/> minus <paramref name="Spent"/>, at least 0 (the
+            screen's "available").</param>
+            <param name="UnlockedNodes">Nodes with a level above 0.</param>
+            <param name="TreeNodes">Nodes in the client's tree.</param>
+            <param name="Step">The client world's step of the copy.</param>
+            <param name="Age">Since the copy was taken.</param>
+        </member>
+        <member name="M:Kiln.ClientSkillPoints.#ctor(Kiln.EntityId,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.UInt64,System.TimeSpan)">
+            <summary>The local player's skill points as the client's skill screen has them (<see cref="P:Kiln.ClientSkills.Points"/>).
+            Since 0.2.0-dev.31.13, mod API 0.2.22.</summary>
+            <param name="Player">The local player.</param>
+            <param name="Total">Skill points in all (from the level and the skill-point knowledge, as the server counts them).</param>
+            <param name="Spent">Spent on unlocked nodes, shadow nodes included.</param>
+            <param name="Available">Left to spend: <paramref name="Total"/> minus <paramref name="Spent"/>, at least 0 (the
+            screen's "available").</param>
+            <param name="UnlockedNodes">Nodes with a level above 0.</param>
+            <param name="TreeNodes">Nodes in the client's tree.</param>
+            <param name="Step">The client world's step of the copy.</param>
+            <param name="Age">Since the copy was taken.</param>
+        </member>
+        <member name="P:Kiln.ClientSkillPoints.Player">
+            <summary>The local player.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillPoints.Total">
+            <summary>Skill points in all (from the level and the skill-point knowledge, as the server counts them).</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillPoints.Spent">
+            <summary>Spent on unlocked nodes, shadow nodes included.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillPoints.Available">
+            <summary>Left to spend: <paramref name="Total"/> minus <paramref name="Spent"/>, at least 0 (the
+            screen's "available").</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillPoints.UnlockedNodes">
+            <summary>Nodes with a level above 0.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillPoints.TreeNodes">
+            <summary>Nodes in the client's tree.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillPoints.Step">
+            <summary>The client world's step of the copy.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillPoints.Age">
+            <summary>Since the copy was taken.</summary>
+        </member>
+        <member name="M:Kiln.ClientSkillPoints.ToString">
+            <summary>The points on one line: "4 of 30 skill points left (26 spent, 11 nodes)".</summary>
+        </member>
+        <member name="T:Kiln.ClientSkillNode">
+            <summary>One node of the client's skill tree and the local player's level of it (<see cref="P:Kiln.ClientSkills.Nodes"/>).
+            Since 0.2.0-dev.31.13, mod API 0.2.22.</summary>
+            <param name="Id">The node's id (the game's SkillNodeId, as <see cref="P:Kiln.SkillNode.Id"/>).</param>
+            <param name="Index">Its tree index.</param>
+            <param name="Type">What kind of node it is.</param>
+            <param name="ClassAlignment">0 Warrior, 1 Mage, 2 Ranger, 3 Neutral.</param>
+            <param name="Cost">Skill points (per level for a node with levels).</param>
+            <param name="MaxLevel">0: one unlock; else levels 1..MaxLevel.</param>
+            <param name="Level">The local player's level: 0 locked, 1 for a plain node, up to <paramref name="MaxLevel"/>.</param>
+            <param name="Unlocked">The player has it (<paramref name="Level"/> above 0).</param>
+            <param name="Shadow">A shadow node past the game's caps (its state is Kiln's table, as the server sent it).</param>
+            <param name="UiX">Its x position on the game's skill screen.</param>
+            <param name="UiY">Its y position on the game's skill screen.</param>
+            <param name="Incoming">Links into it.</param>
+            <param name="Outgoing">Links out of it.</param>
+        </member>
+        <member name="M:Kiln.ClientSkillNode.#ctor(System.UInt32,System.Int32,Kiln.SkillNodeType,System.Int32,System.Int32,System.Int32,System.Int32,System.Boolean,System.Boolean,System.Single,System.Single,System.Int32,System.Int32)">
+            <summary>One node of the client's skill tree and the local player's level of it (<see cref="P:Kiln.ClientSkills.Nodes"/>).
+            Since 0.2.0-dev.31.13, mod API 0.2.22.</summary>
+            <param name="Id">The node's id (the game's SkillNodeId, as <see cref="P:Kiln.SkillNode.Id"/>).</param>
+            <param name="Index">Its tree index.</param>
+            <param name="Type">What kind of node it is.</param>
+            <param name="ClassAlignment">0 Warrior, 1 Mage, 2 Ranger, 3 Neutral.</param>
+            <param name="Cost">Skill points (per level for a node with levels).</param>
+            <param name="MaxLevel">0: one unlock; else levels 1..MaxLevel.</param>
+            <param name="Level">The local player's level: 0 locked, 1 for a plain node, up to <paramref name="MaxLevel"/>.</param>
+            <param name="Unlocked">The player has it (<paramref name="Level"/> above 0).</param>
+            <param name="Shadow">A shadow node past the game's caps (its state is Kiln's table, as the server sent it).</param>
+            <param name="UiX">Its x position on the game's skill screen.</param>
+            <param name="UiY">Its y position on the game's skill screen.</param>
+            <param name="Incoming">Links into it.</param>
+            <param name="Outgoing">Links out of it.</param>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.Id">
+            <summary>The node's id (the game's SkillNodeId, as <see cref="P:Kiln.SkillNode.Id"/>).</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.Index">
+            <summary>Its tree index.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.Type">
+            <summary>What kind of node it is.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.ClassAlignment">
+            <summary>0 Warrior, 1 Mage, 2 Ranger, 3 Neutral.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.Cost">
+            <summary>Skill points (per level for a node with levels).</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.MaxLevel">
+            <summary>0: one unlock; else levels 1..MaxLevel.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.Level">
+            <summary>The local player's level: 0 locked, 1 for a plain node, up to <paramref name="MaxLevel"/>.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.Unlocked">
+            <summary>The player has it (<paramref name="Level"/> above 0).</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.Shadow">
+            <summary>A shadow node past the game's caps (its state is Kiln's table, as the server sent it).</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.UiX">
+            <summary>Its x position on the game's skill screen.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.UiY">
+            <summary>Its y position on the game's skill screen.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.Incoming">
+            <summary>Links into it.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.Outgoing">
+            <summary>Links out of it.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillNode.Spent">
+            <summary>What its levels cost now: <see cref="P:Kiln.ClientSkillNode.Cost"/> times <see cref="P:Kiln.ClientSkillNode.Level"/>.</summary>
+        </member>
+        <member name="M:Kiln.ClientSkillNode.ToString">
+            <summary>The node's id, level and cost on one line.</summary>
+        </member>
+        <member name="T:Kiln.ClientSkillLink">
+            <summary>One link of the client's skill tree (<see cref="P:Kiln.ClientSkills.Links"/>). Since 0.2.0-dev.31.13, mod API 0.2.22.</summary>
+            <param name="Id">The link's id.</param>
+            <param name="From">The node it leads from.</param>
+            <param name="To">The node it leads to.</param>
+            <param name="Bidirectional">It works both ways.</param>
+        </member>
+        <member name="M:Kiln.ClientSkillLink.#ctor(System.UInt32,System.UInt32,System.UInt32,System.Boolean)">
+            <summary>One link of the client's skill tree (<see cref="P:Kiln.ClientSkills.Links"/>). Since 0.2.0-dev.31.13, mod API 0.2.22.</summary>
+            <param name="Id">The link's id.</param>
+            <param name="From">The node it leads from.</param>
+            <param name="To">The node it leads to.</param>
+            <param name="Bidirectional">It works both ways.</param>
+        </member>
+        <member name="P:Kiln.ClientSkillLink.Id">
+            <summary>The link's id.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillLink.From">
+            <summary>The node it leads from.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillLink.To">
+            <summary>The node it leads to.</summary>
+        </member>
+        <member name="P:Kiln.ClientSkillLink.Bidirectional">
+            <summary>It works both ways.</summary>
+        </member>
+        <member name="T:Kiln.GameShadowState">
+            <summary>A character's levels of shadow nodes (carried character data "gameShadow" of Kiln.Skills' data owner).</summary>
+        </member>
+        <member name="P:Kiln.GameShadowState.Levels">
+            <summary>"0x&lt;node id&gt;" -> level.</summary>
+        </member>
+        <member name="P:Kiln.GameShadowState.Revision">
+            <summary>Plus 1 for every change to <see cref="P:Kiln.GameShadowState.Levels"/>.</summary>
+        </member>
+        <member name="T:Kiln.GameShadowMessage">
+            <summary>Server to client: the local player's shadow levels.</summary>
+            <param name="Levels">The player's shadow levels: <c>"0x&lt;node id&gt;"</c> to level.</param>
+            <param name="Revision">Reserved: the server sends 0 and the client does not read it.</param>
+        </member>
+        <member name="M:Kiln.GameShadowMessage.#ctor(System.Collections.Generic.Dictionary{System.String,System.Int32},System.Int64)">
+            <summary>Server to client: the local player's shadow levels.</summary>
+            <param name="Levels">The player's shadow levels: <c>"0x&lt;node id&gt;"</c> to level.</param>
+            <param name="Revision">Reserved: the server sends 0 and the client does not read it.</param>
+        </member>
+        <member name="P:Kiln.GameShadowMessage.Levels">
+            <summary>The player's shadow levels: <c>"0x&lt;node id&gt;"</c> to level.</summary>
+        </member>
+        <member name="P:Kiln.GameShadowMessage.Revision">
+            <summary>Reserved: the server sends 0 and the client does not read it.</summary>
+        </member>
+        <member name="M:Kiln.GameShadow.LabPlayer(Kiln.EntityId,System.Nullable{Kiln.TalentHolder},System.Boolean)">
+            <summary>Lab: this entity (a player template) is treated as a player in game by the client sync. With a holder its table
+            also loads and saves through that holder's data, as a real player's.</summary>
+        </member>
+        <member name="M:Kiln.GameShadow.Reload(Kiln.EntityId)">
+            <summary>The player's data changed under the table (a client's copy came in): load it again.</summary>
+        </member>
+        <member name="M:Kiln.GameShadow.Tick">
+            <summary>Each service tick (cheap when nothing changed): the server part, or a joined client's.</summary>
+        </member>
+        <member name="M:Kiln.GameShadow.NextOf(Kiln.GameShadow.ToNativeMove,System.Collections.Generic.Dictionary{System.UInt32,System.Collections.Generic.HashSet{System.UInt32}})">
+            <summary>The next node to ask for: one whose anchors in this move are all done (in the list or refused).</summary>
+        </member>
+        <member name="M:Kiln.GameShadow.CheckBudgets">
+            <summary>Shadow costs are Kiln's to check: the game's join check judges the native tree alone (hk_login), so a
+            character whose shadow nodes no longer fit (an older character save with newer carried data, an edited file) keeps its
+            native tree and loses only the shadow nodes, free, as the game does with its own. Waits until the game has set the tree
+            up: before that the total isn't real (the join check itself waits for the skill-point knowledge).</summary>
+        </member>
+        <member name="M:Kiln.GameShadow.EffectsOf(Kiln.EntityId)">
+            <summary>The effect entities running for a player's shadow nodes (diagnostics).</summary>
+        </member>
+        <member name="M:Kiln.GameShadow.OnMessage(Kiln.GameShadowMessage)">
+            <summary>From the server. Kept until the local player is known: the message can come first.</summary>
+        </member>
+        <member name="M:Kiln.GameShadow.ClientTick">
+            <summary>Each client-world step: applies what the server sent. The table holds one session's state: another session's
+            would show on the screen as if unlocked (the entity id is usually the same), so it goes with the session.</summary>
+        </member>
+        <member name="M:Kiln.GameShadow.ForgetClientSide">
+            <summary>The connection ended: the next session starts with an empty table.</summary>
+        </member>
+        <member name="T:Kiln.GameTree">
+            <summary>Nodes in the game's own skill tree. Definitions take effect when a world next reads its tree: on a client,
+            the next world it enters (define them in OnLoad: mods load in the main menu, before any world); on a dedicated
+            server the world reads its tree before managed mods load, so put the nodes into the mod folder's
+            <c>skills/*.json</c> (<c>"gameTree": {"nodes": [...]}</c>, read natively at boot) — a code definition is cached and in
+            from the next start, unless the mod is built with Kiln.Sdk, whose build bakes what the code defines into
+            <c>skills/&lt;mod&gt;.generated.json</c> (docs/kiln/modding/baked.md).</summary>
+        </member>
+        <member name="P:Kiln.GameTree.ShadowLevel">
+            <summary>The shadow table is on (nodes past the game's 256-node / 100-level caps work): 1 server side, 2 with the
+            client's skill-tree screen.</summary>
+        </member>
+        <member name="P:Kiln.GameTree.ShadowNodes">
+            <summary>Ids of the shadow nodes (index 256 and up) in the tree Kiln serves now.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.ShadowLevels(Kiln.EntityId,System.Int32)">
+            <summary>A player's shadow levels (server world: world 0; a joined client's local player: world 2).</summary>
+        </member>
+        <member name="M:Kiln.GameTree.SetShadowLevels(Kiln.EntityId,System.Collections.Generic.IReadOnlyDictionary{System.UInt32,System.Int32})">
+            <summary>Replaces a player's shadow levels (tick thread). The change is saved and sent like a game unlock.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.PointsSpent(Kiln.EntityId)">
+            <summary>The game's own PointsSpent for a player's real components (the shadow table answers inside it).</summary>
+        </member>
+        <member name="M:Kiln.GameTree.Query(Kiln.EntityId,System.UInt32)">
+            <summary>The game's own IsUnlocked and Reachable for a node of a player (the shadow table answers inside them).</summary>
+        </member>
+        <member name="M:Kiln.GameTree.GameRequest(Kiln.EntityId,System.Int32,System.UInt32)">
+            <summary>Asks the game to unlock (0) / unlearn (1) a node or reset the tree (2) for a server-world player entity the way its client would (the game's own
+            input handler, this step). Tick thread.
+            <para>Ops 3 and up are for tests, and answer false unless <c>&lt;kiln&gt;/data/skills/lab-ops</c> exists. Op 3 marks the tree initialized (it skips the join check, which
+            waits for skill-point knowledge a player entity without a client never gets). Op 4 sets an item entity's unlocked enhancements to <paramref name="node"/> (no cost, no
+            replication). Op 5 sets a player entity's selected hotbar slot. Op <c>8 | slot &lt;&lt; 8</c> says which inventory slot an equipment slot is (<paramref name="node"/>: the
+            inventory's entity, the slot's index in the top byte), on a player entity with none set.</para></summary>
+        </member>
+        <member name="M:Kiln.GameTree.LabPlayer(Kiln.EntityId,System.Nullable{Kiln.TalentHolder},System.Boolean)">
+            <summary>Lab: this entity (a player template, no client of its own) is treated as a player in game by the shadow table's
+            client sync, whichever Kiln peer has it as its player. With a holder (<see cref="M:Kiln.Skills.HolderOf(Kiln.CharacterKey,System.UInt64)"/>) its
+            table also loads and saves through that holder's data, as a real player's. <see cref="F:Kiln.EntityId.None"/> ends it.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.LabCarried(Kiln.TalentHolder)">
+            <summary>Lab: a holder's carried shadow levels ("0x&lt;node id&gt;" -> level), as a test reads them.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.LabSetCarried(Kiln.TalentHolder,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Int32})">
+            <summary>Lab: replaces a holder's carried shadow levels, as a client's copy coming in does.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.LabReload(Kiln.EntityId)">
+            <summary>Lab: what a character's carried copy coming in does: the table loads again from the holder's data.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.LabNativeRequests(Kiln.EntityId)">
+            <summary>Lab: the unlock requests of a player's latest move of carried entries into the game's own list (nodes that are native
+            nodes in this tree), one per level, in the order they were asked.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.LabPutInSave(Kiln.EntityId,System.UInt32,System.Int32)">
+            <summary>Lab: writes a node into a player entity's UnlockedSkillNodes as a character's save holds it. False unless <c>&lt;kiln&gt;/data/skills/lab-ops</c> exists.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.LabLoginGuard(Kiln.EntityId)">
+            <summary>Lab: does to that list what the login guard does with the shadow ids it finds at a join. False unless <c>&lt;kiln&gt;/data/skills/lab-ops</c> exists.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.ShadowEffects(Kiln.EntityId)">
+            <summary>The effect entities Kiln runs for a player's shadow nodes.</summary>
+        </member>
+        <member name="P:Kiln.GameTree.Available">
+            <summary>True when kiln.skills is loaded on this game build (capability <c>kiln.skills</c>), or while Kiln.Sdk's
+            build bakes a mod's definitions (docs/kiln/modding/baked.md).</summary>
+        </member>
+        <member name="T:Kiln.GameTree.Caps">
+            <summary>The capability names Kiln.Skills answers for.</summary>
+        </member>
+        <member name="F:Kiln.GameTree.Caps.Service">
+            <summary>The native table is here (the core's row).</summary>
+        </member>
+        <member name="F:Kiln.GameTree.Caps.Features">
+            <summary>The sigdb features kiln.skills serves on the server side.</summary>
+        </member>
+        <member name="P:Kiln.GameTree.Status">
+            <summary>What kiln.skills does with the game's tree right now; null when kiln.skills is not on this build or
+            does not answer.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])">
+            <summary>Defines (or redefines) nodes as the calling mod's. Returns kiln.skills' report per node (state
+            "defined" / "redefined" / "pending" / "error"). Any thread.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.DefineJson(System.String)">
+            <summary>Defines nodes from JSON (one node object, an array, or {"nodes": [...]}), as in skills/*.json.</summary>
+        </member>
+        <member name="P:Kiln.GameTree.Definitions">
+            <summary>Every definition (all mods, files and code) with its state and tree index.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.Dump(System.Boolean)">
+            <summary>The server world's tree as the game holds it (JSON: nodes by index through the game's own lookup, map
+            counts). <paramref name="addedOnly"/>: Kiln's nodes only. Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.Simulate(System.ValueTuple{Kiln.GameTreeSimOp,System.UInt32}[])">
+            <summary>Runs steps with the game's own skill functions on a scratch node list (no player). Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.Resource(System.Int32,System.String@)">
+            <summary>The resource kiln.skills serves (or would serve now): <paramref name="which"/> 0 = expanded, 1 = the
+            game's own, 2 = the copy path without additions (round-trip test). <paramref name="check"/> = the round-trip
+            report (every game node, link and sub-array compared with the game's).</summary>
+        </member>
+        <member name="M:Kiln.GameTree.TakeStrips">
+            <summary>Login-guard records since the last call (also posted as <see cref="T:Kiln.GameNodesRefundedEvent"/>).</summary>
+        </member>
+        <member name="F:Kiln.GameTree.BakedComment">
+            <summary>The "comment" of a file Kiln.Sdk's bake wrote.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.BakedFileName(System.String)">
+            <summary>skills/&lt;mod&gt;.generated.json: the baked file's name.</summary>
+        </member>
+        <member name="F:Kiln.GameTree.Baking">
+            <summary>Kiln.Sdk's bake: <see cref="P:Kiln.GameTree.Available"/> is true and Define records (no kiln.skills under the harness).</summary>
+        </member>
+        <member name="M:Kiln.GameTree.BakedOf(System.String)">
+            <summary>What a mod defined while baking, in definition order of GUID (stable), and what could not be baked.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.ForgetBaked(System.String)">
+            <summary>Drops what was recorded for a mod (a bake starts from nothing).</summary>
+        </member>
+        <member name="M:Kiln.GameTree.NodesOf(System.String)">
+            <summary>The nodes of a request (one node object, an array, or {"nodes": [...]}), and the "mod" it names.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.Portable(System.Text.Json.Nodes.JsonObject,System.String,System.String)">
+            <summary>A node as a mod's file holds it: an icon file in the mod's folder by its path from there ('/'), as kiln.skills
+            resolves a mod file's paths; null when it names a file outside the folder (that path is the machine's, not the mod's).
+            A relative path in a definition from code is the kiln folder's (as kiln.skills resolves code definitions), so it is
+            resolved against <paramref name="kilnDirectory"/> first.</summary>
+        </member>
+        <member name="M:Kiln.GameTree.SameAsBaked(System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonObject,System.String,System.String)">
+            <summary>Whether a node the code defines at run time is the one baked (the bake recorded <see cref="M:Kiln.GameTree.Portable(System.Text.Json.Nodes.JsonObject,System.String,System.String)"/> of the same request).</summary>
+        </member>
+        <member name="M:Kiln.GameTree.BakedFile(System.String,System.String)">
+            <summary>The nodes of the mod's own skills/&lt;mod&gt;.generated.json when Kiln.Sdk's bake wrote it, by GUID; empty otherwise.</summary>
+        </member>
+        <member name="M:Kiln.SkillsNative.LookAgain">
+            <summary>Forgets a remembered miss, so the next use looks for the table again (ServiceCaps.WhenFound: the refresh
+            found it after all).</summary>
+        </member>
+        <member name="M:Kiln.SkillsNative.UseForTests(Kiln.SkillsNative.Table*)">
+            <summary>Tests: a fake kiln.skills table (null: none, as offline). Kiln never calls this.</summary>
+        </member>
+        <member name="M:Kiln.SkillsNative.Text(System.Func{System.IntPtr,System.UIntPtr,System.IntPtr,System.Int32},System.Int32@)">
+            <summary>Calls a "fill a text buffer" function until the buffer is big enough.</summary>
+        </member>
+        <member name="T:Kiln.GameTreeStatus">
+            <summary>What kiln.skills does with the game's own tree right now.</summary>
+            <param name="TreeExpansion">The tree-loading hook is on, so nodes Kiln defines can enter the game's tree (sigdb
+            feature <c>skills.tree_load</c> and kiln.assets).</param>
+            <param name="LoginGuard">The login guard is on: at a join, node ids the tree does not know are removed from the
+            player's save instead of resetting the whole tree (feature <c>skills.login_guard</c>).</param>
+            <param name="GameFunctions">The game's own skill functions were found on this build;
+            <see cref="M:Kiln.GameTree.Dump(System.Boolean)"/> and the simulation need them.</param>
+            <param name="NodeTexts">Node texts reach the game's text tables (needs kiln.content); without it the like node's
+            texts show.</param>
+            <param name="GameNodes">Nodes in the game's own resource; 0 until the first world has read it.</param>
+            <param name="GameLinks">Links in the game's own resource.</param>
+            <param name="GameLevelMax">The highest level slot (<c>levelIndex</c>) the game's own nodes use (90 on svn
+            1287369).</param>
+            <param name="Nodes">Nodes in the resource Kiln serves now: the game's plus the added ones.</param>
+            <param name="Links">Links in the resource Kiln serves now.</param>
+            <param name="AddedNodes">Nodes Kiln added to the game's.</param>
+            <param name="AddedLinks">Links Kiln added to the game's.</param>
+            <param name="FreeNodes">Native node slots still free: the game's cap of 256 nodes minus
+            <paramref name="Nodes"/>.</param>
+            <param name="FreeLevelSlots">Level slots still free of the game's 100 (a node with levels needs one).</param>
+            <param name="Defined">Definitions known, of all mods.</param>
+            <param name="Refused">Definitions that are not in the tree: errors, and nodes over the game's caps while the shadow
+            table is off.</param>
+            <param name="Pending">Definitions made after every live world read its tree; they go in at the next world.</param>
+            <param name="WorldsServed">Tree loads Kiln has served.</param>
+            <param name="Builds">Resources Kiln has built.</param>
+            <param name="Refunded">Node ids the login guard has removed at joins since the game started (see
+            <see cref="T:Kiln.GameNodesRefundedEvent"/>).</param>
+            <param name="Reason">Why something is off; empty when everything works.</param>
+            <param name="ShadowNodes">Nodes past the game's caps in the tree Kiln serves (shadow nodes); 0 when the shadow hooks
+            are off.</param>
+            <param name="ShadowLevel">0 = the shadow hooks are off, 1 = on (server side), 2 = on, with the client's skill-tree
+            screen hook as well. Same as <see cref="P:Kiln.GameTree.ShadowLevel"/>.</param>
+        </member>
+        <member name="M:Kiln.GameTreeStatus.#ctor(System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.UInt64,System.String,System.Int32,System.Int32)">
+            <summary>What kiln.skills does with the game's own tree right now.</summary>
+            <param name="TreeExpansion">The tree-loading hook is on, so nodes Kiln defines can enter the game's tree (sigdb
+            feature <c>skills.tree_load</c> and kiln.assets).</param>
+            <param name="LoginGuard">The login guard is on: at a join, node ids the tree does not know are removed from the
+            player's save instead of resetting the whole tree (feature <c>skills.login_guard</c>).</param>
+            <param name="GameFunctions">The game's own skill functions were found on this build;
+            <see cref="M:Kiln.GameTree.Dump(System.Boolean)"/> and the simulation need them.</param>
+            <param name="NodeTexts">Node texts reach the game's text tables (needs kiln.content); without it the like node's
+            texts show.</param>
+            <param name="GameNodes">Nodes in the game's own resource; 0 until the first world has read it.</param>
+            <param name="GameLinks">Links in the game's own resource.</param>
+            <param name="GameLevelMax">The highest level slot (<c>levelIndex</c>) the game's own nodes use (90 on svn
+            1287369).</param>
+            <param name="Nodes">Nodes in the resource Kiln serves now: the game's plus the added ones.</param>
+            <param name="Links">Links in the resource Kiln serves now.</param>
+            <param name="AddedNodes">Nodes Kiln added to the game's.</param>
+            <param name="AddedLinks">Links Kiln added to the game's.</param>
+            <param name="FreeNodes">Native node slots still free: the game's cap of 256 nodes minus
+            <paramref name="Nodes"/>.</param>
+            <param name="FreeLevelSlots">Level slots still free of the game's 100 (a node with levels needs one).</param>
+            <param name="Defined">Definitions known, of all mods.</param>
+            <param name="Refused">Definitions that are not in the tree: errors, and nodes over the game's caps while the shadow
+            table is off.</param>
+            <param name="Pending">Definitions made after every live world read its tree; they go in at the next world.</param>
+            <param name="WorldsServed">Tree loads Kiln has served.</param>
+            <param name="Builds">Resources Kiln has built.</param>
+            <param name="Refunded">Node ids the login guard has removed at joins since the game started (see
+            <see cref="T:Kiln.GameNodesRefundedEvent"/>).</param>
+            <param name="Reason">Why something is off; empty when everything works.</param>
+            <param name="ShadowNodes">Nodes past the game's caps in the tree Kiln serves (shadow nodes); 0 when the shadow hooks
+            are off.</param>
+            <param name="ShadowLevel">0 = the shadow hooks are off, 1 = on (server side), 2 = on, with the client's skill-tree
+            screen hook as well. Same as <see cref="P:Kiln.GameTree.ShadowLevel"/>.</param>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.TreeExpansion">
+            <summary>The tree-loading hook is on, so nodes Kiln defines can enter the game's tree (sigdb
+            feature <c>skills.tree_load</c> and kiln.assets).</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.LoginGuard">
+            <summary>The login guard is on: at a join, node ids the tree does not know are removed from the
+            player's save instead of resetting the whole tree (feature <c>skills.login_guard</c>).</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.GameFunctions">
+            <summary>The game's own skill functions were found on this build;
+            <see cref="M:Kiln.GameTree.Dump(System.Boolean)"/> and the simulation need them.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.NodeTexts">
+            <summary>Node texts reach the game's text tables (needs kiln.content); without it the like node's
+            texts show.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.GameNodes">
+            <summary>Nodes in the game's own resource; 0 until the first world has read it.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.GameLinks">
+            <summary>Links in the game's own resource.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.GameLevelMax">
+            <summary>The highest level slot (<c>levelIndex</c>) the game's own nodes use (90 on svn
+            1287369).</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.Nodes">
+            <summary>Nodes in the resource Kiln serves now: the game's plus the added ones.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.Links">
+            <summary>Links in the resource Kiln serves now.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.AddedNodes">
+            <summary>Nodes Kiln added to the game's.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.AddedLinks">
+            <summary>Links Kiln added to the game's.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.FreeNodes">
+            <summary>Native node slots still free: the game's cap of 256 nodes minus
+            <paramref name="Nodes"/>.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.FreeLevelSlots">
+            <summary>Level slots still free of the game's 100 (a node with levels needs one).</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.Defined">
+            <summary>Definitions known, of all mods.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.Refused">
+            <summary>Definitions that are not in the tree: errors, and nodes over the game's caps while the shadow
+            table is off.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.Pending">
+            <summary>Definitions made after every live world read its tree; they go in at the next world.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.WorldsServed">
+            <summary>Tree loads Kiln has served.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.Builds">
+            <summary>Resources Kiln has built.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.Refunded">
+            <summary>Node ids the login guard has removed at joins since the game started (see
+            <see cref="T:Kiln.GameNodesRefundedEvent"/>).</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.Reason">
+            <summary>Why something is off; empty when everything works.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.ShadowNodes">
+            <summary>Nodes past the game's caps in the tree Kiln serves (shadow nodes); 0 when the shadow hooks
+            are off.</summary>
+        </member>
+        <member name="P:Kiln.GameTreeStatus.ShadowLevel">
+            <summary>0 = the shadow hooks are off, 1 = on (server side), 2 = on, with the client's skill-tree
+            screen hook as well. Same as <see cref="P:Kiln.GameTree.ShadowLevel"/>.</summary>
+        </member>
+        <member name="M:Kiln.GameTreeStatus.ToString">
+            <summary>A one-line summary of the tree, the node counts and what is on or off, for logs.</summary>
+        </member>
+        <member name="T:Kiln.GameNodeDefinition">
+            <summary>A node for the game's own skill tree (drawn by the game's skill-tree screen, unlocked with the game's skill
+            points, effects run by the game). Ids are FNV-1a of <see cref="P:Kiln.GameNodeDefinition.Guid"/>, so every process with the same definition
+            agrees; never change a released GUID. Room: the game keeps 256 nodes (13 more than its own) and 100 level slots (9
+            more): for more, use a Kiln tree (<see cref="T:Kiln.TalentTree"/>).</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Guid">
+            <summary>The node's fixed GUID. Make one once and never change it: the node's id and the saves derive from
+            it.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Name">
+            <summary>A debug name (also how other Kiln nodes refer to this one).</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Type">
+            <summary>"PassiveSkill" (default: the like node's), "Attribute" or "ActiveSkill".</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Class">
+            <summary>"Warrior", "Mage", "Ranger" or "Neutral" (default: the like node's).</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Cost">
+            <summary>Skill points (per level for nodes with levels).</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.MaxLevel">
+            <summary>0 = one unlock; 1..7 = levels (default: the like node's).</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Position">
+            <summary>Absolute position in the game's tree units (the game's tree spans about 1700..6500); null = near
+            <see cref="P:Kiln.GameNodeDefinition.Near"/> (default: the first <see cref="P:Kiln.GameNodeDefinition.From"/> node) plus <see cref="P:Kiln.GameNodeDefinition.Offset"/>.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Near">
+            <summary>A node to place this one near, written like the entries of <see cref="P:Kiln.GameNodeDefinition.From"/>; used when
+            <see cref="P:Kiln.GameNodeDefinition.Position"/> is null. Default: the first <see cref="P:Kiln.GameNodeDefinition.From"/> node, or the first <see cref="P:Kiln.GameNodeDefinition.To"/> node
+            when <see cref="P:Kiln.GameNodeDefinition.From"/> is empty.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Offset">
+            <summary>Where to put the node relative to <see cref="P:Kiln.GameNodeDefinition.Near"/>, in the game's tree units, when
+            <see cref="P:Kiln.GameNodeDefinition.Position"/> is null. Default: 140 across, 0 down.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.From">
+            <summary>Nodes that lead to this one ("0x&lt;id&gt;" of a game node, a node GUID, or a Kiln node's
+            <see cref="P:Kiln.GameNodeDefinition.Name"/>). The game unlocks along links in both directions.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.To">
+            <summary>Nodes this one leads to, written like the entries of <see cref="P:Kiln.GameNodeDefinition.From"/>.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Like">
+            <summary>A node whose effect (program, config values, tooltip values), icon and texts to copy.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Program">
+            <summary>An ImpactProgram to run instead of the like node's (tools/impact, a Kiln program).</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Configs">
+            <summary>Number configs of the like node to change: config id (0x…) -> value. Tooltip values follow.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Scales">
+            <summary>Scale factors of the like node's scaled configs.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Icon">
+            <summary>A UiTexture GUID (e.g. an icon kiln.assets serves, from assets/assets.json) or null.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.IconFile">
+            <summary>A PNG for the icon (absolute, or relative to the kiln folder); kiln.assets serves it on clients.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Texts">
+            <summary>language ("en", "de", "*") -> (name, description, perLevel).</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.UnlocksAbility">
+            <summary>The Ability_* item the node unlocks (its activeSkillUnlockRef).</summary>
+        </member>
+        <member name="P:Kiln.GameNodeDefinition.Id">
+            <summary>This node's id in the game (FNV-1a of the GUID's bytes).</summary>
+        </member>
+        <member name="T:Kiln.GameNodeInfo">
+            <summary>A definition as kiln.skills holds it.</summary>
+            <param name="Guid">The node's GUID.</param>
+            <param name="Id">The node's id in the game (FNV-1a of the GUID's bytes).</param>
+            <param name="Name">The node's debug name.</param>
+            <param name="Owner">The id of the mod that defined it; empty when no mod did.</param>
+            <param name="Source">Where the definition came from: <c>"code"</c> for
+            <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/> and <see cref="M:Kiln.GameTree.DefineJson(System.String)"/>; otherwise how
+            kiln.skills read it at boot: the path of a skills file, a <c>"boot:..."</c> entry, or <c>"cache:&lt;mod&gt;"</c> (a code
+            definition read back from kiln.skills' cache).</param>
+            <param name="State"><c>"defined"</c>, <c>"redefined"</c> (in a <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/>
+            report), <c>"pending"</c> (waits for the next world), <c>"in-tree"</c>, <c>"orphaned"</c> (its mod went away) or
+            <c>"error"</c>.</param>
+            <param name="Index">The node's index in the game's tree, which is its bit in the game's unlock masks (256 and up are
+            shadow nodes); -1 when it is not in a tree, and always -1 in a <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/>
+            report.</param>
+            <param name="LevelIndex">The slot of the node's level byte among the game's 100; -1 for a node without levels, one
+            that is not in a tree, and in a <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/> report.</param>
+            <param name="Error">Why the definition is refused; null when it is not.</param>
+        </member>
+        <member name="M:Kiln.GameNodeInfo.#ctor(System.Guid,System.UInt32,System.String,System.String,System.String,System.String,System.Int32,System.Int32,System.String)">
+            <summary>A definition as kiln.skills holds it.</summary>
+            <param name="Guid">The node's GUID.</param>
+            <param name="Id">The node's id in the game (FNV-1a of the GUID's bytes).</param>
+            <param name="Name">The node's debug name.</param>
+            <param name="Owner">The id of the mod that defined it; empty when no mod did.</param>
+            <param name="Source">Where the definition came from: <c>"code"</c> for
+            <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/> and <see cref="M:Kiln.GameTree.DefineJson(System.String)"/>; otherwise how
+            kiln.skills read it at boot: the path of a skills file, a <c>"boot:..."</c> entry, or <c>"cache:&lt;mod&gt;"</c> (a code
+            definition read back from kiln.skills' cache).</param>
+            <param name="State"><c>"defined"</c>, <c>"redefined"</c> (in a <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/>
+            report), <c>"pending"</c> (waits for the next world), <c>"in-tree"</c>, <c>"orphaned"</c> (its mod went away) or
+            <c>"error"</c>.</param>
+            <param name="Index">The node's index in the game's tree, which is its bit in the game's unlock masks (256 and up are
+            shadow nodes); -1 when it is not in a tree, and always -1 in a <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/>
+            report.</param>
+            <param name="LevelIndex">The slot of the node's level byte among the game's 100; -1 for a node without levels, one
+            that is not in a tree, and in a <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/> report.</param>
+            <param name="Error">Why the definition is refused; null when it is not.</param>
+        </member>
+        <member name="P:Kiln.GameNodeInfo.Guid">
+            <summary>The node's GUID.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeInfo.Id">
+            <summary>The node's id in the game (FNV-1a of the GUID's bytes).</summary>
+        </member>
+        <member name="P:Kiln.GameNodeInfo.Name">
+            <summary>The node's debug name.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeInfo.Owner">
+            <summary>The id of the mod that defined it; empty when no mod did.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeInfo.Source">
+            <summary>Where the definition came from: <c>"code"</c> for
+            <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/> and <see cref="M:Kiln.GameTree.DefineJson(System.String)"/>; otherwise how
+            kiln.skills read it at boot: the path of a skills file, a <c>"boot:..."</c> entry, or <c>"cache:&lt;mod&gt;"</c> (a code
+            definition read back from kiln.skills' cache).</summary>
+        </member>
+        <member name="P:Kiln.GameNodeInfo.State">
+            <summary><c>"defined"</c>, <c>"redefined"</c> (in a <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/>
+            report), <c>"pending"</c> (waits for the next world), <c>"in-tree"</c>, <c>"orphaned"</c> (its mod went away) or
+            <c>"error"</c>.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeInfo.Index">
+            <summary>The node's index in the game's tree, which is its bit in the game's unlock masks (256 and up are
+            shadow nodes); -1 when it is not in a tree, and always -1 in a <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/>
+            report.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeInfo.LevelIndex">
+            <summary>The slot of the node's level byte among the game's 100; -1 for a node without levels, one
+            that is not in a tree, and in a <see cref="M:Kiln.GameTree.Define(Kiln.GameNodeDefinition[])"/> report.</summary>
+        </member>
+        <member name="P:Kiln.GameNodeInfo.Error">
+            <summary>Why the definition is refused; null when it is not.</summary>
+        </member>
+        <member name="T:Kiln.GameTreeSimOp">
+            <summary>One step of <see cref="M:Kiln.GameTree.Simulate(System.ValueTuple{Kiln.GameTreeSimOp,System.UInt32}[])"/>.</summary>
+        </member>
+        <member name="T:Kiln.GameTreeSimResult">
+            <summary>The game's own skill functions' answer after one simulated step.</summary>
+        </member>
+        <member name="M:Kiln.GameTreeSimResult.#ctor(Kiln.GameTreeSimOp,System.UInt32,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Int32,System.Boolean,System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>The game's own skill functions' answer after one simulated step.</summary>
+        </member>
+        <member name="T:Kiln.GameNodesRefundedEvent">
+            <summary>A player joined with game-tree nodes the tree does not know (a mod that added them is gone): kiln.skills
+            removed them before the game's own check (which would reset the whole tree). Their points are free again; the
+            rest of the tree stays. Posted on the tick thread (Pre); observe only.</summary>
+        </member>
+        <member name="P:Kiln.GameNodesRefundedEvent.Player">
+            <summary>The player (None when Kiln could not tell which player it was).</summary>
+        </member>
+        <member name="P:Kiln.GameNodesRefundedEvent.Nodes">
+            <summary>The removed node ids and their levels.</summary>
+        </member>
+        <member name="P:Kiln.GameNodesRefundedEvent.Step">
+            <summary>The server world's step the removal happened in; 0 when unknown.</summary>
+        </member>
+        <member name="M:Kiln.GameNodesRefundedEvent.ToString">
+            <summary>How many nodes of which entity were refunded, for logs.</summary>
+        </member>
+        <member name="P:Kiln.SkillsInternals.CurrentMod">
+            <summary>The mod whose code runs on this thread now (null: Kiln's own code).</summary>
+        </member>
+        <member name="M:Kiln.SkillsInternals.RunAs(Kiln.ModContext,System.Action)">
+            <summary>Runs <paramref name="action"/> as <paramref name="mod"/> (callbacks, event subscriptions).</summary>
+        </member>
+        <member name="P:Kiln.SkillsInternals.DataOwner">
+            <summary>Talent-tree states live in Kiln.Saves player data under this owner ("kiln-skills"), keyed
+            "talents:&lt;tree id&gt;": the same for every tree whichever mod registered it, so a mod reload or a tree moved to
+            another mod keeps every character's unlocks, and data-only trees (skills/*.json) have an owner.</summary>
+        </member>
+        <member name="M:Kiln.SkillsInternals.Service(System.String,System.UInt32)">
+            <summary>The native table of a service (0 when unavailable).</summary>
+        </member>
+        <member name="T:Kiln.TalentRequest">
+            <summary>Client to server: <see cref="P:Kiln.TalentRequest.Op"/> 0 = state, 1 = unlock, 2 = lock, 3 = respec.</summary>
+            <param name="Op">0 = state, 1 = unlock, 2 = lock, 3 = respec.</param>
+            <param name="Tree">The id of the tree.</param>
+            <param name="Node">The id of the node for an unlock or lock; not read for the other operations.</param>
+        </member>
+        <member name="M:Kiln.TalentRequest.#ctor(System.Int32,System.String,System.String)">
+            <summary>Client to server: <see cref="P:Kiln.TalentRequest.Op"/> 0 = state, 1 = unlock, 2 = lock, 3 = respec.</summary>
+            <param name="Op">0 = state, 1 = unlock, 2 = lock, 3 = respec.</param>
+            <param name="Tree">The id of the tree.</param>
+            <param name="Node">The id of the node for an unlock or lock; not read for the other operations.</param>
+        </member>
+        <member name="P:Kiln.TalentRequest.Op">
+            <summary>0 = state, 1 = unlock, 2 = lock, 3 = respec.</summary>
+        </member>
+        <member name="P:Kiln.TalentRequest.Tree">
+            <summary>The id of the tree.</summary>
+        </member>
+        <member name="P:Kiln.TalentRequest.Node">
+            <summary>The id of the node for an unlock or lock; not read for the other operations.</summary>
+        </member>
+        <member name="T:Kiln.TalentStateMessage">
+            <summary>Server to client: a player's state in one tree.</summary>
+            <param name="Tree">The id of the tree.</param>
+            <param name="Total">All the points the tree gives the character (<see cref="P:Kiln.TalentPointsInfo.Total"/>).</param>
+            <param name="Spent">Points in unlocked levels (<see cref="P:Kiln.TalentPointsInfo.Spent"/>).</param>
+            <param name="Available">Points still free (<see cref="P:Kiln.TalentPointsInfo.Available"/>).</param>
+            <param name="Levels">Node id to level; a locked node is absent.</param>
+            <param name="Ok">False when the request was refused or failed; <paramref name="Message"/> says why, and a Kiln
+            client shows it as a toast.</param>
+            <param name="Message">A text for the player: the refusal or error; empty when there is none.</param>
+            <param name="Revision">The count of changes to the character's state in this tree
+            (<see cref="P:Kiln.TalentTreeState.Revision"/>: plus 1 per change).</param>
+            <param name="CharacterLevel">The character level the server saw last
+            (<see cref="P:Kiln.TalentTreeState.LastLevel"/>).</param>
+        </member>
+        <member name="M:Kiln.TalentStateMessage.#ctor(System.String,System.Int32,System.Int32,System.Int32,System.Collections.Generic.Dictionary{System.String,System.Int32},System.Boolean,System.String,System.Int64,System.Int32)">
+            <summary>Server to client: a player's state in one tree.</summary>
+            <param name="Tree">The id of the tree.</param>
+            <param name="Total">All the points the tree gives the character (<see cref="P:Kiln.TalentPointsInfo.Total"/>).</param>
+            <param name="Spent">Points in unlocked levels (<see cref="P:Kiln.TalentPointsInfo.Spent"/>).</param>
+            <param name="Available">Points still free (<see cref="P:Kiln.TalentPointsInfo.Available"/>).</param>
+            <param name="Levels">Node id to level; a locked node is absent.</param>
+            <param name="Ok">False when the request was refused or failed; <paramref name="Message"/> says why, and a Kiln
+            client shows it as a toast.</param>
+            <param name="Message">A text for the player: the refusal or error; empty when there is none.</param>
+            <param name="Revision">The count of changes to the character's state in this tree
+            (<see cref="P:Kiln.TalentTreeState.Revision"/>: plus 1 per change).</param>
+            <param name="CharacterLevel">The character level the server saw last
+            (<see cref="P:Kiln.TalentTreeState.LastLevel"/>).</param>
+        </member>
+        <member name="P:Kiln.TalentStateMessage.Tree">
+            <summary>The id of the tree.</summary>
+        </member>
+        <member name="P:Kiln.TalentStateMessage.Total">
+            <summary>All the points the tree gives the character (<see cref="P:Kiln.TalentPointsInfo.Total"/>).</summary>
+        </member>
+        <member name="P:Kiln.TalentStateMessage.Spent">
+            <summary>Points in unlocked levels (<see cref="P:Kiln.TalentPointsInfo.Spent"/>).</summary>
+        </member>
+        <member name="P:Kiln.TalentStateMessage.Available">
+            <summary>Points still free (<see cref="P:Kiln.TalentPointsInfo.Available"/>).</summary>
+        </member>
+        <member name="P:Kiln.TalentStateMessage.Levels">
+            <summary>Node id to level; a locked node is absent.</summary>
+        </member>
+        <member name="P:Kiln.TalentStateMessage.Ok">
+            <summary>False when the request was refused or failed; <paramref name="Message"/> says why, and a Kiln
+            client shows it as a toast.</summary>
+        </member>
+        <member name="P:Kiln.TalentStateMessage.Message">
+            <summary>A text for the player: the refusal or error; empty when there is none.</summary>
+        </member>
+        <member name="P:Kiln.TalentStateMessage.Revision">
+            <summary>The count of changes to the character's state in this tree
+            (<see cref="P:Kiln.TalentTreeState.Revision"/>: plus 1 per change).</summary>
+        </member>
+        <member name="P:Kiln.TalentStateMessage.CharacterLevel">
+            <summary>The character level the server saw last
+            (<see cref="P:Kiln.TalentTreeState.LastLevel"/>).</summary>
+        </member>
+        <member name="F:Kiln.TalentNet.Client">
+            <summary>The client's view of its trees (any thread reads; the main thread writes).</summary>
+        </member>
+        <member name="M:Kiln.TalentNet.Push(Kiln.Skills.Entry,Kiln.TalentHolder)">
+            <summary>After a change made by code or a command: the player's client gets the new state.</summary>
+        </member>
+        <member name="M:Kiln.TalentNet.SendShadow(Kiln.EntityId,Kiln.GameShadowMessage)">
+            <summary>False when it could not go (the peer isn't ready): the caller tries again.</summary>
+        </member>
+        <member name="M:Kiln.TalentNet.Send(Kiln.TalentRequest)">
+            <summary>From the screen (any thread): asks the server. False when there is no way to (not connected, no Kiln).</summary>
+        </member>
+        <member name="P:Kiln.TalentNet.HostWorldStopped">
+            <summary>The pause menu of a game hosted offline stops the worlds: nothing runs on the tick thread until the player
+            resumes (kiln.log, hosted sessions: no step for as long as Play/2 lasts). So a request made there can't apply yet: the
+            character's data, the effects and the attributes all belong to the tick thread.</summary>
+        </member>
+        <member name="M:Kiln.TalentNet.Predict(Kiln.Skills.Entry,Kiln.TalentRequest)">
+            <summary>What the player asked for, on the screen right away, marked as waiting. The request itself stays queued, and its
+            answer replaces this at the first step after the pause. Only what the screen can tell will work: the server still
+            decides (a refund another node needs comes back as a refusal).</summary>
+        </member>
+        <member name="M:Kiln.TalentNet.RefreshHost(Kiln.Skills.Entry)">
+            <summary>Hosting: keeps the screen's copy current, so a tree first opened from the pause menu has its state.</summary>
+        </member>
+        <member name="M:Kiln.TalentNet.DrainHost">
+            <summary>From the skills service tick: the hosting player's requests for data-only trees.</summary>
+        </member>
+        <member name="M:Kiln.TalentNet.HostPlayer">
+            <summary>The hosting player in the server world: slot 0, else the only player.</summary>
+        </member>
+        <member name="T:Kiln.TalentCommands">
+            <summary>/talents for every player (vanilla clients too) and admins.</summary>
+        </member>
+        <member name="T:Kiln.TalentTreeState">
+            <summary>A character's state in one tree, as stored in carried character data ("talents:&lt;tree id&gt;").</summary>
+        </member>
+        <member name="P:Kiln.TalentTreeState.Levels">
+            <summary>node id -> level (1..MaxLevel); absent = locked.</summary>
+        </member>
+        <member name="P:Kiln.TalentTreeState.Granted">
+            <summary>Points given by code (<see cref="M:Kiln.Skills.Grant(System.String,Kiln.TalentHolder,System.Int32)"/>).</summary>
+        </member>
+        <member name="P:Kiln.TalentTreeState.LastLevel">
+            <summary>The character level / game skill-point total seen last (for offline reads).</summary>
+        </member>
+        <member name="P:Kiln.TalentTreeState.LastGameTotal">
+            <summary>The game's skill-point total seen last (the base of a <see cref="M:Kiln.TalentPoints.ShareOfGame(System.Double)"/>
+            tree, for offline reads).</summary>
+        </member>
+        <member name="P:Kiln.TalentTreeState.Revision">
+            <summary>+1 per change.</summary>
+        </member>
+        <member name="T:Kiln.TalentPointsInfo">
+            <summary>A character's points in one tree.</summary>
+            <param name="Total">All the points the tree gives the character: its points source plus what code granted.</param>
+            <param name="Spent">Points in unlocked levels: each node's cost times its level.</param>
+            <param name="Available"><paramref name="Total"/> minus <paramref name="Spent"/>.</param>
+        </member>
+        <member name="M:Kiln.TalentPointsInfo.#ctor(System.Int32,System.Int32,System.Int32)">
+            <summary>A character's points in one tree.</summary>
+            <param name="Total">All the points the tree gives the character: its points source plus what code granted.</param>
+            <param name="Spent">Points in unlocked levels: each node's cost times its level.</param>
+            <param name="Available"><paramref name="Total"/> minus <paramref name="Spent"/>.</param>
+        </member>
+        <member name="P:Kiln.TalentPointsInfo.Total">
+            <summary>All the points the tree gives the character: its points source plus what code granted.</summary>
+        </member>
+        <member name="P:Kiln.TalentPointsInfo.Spent">
+            <summary>Points in unlocked levels: each node's cost times its level.</summary>
+        </member>
+        <member name="P:Kiln.TalentPointsInfo.Available">
+            <summary><paramref name="Total"/> minus <paramref name="Spent"/>.</summary>
+        </member>
+        <member name="M:Kiln.TalentPointsInfo.ToString">
+            <summary>The available points out of the total, with the spent ones, for logs.</summary>
+        </member>
+        <member name="T:Kiln.TalentResult">
+            <summary>The answer of an unlock / lock / respec / grant.</summary>
+            <param name="Ok">True when the action happened.</param>
+            <param name="Reason">Why it was refused; empty when <paramref name="Ok"/>.</param>
+            <param name="Level">The node's level after the call (a refusal: the level it stayed at); 0 for a respec and for an
+            unknown node.</param>
+            <param name="Points">The character's points in the tree after the call.</param>
+        </member>
+        <member name="M:Kiln.TalentResult.#ctor(System.Boolean,System.String,System.Int32,Kiln.TalentPointsInfo)">
+            <summary>The answer of an unlock / lock / respec / grant.</summary>
+            <param name="Ok">True when the action happened.</param>
+            <param name="Reason">Why it was refused; empty when <paramref name="Ok"/>.</param>
+            <param name="Level">The node's level after the call (a refusal: the level it stayed at); 0 for a respec and for an
+            unknown node.</param>
+            <param name="Points">The character's points in the tree after the call.</param>
+        </member>
+        <member name="P:Kiln.TalentResult.Ok">
+            <summary>True when the action happened.</summary>
+        </member>
+        <member name="P:Kiln.TalentResult.Reason">
+            <summary>Why it was refused; empty when <paramref name="Ok"/>.</summary>
+        </member>
+        <member name="P:Kiln.TalentResult.Level">
+            <summary>The node's level after the call (a refusal: the level it stayed at); 0 for a respec and for an
+            unknown node.</summary>
+        </member>
+        <member name="P:Kiln.TalentResult.Points">
+            <summary>The character's points in the tree after the call.</summary>
+        </member>
+        <member name="M:Kiln.TalentResult.ToString">
+            <summary>"ok" with the level and points, or "refused" with the reason, for logs.</summary>
+        </member>
+        <member name="T:Kiln.Skills">
+            <summary>Kiln talent trees (and, in <see cref="T:Kiln.GameTree"/>, nodes in the game's own skill tree).</summary>
+        </member>
+        <member name="P:Kiln.Skills.Available">
+            <summary>Always true: Kiln talent trees run in managed code and need no native service. For the nodes in the
+            game's own tree see <see cref="P:Kiln.GameTree.Available"/>.</summary>
+        </member>
+        <member name="P:Kiln.Skills.Trees">
+            <summary>Every registered tree.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Find(System.String)">
+            <summary>The registered tree with this id; null when there is none. Any thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Register(Kiln.TalentTree)">
+            <summary>Registers a tree as the calling mod's (it goes away when the mod unloads; players' states stay in
+            that mod's player data). Call it on both sides (OnLoad of a side "both" mod): the server runs it, a client
+            draws it. Re-registering an id replaces the tree.</summary>
+        </member>
+        <member name="M:Kiln.Skills.LoadTrees(System.String)">
+            <summary>Loads the "trees" of every skills/*.json in <paramref name="modDirectory"/> (default: the calling mod's
+            folder) and registers them as the calling mod's. Returns the trees; errors are logged.</summary>
+        </member>
+        <member name="M:Kiln.Skills.EnsureStarted">
+            <summary>Starts Kiln.Skills' channel, /talents and its tick (Kiln does this at its first service tick).</summary>
+        </member>
+        <member name="M:Kiln.Skills.HolderOf(Kiln.EntityId)">
+            <summary>The holder of a player entity in game: the game's character, the Steam id from kiln.players.</summary>
+        </member>
+        <member name="M:Kiln.Skills.HolderOf(Kiln.CharacterKey,System.UInt64)">
+            <summary>The holder of a character, online or not. <paramref name="legacySteamId"/>: the Steam or account id its data
+            may still be filed under from before characters (it moves to the first character that asks).</summary>
+        </member>
+        <member name="M:Kiln.Skills.LegacyIds(Kiln.TalentHolder)">
+            <summary>The ids a holder's data may be filed under from before characters.</summary>
+        </member>
+        <member name="M:Kiln.Skills.DataOf``1(Kiln.TalentHolder,System.String)">
+            <summary>A holder's data under the owner "kiln-skills": carried with the character (the old account-wide entry moves
+            to the first character that asks). Account data only when the game gave no character id.</summary>
+        </member>
+        <member name="M:Kiln.Skills.AccountOf(Kiln.Player)">
+            <summary>The save key of a player: the Steam id, else the game's account id (a hosting player in a local game
+            may have no Steam id in kiln.players).</summary>
+        </member>
+        <member name="F:Kiln.Skills.HostKey">
+            <summary>The save key of the hosting player of a local game when the game gives no Steam / account id: the
+            world's host (whichever character hosts it).</summary>
+        </member>
+        <member name="M:Kiln.Skills.OnCharacterImported(Kiln.CharacterImportedEvent)">
+            <summary>A character's carried data came from its client: client-side and editable, like the game's character save. So it
+            gets the checks the game gives a character at login: broken values go, levels are cut to what the tree allows, nodes whose
+            requirements don't hold go, and a tree that costs more than the character has is reset for free. Entries of trees and
+            nodes this server doesn't have stay as they are (not applied, passed on).</summary>
+        </member>
+        <member name="M:Kiln.Skills.CheckBudget(Kiln.Skills.Entry,Kiln.TalentHolder,Kiln.TalentTreeState)">
+            <summary>A tree that costs more than the character has is reset for free, as the game does at login. The total depends on
+            the character's level and skill points: while those aren't readable yet, the check waits for the maintenance pass, so a
+            stale total never resets a good tree.</summary>
+        </member>
+        <member name="M:Kiln.Skills.State(System.String,Kiln.TalentHolder)">
+            <summary>A character's state in a tree (live object; the player need not be online). Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.State(System.String,Kiln.EntityId)">
+            <summary>A character's state in a tree, for a player in game: <see cref="M:Kiln.Skills.State(System.String,Kiln.TalentHolder)"/> with
+            <see cref="M:Kiln.Skills.HolderOf(Kiln.EntityId)"/>. Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Points(System.String,Kiln.TalentHolder)">
+            <summary>A character's points in a tree: total, spent and available. Tick thread. Throws
+            <see cref="T:System.Collections.Generic.KeyNotFoundException"/> when no tree has that id.</summary>
+        </member>
+        <member name="M:Kiln.Skills.LevelOf(System.String,System.String,Kiln.TalentHolder)">
+            <summary>The level of a node for a character (0 = locked). Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Has(Kiln.EntityId,System.String,System.String)">
+            <summary>True when the player has the node (level 1 or more). Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Unlock(System.String,System.String,Kiln.TalentHolder,System.Boolean)">
+            <summary>Takes a node (one more level). Checks: requirements, tier, level, points, then
+            <see cref="T:Kiln.TalentUnlockingEvent"/>. Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Unlock(Kiln.EntityId,System.String,System.String)">
+            <summary>Takes a node for a player in game: <see cref="M:Kiln.Skills.Unlock(System.String,System.String,Kiln.TalentHolder,System.Boolean)"/> with
+            <see cref="M:Kiln.Skills.HolderOf(Kiln.EntityId)"/> and no force. Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Lock(System.String,System.String,Kiln.TalentHolder,System.Boolean)">
+            <summary>Gives one level back (the points return). Refused when another taken node needs it, or a tier would
+            fall short. Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Respec(System.String,Kiln.TalentHolder,System.Boolean)">
+            <summary>Gives every point of the tree back (free). Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Grant(System.String,Kiln.TalentHolder,System.Int32)">
+            <summary>Gives points of the tree's own (any points source; negative takes back). Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Grant(System.String,Kiln.EntityId,System.Int32)">
+            <summary>Gives a player in game points of the tree's own: <see cref="M:Kiln.Skills.Grant(System.String,Kiln.TalentHolder,System.Int32)"/> with
+            <see cref="M:Kiln.Skills.HolderOf(Kiln.EntityId)"/>. Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.ApplyLevel(Kiln.Skills.Entry,Kiln.TalentHolder,Kiln.TalentNode,System.Int32)">
+            <summary>Applies the node's effects for <paramref name="level"/> (0 = removes them). Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Maintain(Kiln.Skills.Entry)">
+            <summary>Every ~2 s per tree: applies the states of players in game (joins, restarts), renews buffs, restarts
+            effect entities that are gone (streamed out with their area).</summary>
+        </member>
+        <member name="M:Kiln.Skills.ActiveEffects(Kiln.EntityId)">
+            <summary>The effects running for a player now (diagnostics): tree/node -> level and effect entities.</summary>
+        </member>
+        <member name="M:Kiln.Skills.Refresh(System.String,Kiln.TalentHolder)">
+            <summary>Applies the player's state now (instead of at the next maintenance pass). Tick thread.</summary>
+        </member>
+        <member name="T:Kiln.TalentTree">
+            <summary>A Kiln talent tree: nodes on a grid, their links (requirements), costs, levels, icons, texts and
+            effects. Kiln keeps each character's unlocks and points on the server (Kiln.Saves player data of the mod that
+            registered the tree), applies the effects at unlock, join and respec, and draws the tree as a screen in the game's
+            look (pause-menu entry and/or a key). Register it with <see cref="M:Kiln.Skills.Register(Kiln.TalentTree)"/> on both sides (a
+            <c>side: "both"</c> mod): the server runs it, Kiln clients with the mod draw it; others use the chat command
+            <c>/talents</c>.</summary>
+        </member>
+        <member name="P:Kiln.TalentTree.Id">
+            <summary>Unique id, "&lt;mod&gt;:&lt;name&gt;" (letters, digits, '.', '_', '-', ':'). The save key: never change a
+            released id.</summary>
+        </member>
+        <member name="P:Kiln.TalentTree.Name">
+            <summary>The tree's name: the title of its screen, and the tree's name in its key's description on the Keys
+            page. Default "Talents".</summary>
+        </member>
+        <member name="P:Kiln.TalentTree.Description">
+            <summary>A text under the title on the tree's screen. Null = none.</summary>
+        </member>
+        <member name="P:Kiln.TalentTree.Points">
+            <summary>Where the points come from (default: 1 at level 1, plus 1 per level).</summary>
+        </member>
+        <member name="P:Kiln.TalentTree.Nodes">
+            <summary>The tree's nodes. Ids must be unique, each node needs its own grid cell and every id in a node's
+            <see cref="P:Kiln.TalentNode.Requires"/> must be one of these nodes, or <see cref="M:Kiln.Skills.Register(Kiln.TalentTree)"/>
+            throws <see cref="T:System.ArgumentException"/>.</summary>
+        </member>
+        <member name="P:Kiln.TalentTree.MenuEntry">
+            <summary>An entry in the game's pause menu that opens the tree (client). Null = none.</summary>
+        </member>
+        <member name="P:Kiln.TalentTree.MenuOrder">
+            <summary>Where <see cref="P:Kiln.TalentTree.MenuEntry"/> sits among the pause menu's entries: lower comes first (the <c>order</c> of
+            <c>Ui.Menus.Add</c>). Default 20.</summary>
+        </member>
+        <member name="P:Kiln.TalentTree.Key">
+            <summary>A key that opens the tree ("K", "Shift+T"); null = none. Players remap it in the Kiln menu.</summary>
+        </member>
+        <member name="P:Kiln.TalentTree.AllowRespec">
+            <summary>The respec rule: free (default) or refused.</summary>
+        </member>
+        <member name="P:Kiln.TalentTree.OnChanged">
+            <summary>Called on the server (tick thread) after a player's tree changed (unlock, lock, respec, grant).</summary>
+        </member>
+        <member name="P:Kiln.TalentTree.Directory">
+            <summary>The mod folder icons are read from (set by <see cref="M:Kiln.Skills.Register(Kiln.TalentTree)"/> to the calling
+            mod's folder; icon paths are relative to it).</summary>
+        </member>
+        <member name="T:Kiln.TalentNode">
+            <summary>A node of a <see cref="T:Kiln.TalentTree"/>.</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.Id">
+            <summary>Unique in the tree; the save key.</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.Name">
+            <summary>The node's name: on its button, in its tooltip and in the detail panel of the tree's screen.</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.Description">
+            <summary>A text for the node's tooltip and detail panel. Null = none.</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.Column">
+            <summary>Grid position (column, row from the top-left). The screen draws one cell per position.</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.Row">
+            <summary>Grid row, counted from the top (0 to 31). Two nodes of a tree cannot share a cell.</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.Cost">
+            <summary>Points per level.</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.MaxLevel">
+            <summary>Levels (1 = a single unlock).</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.Requires">
+            <summary>Nodes of the same tree that lead here: any one of them unlocked (all, with <see cref="P:Kiln.TalentNode.RequireAll"/>).
+            Empty = available from the start. Drawn as links.</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.RequireAll">
+            <summary>True: every node in <see cref="P:Kiln.TalentNode.Requires"/> must be unlocked. False (default): any one of them is
+            enough.</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.PointsSpentRequired">
+            <summary>Points spent in this tree before this node can be taken (tiers).</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.LevelRequired">
+            <summary>The character level needed (0 = none).</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.Icon">
+            <summary>A PNG, relative to the tree's mod folder (client).</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.Effects">
+            <summary>What the node does while it is unlocked. They run at unlock and at every join, end at lock and respec,
+            and run again when the level changes.</summary>
+        </member>
+        <member name="P:Kiln.TalentNode.ListEffects">
+            <summary>The tooltip lists what <see cref="P:Kiln.TalentNode.Effects"/> do under the description. Off when the description says it all.</summary>
+        </member>
+        <member name="T:Kiln.TalentPoints">
+            <summary>Where a tree's points come from.</summary>
+        </member>
+        <member name="M:Kiln.TalentPoints.Own(System.Int32,System.Int32)">
+            <summary>The tree's own currency: <paramref name="start"/> + <paramref name="perLevel"/> x (character level - 1)
+            + what code granted (<see cref="M:Kiln.Skills.Grant(System.String,Kiln.TalentHolder,System.Int32)"/>). Independent of the game's skill points.</summary>
+        </member>
+        <member name="M:Kiln.TalentPoints.ShareOfGame(System.Double)">
+            <summary>A share of the game's skill points: floor(<paramref name="share"/> x the game's skill-point total)
+            + granted. The game's own tree keeps all of its points (this is a budget on top, derived from them; the game's
+            total is capped by its level and skill-point knowledge, see docs/kiln/services/progression.md).</summary>
+        </member>
+        <member name="M:Kiln.TalentPoints.Custom(System.Func{Kiln.TalentHolder,System.Int32})">
+            <summary>Code decides the total (server, tick thread); spent points are subtracted.</summary>
+        </member>
+        <member name="M:Kiln.TalentPoints.ToString">
+            <summary>A short text for the points source, for logs.</summary>
+        </member>
+        <member name="T:Kiln.TalentHolder">
+            <summary>A character as a tree sees it: the game's character (the save key: <see cref="P:Kiln.TalentHolder.Character"/>), the Steam id, and
+            the player entity while in game. Use <see cref="M:Kiln.Skills.HolderOf(Kiln.EntityId)"/> or
+            <see cref="M:Kiln.Skills.HolderOf(Kiln.CharacterKey,System.UInt64)"/>. A holder with only a Steam id means the character that id last
+            played in this world, or (no such character: Kiln data from before characters) the account's data.</summary>
+            <param name="SteamId">The player's Steam id; 0 when it is not known.</param>
+            <param name="Entity">The player entity while the player is in game; none for an offline holder.</param>
+        </member>
+        <member name="M:Kiln.TalentHolder.#ctor(System.UInt64,Kiln.EntityId)">
+            <summary>A character as a tree sees it: the game's character (the save key: <see cref="P:Kiln.TalentHolder.Character"/>), the Steam id, and
+            the player entity while in game. Use <see cref="M:Kiln.Skills.HolderOf(Kiln.EntityId)"/> or
+            <see cref="M:Kiln.Skills.HolderOf(Kiln.CharacterKey,System.UInt64)"/>. A holder with only a Steam id means the character that id last
+            played in this world, or (no such character: Kiln data from before characters) the account's data.</summary>
+            <param name="SteamId">The player's Steam id; 0 when it is not known.</param>
+            <param name="Entity">The player entity while the player is in game; none for an offline holder.</param>
+        </member>
+        <member name="P:Kiln.TalentHolder.SteamId">
+            <summary>The player's Steam id; 0 when it is not known.</summary>
+        </member>
+        <member name="P:Kiln.TalentHolder.Entity">
+            <summary>The player entity while the player is in game; none for an offline holder.</summary>
+        </member>
+        <member name="P:Kiln.TalentHolder.Character">
+            <summary>The character whose unlocks these are; none when only the Steam id is known.</summary>
+        </member>
+        <member name="M:Kiln.TalentHolder.ToString">
+            <summary>The Steam id, the entity (when there is one) and the character (when there is one), for logs.</summary>
+        </member>
+        <member name="M:Kiln.TalentHolder.op_Explicit(Kiln.TalentHolder)~Kiln.PlayerRef">
+            <summary>This holder as a <see cref="T:Kiln.PlayerRef"/>. With an entity: <see cref="M:Kiln.PlayerRef.Of(Kiln.EntityId)"/> of it (the session
+            stamped as Kiln.Players stamps it), unless that entity is no player in game now or is a different person (the
+            slot was reused), which gives the offline ref of the holder's Steam and character id. If neither Steam ids nor
+            character ids can be compared, also gives the offline ref rather than trusting the slot. Without an entity: that
+            offline ref, read on any thread. <see cref="M:Kiln.PlayerRef.Resolve"/> finds the current session.</summary>
+            <exception cref="T:System.InvalidOperationException">The holder has an entity and this is not the tick thread.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException">The holder has an entity and kiln.players cannot answer
+            (<c>identity.players</c>).</exception>
+        </member>
+        <member name="T:Kiln.TalentEffect">
+            <summary>What a node does while it is unlocked. Effects start at unlock and at every join, end at lock and respec,
+            and are re-applied when the level changes.</summary>
+        </member>
+        <member name="P:Kiln.TalentEffect.PlayerText">
+            <summary>Its line in a node's tooltip; null when there is nothing a player can read (a program's GUID, code).</summary>
+        </member>
+        <member name="M:Kiln.TalentEffect.Buff(System.Guid,System.Double)">
+            <summary>A buff (a game buff's or a kiln.gamedata buff clone's GUID) kept on the player: applied for
+            <paramref name="refreshSeconds"/> + 5 s and renewed every <paramref name="refreshSeconds"/>, so it ends within
+            that time after a lock: this effect does not take the buff off early. To take it off at once, add a
+            <see cref="M:Kiln.TalentEffect.Callback(System.Action{Kiln.TalentContext},System.Action{Kiln.TalentContext})"/> effect whose remove callback calls <see cref="M:Kiln.Abilities.RemoveBuff(Kiln.EntityId,System.Guid)"/>.</summary>
+        </member>
+        <member name="M:Kiln.TalentEffect.Buff(System.String,System.Double)">
+            <summary>A buff by name: a buff clone's name ("MyMod_Frost") or "0x&lt;buff id&gt;", resolved through
+            kiln.gamedata when it is applied.</summary>
+        </member>
+        <member name="M:Kiln.TalentEffect.Attribute(System.Guid,System.Int32)">
+            <summary>The game's own attribute-node program (the "+1 Strength" kind of node) with
+            <paramref name="amountPerLevel"/> x level of <paramref name="attribute"/> (its AttributeReference GUID, e.g.
+            <see cref="T:Kiln.TalentAttributes"/>).</summary>
+        </member>
+        <member name="M:Kiln.TalentEffect.GameNode(System.UInt32)">
+            <summary>What a node of the game's own tree does, run for this player (its program with that node's config
+            values, as the game runs it for its own unlocks). The node is not unlocked in the game's tree.</summary>
+        </member>
+        <member name="M:Kiln.TalentEffect.Program(System.Guid,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Object})">
+            <summary>Any Impact program kept running on the player (root = the player) with config values.</summary>
+        </member>
+        <member name="M:Kiln.TalentEffect.LevelledProgram(System.Guid,System.String,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Object})">
+            <summary><see cref="M:Kiln.TalentEffect.Program(System.Guid,System.Collections.Generic.IReadOnlyDictionary{System.String,System.Object})"/>, with the node's level in a float config: <paramref name="levelConfig"/>
+            (a config id "0x...", or a variable's name). It starts again when the level changes.</summary>
+        </member>
+        <member name="M:Kiln.TalentEffect.Ability(System.String)">
+            <summary>A Kiln.Abilities ability (id) that only players with this node can cast.</summary>
+        </member>
+        <member name="M:Kiln.TalentEffect.Callback(System.Action{Kiln.TalentContext},System.Action{Kiln.TalentContext})">
+            <summary>Code (server, tick thread): <paramref name="apply"/> at unlock / join / level change,
+            <paramref name="remove"/> before a level change, at lock, respec, leave and unload.</summary>
+        </member>
+        <member name="T:Kiln.TalentAttributes">
+            <summary>The AttributeReference GUIDs the game's attribute nodes use (from its SkillTreeResource, svn 1287369; the
+            names were matched in the lab through each attribute component of a player entity).</summary>
+        </member>
+        <member name="F:Kiln.TalentAttributes.Strength">
+            <summary>The game's AttributeReference GUID for Strength. Pass it to
+            <see cref="M:Kiln.TalentEffect.Attribute(System.Guid,System.Int32)"/>.</summary>
+        </member>
+        <member name="F:Kiln.TalentAttributes.Constitution">
+            <summary>The game's AttributeReference GUID for Constitution. Pass it to
+            <see cref="M:Kiln.TalentEffect.Attribute(System.Guid,System.Int32)"/>.</summary>
+        </member>
+        <member name="F:Kiln.TalentAttributes.Intelligence">
+            <summary>The game's AttributeReference GUID for Intelligence. Pass it to
+            <see cref="M:Kiln.TalentEffect.Attribute(System.Guid,System.Int32)"/>.</summary>
+        </member>
+        <member name="F:Kiln.TalentAttributes.Spirit">
+            <summary>The game's AttributeReference GUID for Spirit. Pass it to
+            <see cref="M:Kiln.TalentEffect.Attribute(System.Guid,System.Int32)"/>.</summary>
+        </member>
+        <member name="F:Kiln.TalentAttributes.Dexterity">
+            <summary>The game's AttributeReference GUID for Dexterity. Pass it to
+            <see cref="M:Kiln.TalentEffect.Attribute(System.Guid,System.Int32)"/>.</summary>
+        </member>
+        <member name="F:Kiln.TalentAttributes.Endurance">
+            <summary>The game's AttributeReference GUID for Endurance. Pass it to
+            <see cref="M:Kiln.TalentEffect.Attribute(System.Guid,System.Int32)"/>.</summary>
+        </member>
+        <member name="M:Kiln.TalentAttributes.NameOf(System.Guid)">
+            <summary>The attribute's name ("Strength", "Constitution", "Intelligence", "Spirit", "Dexterity" or "Endurance")
+            for one of the GUIDs above; the GUID as text for any other.</summary>
+        </member>
+        <member name="M:Kiln.TalentAttributes.DisplayName(System.Guid)">
+            <summary>The attribute's name in the game's text language.</summary>
+        </member>
+        <member name="F:Kiln.TalentAttributes.Program">
+            <summary>The game's attribute-node program and its two config ids (attribute, amount).</summary>
+        </member>
+        <member name="T:Kiln.TalentContext">
+            <summary>Passed to callbacks and effects (server, tick thread).</summary>
+        </member>
+        <member name="P:Kiln.TalentContext.Tree">
+            <summary>The tree the node belongs to.</summary>
+        </member>
+        <member name="P:Kiln.TalentContext.Node">
+            <summary>The node whose effect runs.</summary>
+        </member>
+        <member name="P:Kiln.TalentContext.Holder">
+            <summary>The character the effect applies to.</summary>
+        </member>
+        <member name="P:Kiln.TalentContext.Player">
+            <summary>The player's entity (the holder's <see cref="P:Kiln.TalentHolder.Entity"/>).</summary>
+        </member>
+        <member name="P:Kiln.TalentContext.Level">
+            <summary>The level being applied (or the one being removed).</summary>
+        </member>
+        <member name="P:Kiln.TalentContext.State">
+            <summary>Anything the effect wants to keep until its remove (per player and node).</summary>
+        </member>
+        <member name="T:Kiln.TalentChangeKind">
+            <summary>What changed in a player's tree.</summary>
+        </member>
+        <member name="F:Kiln.TalentChangeKind.Unlock">
+            <summary>A node got one more level.</summary>
+        </member>
+        <member name="F:Kiln.TalentChangeKind.Lock">
+            <summary>A node gave one level back.</summary>
+        </member>
+        <member name="F:Kiln.TalentChangeKind.Respec">
+            <summary>The whole tree was respecced: every level was given back.</summary>
+        </member>
+        <member name="F:Kiln.TalentChangeKind.Grant">
+            <summary>Code gave the character points of the tree (<see cref="M:Kiln.Skills.Grant(System.String,Kiln.TalentHolder,System.Int32)"/>).</summary>
+        </member>
+        <member name="F:Kiln.TalentChangeKind.Reset">
+            <summary>Not raised by Kiln at present.</summary>
+        </member>
+        <member name="T:Kiln.TalentChange">
+            <summary>One change of a player's tree, as <see cref="P:Kiln.TalentTree.OnChanged"/> and <see cref="T:Kiln.TalentChangedEvent"/>
+            report it.</summary>
+            <param name="Tree">The tree that changed.</param>
+            <param name="Holder">The character whose tree changed.</param>
+            <param name="Kind">What happened.</param>
+            <param name="Node">The id of the node that changed; null for <see cref="F:Kiln.TalentChangeKind.Respec"/> and
+            <see cref="F:Kiln.TalentChangeKind.Grant"/>.</param>
+            <param name="OldLevel">The node's level before; for a respec, the sum of all levels given back; 0 for a
+            grant.</param>
+            <param name="NewLevel">The node's level after; 0 for a respec and for a grant.</param>
+            <param name="Points">The character's points still available in the tree after the change.</param>
+        </member>
+        <member name="M:Kiln.TalentChange.#ctor(Kiln.TalentTree,Kiln.TalentHolder,Kiln.TalentChangeKind,System.String,System.Int32,System.Int32,System.Int32)">
+            <summary>One change of a player's tree, as <see cref="P:Kiln.TalentTree.OnChanged"/> and <see cref="T:Kiln.TalentChangedEvent"/>
+            report it.</summary>
+            <param name="Tree">The tree that changed.</param>
+            <param name="Holder">The character whose tree changed.</param>
+            <param name="Kind">What happened.</param>
+            <param name="Node">The id of the node that changed; null for <see cref="F:Kiln.TalentChangeKind.Respec"/> and
+            <see cref="F:Kiln.TalentChangeKind.Grant"/>.</param>
+            <param name="OldLevel">The node's level before; for a respec, the sum of all levels given back; 0 for a
+            grant.</param>
+            <param name="NewLevel">The node's level after; 0 for a respec and for a grant.</param>
+            <param name="Points">The character's points still available in the tree after the change.</param>
+        </member>
+        <member name="P:Kiln.TalentChange.Tree">
+            <summary>The tree that changed.</summary>
+        </member>
+        <member name="P:Kiln.TalentChange.Holder">
+            <summary>The character whose tree changed.</summary>
+        </member>
+        <member name="P:Kiln.TalentChange.Kind">
+            <summary>What happened.</summary>
+        </member>
+        <member name="P:Kiln.TalentChange.Node">
+            <summary>The id of the node that changed; null for <see cref="F:Kiln.TalentChangeKind.Respec"/> and
+            <see cref="F:Kiln.TalentChangeKind.Grant"/>.</summary>
+        </member>
+        <member name="P:Kiln.TalentChange.OldLevel">
+            <summary>The node's level before; for a respec, the sum of all levels given back; 0 for a
+            grant.</summary>
+        </member>
+        <member name="P:Kiln.TalentChange.NewLevel">
+            <summary>The node's level after; 0 for a respec and for a grant.</summary>
+        </member>
+        <member name="P:Kiln.TalentChange.Points">
+            <summary>The character's points still available in the tree after the change.</summary>
+        </member>
+        <member name="T:Kiln.TalentUnlockingEvent">
+            <summary>A player is about to take a node (all checks passed, nothing changed yet). Cancel to refuse; set
+            <see cref="P:Kiln.TalentUnlockingEvent.Reason"/>. Server, tick thread.</summary>
+        </member>
+        <member name="P:Kiln.TalentUnlockingEvent.Tree">
+            <summary>The tree.</summary>
+        </member>
+        <member name="P:Kiln.TalentUnlockingEvent.Node">
+            <summary>The node being taken.</summary>
+        </member>
+        <member name="P:Kiln.TalentUnlockingEvent.Holder">
+            <summary>The character taking it.</summary>
+        </member>
+        <member name="P:Kiln.TalentUnlockingEvent.Level">
+            <summary>The level the node gets.</summary>
+        </member>
+        <member name="P:Kiln.TalentUnlockingEvent.Cost">
+            <summary>The points the unlock costs (the node's <see cref="P:Kiln.TalentNode.Cost"/>).</summary>
+        </member>
+        <member name="P:Kiln.TalentUnlockingEvent.Reason">
+            <summary>The text the refusal carries when a handler cancels the event. Default "refused".</summary>
+        </member>
+        <member name="T:Kiln.TalentChangedEvent">
+            <summary>A player's tree changed (after the effects were applied). Server, tick thread; observe only.</summary>
+        </member>
+        <member name="P:Kiln.TalentChangedEvent.Change">
+            <summary>What changed.</summary>
+        </member>
+        <member name="M:Kiln.TalentChangedEvent.ToString">
+            <summary>The tree id, the kind, the node, the levels and the holder, for logs.</summary>
+        </member>
+        <member name="T:Kiln.TalentJson">
+            <summary>A tree as JSON (skills/*.json "trees": [...]); see docs/kiln/services/skills.md.</summary>
+        </member>
+        <member name="T:Kiln.SkillsStartup">
+            <summary>Started by Kiln (ServiceTick.AutoStart) at its first service tick: the channel, /talents, and the
+            "trees" of every loaded mod's skills/*.json (data-only trees: no code needed). Trees a mod's code registers win.</summary>
+        </member>
+    </members>
+</doc>

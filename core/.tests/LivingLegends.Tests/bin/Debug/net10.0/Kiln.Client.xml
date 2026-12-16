@@ -1,0 +1,838 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.Client</name>
+    </assembly>
+    <members>
+        <member name="T:Kiln.BuildingAction">
+            <summary>What one building input request does (kiln_client.h's <c>KILN_BUILDING_ACTION_*</c>). Since
+            0.2.0-dev.30.3.</summary>
+        </member>
+        <member name="F:Kiln.BuildingAction.Select">
+            <summary>Selects a building item (and its material) in an actionbar slot. Dispatched at once.</summary>
+        </member>
+        <member name="F:Kiln.BuildingAction.Place">
+            <summary>The primary building action at a transform: held, then released at a later input.</summary>
+        </member>
+        <member name="F:Kiln.BuildingAction.Remove">
+            <summary>The secondary building action at a transform: held, then released at a later input.</summary>
+        </member>
+        <member name="F:Kiln.BuildingAction.Undo">
+            <summary>The game's own building undo: held, then released at a later input.</summary>
+        </member>
+        <member name="F:Kiln.BuildingAction.Dismantle">
+            <summary>Dismantles one exact prop at a transform: held for 1.2 s.</summary>
+        </member>
+        <member name="T:Kiln.BuildingInputState">
+            <summary>Where a building input request is (kiln_client.h's <c>KILN_BUILDING_INPUT_*</c>). Since 0.2.0-dev.30.3.</summary>
+            <remarks><see cref="F:Kiln.BuildingInputState.Dispatched"/>, <see cref="F:Kiln.BuildingInputState.TimedOut"/> and <see cref="F:Kiln.BuildingInputState.Cancelled"/> are final, with one exception: a
+            pressed request that was cancelled and is not released within 5 s of its submit reads <see cref="F:Kiln.BuildingInputState.Cancelled"/>, then
+            <see cref="F:Kiln.BuildingInputState.TimedOut"/> (it is still released).</remarks>
+        </member>
+        <member name="F:Kiln.BuildingInputState.Unknown">
+            <summary>Not the mod's latest request (a newer one of the same mod replaced it), or the state cannot be read now
+            (the mod unloaded, kiln.client is off).</summary>
+        </member>
+        <member name="F:Kiln.BuildingInputState.Queued">
+            <summary>Waiting for the game's input path, at most <see cref="F:Kiln.BuildingInput.QueueTimeoutMilliseconds"/>.</summary>
+        </member>
+        <member name="F:Kiln.BuildingInputState.Pressed">
+            <summary>The action is held in the local player's input; it is released at a later input.</summary>
+        </member>
+        <member name="F:Kiln.BuildingInputState.Dispatched">
+            <summary>Emitted as the player's ordinary input. This is not the world's answer: the server still checks
+            permissions, resources, range and placement, as for the player's own input.</summary>
+        </member>
+        <member name="F:Kiln.BuildingInputState.TimedOut">
+            <summary>Not emitted within <see cref="F:Kiln.BuildingInput.QueueTimeoutMilliseconds"/> of the submit (a pressed one is
+            still released).</summary>
+        </member>
+        <member name="F:Kiln.BuildingInputState.Cancelled">
+            <summary>Cancelled (<see cref="M:Kiln.BuildingInputRequest.Cancel"/>), or its mod unloaded, its client world stopped, the
+            input producer stopped, or a guarded copy of the input faulted.</summary>
+        </member>
+        <member name="T:Kiln.BuildingInputRefusal">
+            <summary>Why a building input submit was refused (<see cref="P:Kiln.BuildingInputResult.Refusal"/>). Since 0.2.0-dev.30.3.</summary>
+        </member>
+        <member name="F:Kiln.BuildingInputRefusal.None">
+            <summary>Not refused: the request is queued.</summary>
+        </member>
+        <member name="F:Kiln.BuildingInputRefusal.Busy">
+            <summary>A request (this mod's or another's) is still queued or pressed: there is one request slot for the whole
+            client. Try again after it ends (at most 5 s).</summary>
+        </member>
+        <member name="F:Kiln.BuildingInputRefusal.Stale">
+            <summary>No client world is live (the main menu, a loading screen), or the expected session is not the live
+            one.</summary>
+        </member>
+        <member name="F:Kiln.BuildingInputRefusal.NoLocalPlayer">
+            <summary>The client world runs, but the local player is not known yet (not spawned).</summary>
+        </member>
+        <member name="F:Kiln.BuildingInputRefusal.ModUnloaded">
+            <summary>The calling mod is unloading or has unloaded.</summary>
+        </member>
+        <member name="F:Kiln.BuildingInputRefusal.Rejected">
+            <summary>kiln.client refused a field that Kiln.Client's own checks let through (a newer rule of the native side);
+            <see cref="P:Kiln.BuildingInputResult.Reason"/> has its answer.</summary>
+        </member>
+        <member name="T:Kiln.BuildingInputResult">
+            <summary>The answer of a <see cref="T:Kiln.BuildingInput"/> submit. <see cref="P:Kiln.BuildingInputResult.Ok"/> means queued, never "built". Since
+            0.2.0-dev.30.3.</summary>
+            <param name="Ok">True when the request was queued.</param>
+            <param name="Reason">Why not; null when queued.</param>
+            <param name="Refusal">Why not, as a value; <see cref="F:Kiln.BuildingInputRefusal.None"/> when queued.</param>
+            <param name="Request">The queued request; null when refused.</param>
+        </member>
+        <member name="M:Kiln.BuildingInputResult.#ctor(System.Boolean,System.String,Kiln.BuildingInputRefusal,Kiln.BuildingInputRequest)">
+            <summary>The answer of a <see cref="T:Kiln.BuildingInput"/> submit. <see cref="P:Kiln.BuildingInputResult.Ok"/> means queued, never "built". Since
+            0.2.0-dev.30.3.</summary>
+            <param name="Ok">True when the request was queued.</param>
+            <param name="Reason">Why not; null when queued.</param>
+            <param name="Refusal">Why not, as a value; <see cref="F:Kiln.BuildingInputRefusal.None"/> when queued.</param>
+            <param name="Request">The queued request; null when refused.</param>
+        </member>
+        <member name="P:Kiln.BuildingInputResult.Ok">
+            <summary>True when the request was queued.</summary>
+        </member>
+        <member name="P:Kiln.BuildingInputResult.Reason">
+            <summary>Why not; null when queued.</summary>
+        </member>
+        <member name="P:Kiln.BuildingInputResult.Refusal">
+            <summary>Why not, as a value; <see cref="F:Kiln.BuildingInputRefusal.None"/> when queued.</summary>
+        </member>
+        <member name="P:Kiln.BuildingInputResult.Request">
+            <summary>The queued request; null when refused.</summary>
+        </member>
+        <member name="T:Kiln.BuildingInputRequest">
+            <summary>One submitted building input request (<see cref="T:Kiln.BuildingInput"/>). Any thread. Since 0.2.0-dev.30.3.</summary>
+        </member>
+        <member name="P:Kiln.BuildingInputRequest.Id">
+            <summary>kiln.client's id of the request; never 0. Ids grow by one for the whole client.</summary>
+        </member>
+        <member name="P:Kiln.BuildingInputRequest.Action">
+            <summary>What the request does.</summary>
+        </member>
+        <member name="P:Kiln.BuildingInputRequest.ClientSession">
+            <summary>The client world session it was submitted for (<see cref="P:Kiln.Client.ClientWorldSession"/>).</summary>
+        </member>
+        <member name="P:Kiln.BuildingInputRequest.State">
+            <summary>Where the request is now: a copy read from kiln.client (any thread, never waits).
+            <see cref="F:Kiln.BuildingInputState.Unknown"/> once a newer request of the same mod replaced it, and when it cannot be
+            read (the mod unloaded, kiln.client is off). Never throws.</summary>
+        </member>
+        <member name="M:Kiln.BuildingInputRequest.Cancel">
+            <summary>Cancels the request when it is still the mod's latest. A queued request ends
+            <see cref="F:Kiln.BuildingInputState.Cancelled"/> at once; a pressed one reads Cancelled and is released at its next
+            input (the request slot stays busy until then); a dispatched one stays <see cref="F:Kiln.BuildingInputState.Dispatched"/>.
+            Any thread, never waits, never throws.</summary>
+            <returns>True when the id was the mod's latest request (also when it was dispatched already: read
+            <see cref="P:Kiln.BuildingInputRequest.State"/>); false for an older id, an unloaded mod, or no kiln.client.</returns>
+        </member>
+        <member name="M:Kiln.BuildingInputRequest.ToString">
+            <summary><c>building input 12 (Place, session 3)</c>.</summary>
+        </member>
+        <member name="T:Kiln.BuildingInput">
+            <summary>
+            The local player's ordinary building input: select a building item, place, remove, undo, dismantle, emitted through
+            the game's own input path as if the player pressed it. Since 0.2.0-dev.30.3.
+            </summary>
+            <remarks>
+            <para>Game client only, and only on a game build whose input producer Kiln has verified (game client 26430625 in
+            0.2.0-dev.30.3; capability <c>client.building_input</c>; <see cref="P:Kiln.BuildingInput.Available"/>). Elsewhere every submit throws
+            <see cref="T:Kiln.KilnUnavailableException"/> naming it. Kiln hooks the game's input path at the first submit of the process,
+            never before, so a game without a mod that builds never has the hook; that first submit takes a few milliseconds
+            more. Not checked in a real game yet: tell us what you see. This is input, not a server-side build: the game's server checks
+            permissions, resources, range and placement exactly as for the player's own input, so
+            <see cref="F:Kiln.BuildingInputState.Dispatched"/> is not the world's acknowledgement. For world edits the server makes
+            itself, use Kiln.Build.</para>
+            <para>Threads: every member may be called from any thread and never waits for the game. A submit needs the calling
+            mod (any code Kiln runs has it: OnLoad, ticks, client ticks, <see cref="M:Kiln.Client.Post(System.Action)"/> work, event handlers, Kiln
+            tasks); outside it, it throws <see cref="T:System.InvalidOperationException"/>.</para>
+            <para>One request slot for the whole client: every mod and Kiln's interpreter for ShroudForge mods share it. While any request is
+            queued or pressed a submit answers <see cref="F:Kiln.BuildingInputRefusal.Busy"/>. A newer request of the same mod becomes its
+            latest: <see cref="P:Kiln.BuildingInputRequest.State"/> and <see cref="M:Kiln.BuildingInputRequest.Cancel"/> answer only for the
+            latest. A request ends cancelled when its mod unloads or its client world stops.</para>
+            <para>The player is always the local player (<see cref="P:Kiln.Client.LocalPlayer"/>), read with its client world session
+            at each submit; a mod cannot drive another player's input.</para>
+            </remarks>
+            <example><code>
+            var r = BuildingInput.Select(plank, 0);
+            if (!r.Ok) { Log.Info(r.Reason!); return; }
+            while (r.Request!.State is BuildingInputState.Queued or BuildingInputState.Pressed) await Client.NextTick();
+            r = BuildingInput.Place(at, Quaternion.Identity);
+            </code></example>
+        </member>
+        <member name="F:Kiln.BuildingInput.Capability">
+            <summary>The capability row: available only on a game client whose build has a verified input producer (ready for
+            the first request, or already hooked).</summary>
+        </member>
+        <member name="F:Kiln.BuildingInput.QueueTimeoutMilliseconds">
+            <summary>A queued request that the input path has not taken within this many milliseconds ends
+            <see cref="F:Kiln.BuildingInputState.TimedOut"/>.</summary>
+        </member>
+        <member name="F:Kiln.BuildingInput.MaxScale">
+            <summary>The largest scale component (each must be in (0, <see cref="F:Kiln.BuildingInput.MaxScale"/>]).</summary>
+        </member>
+        <member name="P:Kiln.BuildingInput.Available">
+            <summary>True when building input works here: the capability row is available and this kiln.client has the
+            members. Any thread; never throws.</summary>
+        </member>
+        <member name="M:Kiln.BuildingInput.Select(Kiln.ItemId,System.Byte,Kiln.ItemId,System.UInt32)">
+            <summary>Selects <paramref name="item"/> (and <paramref name="material"/>) in actionbar slot
+            <paramref name="slot"/> of the local player. Dispatched at once by the input path.</summary>
+            <param name="item">The building item; required.</param>
+            <param name="slot">The actionbar slot, 0 to 255.</param>
+            <param name="material">The terrain and default building material; none leaves the game's choice.</param>
+            <param name="expectedSession">0: the live client world session; else a <see cref="P:Kiln.Client.ClientWorldSession"/>
+            the request must still be in (<see cref="F:Kiln.BuildingInputRefusal.Stale"/> otherwise).</param>
+            <returns>Queued, or refused with the reason.</returns>
+            <exception cref="T:System.ArgumentException"><paramref name="item"/> is none.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.BuildingInput.Capability"/> is off here.</exception>
+            <exception cref="T:System.InvalidOperationException">Called outside mod code.</exception>
+        </member>
+        <member name="M:Kiln.BuildingInput.Place(Kiln.WorldPosition,System.Numerics.Quaternion,System.Nullable{System.Numerics.Vector3},System.UInt32)">
+            <summary>The primary building action at the transform (the local player places what is selected).</summary>
+            <param name="position">World position, metres.</param>
+            <param name="rotation">Rotation; any length but 0 (kiln.client normalises it).</param>
+            <param name="scale">Each component in (0, <see cref="F:Kiln.BuildingInput.MaxScale"/>]; null is (1, 1, 1).</param>
+            <param name="expectedSession">0: the live client world session; else the session the request must still be in.</param>
+            <returns>Queued, or refused with the reason.</returns>
+            <exception cref="T:System.ArgumentException">The rotation is not finite or has no length.</exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">A position component is not finite or outside the engine's 32.32
+            range (|x| &lt; 2^31 m), or a scale component is not finite or outside (0, 1024].</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.BuildingInput.Capability"/> is off here.</exception>
+            <exception cref="T:System.InvalidOperationException">Called outside mod code.</exception>
+        </member>
+        <member name="M:Kiln.BuildingInput.Remove(Kiln.WorldPosition,System.Numerics.Quaternion,System.Nullable{System.Numerics.Vector3},System.UInt32)">
+            <summary>The secondary building action at the transform.</summary>
+            <param name="position">World position, metres.</param>
+            <param name="rotation">Rotation; any length but 0.</param>
+            <param name="scale">Each component in (0, <see cref="F:Kiln.BuildingInput.MaxScale"/>]; null is (1, 1, 1).</param>
+            <param name="expectedSession">0: the live client world session; else the session the request must still be in.</param>
+            <returns>Queued, or refused with the reason.</returns>
+            <exception cref="T:System.ArgumentException">The rotation is not finite or has no length.</exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">A position or scale component is out of range.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.BuildingInput.Capability"/> is off here.</exception>
+            <exception cref="T:System.InvalidOperationException">Called outside mod code.</exception>
+        </member>
+        <member name="M:Kiln.BuildingInput.Undo(System.UInt32)">
+            <summary>The game's own building undo.</summary>
+            <param name="expectedSession">0: the live client world session; else the session the request must still be in.</param>
+            <returns>Queued, or refused with the reason.</returns>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.BuildingInput.Capability"/> is off here.</exception>
+            <exception cref="T:System.InvalidOperationException">Called outside mod code.</exception>
+        </member>
+        <member name="M:Kiln.BuildingInput.Dismantle(Kiln.EntityId,Kiln.WorldPosition,System.Numerics.Quaternion,System.Nullable{System.Numerics.Vector3},System.UInt32)">
+            <summary>Dismantles the exact prop <paramref name="prop"/> at the transform (the action is held for 1.2 s).</summary>
+            <param name="prop">The prop's entity; required.</param>
+            <param name="position">World position, metres.</param>
+            <param name="rotation">Rotation; any length but 0.</param>
+            <param name="scale">Each component in (0, <see cref="F:Kiln.BuildingInput.MaxScale"/>]; null is (1, 1, 1).</param>
+            <param name="expectedSession">0: the live client world session; else the session the request must still be in.</param>
+            <returns>Queued, or refused with the reason.</returns>
+            <exception cref="T:System.ArgumentException"><paramref name="prop"/> is none, or the rotation is not finite or has no
+            length.</exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">A position or scale component is out of range.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.BuildingInput.Capability"/> is off here.</exception>
+            <exception cref="T:System.InvalidOperationException">Called outside mod code.</exception>
+        </member>
+        <member name="T:Kiln.ClientStartup">
+            <summary>Started at the first service tick (ServiceTick.AutoStart): Kiln.Client's own capability rows.</summary>
+        </member>
+        <member name="T:Kiln.BuildingInputNative">
+            <summary>kiln.client v1 with its building input members (native/core/abi/services/kiln_client.h, KilnClientApi: 80
+            bytes; the members at 56, 64 and 72). Byte-exact with the header: Kiln.Api.Tests' BuildingInputTests check every size
+            and offset.</summary>
+        </member>
+        <member name="T:Kiln.BuildingInputNative.State">
+            <summary>KilnClientState (48 bytes).</summary>
+        </member>
+        <member name="T:Kiln.BuildingInputNative.Input">
+            <summary>KilnBuildingInput (112 bytes).</summary>
+        </member>
+        <member name="T:Kiln.BuildingInputNative.Table">
+            <summary>KilnClientApi with the building input members (80 bytes).</summary>
+        </member>
+        <member name="P:Kiln.BuildingInputNative.Header">
+            <summary>kiln.client's table (any size), or null.</summary>
+        </member>
+        <member name="P:Kiln.BuildingInputNative.Members">
+            <summary>The table when it has the building input members (header.size of at least 80), else null.</summary>
+        </member>
+        <member name="T:Kiln.ClientState">
+            <summary>What runs in this process.</summary>
+        </member>
+        <member name="F:Kiln.ClientState.Menu">
+            <summary>No world: main menu or loading screen (a client), or a server before its world runs.</summary>
+        </member>
+        <member name="F:Kiln.ClientState.DedicatedServer">
+            <summary>A dedicated server with its world running (never on a client).</summary>
+        </member>
+        <member name="F:Kiln.ClientState.Hosting">
+            <summary>This client hosts the world (single player or co-op host): the server world runs here too, so every
+            server-side service works.</summary>
+        </member>
+        <member name="F:Kiln.ClientState.Remote">
+            <summary>This client joined another machine's world: only the client world runs here; gameplay services act on
+            the remote server.</summary>
+        </member>
+        <member name="T:Kiln.Client">
+            <summary>
+            The game client: side, session state, the local player, and the client world's tick.
+            </summary>
+            <remarks>
+            <para>Threads. The server world (where Kiln's services and <see cref="P:Kiln.ModContext.Tick"/> run) steps on the game's
+            server thread; on a client it exists only while hosting. The client world steps on the game's main thread while in
+            game (hosting or joined). <see cref="E:Kiln.Client.Tick"/> handlers and <see cref="M:Kiln.Client.Post(System.Action)"/> work run there. Do not call server-world
+            services from them; hop with <c>Context.Scheduler.Post</c>. In the other direction, use <see cref="M:Kiln.Client.Post(System.Action)"/>.</para>
+            <para>Each hosted or joined game is a new world: <see cref="P:Kiln.Client.ClientWorldSession"/> counts them. Do not keep world
+            state across sessions.</para>
+            </remarks>
+        </member>
+        <member name="P:Kiln.Client.Available">
+            <summary>True when the kiln.client service is there (any Kiln with hooks enabled).</summary>
+        </member>
+        <member name="P:Kiln.Client.IsClient">
+            <summary>True in the game client (enshrouded.exe), false on a dedicated server.</summary>
+        </member>
+        <member name="P:Kiln.Client.IsDedicatedServer">
+            <summary>True on a dedicated server (enshrouded_server.exe).</summary>
+        </member>
+        <member name="P:Kiln.Client.State">
+            <summary>What runs right now. Any thread; the value can change at the next frame.</summary>
+        </member>
+        <member name="P:Kiln.Client.IsHosting">
+            <summary>This client hosts the world (single player or co-op host).</summary>
+        </member>
+        <member name="P:Kiln.Client.IsRemote">
+            <summary>This client joined a world hosted elsewhere.</summary>
+        </member>
+        <member name="P:Kiln.Client.InGame">
+            <summary>In game (hosting or joined).</summary>
+        </member>
+        <member name="P:Kiln.Client.LocalPlayer">
+            <summary>The local player's entity, <see cref="F:Kiln.EntityId.None"/> in the menu, while loading, before the player
+            spawned, or on a server. On a host the id is the same in the client and the server world (EMF: ids are shared
+            by replication), so it works with server-side services there.</summary>
+        </member>
+        <member name="P:Kiln.Client.HasLocalPlayer">
+            <summary>Whether <see cref="P:Kiln.Client.LocalPlayer"/> can be known on this game build.</summary>
+        </member>
+        <member name="P:Kiln.Client.ClientWorldSession">
+            <summary>Client worlds since the game started (one per hosted or joined game).</summary>
+        </member>
+        <member name="P:Kiln.Client.ServerWorldSession">
+            <summary>Server worlds since the game started (one per hosted game).</summary>
+        </member>
+        <member name="P:Kiln.Client.ClientWorldSteps">
+            <summary>Client-world steps since the game started.</summary>
+        </member>
+        <member name="P:Kiln.Client.IsClientThread">
+            <summary>True on the thread that steps the client world (the game's main thread).</summary>
+        </member>
+        <member name="E:Kiln.Client.Tick">
+            <summary>
+            One client-world step (about 60 a second while in game; nothing in the menu), on the game's main thread.
+            <see cref="P:Kiln.TickInfo.Clock"/> is the client world's own 60 Hz clock. A handler that throws five times in a row is
+            removed. Subscriptions end when the subscribing mod unloads. Never raised on a dedicated server.
+            </summary>
+        </member>
+        <member name="M:Kiln.Client.Post(System.Action)">
+            <summary>Runs <paramref name="work"/> on the game's main thread before the client world's next step. Thread-safe.
+            Work of a mod that unloads first is dropped; on a server (or in the menu, until a world runs) it waits.</summary>
+        </member>
+        <member name="M:Kiln.Client.NextTick">
+            <summary><c>await Client.NextTick()</c> continues on the main thread at the next client-world step.</summary>
+        </member>
+        <member name="T:Kiln.Client.NextTickAwaitable">
+            <summary>What <see cref="M:Kiln.Client.NextTick"/> returns: await it to continue on the main thread at the next client-world
+            step.</summary>
+        </member>
+        <member name="M:Kiln.Client.NextTickAwaitable.GetAwaiter">
+            <summary>The awaiter that posts the continuation to the next client-world step.</summary>
+        </member>
+        <member name="T:Kiln.Client.NextTickAwaitable.Awaiter">
+            <summary>The awaiter of <see cref="T:Kiln.Client.NextTickAwaitable"/>. It never completes at once, so the continuation
+            always runs at the next client-world step.</summary>
+        </member>
+        <member name="P:Kiln.Client.NextTickAwaitable.Awaiter.IsCompleted">
+            <summary>Always false: the continuation never runs inline.</summary>
+        </member>
+        <member name="M:Kiln.Client.NextTickAwaitable.Awaiter.OnCompleted(System.Action)">
+            <summary>Queues <paramref name="continuation"/> to run on the main thread at the next client-world
+            step.</summary>
+        </member>
+        <member name="M:Kiln.Client.NextTickAwaitable.Awaiter.UnsafeOnCompleted(System.Action)">
+            <summary>The same as <see cref="M:Kiln.Client.NextTickAwaitable.Awaiter.OnCompleted(System.Action)"/>: queues <paramref name="continuation"/> for the next
+            client-world step.</summary>
+        </member>
+        <member name="M:Kiln.Client.NextTickAwaitable.Awaiter.GetResult">
+            <summary>Nothing to return: awaiting only waits for the next step.</summary>
+        </member>
+        <member name="T:Kiln.Client.ClientSynchronizationContext">
+            <summary>While client handlers run: <c>await</c> comes back to the main thread at the next client step.</summary>
+        </member>
+        <member name="F:Kiln.Client.OpenUrlCapability">
+            <summary>The capability row of <see cref="M:Kiln.Client.OpenUrl(System.String)"/>.</summary>
+        </member>
+        <member name="M:Kiln.Client.OpenUrl(System.String)">
+            <summary>Asks the player (a Kiln dialog showing the full host and "Open" / "Copy" / "Cancel") and opens
+            <paramref name="url"/> in the system browser (Windows: ShellExecuteW "open"; under Proton that is the host's
+            browser through winebrowser). Only absolute https URLs (http only for 127.0.0.1, ::1, localhost), at most 2048
+            characters, no user info. Refused while the game has no focus. Game client only. Since mod API 0.2.30.</summary>
+            <returns>Opened; Declined (Cancel); Refused (a bad URL, with a warn-once log line); Unavailable (no overlay to ask).</returns>
+        </member>
+        <member name="T:Kiln.UrlOpenResult">
+            <summary>What <see cref="M:Kiln.Client.OpenUrl(System.String)"/> did. Since mod API 0.2.30.</summary>
+        </member>
+        <member name="F:Kiln.UrlOpenResult.Opened">
+            <summary>The player chose Open and the system browser was asked to open the link.</summary>
+        </member>
+        <member name="F:Kiln.UrlOpenResult.Declined">
+            <summary>The player chose Cancel (or Copy: the link went to the clipboard and was not opened).</summary>
+        </member>
+        <member name="F:Kiln.UrlOpenResult.Refused">
+            <summary>Not opened: a URL that breaks the rules, or the game has no focus (a warn-once log line says why, never the URL).</summary>
+        </member>
+        <member name="F:Kiln.UrlOpenResult.Unavailable">
+            <summary>Not opened: no overlay to ask the player (a dedicated server, or a game without Kiln's overlay).</summary>
+        </member>
+        <member name="T:Kiln.UrlPromptAnswer">
+            <summary>The player's answer in the link dialog.</summary>
+        </member>
+        <member name="F:Kiln.UrlPromptAnswer.Unavailable">
+            <summary>The dialog could not be shown (the overlay went away, too many waiting).</summary>
+        </member>
+        <member name="T:Kiln.UrlRules">
+            <summary>The URL rules of <see cref="M:Kiln.Client.OpenUrl(System.String)"/> and of server windows' links.</summary>
+        </member>
+        <member name="M:Kiln.UrlRules.Problem(System.String)">
+            <summary>Null when <paramref name="url"/> may be opened, else why not (never quoting it).</summary>
+        </member>
+        <member name="M:Kiln.UrlRules.HostOf(System.String)">
+            <summary>The host as the dialog shows it: the ASCII (punycode) name, so that look-alike letters cannot pass for
+            another site, with the port when it is not the scheme's own.</summary>
+        </member>
+        <member name="M:Kiln.UrlRules.Canonical(System.String)">
+            <summary>The link as the browser and the clipboard get it: the scheme, the ASCII host the dialog shows (with a port
+            that is not the scheme's own), and the path, query and fragment percent-escaped. Only printable ASCII without a quote,
+            a space, angle brackets, a backslash, braces, a bar, a caret or a backtick: ShellExecuteW puts the link into the
+            protocol handler's registered command line ("%1"), where a quote would end the argument and start another. Null when
+            <see cref="M:Kiln.UrlRules.Problem(System.String)"/> refuses the link or its ASCII form is longer than <see cref="F:Kiln.UrlRules.MaxLength"/>.</summary>
+        </member>
+        <member name="M:Kiln.UrlRules.HostOfUtf8(System.ReadOnlySpan{System.Byte})">
+            <summary>The host the dialog would show for a link given as UTF-8 (a server window's Sensitive link, which becomes a
+            string only for Show, Open and Copy): only the scheme and the authority are decoded, never the path or the query
+            that hold the credential. Null when they are not those of a link <see cref="M:Kiln.UrlRules.Problem(System.String)"/> allows.</summary>
+        </member>
+        <member name="T:Kiln.UrlOpener">
+            <summary>Client.OpenUrl's steps, with seams for tests: the prompt (Kiln.Ui draws it), the focus, the launch.</summary>
+        </member>
+        <member name="F:Kiln.UrlOpener.Prompt">
+            <summary>Kiln.Ui's dialog: (url, host) to the player's answer. Null: no overlay can ask.</summary>
+        </member>
+        <member name="T:Kiln.ClipboardText">
+            <summary>Text onto the system clipboard (Windows and Wine: CF_UNICODETEXT), for the dialogs' Copy.</summary>
+        </member>
+        <member name="T:Kiln.CrosshairReason">
+            <summary>Why <see cref="M:Kiln.Crosshair.Read(Kiln.CrosshairReason@)"/> has no fresh sample (kiln_client_crosshair.h's
+            <c>KILN_CROSSHAIR_REASON_*</c>). Since 0.2.0-dev.31.13, mod API 0.2.22.</summary>
+        </member>
+        <member name="F:Kiln.CrosshairReason.None">
+            <summary>A fresh sample of the live client session.</summary>
+        </member>
+        <member name="F:Kiln.CrosshairReason.NoSample">
+            <summary>Nothing in this client session yet: the main menu, a loading screen, or the first read of the game
+            (it installs Kiln's observation; samples start with the game's next cursor step).</summary>
+        </member>
+        <member name="F:Kiln.CrosshairReason.Busy">
+            <summary>A sample was being published at that moment, every time Kiln asked (<see cref="F:Kiln.Crosshair.BusyRetries"/>
+            more times). Ask again.</summary>
+        </member>
+        <member name="F:Kiln.CrosshairReason.Stale">
+            <summary>The newest sample is older than <see cref="P:Kiln.Crosshair.FreshFor"/>: the game stopped running its cursor
+            (a loading screen, the main menu, a state where the game skips the local player's cursor).</summary>
+        </member>
+        <member name="F:Kiln.CrosshairReason.Faulted">
+            <summary>Copying the game's result faulted: no samples until the next client session (kiln.log says more).</summary>
+        </member>
+        <member name="T:Kiln.CrosshairHit">
+            <summary>
+            One copy of the game's own crosshair hit: what the stock cursor and HUD see under the screen's centre, from the
+            local player's camera along its forward axis. Values only; no game memory is held. Since 0.2.0-dev.31.13, mod API
+            0.2.22.
+            </summary>
+            <remarks>
+            <para>The trace is the game's: its reach is the held item's (<c>ItemInfo.equipment.maxDistance</c>), clamped by the
+            game to 7 to 31 metres, measured from the trace's start, which the game puts on the camera's forward axis (it is not
+            the eye). A field the game did not give as a sane value is null (or <see cref="F:Kiln.EntityId.None"/>).</para>
+            <para>Freshness: <see cref="P:Kiln.CrosshairHit.Sequence"/> grows by one per game trace, <see cref="P:Kiln.CrosshairHit.ClientSession"/> and
+            <see cref="P:Kiln.CrosshairHit.ClientStep"/> name the client world and its step (<see cref="P:Kiln.Client.ClientWorldSession"/>,
+            <see cref="P:Kiln.Client.ClientWorldSteps"/>), and <see cref="P:Kiln.CrosshairHit.Age"/> is the sample's age when it was read. Two reads with
+            the same <see cref="P:Kiln.CrosshairHit.Sequence"/> are the same trace.</para>
+            </remarks>
+        </member>
+        <member name="P:Kiln.CrosshairHit.IsHit">
+            <summary>The game's trace hit something within its reach.</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.Position">
+            <summary>The hit point in world metres: the game's own point, moved 1 cm either against the surface normal (into
+            the surface, when the hit collider and the held item ask for it) or back along the ray toward the trace's start.
+            Null without a hit.</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.Normal">
+            <summary>The surface normal at the hit, unit length. Null without a hit or when the game gave none.</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.Distance">
+            <summary>Metres from the trace's start to the hit. Null without a hit.</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.Entity">
+            <summary>The game's entity of the hit (a creature, a prop, a placed object), <see cref="F:Kiln.EntityId.None"/> for
+            terrain and without a hit. A client-world id; on a host it is also the server world's. It is the game's own
+            pick: where the game moves the point into the surface (see <see cref="P:Kiln.CrosshairHit.Position"/>) and its trace found two or
+            more hits, the entity is the second-nearest hit's while position, normal and distance are the nearest's.</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.VoxelMaterial">
+            <summary>The voxel material id the game reports for the hit surface (terrain and voxel building cells; some
+            colliders carry one), or null.</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.GameStatus">
+            <summary>The game's own result byte: 0 hit, 31 nothing within reach, 21 no usable camera direction.</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.Sequence">
+            <summary>Game traces copied since the game started; never 0 for a sample.</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.ClientSession">
+            <summary>The client world session of the sample (<see cref="P:Kiln.Client.ClientWorldSession"/>).</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.ClientStep">
+            <summary>The client world's step count at the sample (<see cref="P:Kiln.Client.ClientWorldSteps"/>).</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.Age">
+            <summary>How old the sample was when it was read, rounded up to a whole tick (100 ns).</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.HasEntity">
+            <summary>True when the hit is an entity (<see cref="P:Kiln.CrosshairHit.Entity"/> is not <see cref="F:Kiln.EntityId.None"/>).</summary>
+        </member>
+        <member name="P:Kiln.CrosshairHit.IsFresh">
+            <summary>True when the sample was at most <see cref="P:Kiln.Crosshair.FreshFor"/> old when it was read.</summary>
+        </member>
+        <member name="T:Kiln.Crosshair">
+            <summary>
+            The game client's own crosshair hit, read-only: hit or miss, world position, surface normal, distance, the hit entity
+            and the voxel material, with the client session, step and age of the sample. It is the hit the stock cursor and HUD
+            use; Kiln does no raycast of its own. Since 0.2.0-dev.31.13, mod API 0.2.22.
+            </summary>
+            <remarks>
+            <para>Any thread: the client tick (<see cref="E:Kiln.Client.Tick"/>), the UI thread, a worker. A read copies the newest
+            sample and never waits for the game. The first read of the game adds Kiln's observation of the game's trace, so it
+            answers <see cref="F:Kiln.CrosshairReason.NoSample"/>; a game without a mod that reads the crosshair never has it.</para>
+            <para>For a target that must be current, use <see cref="M:Kiln.Crosshair.TryGet(Kiln.CrosshairHit@)"/> (a fresh sample of the live session only); to show
+            the last known target, use <see cref="M:Kiln.Crosshair.Read(Kiln.CrosshairReason@)"/> and look at <see cref="P:Kiln.CrosshairHit.Age"/>.</para>
+            </remarks>
+        </member>
+        <member name="F:Kiln.Crosshair.Capability">
+            <summary>The capability row: available on a game client whose build has the game's crosshair trace verified
+            (hooked at the first read), unless the hook failed.</summary>
+        </member>
+        <member name="F:Kiln.Crosshair.BusyRetries">
+            <summary>How often <see cref="M:Kiln.Crosshair.Read(Kiln.CrosshairReason@)"/> asks again when a sample was being published.</summary>
+        </member>
+        <member name="P:Kiln.Crosshair.FreshFor">
+            <summary>A sample older than this is stale (kiln_client_crosshair.h's <c>KILN_CROSSHAIR_FRESH_NS</c>: about 15
+            client steps).</summary>
+        </member>
+        <member name="P:Kiln.Crosshair.Available">
+            <summary>True when the crosshair can be read here: the capability row is on and kiln.client.crosshair is there.
+            Any thread; never throws.</summary>
+        </member>
+        <member name="M:Kiln.Crosshair.Read(Kiln.CrosshairReason@)">
+            <summary>The newest sample, fresh or not; null when there is none to give (<paramref name="reason"/> says why).
+            Any thread; never waits.</summary>
+            <param name="reason"><see cref="F:Kiln.CrosshairReason.None"/> for a fresh sample, <see cref="F:Kiln.CrosshairReason.Stale"/>
+            for an older one, else why there is none.</param>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.Crosshair.Capability"/> is off here (a dedicated server, safe idle,
+            an unverified game build, or the hook failed).</exception>
+        </member>
+        <member name="M:Kiln.Crosshair.TryGet(Kiln.CrosshairHit@)">
+            <summary>A fresh sample of the live client session, hit or miss. False when there is none (no sample yet, a stale
+            one, a fault, the row is off). Any thread; never waits, never throws.</summary>
+            <param name="hit">The sample; <c>default</c> when false.</param>
+        </member>
+        <member name="T:Kiln.CrosshairNative">
+            <summary>kiln.client.crosshair v1 (native/core/abi/services/kiln_client_crosshair.h). Byte-exact with the header:
+            Kiln.Api.Tests' CrosshairTests check every size and offset.</summary>
+        </member>
+        <member name="T:Kiln.CrosshairNative.Hit">
+            <summary>KilnCrosshairHit (88 bytes).</summary>
+        </member>
+        <member name="T:Kiln.CrosshairNative.Table">
+            <summary>KilnClientCrosshairApi (16 bytes).</summary>
+        </member>
+        <member name="P:Kiln.CrosshairNative.Members">
+            <summary>The table (header.size of at least 16), or null.</summary>
+        </member>
+        <member name="T:Kiln.GameAction">
+            <summary>The game's own digital actions, after its rebinding and controller mapping, decoded from the local player's
+            input record. Append only. Since Kiln 0.2.0-dev.31.30 (mod API 0.2.28).</summary>
+            <remarks>Each action is a set of the game's <c>keen::ecs::PlayerInputType</c> bits in the record's digital input
+            (docs/re/game-input.md): the bits that mean its input is down, and the bits the game derives from it (tap, hold,
+            release), which <see cref="M:Kiln.GameInputSample.Press(Kiln.GameAction)"/> and <see cref="M:Kiln.GameInputSample.Release(Kiln.GameAction)"/> clear.</remarks>
+        </member>
+        <member name="F:Kiln.GameAction.PrimaryAttack">
+            <summary>Light attack / fire (left mouse by default): the game's <c>MainhandAction</c> and
+            <c>RangedCombatShoot</c> (with its tap); a long hold makes the game add <c>MainhandAction_Hold</c>, its heavy
+            attack, which a press for one sample does not.</summary>
+        </member>
+        <member name="F:Kiln.GameAction.SecondaryAttack">
+            <summary>Heavy attack / aim (right mouse by default, as the game maps it): the game's <c>RangedCombatArm</c>, the
+            aim of bows and staffs.</summary>
+        </member>
+        <member name="F:Kiln.GameAction.Block">
+            <summary>Block (the game's <c>Block</c>).</summary>
+        </member>
+        <member name="F:Kiln.GameAction.Dodge">
+            <summary>Dodge (the game's <c>Evade</c>).</summary>
+        </member>
+        <member name="F:Kiln.GameAction.Jump">
+            <summary>Jump (the game's <c>Jump</c>).</summary>
+        </member>
+        <member name="F:Kiln.GameAction.Interact">
+            <summary>Interact (the game's <c>ContextualAction</c>, with its tap and hold).</summary>
+        </member>
+        <member name="T:Kiln.GameInputHandler">
+            <summary>Called for each input sample of the local player (<see cref="M:Kiln.GameInput.OnSample(Kiln.GameInputHandler)"/>), on the game's main
+            thread inside its input writer. Since Kiln 0.2.0-dev.31.30 (mod API 0.2.28).</summary>
+            <param name="sample">The sample: read it, and <see cref="M:Kiln.GameInputSample.Press(Kiln.GameAction)"/> or
+            <see cref="M:Kiln.GameInputSample.Release(Kiln.GameAction)"/> actions for it. Valid only during the call.</param>
+        </member>
+        <member name="T:Kiln.GameInputSample">
+            <summary>One input sample of the local player, in the game's input writer, after the game resolved it. Since Kiln
+            0.2.0-dev.31.30 (mod API 0.2.28).</summary>
+            <remarks>A sample lives for one <see cref="T:Kiln.GameInputHandler"/> call: <see cref="M:Kiln.GameInputSample.Press(Kiln.GameAction)"/> and <see cref="M:Kiln.GameInputSample.Release(Kiln.GameAction)"/>
+            outside it throw <see cref="T:System.InvalidOperationException"/>, and a default instance reads as nothing held.</remarks>
+        </member>
+        <member name="P:Kiln.GameInputSample.Player">
+            <summary>The local player.</summary>
+        </member>
+        <member name="P:Kiln.GameInputSample.HeldKind">
+            <summary>The <see cref="T:Kiln.ActionKind"/> of the held item (Melee, Bow, Tool), or null.</summary>
+            <remarks>From Kiln's item catalog: the equipment slot MeleeWeapon is Melee and Tool is Tool; a RangeWeapon is Bow
+            when the game's ranged weapon state holds it as a bow (or, before the game has it there, when its name says Bow).
+            Staffs, wands, spells and everything else are null.</remarks>
+        </member>
+        <member name="P:Kiln.GameInputSample.BowFullyDrawn">
+            <summary>A bow draw has reached its effective charge duration (ActionSpeed included).</summary>
+            <remarks>The game's own test: its ranged weapon state is AimAndCharge for the held bow, and the client world's
+            time since the draw started has reached the charge duration the game took at the draw's start (with skills and
+            <c>ActionSpeed</c>).</remarks>
+        </member>
+        <member name="M:Kiln.GameInputSample.IsHeld(Kiln.GameAction)">
+            <summary>The action as the game sampled it (before handlers).</summary>
+            <param name="action">The action; an unknown value reads as not held.</param>
+        </member>
+        <member name="M:Kiln.GameInputSample.Press(Kiln.GameAction)">
+            <summary>Sets <paramref name="action"/> for this sample.</summary>
+            <remarks>The game sees the action's input down for this sample, without the bits it derives from a hold (so a
+            press for one sample is a tap, never a heavy attack). The later of <see cref="M:Kiln.GameInputSample.Press(Kiln.GameAction)"/> and <see cref="M:Kiln.GameInputSample.Release(Kiln.GameAction)"/>
+            for the same action wins, also across handlers (they run in the order they subscribed).</remarks>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="action"/> is not a <see cref="T:Kiln.GameAction"/>.</exception>
+            <exception cref="T:System.InvalidOperationException">Outside the sample's own handler call.</exception>
+        </member>
+        <member name="M:Kiln.GameInputSample.Release(Kiln.GameAction)">
+            <summary>Clears <paramref name="action"/> for this sample.</summary>
+            <remarks>The game sees the action's input up for this sample, and none of the bits it derives from it.</remarks>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="action"/> is not a <see cref="T:Kiln.GameAction"/>.</exception>
+            <exception cref="T:System.InvalidOperationException">Outside the sample's own handler call.</exception>
+        </member>
+        <member name="T:Kiln.GameInput">
+            <summary>Reads and changes the local player's game actions where the game has resolved its own input (rebinding,
+            controllers, menus and focus included). Client only. Handlers run only on the local gameplay path: never while the
+            game's menus, inventory, map or chat or Kiln's UI have input, and never unfocused. Kiln always clears synthetic presses
+            that the outbound input message would resend after a skipped writer step. Since Kiln 0.2.0-dev.31.30 (mod API
+            0.2.28).</summary>
+            <remarks>
+            <para>Where: the game client's local input writer, once per client world step (about 60 a second) on the game's main
+            thread, after the game applied its key bindings, controller mapping and menu handling; Kiln reads there and writes
+            there, before the simulation and the input message use the record. Nothing polls the keyboard.</para>
+            <para>The gates (Kiln's own input state, read at each client world step): a world in play, the game's in-game HUD and
+            no other game screen, neither Kiln's menu nor a Kiln window capturing input, and the game window in the foreground.
+            Reading (<see cref="M:Kiln.GameInput.IsHeld(Kiln.GameAction)"/>, <see cref="M:Kiln.GameInput.WasPressed(Kiln.GameAction)"/>) is not gated: it is the game's own answer.</para>
+            <para>Multiplayer: the sample is the local player's input, sent to the host or server as the game sends its own; the
+            host or server still decides what happens.</para>
+            <para>Capability row <c>client.game_input</c>. Nothing is hooked until the first use of any member.</para>
+            </remarks>
+        </member>
+        <member name="P:Kiln.GameInput.Available">
+            <summary>A client with a local player, and the game's input sites resolved here (capability <c>client.game_input</c>).</summary>
+        </member>
+        <member name="M:Kiln.GameInput.IsHeld(Kiln.GameAction)">
+            <summary>Whether <paramref name="action"/> was held at the last sample.</summary>
+            <remarks>The game's own sample of the local player (before any handler), fresh within 250 ms in the live client
+            world; false otherwise, and false where <see cref="P:Kiln.GameInput.Available"/> is false. Any thread; never throws.</remarks>
+        </member>
+        <member name="M:Kiln.GameInput.WasPressed(Kiln.GameAction)">
+            <summary>Whether <paramref name="action"/> went down at the last sample.</summary>
+            <remarks>Held at the last sample and not at the one before it in the same client world. Any thread; never
+            throws.</remarks>
+        </member>
+        <member name="M:Kiln.GameInput.OnSample(Kiln.GameInputHandler)">
+            <summary>Calls <paramref name="handler"/> for each local input sample until the returned handle is disposed.</summary>
+            <remarks>On the game's main thread, only while the gates are open (see the class remarks). Handlers run in the
+            order they subscribed. A handler that throws five times in a row is removed. The handle also ends when the mod
+            unloads. Any thread.</remarks>
+            <exception cref="T:System.ArgumentNullException"><paramref name="handler"/> is null.</exception>
+            <exception cref="T:System.InvalidOperationException">On a dedicated server, or where GameInput is unavailable.</exception>
+        </member>
+        <member name="M:Kiln.GameInput.Repeat(Kiln.GameAction,System.TimeSpan,System.Func{System.Boolean})">
+            <summary>Presses and releases <paramref name="action"/> every <paramref name="interval"/> (at least 50 ms) while
+            <paramref name="whileHeld"/> is true (default: while the action itself is held). Stops when the handle is disposed,
+            the world ends or the mod unloads.</summary>
+            <remarks>A press for one sample, then releases until <paramref name="interval"/> after it, then the next press:
+            with the default condition a held button becomes a train of taps. It writes nothing while the condition is false
+            or the gates are closed, and starts again from a press when the condition turns true. <paramref name="whileHeld"/>
+            runs on the game's main thread at each sample. Any thread.</remarks>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="action"/> is not a <see cref="T:Kiln.GameAction"/>.</exception>
+            <exception cref="T:System.InvalidOperationException">On a dedicated server, or where GameInput is unavailable.</exception>
+        </member>
+        <member name="T:Kiln.GameInputNative">
+            <summary>kiln.client.game_input v1 (native/core/abi/services/kiln_client_game_input.h). Byte-exact with the header:
+            Kiln.Api.Tests' GameInputTests check every size and offset.</summary>
+        </member>
+        <member name="M:Kiln.GameInputNative.Bit(Kiln.GameAction)">
+            <summary>The bit of an action in the masks; 0 for a value outside <see cref="T:Kiln.GameAction"/>.</summary>
+        </member>
+        <member name="T:Kiln.GameInputNative.Sample">
+            <summary>KilnGameInputSample (72 bytes).</summary>
+        </member>
+        <member name="T:Kiln.GameInputNative.Table">
+            <summary>KilnClientGameInputApi (40 bytes).</summary>
+        </member>
+        <member name="P:Kiln.GameInputNative.Header">
+            <summary>kiln.client.game_input's table (any size), or null.</summary>
+        </member>
+        <member name="P:Kiln.GameInputNative.Members">
+            <summary>The table when it has every v1 member, else null.</summary>
+        </member>
+        <member name="T:Kiln.SteamGuardStatus">
+            <summary>One read of the achievement guard's state (<see cref="P:Kiln.SteamGuard.Status"/>).</summary>
+            <param name="Available">The kiln.steamguard service is there and answered: a game client with hooks enabled. False
+            on a dedicated server, on an older Kiln, and when the read failed.</param>
+            <param name="HookInstalled">kiln.hooks reports the guard's link in place on the game's achievement call.</param>
+            <param name="TargetVerified">The game's achievement call was found once by its signature, its bytes are the ones the
+            signature names, and a second sign that it is that call holds, now as at boot.</param>
+            <param name="Active">A <see cref="M:Kiln.SteamGuard.Latch(System.String)"/> or at least one <see cref="M:Kiln.SteamGuard.TryHold(System.String,System.IDisposable@)"/> is on.</param>
+            <param name="Dropped">Achievement reports dropped while active, since the game started.</param>
+            <param name="Passed">Achievement reports passed on to Steam while installed and not active, since the game
+            started.</param>
+            <param name="Reason">Why the guard is not protecting, or what keeps it on. Never null.</param>
+            <remarks>Experimental (<c>KILNX002</c>): the achievement guard has not yet run in a real game client. Do not rely on
+            it to protect a player's Steam account until the release notes say the guard-proof check has passed.</remarks>
+        </member>
+        <member name="M:Kiln.SteamGuardStatus.#ctor(System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Int64,System.Int64,System.String)">
+            <summary>One read of the achievement guard's state (<see cref="P:Kiln.SteamGuard.Status"/>).</summary>
+            <param name="Available">The kiln.steamguard service is there and answered: a game client with hooks enabled. False
+            on a dedicated server, on an older Kiln, and when the read failed.</param>
+            <param name="HookInstalled">kiln.hooks reports the guard's link in place on the game's achievement call.</param>
+            <param name="TargetVerified">The game's achievement call was found once by its signature, its bytes are the ones the
+            signature names, and a second sign that it is that call holds, now as at boot.</param>
+            <param name="Active">A <see cref="M:Kiln.SteamGuard.Latch(System.String)"/> or at least one <see cref="M:Kiln.SteamGuard.TryHold(System.String,System.IDisposable@)"/> is on.</param>
+            <param name="Dropped">Achievement reports dropped while active, since the game started.</param>
+            <param name="Passed">Achievement reports passed on to Steam while installed and not active, since the game
+            started.</param>
+            <param name="Reason">Why the guard is not protecting, or what keeps it on. Never null.</param>
+            <remarks>Experimental (<c>KILNX002</c>): the achievement guard has not yet run in a real game client. Do not rely on
+            it to protect a player's Steam account until the release notes say the guard-proof check has passed.</remarks>
+        </member>
+        <member name="P:Kiln.SteamGuardStatus.Available">
+            <summary>The kiln.steamguard service is there and answered: a game client with hooks enabled. False
+            on a dedicated server, on an older Kiln, and when the read failed.</summary>
+        </member>
+        <member name="P:Kiln.SteamGuardStatus.HookInstalled">
+            <summary>kiln.hooks reports the guard's link in place on the game's achievement call.</summary>
+        </member>
+        <member name="P:Kiln.SteamGuardStatus.TargetVerified">
+            <summary>The game's achievement call was found once by its signature, its bytes are the ones the
+            signature names, and a second sign that it is that call holds, now as at boot.</summary>
+        </member>
+        <member name="P:Kiln.SteamGuardStatus.Active">
+            <summary>A <see cref="M:Kiln.SteamGuard.Latch(System.String)"/> or at least one <see cref="M:Kiln.SteamGuard.TryHold(System.String,System.IDisposable@)"/> is on.</summary>
+        </member>
+        <member name="P:Kiln.SteamGuardStatus.Dropped">
+            <summary>Achievement reports dropped while active, since the game started.</summary>
+        </member>
+        <member name="P:Kiln.SteamGuardStatus.Passed">
+            <summary>Achievement reports passed on to Steam while installed and not active, since the game
+            started.</summary>
+        </member>
+        <member name="P:Kiln.SteamGuardStatus.Reason">
+            <summary>Why the guard is not protecting, or what keeps it on. Never null.</summary>
+        </member>
+        <member name="T:Kiln.SteamGuard">
+            <summary>
+            The achievement guard: while it is on, the game client's own call that reports an achievement to Steam is dropped,
+            so a character or world changed by a test or an admin command cannot unlock achievements on the player's Steam
+            account. An unlocked achievement cannot be taken back.
+            </summary>
+            <remarks>
+            <para>Experimental (<c>KILNX002</c>): the guard has not yet run in a real game client. Do not rely on it to protect
+            a player's Steam account until the release notes say the guard-proof check has passed. A project that calls it
+            opts in with <c>NoWarn</c> for <c>KILNX002</c>.</para>
+            <para>Game client only. On a dedicated server there is no Steam user and the guard is never available.</para>
+            <para>Treat the guard as protecting only when <see cref="M:Kiln.SteamGuard.Latch(System.String)"/> or <see cref="M:Kiln.SteamGuard.TryHold(System.String,System.IDisposable@)"/> returned true and
+            <see cref="P:Kiln.SteamGuard.Protecting"/> is true. Every doubt (no service, an older table, a target that failed its checks, a hook
+            that did not go in, another hook on the same call, a read that failed) reads as "not protecting".</para>
+            <para>There is no call that turns the guard off. A latch lasts until the game exits; a hold lasts until it is
+            disposed (two holds need two disposals). Another mod cannot end yours.</para>
+            <para>What it guards: the game's one call that sends achievement unlocks and stat changes to Steam (it also carries
+            the game's progress stats). While the guard is on, that call is dropped and counted in <see cref="P:Kiln.SteamGuardStatus.Dropped"/>.</para>
+            <para>What it does not cover. It does not undo an achievement already reported. It does not cover the game's own
+            reset of all stats (which removes, never unlocks), other calls a mod or another loader makes into Steam itself, a
+            game build whose call does not match the signature (then it is not available), nor a character or world loaded later
+            in a game where the guard is off: the game reports achievements from saved state, so a changed character can unlock
+            them when it is loaded again. The guard runs in this process only: a joined player's account is protected by that
+            player's own client, and a client without Kiln cannot be protected at all. See native/services/steamguard/README.md
+            for what was read from the game's code and what is inferred.</para>
+            </remarks>
+        </member>
+        <member name="F:Kiln.SteamGuard.Capability">
+            <summary>Capability and sigdb feature name.</summary>
+        </member>
+        <member name="F:Kiln.SteamGuard.ProtectingCapability">
+            <summary>The capability row that says whether the guard protects in this session: pending until the first
+            latch or hold, available while protecting.</summary>
+        </member>
+        <member name="P:Kiln.SteamGuard.Status">
+            <summary>The guard's state, read now. Any thread; never throws.</summary>
+        </member>
+        <member name="P:Kiln.SteamGuard.Protecting">
+            <summary>True only when the guard is available, its hook is in, its target is verified and it is on, all from one
+            read. Any thread; never throws.</summary>
+        </member>
+        <member name="M:Kiln.SteamGuard.TryHold(System.String,System.IDisposable@)">
+            <summary>Turns the guard on while <paramref name="hold"/> is not disposed. The first latch or hold puts the hook
+            in; call on the game tick thread, never the render thread.</summary>
+            <param name="reason">What needs the guard, for the log (not empty).</param>
+            <param name="hold">On true, dispose it to end this hold (other holds and a latch stay on); null on false.</param>
+            <returns>True when the guard protects now; false when it cannot (see <see cref="P:Kiln.SteamGuard.Status"/>'s reason). On false
+            nothing is held.</returns>
+            <exception cref="T:System.ArgumentException"><paramref name="reason"/> is null or empty.</exception>
+        </member>
+        <member name="M:Kiln.SteamGuard.Latch(System.String)">
+            <summary>Turns the guard on until the game exits. The first latch or hold puts the hook in; call on the game tick thread, never the render thread.</summary>
+            <param name="reason">What needs the guard, for the log (not empty).</param>
+            <returns>True when the guard protects now; false when it cannot (see <see cref="P:Kiln.SteamGuard.Status"/>'s reason).</returns>
+            <exception cref="T:System.ArgumentException"><paramref name="reason"/> is null or empty.</exception>
+        </member>
+        <member name="M:Kiln.SteamGuard.Hold(System.String)">
+            <summary>Turns the guard on while the returned hold is not disposed, like <see cref="M:Kiln.SteamGuard.TryHold(System.String,System.IDisposable@)"/>, and throws
+            when it cannot protect. Call on the game tick thread (the first call installs a hook).</summary>
+            <param name="reason">What needs the guard, for the log (not empty).</param>
+            <returns>Dispose it to end this hold (other holds and a latch stay on).</returns>
+            <exception cref="T:System.ArgumentException"><paramref name="reason"/> is null or empty.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException">The guard cannot protect: <see cref="F:Kiln.SteamGuard.Capability"/> when the service
+            is not there or its target is not verified, else <see cref="F:Kiln.SteamGuard.ProtectingCapability"/> (the hook did not go in, or
+            another hook is on the game's call). Nothing is held.</exception>
+        </member>
+    </members>
+</doc>
