@@ -64,8 +64,12 @@ public sealed class WelcomeBook
 
     public bool HasSeen(string playerKey) => counters.Get(playerKey, Seen) > 0;
 
-    // Marked when the player closes the welcome, never on join: core writes nothing into a character by joining.
-    internal void MarkSeen(string playerKey) => counters.Set(playerKey, Seen, 1);
+    // The host's answer when a player joins: true tells that player's game to open the welcome. Reads the seen mark,
+    // writes nothing.
+    public bool OnJoin(string playerKey) => !HasSeen(playerKey);
 
-    internal void Forget(string playerKey) => counters.Set(playerKey, Seen, 0);
+    // Marked when the player closes the welcome, never on join: core writes nothing into a character by joining.
+    internal (bool Ok, string? Why) MarkSeen(string playerKey) => counters.Set(playerKey, Seen, 1);
+
+    internal (bool Ok, string? Why) Forget(string playerKey) => counters.Set(playerKey, Seen, 0);
 }
