@@ -8,7 +8,7 @@
     <AssemblyName>LivingLegends</AssemblyName>
     <RootNamespace>LivingLegends</RootNamespace>
     <Version>1.0.2-rc.1</Version>
-    <Description>The core every Living mod needs: one Options window, one intensity setting, story flags and a first-join welcome. Everything starts off.</Description>
+    <Description>The core every Living mod needs: the Living Legends page in Kiln's menu (F8), one intensity setting, story flags, a first-join welcome and the integration contract Living mods build against. Everything starts off.</Description>
     <KilnSide>both</KilnSide>
     <KilnClients>mod</KilnClients>
     <KilnServices>Creatures;Stations;Gameplay;Chat;Saves;Players;Quests;ModValues;Client;Blocks;Abilities;Items;World;Queries;Terrain;Spawn;Combat;Ui;Time;Network</KilnServices>
