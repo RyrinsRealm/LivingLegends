@@ -20,7 +20,9 @@ public class Core101Tests
         var project = ReadModFile("core", "LivingLegends.csproj");
         Assert.Contains("Sdk=\"Kiln.Sdk/0.2.0-dev.33.4\"", project);
         var version = Core.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
-        Assert.StartsWith("1.0.1", version);
+        // At least 1.0.1: core 1.0.2 moved on from it (spec core-1.0.2 rule 23).
+        Assert.True(Version.TryParse(version.Split('-', '+')[0], out var number) && number >= new Version(1, 0, 1),
+            $"core is {version}, older than 1.0.1");
     }
 
     [Fact]

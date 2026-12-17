@@ -20,4 +20,9 @@
   <ItemGroup>
     <ProjectReference Include="../../LivingLegends.csproj" />
   </ItemGroup>
+  <!-- The integration tool (spec core-1.0.2 rules 11 to 15). Until the build adds it, the tests that need it fail as
+       "missing: the integration tool". -->
+  <ItemGroup Condition="Exists('../../../integration/tool/LegendsTool.csproj')">
+    <ProjectReference Include="../../../integration/tool/LegendsTool.csproj" />
+  </ItemGroup>
 </Project>

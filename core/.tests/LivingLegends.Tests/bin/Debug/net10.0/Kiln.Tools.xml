@@ -1,0 +1,104 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.Tools</name>
+    </assembly>
+    <members>
+        <member name="T:Kiln.TerrainToolMode">
+            <summary>A building-tool action in the game's authoritative terrain pipeline. Since 0.2.0-dev.30.5.</summary>
+        </member>
+        <member name="F:Kiln.TerrainToolMode.Remove">
+            <summary>Remove only the tool's allowed terrain cells, with normal mining yields and building undo.</summary>
+        </member>
+        <member name="F:Kiln.TerrainToolMode.Add">
+            <summary>Place the selected pool material, paying from the game's normal building sources.</summary>
+        </member>
+        <member name="T:Kiln.TerrainToolAction">
+            <summary>A declarative, per-tool terrain action. Since 0.2.0-dev.30.5.</summary>
+            <remarks>The game binds primary/secondary building input and held repeat at its own cadence. Native immutable
+            snapshots apply on simulation workers; no mod delegate runs in an engine hook. Missing mappings refuse the whole
+            action. Normal game permissions, payment and undo remain authoritative.</remarks>
+        </member>
+        <member name="P:Kiln.TerrainToolAction.Mode">
+            <summary>The operation to perform.</summary>
+        </member>
+        <member name="P:Kiln.TerrainToolAction.RemoveMaterials">
+            <summary>Terrain cell identities allowed for removal, per tool. Cell zero and building cells are refused.
+            Empty means nothing may be removed. The compiler copies this list; changing it does not change a live policy.</summary>
+        </member>
+        <member name="P:Kiln.TerrainToolAction.TerrainOnly">
+            <summary>Must be true. Tool actions never remove building voxels or entities.</summary>
+        </member>
+        <member name="T:Kiln.ToolMaterialStock">
+            <summary>Owned material counts from the game's normal building supplies. Observation, never payment authority.
+            Since 0.2.0-dev.30.5.</summary>
+            <param name="Item">The pool entry's placement item.</param>
+            <param name="TerrainMaterial">The terrain cell the item places (1 to 127).</param>
+            <param name="VoxelsPerItem">How many voxels one item pays for (1 to 1,000,000); placement pays the ceiling of the
+            added volume divided by it.</param>
+            <param name="Backpack">How many of the item the player carries in the backpack.</param>
+            <param name="MagicChests">How many of the item the connected magic chests hold.</param>
+        </member>
+        <member name="M:Kiln.ToolMaterialStock.#ctor(Kiln.ItemId,System.Byte,System.Int32,System.UInt64,System.UInt64)">
+            <summary>Owned material counts from the game's normal building supplies. Observation, never payment authority.
+            Since 0.2.0-dev.30.5.</summary>
+            <param name="Item">The pool entry's placement item.</param>
+            <param name="TerrainMaterial">The terrain cell the item places (1 to 127).</param>
+            <param name="VoxelsPerItem">How many voxels one item pays for (1 to 1,000,000); placement pays the ceiling of the
+            added volume divided by it.</param>
+            <param name="Backpack">How many of the item the player carries in the backpack.</param>
+            <param name="MagicChests">How many of the item the connected magic chests hold.</param>
+        </member>
+        <member name="P:Kiln.ToolMaterialStock.Item">
+            <summary>The pool entry's placement item.</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterialStock.TerrainMaterial">
+            <summary>The terrain cell the item places (1 to 127).</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterialStock.VoxelsPerItem">
+            <summary>How many voxels one item pays for (1 to 1,000,000); placement pays the ceiling of the
+            added volume divided by it.</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterialStock.Backpack">
+            <summary>How many of the item the player carries in the backpack.</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterialStock.MagicChests">
+            <summary>How many of the item the connected magic chests hold.</summary>
+        </member>
+        <member name="T:Kiln.ToolMaterialSnapshot">
+            <summary>An immutable, bounded snapshot. It owns every entry and retains no game view. Since 0.2.0-dev.30.5.</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterialSnapshot.Session">
+            <summary>The world/session this observation belongs to.</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterialSnapshot.Revision">
+            <summary>The source observation's revision.</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterialSnapshot.Actor">
+            <summary>The observed player.</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterialSnapshot.Tool">
+            <summary>The family root, never the vanilla root's alias.</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterialSnapshot.SelectedItem">
+            <summary>Null when no owned, in-stock pool entry is selected.</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterialSnapshot.SelectedMaterial">
+            <summary>The selected terrain cell, or null.</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterialSnapshot.Entries">
+            <summary>At most 64 immutable entries, in pool order.</summary>
+        </member>
+        <member name="T:Kiln.ToolMaterials">
+            <summary>Read-only observations of a building tool's selector. Missing sources refuse instead of inventing counts.
+            Since 0.2.0-dev.30.5.</summary>
+        </member>
+        <member name="P:Kiln.ToolMaterials.Available">
+            <summary>True when the qualified per-player, separate-source observation producer is available.</summary>
+        </member>
+        <member name="M:Kiln.ToolMaterials.TrySnapshot(Kiln.EntityId,Kiln.ItemId,Kiln.ToolMaterialSnapshot@)">
+            <summary>Reads an owned observation. False when offline, on the wrong side, outside a session, or when a required
+            symbol/source is missing; <c>Capabilities.Why("tools.material_snapshot")</c> explains capability refusal.</summary>
+        </member>
+    </members>
+</doc>

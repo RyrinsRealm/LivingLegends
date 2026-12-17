@@ -1,0 +1,39 @@
+// M0 experiment 1: a quest given by a vanilla villager (Cade Hawthorn), shown in the game's journal with a marker.
+// Test only; removed before the first release.
+{
+  "format": 1,
+  "npcs": {
+    "cade": { "template": "NPC_Workshop_Carpenter01", "dialogue": "cade_m0" }
+  },
+  "quests": {
+    "m0_errand": {
+      "name": { "en": "Legends test: A Walk for Cade" },
+      "giver": "cade",
+      "steps": [
+        { "id": "walk",
+          "title": { "en": "Walk to the marked spot" },
+          "text": { "en": "Cade wants to know if the ground out there is good for a new workshop." },
+          "site": { "near": "player", "distance": [30, 45] },
+          "objective": { "reach": { "site": true, "radius": 8 } },
+          "marker": { "name": { "en": "Cade's spot" } } },
+        { "id": "report",
+          "title": { "en": "Tell Cade what you found" },
+          "objective": { "talk": { "npc": "cade" } } }
+      ],
+      "rewards": [ { "xp": 50 } ]
+    }
+  },
+  "dialogues": {
+    "cade_m0": {
+      "start": "hello",
+      "nodes": {
+        "hello": { "options": [
+          { "text": { "en": "(Legends test) Need anything?" }, "if": { "quest": "m0_errand", "is": "available" },
+            "do": [ { "start": "m0_errand" } ], "reply": { "en": "Go have a look at that patch of ground for me, would you?" } },
+          { "text": { "en": "(Legends test) The ground looks fine." }, "if": { "step": "m0_errand.report", "is": "active" },
+            "do": [ { "advance": "m0_errand.report" } ], "reply": { "en": "Fine? Fine is my favourite kind of ground." } }
+        ] }
+      }
+    }
+  }
+}

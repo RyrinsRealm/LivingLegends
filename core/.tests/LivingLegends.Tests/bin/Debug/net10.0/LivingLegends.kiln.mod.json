@@ -1,0 +1,21 @@
+{
+  "id": "living-legends",
+  "name": "Living Legends",
+  "version": "1.0.1-rc.1",
+  "description": "The core every Living mod needs: one Options window, one intensity setting, story flags and a first-join welcome. Everything starts off.",
+  "apiVersion": "0.2.62",
+  "side": "both",
+  "clients": "mod",
+  "entryAssembly": "LivingLegends.dll",
+  "boot": true,
+  "exports": [
+    "LivingLegends.dll"
+  ],
+  "kilnBuild": {
+    "version": "0.2.0-dev.33.4+20261214.875e624",
+    "created": "2026-12-14T20:15:06Z",
+    "api": "0.2.62"
+  },
+  "built": "2026-12-17T01:58:42Z",
+  "gate": 1
+}

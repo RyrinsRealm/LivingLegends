@@ -1,0 +1,794 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.Systems</name>
+    </assembly>
+    <members>
+        <member name="T:Kiln.QueryAttribute">
+            <summary>Declares a program of the mod's own over the struct it is on: which components each entity it runs for has
+            (the access lists) and how the game schedules it. The build writes it into the mod's <c>kiln.programs.json</c> (Kiln.Sdk),
+            kiln.world reserves it before the world starts, and <see cref="M:Kiln.Systems.Define``1(System.String,Kiln.ProgramOptions,Kiln.EntityHandler{``0})"/> binds a handler to it. The program is
+            an entity program: it runs once per entity whose archetype matches, on the game's worker threads.</summary>
+            <remarks>Names are the game's component names (<c>"Fuel"</c>, <c>"CurrentTransform"</c>), singletons with their namespace
+            (<c>"impact::AttributeRegistry"</c>). The engine's limits apply (docs/kiln/world.md): at most 8 template, 42 component,
+            64 singleton, 9 other-template, 92 other-entity and 24 event names; a component at most once per access group.</remarks>
+        </member>
+        <member name="P:Kiln.QueryAttribute.Key">
+            <summary>The reservation's key in kiln.programs.json. Default: the struct's full name with <c>.</c> and <c>+</c> as
+            <c>_</c> (<c>MyMod_WateringCanQuery</c>); letters, digits and <c>_</c>, at most 63.</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.Template">
+            <summary>Template data every entity's archetype has (tpl).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.TemplateOptional">
+            <summary>Template data an archetype may have (tplOptional).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.Read">
+            <summary>Components the program reads; every entity has them (read).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.ReadOptional">
+            <summary>Components the program reads when the entity has them (readOptional).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.Write">
+            <summary>Components the program writes; every entity has them (write).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.WriteOptional">
+            <summary>Components the program writes when the entity has them (writeOptional).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.SingletonsRead">
+            <summary>Singletons it reads (singletonsRead).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.SingletonsWrite">
+            <summary>Singletons it writes (singletonsWrite).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.OtherTemplate">
+            <summary>Other entities' template data it reads (otherTpl).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.OtherRead">
+            <summary>Other entities' components it reads (otherRead).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.OtherWrite">
+            <summary>Other entities' components it writes (otherWrite).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.With">
+            <summary>Components an entity must have, not read (with).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.Without">
+            <summary>Components an entity must not have (without).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.AnyOf">
+            <summary>Components of which an entity must have at least one (anyOf).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.EventsIn">
+            <summary>Event streams it reads (eventsIn).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.EventsOut">
+            <summary>Event streams it sends (eventsOut).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.Init">
+            <summary>An INIT program: runs for archetype groups that gained entities (flag init).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.HostOnly">
+            <summary>Runs only where the world is hosted (flag hostOnly).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.Exclusive">
+            <summary>Runs alone (flag exclusive).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.Chunked">
+            <summary>Runs per chunk (flag chunked).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.Pinned">
+            <summary>Runs on the world's own thread (flag pinned).</summary>
+        </member>
+        <member name="P:Kiln.QueryAttribute.Barrier">
+            <summary>A scheduling barrier (flag barrier).</summary>
+        </member>
+        <member name="T:Kiln.IQuery`1">
+            <summary>A query struct of <see cref="M:Kiln.Systems.Define``1(System.String,Kiln.ProgramOptions,Kiln.EntityHandler{``0})"/>: a <c>ref struct</c> with <see cref="T:Kiln.QueryAttribute"/> that
+            makes itself from the program's context for one entity. Its members read and write through that context (what the
+            [Query] lists): <c>context.TryGet&lt;Ecs.Fuel&gt;(out var fuel)</c>, <c>context.TrySet(fuel)</c>.</summary>
+            <typeparam name="TSelf">The query struct itself.</typeparam>
+        </member>
+        <member name="M:Kiln.IQuery`1.Bind(Kiln.EcsProgramContext)">
+            <summary>The query of the entity <paramref name="context"/> is at; valid during its call only.</summary>
+        </member>
+        <member name="T:Kiln.ProgramOptions">
+            <summary>How the game schedules a defined program: the flags of its <see cref="T:Kiln.QueryAttribute"/>, said again where it is
+            bound (the build reserved it with the attribute's; a difference is a mod built from other sources).</summary>
+        </member>
+        <member name="P:Kiln.ProgramOptions.Init">
+            <summary>See <see cref="P:Kiln.QueryAttribute.Init"/>.</summary>
+        </member>
+        <member name="P:Kiln.ProgramOptions.HostOnly">
+            <summary>See <see cref="P:Kiln.QueryAttribute.HostOnly"/>.</summary>
+        </member>
+        <member name="P:Kiln.ProgramOptions.Exclusive">
+            <summary>See <see cref="P:Kiln.QueryAttribute.Exclusive"/>.</summary>
+        </member>
+        <member name="P:Kiln.ProgramOptions.Chunked">
+            <summary>See <see cref="P:Kiln.QueryAttribute.Chunked"/>.</summary>
+        </member>
+        <member name="P:Kiln.ProgramOptions.Pinned">
+            <summary>See <see cref="P:Kiln.QueryAttribute.Pinned"/>.</summary>
+        </member>
+        <member name="P:Kiln.ProgramOptions.Barrier">
+            <summary>See <see cref="P:Kiln.QueryAttribute.Barrier"/>.</summary>
+        </member>
+        <member name="T:Kiln.ProgramRegistration">
+            <summary>The outcome of <see cref="M:Kiln.Systems.Define``1(System.String,Kiln.ProgramOptions,Kiln.EntityHandler{``0})"/>: a bound program, or why not. Dispose unbinds it (the reservation
+            stays, inert, until the server restarts); the mod's unload does too.</summary>
+        </member>
+        <member name="P:Kiln.ProgramRegistration.Ok">
+            <summary>True when the handler is bound to the program reserved at boot.</summary>
+        </member>
+        <member name="P:Kiln.ProgramRegistration.Reason">
+            <summary>Why not: <c>"not reserved at boot: rebuild the mod and restart the server"</c>, or kiln.world's refusal.
+            Null when <see cref="P:Kiln.ProgramRegistration.Ok"/>.</summary>
+        </member>
+        <member name="P:Kiln.ProgramRegistration.Key">
+            <summary>The reservation's key.</summary>
+        </member>
+        <member name="M:Kiln.ProgramRegistration.Dispose">
+            <summary>Unbinds the handler: kiln.world waits until no call of it runs. Tick thread.</summary>
+        </member>
+        <member name="T:Kiln.Systems">
+            <summary>The game's ECS programs, and wraps on them: your code before, after or instead of a program's update, per
+            slice (one archetype group's range of entities) or per entity, in the program's own slot and thread. Handlers run on
+            the game's worker threads (always in the client world, in the server world once a player is in it): no tick-thread
+            API inside them (they throw), per-slice state only, shared state through atomics, <see cref="M:Kiln.Slice.Post(System.Action)"/> for work
+            on the tick thread. One Replace per program. Refused while native SET is loaded.</summary>
+        </member>
+        <member name="F:Kiln.Systems.NotReserved">
+            <summary>The reason a Define whose key kiln.world did not reserve at boot gives.</summary>
+        </member>
+        <member name="M:Kiln.Systems.Define``1(System.String,Kiln.ProgramOptions,Kiln.EntityHandler{``0})">
+            <summary>Binds <paramref name="each"/> to the program the build reserved for query <typeparamref name="T"/> (its
+            <see cref="T:Kiln.QueryAttribute"/>, in the mod's kiln.programs.json): it runs once per matching entity of every step, on
+            the game's worker threads, after every game program it conflicts with. Call in OnLoad. No tick-thread API inside the
+            handler (they throw); <see cref="M:Kiln.Slice.Post(System.Action)"/>-style work goes through the mod's scheduler.</summary>
+            <param name="key">The reservation's key: the [Query]'s <see cref="P:Kiln.QueryAttribute.Key"/>, or the struct's full name
+            with <c>.</c> and <c>+</c> as <c>_</c>.</param>
+            <param name="options">The [Query]'s flags, said again.</param>
+            <param name="each">The per-entity handler.</param>
+            <returns><c>Ok = false</c> with <see cref="F:Kiln.Systems.NotReserved"/>'s text when kiln.world reserved no such program for the mod
+            at boot (a mod built without its [Query] in kiln.programs.json, or loaded after the server started), or with
+            kiln.world's refusal (another binding holds it), or the first list/flags/interval difference from the immutable
+            boot snapshot. A changed declaration requires a server restart; it is refused before publishing the callback.</returns>
+            <exception cref="T:System.ArgumentException">A null or empty key, <typeparamref name="T"/> has no [Query], the key or the
+            options are not the [Query]'s.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>systems.define</c> is off (kiln.world's programs did not resolve on
+            this build).</exception>
+        </member>
+        <member name="M:Kiln.Systems.QueryKey(System.Type,Kiln.QueryAttribute)">
+            <summary>The reservation key of query type <paramref name="type"/> (the rule Kiln.Sdk's KilnPrograms task uses).</summary>
+        </member>
+        <member name="M:Kiln.Systems.Find(System.String,Kiln.WorldKind)">
+            <summary>The program <paramref name="program"/> of that world's table, or null (not in that world, no world yet).</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="program"/> is null or empty.</exception>
+        </member>
+        <member name="M:Kiln.Systems.All(Kiln.WorldKind)">
+            <summary>Every program of that world's table, in table order (empty before the world's first step).</summary>
+        </member>
+        <member name="M:Kiln.Systems.Wrap(System.String,Kiln.WrapOptions)">
+            <summary>A wrap on <paramref name="program"/>: add its stages with <see cref="M:Kiln.ProgramWrap.Before(Kiln.SliceHandler,System.Nullable{System.Int32})"/>,
+            <see cref="M:Kiln.ProgramWrap.After(Kiln.SliceHandler,System.Nullable{System.Int32})"/>, <see cref="M:Kiln.ProgramWrap.Replace(Kiln.SliceHandler)"/>, <see cref="M:Kiln.ProgramWrap.BeforeEach(Kiln.EntityHandler,System.Nullable{System.Int32})"/>
+            and <see cref="M:Kiln.ProgramWrap.AfterEach(Kiln.EntityHandler,System.Nullable{System.Int32})"/> (per entity, also with an <see cref="T:Kiln.EntityViewHandler"/>). Stages apply in the target world's next step and again, by program name, in
+            later worlds of that kind; they go with <see cref="M:Kiln.ProgramWrap.Dispose"/> or when the mod unloads.</summary>
+            <returns><c>Ok = false</c>: the program is not in that world (a client program on a server), native SET is
+            loaded.</returns>
+            <exception cref="T:System.ArgumentException"><paramref name="program"/> is null or empty, or the world is
+            <see cref="F:Kiln.WorldKind.Prediction"/> while <see cref="F:Kiln.Systems.PredictionCapability"/> is off.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>systems.wraps</c> (or <c>systems.wraps.client</c>) is off.</exception>
+        </member>
+        <member name="M:Kiln.Systems.Wrap``1(Kiln.WrapOptions)">
+            <summary>A typed wrap on the program of view <typeparamref name="T"/> (Kiln.Game's <c>Ecs.Programs.*</c>, made from
+            the program catalog of the game build Kiln was built for): the stages of <see cref="M:Kiln.Systems.Wrap(System.String,Kiln.WrapOptions)"/>
+            plus per-entity stages and <see cref="M:Kiln.ProgramWrap`1.AroundEach``1(Kiln.Capture{`0,``0},Kiln.Apply{`0,``0},System.Nullable{System.Int32})"/> that see the typed view. The live
+            descriptor's contract must be the view's: on another game build whose program changed, the wrap is refused.</summary>
+            <returns><c>Ok = false</c>: the program is not in that world, native SET is loaded, or its live descriptor differs
+            from the view's (the reason names each list that changed: <c>"fuel_setup: write list changed: +X -Y"</c>).</returns>
+            <exception cref="T:System.ArgumentException">The view has no name or no contract, or the world is
+            <see cref="F:Kiln.WorldKind.Prediction"/> while <see cref="F:Kiln.Systems.PredictionCapability"/> is off.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>systems.wraps.typed</c> (or <c>systems.wraps.client</c>) is off.</exception>
+        </member>
+        <member name="F:Kiln.Systems.PredictionCapability">
+            <summary>The capability of prediction wraps (<see cref="P:Kiln.WrapOptions.World"/> = <see cref="F:Kiln.WorldKind.Prediction"/>):
+            on where <c>systems.wraps.client</c> is. Since 0.2.0-dev.29.18 (mod API 0.2.10).</summary>
+        </member>
+        <member name="T:Kiln.EntityViewHandler">
+            <summary>A per-entity stage with the entity's components (<see cref="T:Kiln.EntityView"/>): runs once per entity of each
+            slice, on the thread that runs the slice.</summary>
+        </member>
+        <member name="T:Kiln.EntityView">
+            <summary>One entity of a slice inside a per-entity stage, and its components through the program's own slots: the
+            components the program's descriptor lists (<see cref="P:Kiln.SystemInfo.Writes"/> for the written ones). Valid during the
+            call only; on the slice's thread. A write through <see cref="M:Kiln.EntityView.Write``1(System.String)"/> or <see cref="M:Kiln.EntityView.Attribute(System.String)"/> is marked for the
+            save and replication (once per entity and component) and raises <see cref="T:Kiln.ComponentWrittenEvent"/> in the next step
+            when bytes changed. Not for programs whose descriptor uses whole-world lists (kiln.world has no slots for them: every
+            accessor throws).</summary>
+        </member>
+        <member name="P:Kiln.EntityView.Entity">
+            <summary>The entity.</summary>
+        </member>
+        <member name="P:Kiln.EntityView.Row">
+            <summary>Its row in the slice (from 0).</summary>
+        </member>
+        <member name="P:Kiln.EntityView.Step">
+            <summary>The world's step.</summary>
+        </member>
+        <member name="M:Kiln.EntityView.Has(System.String)">
+            <summary>True when the program lists <paramref name="component"/> (any read or write list, or a singleton) and the
+            entity has it now: an optional slot may be absent. Never throws for a name the program does not list.</summary>
+        </member>
+        <member name="M:Kiln.EntityView.Read``1(System.String)">
+            <summary>The entity's <paramref name="component"/> to read (<c>"CurrentTransform"</c>, or a singleton such as
+            <c>"impact::AttributeRegistry"</c>): a reference into the game's storage.</summary>
+            <typeparam name="T">The component's layout (Kiln.Game's structs, <c>Kiln.Game.CurrentTransform</c>); at most the
+            component's reflected size.</typeparam>
+            <exception cref="T:System.InvalidOperationException">The program does not list it; an optional one the entity lacks;
+            <typeparamref name="T"/> is larger than the component on this build.</exception>
+        </member>
+        <member name="M:Kiln.EntityView.Write``1(System.String)">
+            <summary>The entity's <paramref name="component"/> to write (a write list of the program): a reference into the
+            game's storage. The first use per entity and component in the stage marks it for the save and replication (the
+            game's own MarkWritten); the stage's change raises <see cref="T:Kiln.ComponentWrittenEvent"/> in the next step. In the
+            prediction storage and a client world a write record without a tracker is written unmarked, as the game's own
+            update does there (the prediction storage's records have none).</summary>
+            <typeparam name="T">The component's layout; at most the component's reflected size.</typeparam>
+            <exception cref="T:System.InvalidOperationException">The program does not write it; an optional one the entity lacks;
+            <typeparamref name="T"/> is larger than the component on this build; in the server world, the write cannot be
+            marked.</exception>
+        </member>
+        <member name="M:Kiln.EntityView.Attribute(System.String)">
+            <summary>An attribute component the program writes (<c>"Fuel"</c>, <c>"Health"</c>, <c>"Stamina"</c>): its slots,
+            written like <see cref="M:Kiln.EntityView.Write``1(System.String)"/>; <see cref="M:Kiln.Attribute32.Changed"/> runs the game's formulas after a change.</summary>
+            <exception cref="T:System.ArgumentException">Not an attribute write slot, or its value storage is outside the component.</exception>
+            <exception cref="T:System.InvalidOperationException">Attribute validation is unavailable on this build.</exception>
+        </member>
+        <member name="P:Kiln.EntityView.Program">
+            <summary>The program whose slice this entity is of.</summary>
+        </member>
+        <member name="T:Kiln.Attribute32">
+            <summary>An attribute component (Health, Stamina, Mana, Fuel, Level ...) through a program wrap's write slot: the
+            game's block <c>{u32 root id, u16 storage offset, u8 flags (bit 0: has values), u8 count}</c> and its signed 32-bit
+            slots. Which slot is which is the attribute's own: Fuel <c>[0]</c> current units, <c>[1]</c> the maximum; Health
+            <c>[0]</c> current, <c>[1]</c> minimum, <c>[7]</c> maximum (docs/re/combat.md, docs/re/items.md). Valid during the
+            per-entity call only.</summary>
+        </member>
+        <member name="P:Kiln.Attribute32.Component">
+            <summary>The component's name.</summary>
+        </member>
+        <member name="P:Kiln.Attribute32.RootId">
+            <summary>The attribute group's root id (the block's first word).</summary>
+        </member>
+        <member name="P:Kiln.Attribute32.HasValues">
+            <summary>True when the block holds values (flag bit 0): the game skips an attribute without them.</summary>
+        </member>
+        <member name="P:Kiln.Attribute32.Count">
+            <summary>How many slots (the block's count, within the component's size).</summary>
+        </member>
+        <member name="P:Kiln.Attribute32.Values">
+            <summary>The slots.</summary>
+        </member>
+        <member name="P:Kiln.Attribute32.Item(System.Int32)">
+            <summary>Slot <paramref name="slot"/>.</summary>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="slot"/> is not below <see cref="P:Kiln.Attribute32.Count"/>.</exception>
+        </member>
+        <member name="M:Kiln.Attribute32.Changed">
+            <summary>Runs the game's attribute formulas on the component after you changed a slot (clamps to the maximum,
+            derived values), with the program's own <c>impact::AttributeRegistry</c>, as the game's own writers do.</summary>
+            <exception cref="T:System.InvalidOperationException">The program does not declare <c>impact::AttributeRegistry</c>, the
+            block holds no values, the formulas are not known on this build, or they faulted.</exception>
+        </member>
+        <member name="T:Kiln.ProgramLists">
+            <summary>A program's descriptor lists by name (kiln.world's directory), per world kind and program name; and the
+            lookups of a component name in them.</summary>
+        </member>
+        <member name="P:Kiln.ProgramLists.Complete">
+            <summary>False when kiln.world could not answer for one of the lists (no directory at this moment: a read inside
+            the game's step that gave up after its bound, a world going away). Never kept in the session's cache.</summary>
+        </member>
+        <member name="M:Kiln.ProgramLists.Reset">
+            <summary>Tests: forget every program.</summary>
+        </member>
+        <member name="P:Kiln.ProgramLists.Contract">
+            <summary>The live descriptor's contract in this world session (kiln.world's game_program_contract, asked until it
+            answers), or null when kiln.world cannot say (<see cref="P:Kiln.ProgramLists.ContractUnread"/>: not now, asked again next time).</summary>
+        </member>
+        <member name="P:Kiln.ProgramLists.ContractUnread">
+            <summary>True when the last <see cref="P:Kiln.ProgramLists.Contract"/> read had no answer (no directory at that moment).</summary>
+        </member>
+        <member name="T:Kiln.ViewContext">
+            <summary>One per-entity stage call (one slice, one thread): the program's lists, and the writes made through views,
+            each marked once per entity and component and compared when the stage is done with the entity.</summary>
+        </member>
+        <member name="T:Kiln.WrapWrites">
+            <summary>The changes program wraps made, per step per entity and component: queued on the slice threads, raised as
+            <see cref="T:Kiln.ComponentWrittenEvent"/> on the tick thread (first "before", last "after", every writer once).</summary>
+        </member>
+        <member name="M:Kiln.WrapWrites.Flush">
+            <summary>Tick thread (the wraps' service tick): one event per step, entity and component.</summary>
+        </member>
+        <member name="P:Kiln.WrapWrites.Waiting">
+            <summary>How many wait for the tick thread.</summary>
+        </member>
+        <member name="M:Kiln.WrapWrites.Reset">
+            <summary>Tests: forget what waits.</summary>
+        </member>
+        <member name="P:Kiln.SystemsNative.T">
+            <summary>The table, or null when kiln.world v4 is not here.</summary>
+        </member>
+        <member name="M:Kiln.SystemsNative.Reset">
+            <summary>Tests: ask for the table again.</summary>
+        </member>
+        <member name="T:Kiln.Slice">
+            <summary>What a slice stage gets: the slice (one archetype group's range of the program's entities), valid during
+            the call only. On the slice's thread.</summary>
+        </member>
+        <member name="P:Kiln.Slice.Count">
+            <summary>Entities in the slice (0 for a SYSTEM program).</summary>
+        </member>
+        <member name="P:Kiln.Slice.Step">
+            <summary>The world's step.</summary>
+        </member>
+        <member name="P:Kiln.Slice.IsWorldThread">
+            <summary>True on the world's own thread, false on a game task worker.</summary>
+        </member>
+        <member name="P:Kiln.Slice.World">
+            <summary>The wrap's world.</summary>
+        </member>
+        <member name="P:Kiln.Slice.Program">
+            <summary>The program's name.</summary>
+        </member>
+        <member name="M:Kiln.Slice.EntityAt(System.Int32)">
+            <summary>The id of the slice's entity at <paramref name="row"/> (from 0).</summary>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="row"/> is not within the slice.</exception>
+        </member>
+        <member name="M:Kiln.Slice.RunOriginal">
+            <summary>Inside a Replace: runs the game's update for this slice, once.</summary>
+            <exception cref="T:System.InvalidOperationException">Not a Replace, or it ran already.</exception>
+        </member>
+        <member name="M:Kiln.Slice.Post(System.Action)">
+            <summary>Runs <paramref name="action"/> on the tick thread before the next step, in your mod (the only way to use a
+            tick-thread API from a stage).</summary>
+        </member>
+        <member name="T:Kiln.ProgramWrap">
+            <summary>A wrap on one program of one world (<see cref="M:Kiln.Systems.Wrap(System.String,Kiln.WrapOptions)"/>): its stages, their state and counters.
+            Dispose removes every stage.</summary>
+        </member>
+        <member name="P:Kiln.ProgramWrap.Program">
+            <summary>The program's name.</summary>
+        </member>
+        <member name="P:Kiln.ProgramWrap.World">
+            <summary>The wrap's world.</summary>
+        </member>
+        <member name="E:Kiln.ProgramWrap.Disabled">
+            <summary>Raised on the tick thread when one of the wrap's stages is turned off: a fault, its budget (1 ms per
+            slice, 10 slices in a row over it), an exception, native SET.</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap.Before(Kiln.SliceHandler,System.Nullable{System.Int32})">
+            <summary>A stage before the game's update (priorities high to low; ties in the order made).</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap.After(Kiln.SliceHandler,System.Nullable{System.Int32})">
+            <summary>A stage after the game's update (the exact reverse of the Before order).</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap.BeforeEach(Kiln.EntityHandler,System.Nullable{System.Int32})">
+            <summary>Per entity before the game's update: <paramref name="handler"/> runs for every entity of each slice.</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap.AfterEach(Kiln.EntityHandler,System.Nullable{System.Int32})">
+            <summary>Per entity after the game's update.</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap.BeforeEach(Kiln.EntityViewHandler,System.Nullable{System.Int32})">
+            <summary>Per entity before the game's update, with the entity's components (<see cref="T:Kiln.EntityView"/>): read what
+            the program reads, write what it writes. Writes are marked for the save and replication and raise
+            <see cref="T:Kiln.ComponentWrittenEvent"/> (<c>Writer</c> <c>"&lt;modid&gt;/wrap:&lt;program&gt;"</c>) in the next step.</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap.AfterEach(Kiln.EntityViewHandler,System.Nullable{System.Int32})">
+            <summary>Per entity after the game's update, with the entity's components (see the other
+            <see cref="M:Kiln.ProgramWrap.BeforeEach(Kiln.EntityViewHandler,System.Nullable{System.Int32})"/>).</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap.Replace(Kiln.SliceHandler)">
+            <summary>Instead of the game's update; call <see cref="M:Kiln.Slice.RunOriginal"/> to run it. One per program.</summary>
+            <returns><c>Ok = false</c> when another mod replaces the program (named in the reason).</returns>
+        </member>
+        <member name="M:Kiln.ProgramWrap.When(System.Func{Kiln.SliceInfo,System.Boolean})">
+            <summary>Runs the stages only on slices <paramref name="filter"/> accepts (called per slice, on its thread).</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap.WhenArchetype(System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String})">
+            <summary>Runs the stages only on slices whose archetype has every component of <paramref name="has"/> and none of
+            <paramref name="lacks"/>; decided once per archetype and world.</summary>
+            <exception cref="T:System.ArgumentException">A name is null or empty.</exception>
+        </member>
+        <member name="P:Kiln.ProgramWrap.State">
+            <summary>The wrap's state: <see cref="F:Kiln.WrapState.Active"/> while a stage is in the chain, Pending until then,
+            Removed after Dispose, Refused when every stage was refused.</summary>
+        </member>
+        <member name="P:Kiln.ProgramWrap.Stats">
+            <summary>What the wrap's stages did so far.</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap.Dispose">
+            <summary>Removes every stage: no stage call starts after this returns.</summary>
+        </member>
+        <member name="T:Kiln.ManagedStage">
+            <summary>One stage of a wrap: a native kiln.world wrap whose user data is this object.</summary>
+        </member>
+        <member name="T:Kiln.SystemInfo">
+            <summary>One of the game's ECS programs in one world's program table.</summary>
+            <param name="Name">Its name: <c>"fuel_setup"</c>. Names last; indices move between game builds.</param>
+            <param name="Index">Its position in that world's table now.</param>
+            <param name="World">The world whose table it is in.</param>
+            <param name="Flags">The descriptor's flags (0x1 a client program, 0x4 SYSTEM, 0x8 INIT, 0x200 CHUNKED, ...).</param>
+            <param name="UpdateRva">Its update in the game's image (0: none in this world).</param>
+            <param name="Runs">True when it has an update in this world (a client program on a server has none).</param>
+            <param name="Writes">The components its descriptor writes (write and optional write lists).</param>
+            <param name="Wraps">The managed wraps on it now. A client world's program lists its prediction wraps too
+            (<see cref="P:Kiln.WrapInfo.World"/> = <see cref="F:Kiln.WorldKind.Prediction"/>, since 0.2.0-dev.29.18).</param>
+        </member>
+        <member name="M:Kiln.SystemInfo.#ctor(System.String,System.Int32,Kiln.WorldKind,System.UInt32,System.UInt64,System.Boolean,System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{Kiln.WrapInfo})">
+            <summary>One of the game's ECS programs in one world's program table.</summary>
+            <param name="Name">Its name: <c>"fuel_setup"</c>. Names last; indices move between game builds.</param>
+            <param name="Index">Its position in that world's table now.</param>
+            <param name="World">The world whose table it is in.</param>
+            <param name="Flags">The descriptor's flags (0x1 a client program, 0x4 SYSTEM, 0x8 INIT, 0x200 CHUNKED, ...).</param>
+            <param name="UpdateRva">Its update in the game's image (0: none in this world).</param>
+            <param name="Runs">True when it has an update in this world (a client program on a server has none).</param>
+            <param name="Writes">The components its descriptor writes (write and optional write lists).</param>
+            <param name="Wraps">The managed wraps on it now. A client world's program lists its prediction wraps too
+            (<see cref="P:Kiln.WrapInfo.World"/> = <see cref="F:Kiln.WorldKind.Prediction"/>, since 0.2.0-dev.29.18).</param>
+        </member>
+        <member name="P:Kiln.SystemInfo.Name">
+            <summary>Its name: <c>"fuel_setup"</c>. Names last; indices move between game builds.</summary>
+        </member>
+        <member name="P:Kiln.SystemInfo.Index">
+            <summary>Its position in that world's table now.</summary>
+        </member>
+        <member name="P:Kiln.SystemInfo.World">
+            <summary>The world whose table it is in.</summary>
+        </member>
+        <member name="P:Kiln.SystemInfo.Flags">
+            <summary>The descriptor's flags (0x1 a client program, 0x4 SYSTEM, 0x8 INIT, 0x200 CHUNKED, ...).</summary>
+        </member>
+        <member name="P:Kiln.SystemInfo.UpdateRva">
+            <summary>Its update in the game's image (0: none in this world).</summary>
+        </member>
+        <member name="P:Kiln.SystemInfo.Runs">
+            <summary>True when it has an update in this world (a client program on a server has none).</summary>
+        </member>
+        <member name="P:Kiln.SystemInfo.Writes">
+            <summary>The components its descriptor writes (write and optional write lists).</summary>
+        </member>
+        <member name="P:Kiln.SystemInfo.Wraps">
+            <summary>The managed wraps on it now. A client world's program lists its prediction wraps too
+            (<see cref="P:Kiln.WrapInfo.World"/> = <see cref="F:Kiln.WorldKind.Prediction"/>, since 0.2.0-dev.29.18).</summary>
+        </member>
+        <member name="T:Kiln.WrapInfo">
+            <summary>One managed stage on a program.</summary>
+            <param name="Mod">The id of the mod that made the wrap ("kiln" outside mod code).</param>
+            <param name="Program">The name of the program the stage is on.</param>
+            <param name="World">The world the wrap targets.</param>
+            <param name="Stage">Where the stage runs relative to the game's update.</param>
+            <param name="Priority">The stage's priority; higher runs first among the Befores.</param>
+            <param name="State">Where the stage is in its lifetime.</param>
+            <param name="PerEntity">True for a per-entity stage, false for a slice stage.</param>
+        </member>
+        <member name="M:Kiln.WrapInfo.#ctor(System.String,System.String,Kiln.WorldKind,Kiln.WrapStage,System.Int32,Kiln.WrapState,System.Boolean)">
+            <summary>One managed stage on a program.</summary>
+            <param name="Mod">The id of the mod that made the wrap ("kiln" outside mod code).</param>
+            <param name="Program">The name of the program the stage is on.</param>
+            <param name="World">The world the wrap targets.</param>
+            <param name="Stage">Where the stage runs relative to the game's update.</param>
+            <param name="Priority">The stage's priority; higher runs first among the Befores.</param>
+            <param name="State">Where the stage is in its lifetime.</param>
+            <param name="PerEntity">True for a per-entity stage, false for a slice stage.</param>
+        </member>
+        <member name="P:Kiln.WrapInfo.Mod">
+            <summary>The id of the mod that made the wrap ("kiln" outside mod code).</summary>
+        </member>
+        <member name="P:Kiln.WrapInfo.Program">
+            <summary>The name of the program the stage is on.</summary>
+        </member>
+        <member name="P:Kiln.WrapInfo.World">
+            <summary>The world the wrap targets.</summary>
+        </member>
+        <member name="P:Kiln.WrapInfo.Stage">
+            <summary>Where the stage runs relative to the game's update.</summary>
+        </member>
+        <member name="P:Kiln.WrapInfo.Priority">
+            <summary>The stage's priority; higher runs first among the Befores.</summary>
+        </member>
+        <member name="P:Kiln.WrapInfo.State">
+            <summary>Where the stage is in its lifetime.</summary>
+        </member>
+        <member name="P:Kiln.WrapInfo.PerEntity">
+            <summary>True for a per-entity stage, false for a slice stage.</summary>
+        </member>
+        <member name="T:Kiln.WrapStage">
+            <summary>Where a stage runs relative to the game's update.</summary>
+        </member>
+        <member name="F:Kiln.WrapStage.Before">
+            <summary>Before the update (high priority first).</summary>
+        </member>
+        <member name="F:Kiln.WrapStage.Replace">
+            <summary>Instead of the update; at most one per program.</summary>
+        </member>
+        <member name="F:Kiln.WrapStage.After">
+            <summary>After the update (in the exact reverse order of the Befores).</summary>
+        </member>
+        <member name="T:Kiln.WrapState">
+            <summary>A wrap's lifetime: made at once, applied in the target world's next step, removed in the step after a
+            Dispose.</summary>
+        </member>
+        <member name="F:Kiln.WrapState.Pending">
+            <summary>Waits for the target world's next step (or for the next world of that kind).</summary>
+        </member>
+        <member name="F:Kiln.WrapState.Active">
+            <summary>In the program's chain.</summary>
+        </member>
+        <member name="F:Kiln.WrapState.Removed">
+            <summary>Gone for good (disposed, its mod unloaded, native SET loaded).</summary>
+        </member>
+        <member name="F:Kiln.WrapState.Refused">
+            <summary>Never applied (another tool swapped the program, the program is not in that world).</summary>
+        </member>
+        <member name="T:Kiln.WrapOptions">
+            <summary>Which world a wrap targets.</summary>
+        </member>
+        <member name="P:Kiln.WrapOptions.World">
+            <summary>The world (default the server world). <see cref="F:Kiln.WorldKind.Client"/> needs capability
+            <c>systems.wraps.client</c>. <see cref="F:Kiln.WorldKind.Prediction"/> (since 0.2.0-dev.29.18, mod API 0.2.10) needs
+            capability <c>systems.wraps.prediction</c>: the stages run on the prediction storage's slices of a program of the
+            client world's table (the prediction storage has no table of its own), Before and After only, on a program the
+            prediction storage steps (descriptor flags without 0x1, 0x10 and 0x40). Where that capability is off a prediction
+            wrap throws <see cref="T:System.ArgumentException"/>, as before 0.2.0-dev.29.18.</summary>
+        </member>
+        <member name="P:Kiln.WrapOptions.Priority">
+            <summary>The priority of the stages whose call gives none.</summary>
+        </member>
+        <member name="T:Kiln.WrapResult`1">
+            <summary>The outcome of making a wrap or a Replace stage.</summary>
+            <param name="Ok">True when the wrap was made.</param>
+            <param name="Reason">Why not: another mod replaces the program (named), the program is not in that world, native SET
+            is loaded. Null when <paramref name="Ok"/>.</param>
+            <param name="Wrap">The wrap; null when not <paramref name="Ok"/>.</param>
+        </member>
+        <member name="M:Kiln.WrapResult`1.#ctor(System.Boolean,System.String,`0)">
+            <summary>The outcome of making a wrap or a Replace stage.</summary>
+            <param name="Ok">True when the wrap was made.</param>
+            <param name="Reason">Why not: another mod replaces the program (named), the program is not in that world, native SET
+            is loaded. Null when <paramref name="Ok"/>.</param>
+            <param name="Wrap">The wrap; null when not <paramref name="Ok"/>.</param>
+        </member>
+        <member name="P:Kiln.WrapResult`1.Ok">
+            <summary>True when the wrap was made.</summary>
+        </member>
+        <member name="P:Kiln.WrapResult`1.Reason">
+            <summary>Why not: another mod replaces the program (named), the program is not in that world, native SET
+            is loaded. Null when <paramref name="Ok"/>.</summary>
+        </member>
+        <member name="P:Kiln.WrapResult`1.Wrap">
+            <summary>The wrap; null when not <paramref name="Ok"/>.</summary>
+        </member>
+        <member name="T:Kiln.WrapStats">
+            <summary>What a stage did so far, summed over its stages.</summary>
+            <param name="Slices">How many slices the stages ran in.</param>
+            <param name="Entities">How many entities were in those slices.</param>
+            <param name="Microseconds">The time spent in the stages, in microseconds.</param>
+            <param name="Faults">How many times a stage faulted or threw.</param>
+            <param name="Overruns">How many slices ran over the stage's budget (1 ms per slice).</param>
+            <param name="Threads">How many distinct threads the stages ran on (counted up to 16; the highest of any one
+            stage).</param>
+        </member>
+        <member name="M:Kiln.WrapStats.#ctor(System.Int64,System.Int64,System.Double,System.Int64,System.Int64,System.Int32)">
+            <summary>What a stage did so far, summed over its stages.</summary>
+            <param name="Slices">How many slices the stages ran in.</param>
+            <param name="Entities">How many entities were in those slices.</param>
+            <param name="Microseconds">The time spent in the stages, in microseconds.</param>
+            <param name="Faults">How many times a stage faulted or threw.</param>
+            <param name="Overruns">How many slices ran over the stage's budget (1 ms per slice).</param>
+            <param name="Threads">How many distinct threads the stages ran on (counted up to 16; the highest of any one
+            stage).</param>
+        </member>
+        <member name="P:Kiln.WrapStats.Slices">
+            <summary>How many slices the stages ran in.</summary>
+        </member>
+        <member name="P:Kiln.WrapStats.Entities">
+            <summary>How many entities were in those slices.</summary>
+        </member>
+        <member name="P:Kiln.WrapStats.Microseconds">
+            <summary>The time spent in the stages, in microseconds.</summary>
+        </member>
+        <member name="P:Kiln.WrapStats.Faults">
+            <summary>How many times a stage faulted or threw.</summary>
+        </member>
+        <member name="P:Kiln.WrapStats.Overruns">
+            <summary>How many slices ran over the stage's budget (1 ms per slice).</summary>
+        </member>
+        <member name="P:Kiln.WrapStats.Threads">
+            <summary>How many distinct threads the stages ran on (counted up to 16; the highest of any one
+            stage).</summary>
+        </member>
+        <member name="P:Kiln.WrapStats.ArchetypeSkips">
+            <summary>Slices a <see cref="M:Kiln.ProgramWrap.WhenArchetype(System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String})"/> filter left to the game because the entity map changed
+            under its archetype read three times in a row (kiln.log says so once per stage). Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="T:Kiln.WrapDisabledEvent">
+            <summary>A stage was turned off: it faulted, overran its budget 10 slices in a row, threw, or native SET came.
+            Raised on the tick thread.</summary>
+            <param name="Program">The name of the program the stage is on.</param>
+            <param name="Mod">The id of the mod that made the wrap ("kiln" outside mod code).</param>
+            <param name="Stage">The stage that was turned off.</param>
+            <param name="Reason">Why, in words: a fault (with its exception code), "budget", the exception the stage threw,
+            "native SET loaded", or the reason the stage was refused.</param>
+        </member>
+        <member name="M:Kiln.WrapDisabledEvent.#ctor(System.String,System.String,Kiln.WrapStage,System.String)">
+            <summary>A stage was turned off: it faulted, overran its budget 10 slices in a row, threw, or native SET came.
+            Raised on the tick thread.</summary>
+            <param name="Program">The name of the program the stage is on.</param>
+            <param name="Mod">The id of the mod that made the wrap ("kiln" outside mod code).</param>
+            <param name="Stage">The stage that was turned off.</param>
+            <param name="Reason">Why, in words: a fault (with its exception code), "budget", the exception the stage threw,
+            "native SET loaded", or the reason the stage was refused.</param>
+        </member>
+        <member name="P:Kiln.WrapDisabledEvent.Program">
+            <summary>The name of the program the stage is on.</summary>
+        </member>
+        <member name="P:Kiln.WrapDisabledEvent.Mod">
+            <summary>The id of the mod that made the wrap ("kiln" outside mod code).</summary>
+        </member>
+        <member name="P:Kiln.WrapDisabledEvent.Stage">
+            <summary>The stage that was turned off.</summary>
+        </member>
+        <member name="P:Kiln.WrapDisabledEvent.Reason">
+            <summary>Why, in words: a fault (with its exception code), "budget", the exception the stage threw,
+            "native SET loaded", or the reason the stage was refused.</summary>
+        </member>
+        <member name="T:Kiln.SliceInfo">
+            <summary>What a slice filter sees (<see cref="M:Kiln.ProgramWrap.When(System.Func{Kiln.SliceInfo,System.Boolean})"/>). <paramref name="Layout"/> is the slice's
+            archetype key (0 when not known).</summary>
+            <param name="Program">The program's name.</param>
+            <param name="World">The world the slice is in.</param>
+            <param name="Count">Entities in the slice (0 for a SYSTEM program).</param>
+            <param name="Step">The world's step.</param>
+            <param name="OnWorldThread">True on the world's own thread, false on a game task worker.</param>
+            <param name="Layout">The slice's archetype key; 0 when not known.</param>
+        </member>
+        <member name="M:Kiln.SliceInfo.#ctor(System.String,Kiln.WorldKind,System.Int32,System.UInt64,System.Boolean,System.IntPtr)">
+            <summary>What a slice filter sees (<see cref="M:Kiln.ProgramWrap.When(System.Func{Kiln.SliceInfo,System.Boolean})"/>). <paramref name="Layout"/> is the slice's
+            archetype key (0 when not known).</summary>
+            <param name="Program">The program's name.</param>
+            <param name="World">The world the slice is in.</param>
+            <param name="Count">Entities in the slice (0 for a SYSTEM program).</param>
+            <param name="Step">The world's step.</param>
+            <param name="OnWorldThread">True on the world's own thread, false on a game task worker.</param>
+            <param name="Layout">The slice's archetype key; 0 when not known.</param>
+        </member>
+        <member name="P:Kiln.SliceInfo.Program">
+            <summary>The program's name.</summary>
+        </member>
+        <member name="P:Kiln.SliceInfo.World">
+            <summary>The world the slice is in.</summary>
+        </member>
+        <member name="P:Kiln.SliceInfo.Count">
+            <summary>Entities in the slice (0 for a SYSTEM program).</summary>
+        </member>
+        <member name="P:Kiln.SliceInfo.Step">
+            <summary>The world's step.</summary>
+        </member>
+        <member name="P:Kiln.SliceInfo.OnWorldThread">
+            <summary>True on the world's own thread, false on a game task worker.</summary>
+        </member>
+        <member name="P:Kiln.SliceInfo.Layout">
+            <summary>The slice's archetype key; 0 when not known.</summary>
+        </member>
+        <member name="T:Kiln.SliceHandler">
+            <summary>A slice stage: runs once per slice of the program, on the thread that runs the slice.</summary>
+        </member>
+        <member name="T:Kiln.EntityHandler">
+            <summary>A per-entity stage: runs once per entity of each slice, on the thread that runs the slice.</summary>
+        </member>
+        <member name="T:Kiln.IGameProgram`1">
+            <summary>A typed view of one of the game's ECS programs: Kiln.Game generates one per program of the program catalog
+            (<c>Kiln.Ecs.Programs.FuelSetup</c> for <c>fuel_setup</c>), with a property for each component its descriptor lists
+            that the type dump has a layout for. Used through <see cref="M:Kiln.Systems.Wrap``1(Kiln.WrapOptions)"/>; a view is valid during
+            its per-entity call only.</summary>
+            <typeparam name="TSelf">The view itself.</typeparam>
+        </member>
+        <member name="P:Kiln.IGameProgram`1.Name">
+            <summary>The program's name (<c>"fuel_setup"</c>).</summary>
+        </member>
+        <member name="P:Kiln.IGameProgram`1.Contract">
+            <summary>FNV-1a-32 of the program's contract text (its 21 access lists, three masks, flags and interval, chapter 06a
+            9.7), as the catalog the view was made from says. <see cref="M:Kiln.Systems.Wrap``1(Kiln.WrapOptions)"/> refuses a program whose
+            live descriptor has another.</summary>
+        </member>
+        <member name="P:Kiln.IGameProgram`1.Lists">
+            <summary>The contract text the view was made from, without its empty lists (one <c>list=names</c> line each, then
+            the masks, flags and interval): what a refusal compares the live descriptor with.</summary>
+        </member>
+        <member name="M:Kiln.IGameProgram`1.Bind(Kiln.EntityView)">
+            <summary>The view of one entity of a per-entity stage.</summary>
+            <exception cref="T:System.InvalidOperationException"><paramref name="entity"/> is of another program, or that program's live
+            descriptor does not have the view's contract.</exception>
+        </member>
+        <member name="T:Kiln.EntityHandler`1">
+            <summary>A typed per-entity stage: runs once per entity of each slice, on the thread that runs the slice.</summary>
+        </member>
+        <member name="T:Kiln.Capture`2">
+            <summary>What <see cref="M:Kiln.ProgramWrap`1.AroundEach``1(Kiln.Capture{`0,``0},Kiln.Apply{`0,``0},System.Nullable{System.Int32})"/> keeps of an entity before the game's update.</summary>
+        </member>
+        <member name="T:Kiln.Apply`2">
+            <summary>What <see cref="M:Kiln.ProgramWrap`1.AroundEach``1(Kiln.Capture{`0,``0},Kiln.Apply{`0,``0},System.Nullable{System.Int32})"/> does with an entity after the game's update, with what
+            its capture kept before it.</summary>
+        </member>
+        <member name="T:Kiln.ProgramWrap`1">
+            <summary>A typed wrap (<see cref="M:Kiln.Systems.Wrap``1(Kiln.WrapOptions)"/>): the stages of <see cref="T:Kiln.ProgramWrap"/> plus
+            per-entity stages that see the program's typed view <typeparamref name="T"/>, and <see cref="M:Kiln.ProgramWrap`1.AroundEach``1(Kiln.Capture{`0,``0},Kiln.Apply{`0,``0},System.Nullable{System.Int32})"/>.
+            Dispose removes every stage.</summary>
+        </member>
+        <member name="P:Kiln.ProgramWrap`1.Untyped">
+            <summary>The untyped wrap under this one (the same stages).</summary>
+        </member>
+        <member name="P:Kiln.ProgramWrap`1.Program">
+            <summary>The program's name.</summary>
+        </member>
+        <member name="P:Kiln.ProgramWrap`1.World">
+            <summary>The wrap's world.</summary>
+        </member>
+        <member name="P:Kiln.ProgramWrap`1.State">
+            <summary>See <see cref="P:Kiln.ProgramWrap.State"/>.</summary>
+        </member>
+        <member name="P:Kiln.ProgramWrap`1.Stats">
+            <summary>See <see cref="P:Kiln.ProgramWrap.Stats"/>.</summary>
+        </member>
+        <member name="E:Kiln.ProgramWrap`1.Disabled">
+            <summary>See <see cref="E:Kiln.ProgramWrap.Disabled"/>.</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap`1.Before(Kiln.SliceHandler,System.Nullable{System.Int32})">
+            <summary>A slice stage before the game's update (see <see cref="M:Kiln.ProgramWrap.Before(Kiln.SliceHandler,System.Nullable{System.Int32})"/>).</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap`1.After(Kiln.SliceHandler,System.Nullable{System.Int32})">
+            <summary>A slice stage after the game's update (see <see cref="M:Kiln.ProgramWrap.After(Kiln.SliceHandler,System.Nullable{System.Int32})"/>).</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap`1.BeforeEach(Kiln.EntityHandler{`0},System.Nullable{System.Int32})">
+            <summary>Per entity before the game's update, with the entity's typed view: read what the program reads, write what
+            it writes (marked for the save and replication; <see cref="T:Kiln.ComponentWrittenEvent"/> in the next step).</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap`1.AfterEach(Kiln.EntityHandler{`0},System.Nullable{System.Int32})">
+            <summary>Per entity after the game's update, with the entity's typed view.</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap`1.AroundEach``1(Kiln.Capture{`0,``0},Kiln.Apply{`0,``0},System.Nullable{System.Int32})">
+            <summary>Around the game's update, per entity: <paramref name="capture"/> runs for every entity of the slice before
+            the update (one <typeparamref name="TSnap"/> per entity, kept for this slice only), the update runs, then
+            <paramref name="apply"/> runs for every entity with what its capture kept: compensation for a program whose effect
+            you scale or undo (chapter 06a 9.6). One Before and one After stage at <paramref name="priority"/>: an onion around
+            the higher priorities' stages. A capture that throws turns both off; the slice's snapshots are dropped, the
+            update runs as the game's.</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap`1.Replace(Kiln.SliceHandler)">
+            <summary>Instead of the game's update (see <see cref="M:Kiln.ProgramWrap.Replace(Kiln.SliceHandler)"/>).</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap`1.When(System.Func{Kiln.SliceInfo,System.Boolean})">
+            <summary>See <see cref="M:Kiln.ProgramWrap.When(System.Func{Kiln.SliceInfo,System.Boolean})"/>.</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap`1.WhenArchetype(System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String})">
+            <summary>See <see cref="M:Kiln.ProgramWrap.WhenArchetype(System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String})"/>.</summary>
+        </member>
+        <member name="M:Kiln.ProgramWrap`1.Dispose">
+            <summary>Removes every stage: no stage call starts after this returns.</summary>
+        </member>
+        <member name="T:Kiln.IAround">
+            <summary>The two stages of an AroundEach: what a slice needs before its iteration and after it.</summary>
+        </member>
+        <member name="M:Kiln.IAround.Begin(Kiln.WrapStage,Kiln.SystemsNative.Slice*)">
+            <summary>Before the stage's iteration of slice <paramref name="s"/>. False: nothing to do (an After without a
+            capture of this slice on this thread).</summary>
+        </member>
+        <member name="M:Kiln.IAround.End(Kiln.WrapStage,System.Boolean)">
+            <summary>After it (also when a handler threw: <paramref name="ok"/> false).</summary>
+        </member>
+        <member name="T:Kiln.Contracts">
+            <summary>What a typed wrap's refusal says: the lists (and masks, flags, interval) a live descriptor's contract text
+            has otherwise than the view's (chapter 06a 9.7's text, one <c>key=value</c> line each).</summary>
+        </member>
+    </members>
+</doc>

@@ -1,0 +1,99 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.DevTools</name>
+    </assembly>
+    <members>
+        <member name="T:Kiln.KilnDevTools">
+            <summary>Started at the first service tick (or by <see cref="M:Kiln.KilnDevTools.Start"/>): registers the commands and, in the game,
+            the windows.</summary>
+        </member>
+        <member name="M:Kiln.KilnDevTools.Start">
+            <summary>Registers the commands (once). Safe to call from any mod.</summary>
+        </member>
+        <member name="M:Kiln.KilnDevTools.PumpPanels">
+            <summary>Tick thread: refreshes the views of open windows (closed windows cost one bool read each).</summary>
+        </member>
+        <member name="M:Kiln.KilnDevTools.InfoCommands(Kiln.LiteralNode)">
+            <summary>Text forms of the views for the console and servers: /devtools bindings|hooks|status|log|resources.
+            <c>/devtools</c> is reachable from chat on a dedicated server, so the server's log (player names, addresses),
+            its state files (paths, mods) and resource listings (a full scan per call) are Admin.</summary>
+        </member>
+        <member name="T:Kiln.DevToolsStartup">
+            <summary>Started at the first service tick by Kiln (the AutoStart list in Kiln.Api).</summary>
+        </member>
+        <member name="T:Kiln.RowLevel">
+            <summary>Severity of a row, drawn green/white/yellow/red.</summary>
+        </member>
+        <member name="T:Kiln.TextFilter">
+            <summary>SET's filter syntax: comma-separated words, any of which matches ("a,b"); "-word" excludes. Case is ignored.</summary>
+        </member>
+        <member name="T:Kiln.DevView">
+            <summary>A view behind one window. Refresh runs on the tick thread; draw code reads the published fields only.</summary>
+        </member>
+        <member name="P:Kiln.DevView.RefreshMs">
+            <summary>Least time between two refreshes while open.</summary>
+        </member>
+        <member name="M:Kiln.DevView.Refresh">
+            <summary>Gathers the data (tick thread, window open).</summary>
+        </member>
+        <member name="M:Kiln.DevView.Closed">
+            <summary>The window closed: drop anything large.</summary>
+        </member>
+        <member name="T:Kiln.PanelScheduler">
+            <summary>Calls <see cref="M:Kiln.DevView.Refresh"/> for open views when they are due; nothing at all for closed ones.</summary>
+        </member>
+        <member name="M:Kiln.BindingsView.Build(System.Collections.Generic.IEnumerable{System.ValueTuple{System.String,System.String,Kiln.KeyChord,Kiln.KeyChord,System.String,System.Boolean}})">
+            <summary>Rows sorted by category then id; <c>Conflict</c> names the other bindings on the same key.</summary>
+        </member>
+        <member name="M:Kiln.BindingsView.Rebind(System.String,System.String)">
+            <summary>Rebinds (tick thread). "None" unbinds; "default" resets.</summary>
+        </member>
+        <member name="P:Kiln.ResourceRow.Label">
+            <summary>Built once: the list draws up to 2000 rows per frame.</summary>
+        </member>
+        <member name="T:Kiln.ResourcesView">
+            <summary>Resources of one type, by type name or hash. The detail text comes from <see cref="F:Kiln.ResourcesView.Detail"/>.</summary>
+        </member>
+        <member name="F:Kiln.ResourcesView.Detail">
+            <summary>The detail seam. Shows reflected fields when the type is known, otherwise raw bytes.</summary>
+        </member>
+        <member name="F:Kiln.ResourcesView.List">
+            <summary>Reads the resource list for a type hash (tests replace it).</summary>
+        </member>
+        <member name="M:Kiln.ResourcesView.Request(System.String)">
+            <summary>Asks for a type's list at the next refresh (any thread).</summary>
+        </member>
+        <member name="F:Kiln.ResourcesView.SuggestText">
+            <summary>Type-name suggestions for the text typed so far, gathered at the next refresh.</summary>
+        </member>
+        <member name="T:Kiln.GameLogView">
+            <summary>Follows the game's own log file (enshrouded.log on a client, logs/enshrouded_server.log on a server)
+            from where it was when the window opened, minus a 64 KiB tail. Keeps 5000 lines.</summary>
+        </member>
+        <member name="F:Kiln.GameLogView.Noise">
+            <summary>Hide the engine's state-machine chatter (SET does the same).</summary>
+        </member>
+        <member name="M:Kiln.GameLogView.Append(System.String)">
+            <summary>Adds text; only whole lines are kept, the rest waits for the next chunk.</summary>
+        </member>
+        <member name="T:Kiln.StatusView">
+            <summary>Reads kiln/state/*.json and rates each file green/yellow/red (SET's Status page).</summary>
+        </member>
+        <member name="M:Kiln.StatusView.Analyze(System.String,System.DateTime,System.Text.Json.Nodes.JsonNode)">
+            <summary>Top-level scalars as lines, plus issues: non-empty "errors" (red), non-null "error" (red),
+            "verified": false (red), null "signatures" entries (yellow), mods that failed or faulted (yellow/red).</summary>
+        </member>
+        <member name="T:Kiln.ConsoleView">
+            <summary>Runs lines through the console folder (kiln/control/console/&lt;name&gt;.cmd -&gt; .result.json, the same
+            path as <c>kilnctl cmd</c>), so permissions and the host-console rules are shared. Keeps 2000 output lines and
+            the last 100 entered lines.</summary>
+        </member>
+        <member name="M:Kiln.ConsoleView.Submit(System.String)">
+            <summary>Writes one line as a command file (tick thread).</summary>
+        </member>
+        <member name="M:Kiln.ConsoleView.ParseResult(System.String)">
+            <summary>A result file as output lines: each command's output white, errors red, still-running yellow.</summary>
+        </member>
+    </members>
+</doc>

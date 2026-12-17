@@ -1,0 +1,1893 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.Rules</name>
+    </assembly>
+    <members>
+        <member name="T:Kiln.Creative">
+            <summary>
+            Creative mode for one player: the <c>creative</c> preset (<see cref="M:Kiln.Rules.Preset(System.String)"/>: Kiln's own, or the server's
+            <c>&lt;configDir&gt;/rules/creative.json</c>) applied as a Kiln rule set for the session. It ends with
+            <see cref="M:Kiln.Creative.Set(Kiln.EntityId,System.Boolean)"/> off, when the player leaves, or when the world closes. Tick thread.
+            </summary>
+        </member>
+        <member name="F:Kiln.Creative.PresetName">
+            <summary>The preset's name.</summary>
+        </member>
+        <member name="F:Kiln.Creative.PermissionNode">
+            <summary>The command's permission node (level Admin; a hosted world's host and the console have it).</summary>
+        </member>
+        <member name="M:Kiln.Creative.IsOn(Kiln.EntityId)">
+            <summary>Whether <paramref name="player"/> is in creative mode.</summary>
+        </member>
+        <member name="P:Kiln.Creative.Players">
+            <summary>The players in creative mode.</summary>
+        </member>
+        <member name="M:Kiln.Creative.Set(Kiln.EntityId,System.Boolean)">
+            <summary>Turns creative mode on or off for <paramref name="player"/>. On is refused (Ok false, with why) for a
+            player whose game has no Kiln with the rules channel: flight and building need it. The player is told in chat.</summary>
+        </member>
+        <member name="M:Kiln.Creative.SetFlight(Kiln.EntityId,Kiln.CharacterFlightMode)">
+            <summary>Sets how <paramref name="player"/>'s character flies in creative mode (<see cref="P:Kiln.PlayerRules.CharacterFlight"/>
+            on their creative rule set). Refused unless they are in creative mode; the server's <c>rules.json</c>
+            (<c>allowCharacterFlight</c>, off by default) and the build's hooks decide whether it takes effect.</summary>
+        </member>
+        <member name="M:Kiln.Creative.Status">
+            <summary>One line on who is in creative mode and which hooks work on this build.</summary>
+        </member>
+        <member name="M:Kiln.Creative.Forget">
+            <summary>A world closed (a hosted session ends): its players' creative mode goes with it.</summary>
+        </member>
+        <member name="M:Kiln.Creative.Describe(Kiln.EntityId,Kiln.EffectiveRules,System.String)">
+            <summary>A player's rules in one line as creative mode says them (the chat line, the command's reply, the menu):
+            glider steering their game has not confirmed is said to be held back, since their glide flies as before.</summary>
+        </member>
+        <member name="M:Kiln.Creative.RegisterCommand">
+            <summary>Adds <c>/creative</c> (once; Kiln's command, node <see cref="F:Kiln.Creative.PermissionNode"/>, level Admin).</summary>
+        </member>
+        <member name="M:Kiln.Creative.SetEffect(Kiln.EntityId,System.String,System.Boolean)">
+            <summary>Restores or withdraws one named effect on Creative's own live rule set. On restores the captured entry
+            preset (or the last explicit /creative flight selection); it never fills missing preset fields with built-in
+            defaults. Refused inputs, exclusions and denials do not mutate rules. Trusted server API, like Set; callers
+            must enforce their existing authorization. Off leaves other owners and temporary landing safety alone.</summary>
+        </member>
+        <member name="M:Kiln.Creative.Effects(Kiln.EntityId)">
+            <summary>Fresh status of every named effect, including locked/excluded effects. Requested and Locked describe
+            Creative, not other owners. Effective and Restore are human-readable display values, not parseable API.</summary>
+        </member>
+        <member name="T:Kiln.CreativeResult">
+            <summary>What <see cref="M:Kiln.Creative.Set(Kiln.EntityId,System.Boolean)"/> did.</summary>
+            <param name="Ok">False when it was refused (Message says why).</param>
+            <param name="On">Whether the player is in creative mode now.</param>
+            <param name="Message">One line for the one who asked.</param>
+        </member>
+        <member name="M:Kiln.CreativeResult.#ctor(System.Boolean,System.Boolean,System.String)">
+            <summary>What <see cref="M:Kiln.Creative.Set(Kiln.EntityId,System.Boolean)"/> did.</summary>
+            <param name="Ok">False when it was refused (Message says why).</param>
+            <param name="On">Whether the player is in creative mode now.</param>
+            <param name="Message">One line for the one who asked.</param>
+        </member>
+        <member name="P:Kiln.CreativeResult.Ok">
+            <summary>False when it was refused (Message says why).</summary>
+        </member>
+        <member name="P:Kiln.CreativeResult.On">
+            <summary>Whether the player is in creative mode now.</summary>
+        </member>
+        <member name="P:Kiln.CreativeResult.Message">
+            <summary>One line for the one who asked.</summary>
+        </member>
+        <member name="T:Kiln.CreativeEffectState">
+            <summary>One Creative contribution. Effective and Restore are display text, not a parseable rules API.
+            Requested describes Creative's own granting fields, not the merged result. Locked is null when restoring is allowed,
+            otherwise a reason; an existing contribution can still be withdrawn. OtherOwners reports other scoped grants.</summary>
+            <param name="Name">The effect's stable name, as /creative effect and <c>Creative.SetEffect</c> take it.</param>
+            <param name="Label">The effect's display name for menus.</param>
+            <param name="Requested">Whether Creative itself currently grants this effect for the player.</param>
+            <param name="Effective">Display text for the merged result the player gets now, after other rules and server limits.</param>
+            <param name="Restore">Display text for what switching the effect back on would grant.</param>
+            <param name="Locked">Null when the effect can be switched back on; otherwise the reason it can't (server preset or
+            policy, a limit that cancels it out, another owner's rule).</param>
+            <param name="OtherOwners">Whether other mods or rule sets also grant this effect for the player.</param>
+        </member>
+        <member name="M:Kiln.CreativeEffectState.#ctor(System.String,System.String,System.Boolean,System.String,System.String,System.String,System.Boolean)">
+            <summary>One Creative contribution. Effective and Restore are display text, not a parseable rules API.
+            Requested describes Creative's own granting fields, not the merged result. Locked is null when restoring is allowed,
+            otherwise a reason; an existing contribution can still be withdrawn. OtherOwners reports other scoped grants.</summary>
+            <param name="Name">The effect's stable name, as /creative effect and <c>Creative.SetEffect</c> take it.</param>
+            <param name="Label">The effect's display name for menus.</param>
+            <param name="Requested">Whether Creative itself currently grants this effect for the player.</param>
+            <param name="Effective">Display text for the merged result the player gets now, after other rules and server limits.</param>
+            <param name="Restore">Display text for what switching the effect back on would grant.</param>
+            <param name="Locked">Null when the effect can be switched back on; otherwise the reason it can't (server preset or
+            policy, a limit that cancels it out, another owner's rule).</param>
+            <param name="OtherOwners">Whether other mods or rule sets also grant this effect for the player.</param>
+        </member>
+        <member name="P:Kiln.CreativeEffectState.Name">
+            <summary>The effect's stable name, as /creative effect and <c>Creative.SetEffect</c> take it.</summary>
+        </member>
+        <member name="P:Kiln.CreativeEffectState.Label">
+            <summary>The effect's display name for menus.</summary>
+        </member>
+        <member name="P:Kiln.CreativeEffectState.Requested">
+            <summary>Whether Creative itself currently grants this effect for the player.</summary>
+        </member>
+        <member name="P:Kiln.CreativeEffectState.Effective">
+            <summary>Display text for the merged result the player gets now, after other rules and server limits.</summary>
+        </member>
+        <member name="P:Kiln.CreativeEffectState.Restore">
+            <summary>Display text for what switching the effect back on would grant.</summary>
+        </member>
+        <member name="P:Kiln.CreativeEffectState.Locked">
+            <summary>Null when the effect can be switched back on; otherwise the reason it can't (server preset or
+            policy, a limit that cancels it out, another owner's rule).</summary>
+        </member>
+        <member name="P:Kiln.CreativeEffectState.OtherOwners">
+            <summary>Whether other mods or rule sets also grant this effect for the player.</summary>
+        </member>
+        <member name="P:Kiln.CreativeFlame.Note">
+            <summary>What a refused creative request and <c>/creative status</c> say while Creative Mode runs (no final
+            period). With only recipes for this game build, also why its menu may not open and what to do then.</summary>
+        </member>
+        <member name="P:Kiln.CreativeFlame.SwitchedOff">
+            <summary>Why Kiln's creative mode is available although Creative Mode is in the profile (null otherwise): it has
+            no symbols for this game build, and by its own rule it then switches its game features off. Concluded from its
+            files before it runs; nothing observes the mod itself.</summary>
+        </member>
+        <member name="F:Kiln.CreativeFlame.Probe">
+            <summary>Tests: replaces the service lookup (running).</summary>
+        </member>
+        <member name="F:Kiln.CreativeFlame.SymbolsProbe">
+            <summary>Tests: replaces symbols("creative") (state, sigs file).</summary>
+        </member>
+        <member name="P:Kiln.CreativeFlame.Running">
+            <summary>Creative Mode runs (or may have entered) in this process and may be doing its job: Kiln's creative mode
+            stays idle. False for one kiln-flame says has no symbols for this game build (<see cref="P:Kiln.CreativeFlame.SwitchedOff"/>). Logged
+            once.</summary>
+        </member>
+        <member name="M:Kiln.CreativeFlame.Reset">
+            <summary>Tests: forget the sticky answer.</summary>
+        </member>
+        <member name="P:Kiln.CreativeMap.Choice">
+            <summary>The choice in effect (an index into <see cref="F:Kiln.CreativeMap.Choices"/>).</summary>
+        </member>
+        <member name="P:Kiln.CreativeMap.Available">
+            <summary>This game client has the hook (kiln.rules from 0.2.0-dev.16 on, a known build).</summary>
+        </member>
+        <member name="M:Kiln.CreativeMap.Set(System.Int32)">
+            <summary>Sets the reveal; null on success, else why not.</summary>
+        </member>
+        <member name="M:Kiln.CreativeMap.Reset">
+            <summary>Back to the game's range (world left, creative mode off).</summary>
+        </member>
+        <member name="M:Kiln.CreativeMenu.Start">
+            <summary>Game client only: the screen, its key and the pause-menu entry.</summary>
+        </member>
+        <member name="M:Kiln.CreativeMenu.CategoryName(Kiln.ItemCategory)">
+            <summary>The category as the player reads it ("Building", not BuildTools).</summary>
+        </member>
+        <member name="T:Kiln.CreativeAsk">
+            <summary>What the creative menu asks the server for.</summary>
+        </member>
+        <member name="T:Kiln.CreativeRequest">
+            <summary>One request: <see cref="P:Kiln.CreativeRequest.Kind"/> says which fields count.</summary>
+        </member>
+        <member name="M:Kiln.CreativeRequest.#ctor(Kiln.CreativeAsk,System.UInt32,System.Int32,System.Int32,System.Int32,System.Double,System.Int32,System.UInt64)">
+            <summary>One request: <see cref="P:Kiln.CreativeRequest.Kind"/> says which fields count.</summary>
+        </member>
+        <member name="T:Kiln.CreativeGiveOptions">
+            <summary>CreativeRequest.Options of a Give (a trailing field: an older peer neither sends nor reads it).</summary>
+        </member>
+        <member name="T:Kiln.CreativeAccess">
+            <summary>What a player may do in the creative menu, as the server sees it.</summary>
+        </member>
+        <member name="F:Kiln.CreativeAccess.Admin">
+            <summary>The player has the creative permission (an admin, a hosted world's host).</summary>
+        </member>
+        <member name="F:Kiln.CreativeAccess.On">
+            <summary>Creative mode is on for the player.</summary>
+        </member>
+        <member name="F:Kiln.CreativeAccess.Give">
+            <summary>Taking items works (creative mode on, and this build can give items).</summary>
+        </member>
+        <member name="F:Kiln.CreativeAccess.Time">
+            <summary>Setting the time of day works (an admin, and this build can set it).</summary>
+        </member>
+        <member name="F:Kiln.CreativeAccess.Cycle">
+            <summary>The day and night cycle can be stopped or sped up (an admin, and this build can hold the speed).</summary>
+        </member>
+        <member name="F:Kiln.CreativeAccess.Idle">
+            <summary>Kiln's creative mode is idle on this server: Creative Mode (a Flame mod) runs there (an older menu
+            ignores the bit; the server refuses its requests anyway).</summary>
+        </member>
+        <member name="F:Kiln.CreativeAccess.FlightAllowed">
+            <summary>Character flight may be turned on for the player (in creative mode, allowed by the server, hooks on).</summary>
+        </member>
+        <member name="F:Kiln.CreativeAccess.FlightUnlimited">
+            <summary>The player's character flight now: Unlimited.</summary>
+        </member>
+        <member name="F:Kiln.CreativeAccess.FlightBuildingArea">
+            <summary>The player's character flight now: only in building areas.</summary>
+        </member>
+        <member name="T:Kiln.CreativeItem">
+            <summary>A catalogue entry as the menu lists it.</summary>
+        </member>
+        <member name="M:Kiln.CreativeItem.#ctor(System.UInt32,System.String,System.String,Kiln.ItemCategory,Kiln.ItemRarity,System.Boolean,System.Int32,System.Int32,System.Int32)">
+            <summary>A catalogue entry as the menu lists it.</summary>
+        </member>
+        <member name="T:Kiln.CreativeFoundMsg">
+            <summary>The items a player has found (picked up, crafted, used or looked at: the game's item knowledge), for the
+            menu's journey mode. <see cref="P:Kiln.CreativeFoundMsg.Available"/> false: this server cannot read knowledge.</summary>
+        </member>
+        <member name="M:Kiln.CreativeFoundMsg.#ctor(System.Boolean,System.Collections.Generic.IReadOnlyList{System.UInt32})">
+            <summary>The items a player has found (picked up, crafted, used or looked at: the game's item knowledge), for the
+            menu's journey mode. <see cref="P:Kiln.CreativeFoundMsg.Available"/> false: this server cannot read knowledge.</summary>
+        </member>
+        <member name="T:Kiln.CreativeSlot">
+            <summary>One backpack slot (Item 0: empty).</summary>
+        </member>
+        <member name="M:Kiln.CreativeSlot.#ctor(System.UInt64,System.UInt32,System.Int32)">
+            <summary>One backpack slot (Item 0: empty).</summary>
+        </member>
+        <member name="T:Kiln.CreativeBackpackMsg">
+            <summary>The player's backpack, for the menu's backpack grid.</summary>
+        </member>
+        <member name="M:Kiln.CreativeBackpackMsg.#ctor(System.Collections.Generic.IReadOnlyList{Kiln.CreativeSlot})">
+            <summary>The player's backpack, for the menu's backpack grid.</summary>
+        </member>
+        <member name="M:Kiln.CreativeNet.Ask(Kiln.CreativeRequest)">
+            <summary>Client: sends a request to the server (or, in a game hosting its world, to its own server half). False
+            when there is nobody to ask: a remote server without Kiln's creative channel.</summary>
+        </member>
+        <member name="M:Kiln.CreativeNet.SendState(Kiln.EntityId,Kiln.CreativeStateMsg,System.Boolean)">
+            <summary>Server: the answer goes to the player's game (or straight to the hosting game's own menu).</summary>
+        </member>
+        <member name="T:Kiln.CreativeTools">
+            <summary>
+            Creative mode's tools beyond the rules: taking items from the game's catalogue, the time of day and the day and
+            night cycle. The same checks serve the creative menu, <c>/creative give|time|cycle</c> and remote tools. Tick thread.
+            </summary>
+        </member>
+        <member name="F:Kiln.CreativeTools.MaxGive">
+            <summary>Items one request may give at most.</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.CanGive(Kiln.EntityId)">
+            <summary>Whether <paramref name="player"/> may take items: creative mode is on for them (which only an admin can
+            turn on), and this build can give items.</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.MayChangeTime(Kiln.EntityId)">
+            <summary>Whether <paramref name="player"/> may change the world's time: they have the creative permission
+            (<see cref="F:Kiln.Creative.PermissionNode"/>; admins, a hosted world's host).</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.Give(Kiln.EntityId,Kiln.ItemId,System.Int32,System.Nullable{System.Int32},System.Nullable{Kiln.ItemRarity})">
+            <summary>Gives <paramref name="count"/> of <paramref name="item"/> to the player, as a stack the game makes
+            (gear with a level and rarity when given). Refused (Ok false) unless <see cref="M:Kiln.CreativeTools.CanGive(Kiln.EntityId)"/>; the server's catalogue
+            decides what exists.</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.Give(Kiln.EntityId,Kiln.ItemId,System.Int32,System.Nullable{System.Int32},System.Nullable{Kiln.ItemRarity},System.Int32,System.Boolean)">
+            <summary>As <see cref="M:Kiln.CreativeTools.Give(Kiln.EntityId,Kiln.ItemId,System.Int32,System.Nullable{System.Int32},System.Nullable{Kiln.ItemRarity})"/>, for gear also with
+            <paramref name="upgrades"/> of its upgrades unlocked (5: all; each raises the level by 1, as at the workbench) and,
+            for a weapon, an empty gem slot (<paramref name="gemSlot"/>) when the game's roll gave none. Both need
+            <see cref="P:Kiln.Items.GearOptionsAvailable"/>; without it they are refused.</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.Give(Kiln.EntityId,Kiln.ItemId,System.Int32,System.Nullable{System.Int32},System.Nullable{Kiln.ItemRarity},System.Int32,System.Boolean,System.Nullable{Kiln.SlotId})">
+            <summary>As above, into <paramref name="slot"/> of the player's own backpack first (the creative menu's backpack
+            grid); the rest goes where the game puts it. A slot outside the player's backpack is refused.</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.BackpackSlots(Kiln.EntityId)">
+            <summary>The player's backpack: every slot of their generic inventories, empty ones too, in order.</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.JourneyLevel(System.Nullable{System.Int32},System.Int32,System.Int32,System.Int32,System.Int32,System.Nullable{Kiln.ItemRarity})">
+            <summary>Journey mode's base level, reserving room under the character's level for the requested upgrades.
+            Refuses an unknown character level or gear whose minimum cannot fit.</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.SetTime(Kiln.EntityId,System.Double)">
+            <summary>Jumps the world's clock forward to <paramref name="hours"/> (0..24). Refused unless
+            <see cref="M:Kiln.CreativeTools.MayChangeTime(Kiln.EntityId)"/>.</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.SetTime(System.Double,System.String)">
+            <summary>Jumps the world's clock forward to <paramref name="hours"/>, with no check of who asks: for the console,
+            commands that check their own permission, and remote tools. <paramref name="who"/> goes into the log.</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.SetCycle(Kiln.EntityId,Kiln.TimeCycle)">
+            <summary>Sets the day and night cycle (Normal, Stopped, Fast) for the whole world, for this session. Refused unless
+            <see cref="M:Kiln.CreativeTools.MayChangeTime(Kiln.EntityId)"/>.</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.SetCycle(Kiln.TimeCycle,System.String)">
+            <summary>Sets the day and night cycle, with no check of who asks (see <see cref="M:Kiln.CreativeTools.SetTime(System.Double,System.String)"/>).</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.Catalog">
+            <summary>The server's catalogue for the menu: every item of this world (mods' items included), without the
+            game's debug, test and retired entries, sorted by category and name.</summary>
+        </member>
+        <member name="M:Kiln.CreativeTools.Found(Kiln.EntityId)">
+            <summary>The catalogue items <paramref name="player"/> has found: the game's item knowledge (keyed by the item
+            id; set when the player picks the item up, crafts, uses or inspects it) is not empty. Null when this server
+            cannot read knowledge (kiln.knowledge) or the player is not in game. The creative menu's journey mode lists only
+            these.</summary>
+        </member>
+        <member name="T:Kiln.CreativeServer">
+            <summary>The creative menu's server half: answers <see cref="T:Kiln.CreativeNet"/> requests.</summary>
+        </member>
+        <member name="M:Kiln.CreativeServer.MenuResult(Kiln.CreativeAsk,System.Boolean,Kiln.CreativeResult)">
+            <summary>What the menu is told about a request it made: the command's long answer stays in chat.</summary>
+        </member>
+        <member name="M:Kiln.CreativeServer.Push(Kiln.EntityId)">
+            <summary>Tells a player's game what changed (creative mode on or off for them).</summary>
+        </member>
+        <member name="T:Kiln.CreativeCatalog">
+            <summary>Which catalogue entries the creative menu lists (pure: unit-tested).</summary>
+        </member>
+        <member name="M:Kiln.CreativeCatalog.IsEquipment(Kiln.ItemCategory,System.Boolean)">
+            <summary>Weapons, armour, rings and gems: what "without equipment" leaves out (bombs, arrows, food, potions and
+            tools stay).</summary>
+        </member>
+        <member name="M:Kiln.CreativeCatalog.Matches(System.String,System.String,System.String)">
+            <summary>Does <paramref name="query"/> (words, any order, any case) match the item?</summary>
+        </member>
+        <member name="M:Kiln.CreativeStatusText.Line(System.Collections.Generic.IReadOnlyList{System.String},Kiln.RulesStatus)">
+            <summary>One line: who is in creative mode, what works here and what does not.</summary>
+        </member>
+        <member name="T:Kiln.CreativeGroup">
+            <summary>The headings the creative menu's powers sit under.</summary>
+        </member>
+        <member name="T:Kiln.CreativePower">
+            <summary>One power of the menu's Powers page, as it is shown.</summary>
+            <param name="Name">The effect's stable name (what a switch asks the server for).</param>
+            <param name="Group">The heading it sits under.</param>
+            <param name="Label">Its plain name.</param>
+            <param name="Help">One line saying what it does.</param>
+            <param name="On">Shown as on (what the player just asked for counts until the server answers).</param>
+            <param name="CanToggle">The switch works: creative mode is on, and it is on already (it can be withdrawn) or can be put on.</param>
+            <param name="Value">What it does now, with its unit ("cost: free", "always full"), or what it would do when switched on; null when
+            there is nothing to say beyond on and off.</param>
+            <param name="Why">Why it cannot be switched on, or why it does nothing while it is on (the game build, a service, the server's
+            limits); null when nothing stands in its way, or creative mode is off.</param>
+            <param name="Shared">Another mod or rule also grants it.</param>
+        </member>
+        <member name="M:Kiln.CreativePower.#ctor(System.String,Kiln.CreativeGroup,System.String,System.String,System.Boolean,System.Boolean,System.String,System.String,System.Boolean)">
+            <summary>One power of the menu's Powers page, as it is shown.</summary>
+            <param name="Name">The effect's stable name (what a switch asks the server for).</param>
+            <param name="Group">The heading it sits under.</param>
+            <param name="Label">Its plain name.</param>
+            <param name="Help">One line saying what it does.</param>
+            <param name="On">Shown as on (what the player just asked for counts until the server answers).</param>
+            <param name="CanToggle">The switch works: creative mode is on, and it is on already (it can be withdrawn) or can be put on.</param>
+            <param name="Value">What it does now, with its unit ("cost: free", "always full"), or what it would do when switched on; null when
+            there is nothing to say beyond on and off.</param>
+            <param name="Why">Why it cannot be switched on, or why it does nothing while it is on (the game build, a service, the server's
+            limits); null when nothing stands in its way, or creative mode is off.</param>
+            <param name="Shared">Another mod or rule also grants it.</param>
+        </member>
+        <member name="P:Kiln.CreativePower.Name">
+            <summary>The effect's stable name (what a switch asks the server for).</summary>
+        </member>
+        <member name="P:Kiln.CreativePower.Group">
+            <summary>The heading it sits under.</summary>
+        </member>
+        <member name="P:Kiln.CreativePower.Label">
+            <summary>Its plain name.</summary>
+        </member>
+        <member name="P:Kiln.CreativePower.Help">
+            <summary>One line saying what it does.</summary>
+        </member>
+        <member name="P:Kiln.CreativePower.On">
+            <summary>Shown as on (what the player just asked for counts until the server answers).</summary>
+        </member>
+        <member name="P:Kiln.CreativePower.CanToggle">
+            <summary>The switch works: creative mode is on, and it is on already (it can be withdrawn) or can be put on.</summary>
+        </member>
+        <member name="P:Kiln.CreativePower.Value">
+            <summary>What it does now, with its unit ("cost: free", "always full"), or what it would do when switched on; null when
+            there is nothing to say beyond on and off.</summary>
+        </member>
+        <member name="P:Kiln.CreativePower.Why">
+            <summary>Why it cannot be switched on, or why it does nothing while it is on (the game build, a service, the server's
+            limits); null when nothing stands in its way, or creative mode is off.</summary>
+        </member>
+        <member name="P:Kiln.CreativePower.Shared">
+            <summary>Another mod or rule also grants it.</summary>
+        </member>
+        <member name="T:Kiln.CreativeWhy">
+            <summary>How the server's reasons for a locked power begin (CreativeEffect builds them from these, so the menu can tell them
+            apart without guessing).</summary>
+        </member>
+        <member name="F:Kiln.CreativeText.GroupOrder">
+            <summary>The headings, in the order the page shows them.</summary>
+        </member>
+        <member name="F:Kiln.CreativeText.PendingMs">
+            <summary>How long a switch just clicked shows what was asked for before the server's answer has to agree.</summary>
+        </member>
+        <member name="P:Kiln.CreativeText.Grouped">
+            <summary>The effects that have a heading (tests: every effect there is).</summary>
+        </member>
+        <member name="M:Kiln.CreativeText.Label(System.String)">
+            <summary>The effect's plain name ("Free crafting").</summary>
+        </member>
+        <member name="M:Kiln.CreativeText.Help(System.String)">
+            <summary>One line on what the effect does.</summary>
+        </member>
+        <member name="M:Kiln.CreativeText.Why(System.String,System.Boolean)">
+            <summary>Why the server says a power cannot be switched on, in plain words; null when it did not say or creative mode is
+            off (the page then says to turn it on). A reason this Kiln does not know (a newer server's) is "not available here".</summary>
+        </member>
+        <member name="M:Kiln.CreativeText.Field">
+            <remarks>
+            Pattern:<br/>
+            <code>\\b([a-z][A-Za-z]*)=(-?\\d+(?:\\.\\d+)?|on|off|game|Off|Unlimited|BuildingArea)(?![A-Za-z0-9])</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at a word boundary.<br/>
+            ○ 1st capture group.<br/>
+                ○ Match a character in the set [a-z].<br/>
+                ○ Match an ASCII letter atomically any number of times.<br/>
+            ○ Match '='.<br/>
+            ○ 2nd capture group.<br/>
+                ○ Match with 7 alternative expressions.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match '-' atomically, optionally.<br/>
+                        ○ Match a Unicode digit greedily at least once.<br/>
+                        ○ Optional (greedy).<br/>
+                            ○ Match '.'.<br/>
+                            ○ Match a Unicode digit greedily at least once.<br/>
+                    ○ Match the string "on".<br/>
+                    ○ Match the string "off".<br/>
+                    ○ Match the string "game".<br/>
+                    ○ Match the string "Off".<br/>
+                    ○ Match the string "Unlimited".<br/>
+                    ○ Match the string "BuildingArea".<br/>
+            ○ Zero-width negative lookahead.<br/>
+                ○ Match an ASCII letter or digit.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Kiln.CreativeText.Value(System.String,System.String)">
+            <summary>What an effect's display text says, in plain words with units, only where it differs from the game's own rule
+            ("cost: free, refunds: none", "always full"); null when it says nothing more than on or off.</summary>
+        </member>
+        <member name="M:Kiln.CreativeText.Shown(System.Boolean,System.Nullable{System.ValueTuple{System.Boolean,System.Int64}},System.Int64)">
+            <summary>Whether a switch shows on: what the player just asked for until the server answers, but only for
+            <see cref="F:Kiln.CreativeText.PendingMs"/> (an answer that never agrees must not leave it wrong).</summary>
+        </member>
+        <member name="M:Kiln.CreativeText.Powers(System.Collections.Generic.IReadOnlyList{Kiln.CreativeEffectState},System.Boolean,System.Collections.Generic.IReadOnlyDictionary{System.String,System.ValueTuple{System.Boolean,System.Int64}},System.Int64)">
+            <summary>The rows of the Powers page, in the server's order: <paramref name="active"/> is whether creative mode is on for
+            the player; <paramref name="pending"/> the switches just clicked, by effect name.</summary>
+        </member>
+        <member name="T:Kiln.RulesNative.CreativeTable">
+            <summary>The same table with the functions added in 0.2.0-dev.16 (an older kiln.rules has no such table).</summary>
+        </member>
+        <member name="T:Kiln.RulesNative.NoClipState">
+            <summary>KilnRulesNoClip: what the NoClip hook did for one entity (since 0.2.0-dev.27).</summary>
+        </member>
+        <member name="T:Kiln.RulesNative.NoClipTable">
+            <summary>The table with the function added in 0.2.0-dev.27 (an older kiln.rules has no such table).</summary>
+        </member>
+        <member name="M:Kiln.RulesNative.NoClipOf(System.UInt32,Kiln.RulesNative.NoClipState@)">
+            <summary>What the NoClip hook did for <paramref name="entity"/> (0: the totals); false without the hook.</summary>
+        </member>
+        <member name="P:Kiln.RulesNative.Hooks">
+            <summary>The installed hooks (0 without the service).</summary>
+        </member>
+        <member name="T:Kiln.RulesNativePart">
+            <summary>The part of a player's rules the native hooks apply (and a Kiln client gets).</summary>
+        </member>
+        <member name="M:Kiln.RulesNativePart.#ctor(System.UInt32,System.Single,System.Single,System.Single,System.Single,System.Single,System.Single,System.Single,System.Single,System.Single,System.Single,System.Single,System.Single,System.Int32)">
+            <summary>The part of a player's rules the native hooks apply (and a Kiln client gets).</summary>
+        </member>
+        <member name="P:Kiln.RulesNativePart.HasGlide">
+            <summary>Changes the glide (which the player's game predicts).</summary>
+        </member>
+        <member name="P:Kiln.RulesNativePart.WithoutSteer">
+            <summary>Without glider steering: for a game that has not confirmed it predicts the steering hook, the glide
+            (GlideBoost's plane path included) runs as before steering existed.</summary>
+        </member>
+        <member name="P:Kiln.RulesNativePart.WithoutNoClip">
+            <summary>Without NoClip: for a game that has not confirmed its collision hook (its prediction would collide
+            while the server's character does not).</summary>
+        </member>
+        <member name="P:Kiln.RulesNativePart.HasPredicted">
+            <summary>Rules the player's game predicts (the glide, character flight, NoClip): held back from a game without
+            Kiln's rules channel, which would fight the server every step.</summary>
+        </member>
+        <member name="T:Kiln.NoClip">
+            <summary>
+            NoClip: a player's character flies through terrain, blocks and props (<see cref="P:Kiln.PlayerRules.NoClip"/>). This class
+            is the switch Kiln itself keeps for a player (what <c>/noclip</c> uses) and the place to ask how it stands. A mod
+            can also put <see cref="P:Kiln.PlayerRules.NoClip"/> into a rule set of its own.
+            </summary>
+            <remarks>
+            Server side; tick thread. Off on every server until its <c>rules.json</c> sets <c>allowNoClip</c>, and only for a
+            player whose game runs Kiln with the same hook (the movement is predicted there). It is a tool for admins and for
+            debugging: it grants no invulnerability, and the Shroud, water and enemies act on the character as always.
+            <para>What ends it: the switch (or the rule set) going off; the player's death; a teleport of the player (fast
+            travel, a bed, a command, a mod); the player leaving; the world closing. After a death or a teleport it has to be
+            asked for again. When it ends while the character is inside something, Kiln first moves the character back to the
+            last place where it was in open space, and only then lets collision return: the game does not push a character out
+            of solid ground. A player who left (or whose world closed) with NoClip on is moved there when they come back inside
+            something: the place is kept in the world's data (<see cref="F:Kiln.NoClipEnd.Left"/>).</para>
+            </remarks>
+        </member>
+        <member name="F:Kiln.NoClip.Capability">
+            <summary>The capability: this game build has the collision hook and character flight's hooks.</summary>
+        </member>
+        <member name="F:Kiln.NoClip.PermissionNode">
+            <summary>The command's permission node (level Admin; a hosted world's host and the console have it).</summary>
+        </member>
+        <member name="P:Kiln.NoClip.Available">
+            <summary>True when this build can do it (the capability <see cref="F:Kiln.NoClip.Capability"/>). The server's
+            <c>rules.json</c> and the player's game still decide for each player (<see cref="M:Kiln.NoClip.Set(Kiln.EntityId,System.Boolean)"/> says why not).</summary>
+        </member>
+        <member name="M:Kiln.NoClip.Set(Kiln.EntityId,System.Boolean)">
+            <summary>Turns Kiln's NoClip switch for <paramref name="player"/> on or off. On again after a death or a teleport
+            asks anew. Off moves the character back to its last free position first when it is inside something (the result
+            says so; <see cref="T:Kiln.PlayerNoClipEndedEvent"/> follows when collision is back).</summary>
+            <returns><see cref="P:Kiln.NoClipResult.Ok"/> false with a reason when it is refused: the server's <c>rules.json</c>
+            does not allow it, the player's game has no Kiln or has not confirmed the hook, or another rule set turns NoClip
+            off for the player.</returns>
+            <exception cref="T:System.ArgumentException"><paramref name="player"/> is none.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><see cref="F:Kiln.NoClip.Capability"/> is off (turning it off never throws this).</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread.</exception>
+        </member>
+        <member name="M:Kiln.NoClip.Of(Kiln.EntityId)">
+            <summary>How NoClip stands for <paramref name="player"/> now. Never throws for a missing capability: without
+            the hook nothing is on.</summary>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread.</exception>
+        </member>
+        <member name="M:Kiln.NoClip.RegisterCommand">
+            <summary>Adds <c>/noclip</c> (once; Kiln's command, node <see cref="F:Kiln.NoClip.PermissionNode"/>, level Admin).</summary>
+        </member>
+        <member name="M:Kiln.NoClip.Status">
+            <summary>One line: whether it works here, whether the server allows it, and who has it.</summary>
+        </member>
+        <member name="T:Kiln.NoClipState">
+            <summary>NoClip for one player (<see cref="M:Kiln.NoClip.Of(Kiln.EntityId)"/>).</summary>
+            <param name="Player">The player.</param>
+            <param name="On">The player's rules carry NoClip (<see cref="P:Kiln.EffectiveRules.NoClip"/>).</param>
+            <param name="Active">The character is moving without collision right now: its last collision step was skipped. On
+            without Active: it is dead, gliding, on a ladder or a wall, or its game has not caught up yet.</param>
+            <param name="StepsSkipped">Collision steps skipped for the character since the world started.</param>
+            <param name="LastFree">Where the character last was in open space while NoClip was on (where it started, at first).
+            Null when NoClip is off and no move back is in flight.</param>
+            <param name="Restoring">NoClip was turned off inside something: the rules no longer carry it (<paramref name="On"/>
+            is false), but the character is being moved to <paramref name="LastFree"/> and still has no collision. Collision
+            returns when it is in open space; a move that fails is tried again.</param>
+        </member>
+        <member name="M:Kiln.NoClipState.#ctor(Kiln.EntityId,System.Boolean,System.Boolean,System.UInt64,System.Nullable{Kiln.WorldPosition},System.Boolean)">
+            <summary>NoClip for one player (<see cref="M:Kiln.NoClip.Of(Kiln.EntityId)"/>).</summary>
+            <param name="Player">The player.</param>
+            <param name="On">The player's rules carry NoClip (<see cref="P:Kiln.EffectiveRules.NoClip"/>).</param>
+            <param name="Active">The character is moving without collision right now: its last collision step was skipped. On
+            without Active: it is dead, gliding, on a ladder or a wall, or its game has not caught up yet.</param>
+            <param name="StepsSkipped">Collision steps skipped for the character since the world started.</param>
+            <param name="LastFree">Where the character last was in open space while NoClip was on (where it started, at first).
+            Null when NoClip is off and no move back is in flight.</param>
+            <param name="Restoring">NoClip was turned off inside something: the rules no longer carry it (<paramref name="On"/>
+            is false), but the character is being moved to <paramref name="LastFree"/> and still has no collision. Collision
+            returns when it is in open space; a move that fails is tried again.</param>
+        </member>
+        <member name="P:Kiln.NoClipState.Player">
+            <summary>The player.</summary>
+        </member>
+        <member name="P:Kiln.NoClipState.On">
+            <summary>The player's rules carry NoClip (<see cref="P:Kiln.EffectiveRules.NoClip"/>).</summary>
+        </member>
+        <member name="P:Kiln.NoClipState.Active">
+            <summary>The character is moving without collision right now: its last collision step was skipped. On
+            without Active: it is dead, gliding, on a ladder or a wall, or its game has not caught up yet.</summary>
+        </member>
+        <member name="P:Kiln.NoClipState.StepsSkipped">
+            <summary>Collision steps skipped for the character since the world started.</summary>
+        </member>
+        <member name="P:Kiln.NoClipState.LastFree">
+            <summary>Where the character last was in open space while NoClip was on (where it started, at first).
+            Null when NoClip is off and no move back is in flight.</summary>
+        </member>
+        <member name="P:Kiln.NoClipState.Restoring">
+            <summary>NoClip was turned off inside something: the rules no longer carry it (<paramref name="On"/>
+            is false), but the character is being moved to <paramref name="LastFree"/> and still has no collision. Collision
+            returns when it is in open space; a move that fails is tried again.</summary>
+        </member>
+        <member name="T:Kiln.NoClipResult">
+            <summary>What <see cref="M:Kiln.NoClip.Set(Kiln.EntityId,System.Boolean)"/> did.</summary>
+            <param name="Ok">False when turning it on was refused.</param>
+            <param name="On">Whether the player's rules carry NoClip now.</param>
+            <param name="Reason">Null when <paramref name="Ok"/>; else <c>policy</c> (the server's rules.json), <c>client</c> (the
+            player's game) or <c>denied</c> (another rule set turns it off).</param>
+            <param name="Message">One line for the one who asked.</param>
+        </member>
+        <member name="M:Kiln.NoClipResult.#ctor(System.Boolean,System.Boolean,System.String,System.String)">
+            <summary>What <see cref="M:Kiln.NoClip.Set(Kiln.EntityId,System.Boolean)"/> did.</summary>
+            <param name="Ok">False when turning it on was refused.</param>
+            <param name="On">Whether the player's rules carry NoClip now.</param>
+            <param name="Reason">Null when <paramref name="Ok"/>; else <c>policy</c> (the server's rules.json), <c>client</c> (the
+            player's game) or <c>denied</c> (another rule set turns it off).</param>
+            <param name="Message">One line for the one who asked.</param>
+        </member>
+        <member name="P:Kiln.NoClipResult.Ok">
+            <summary>False when turning it on was refused.</summary>
+        </member>
+        <member name="P:Kiln.NoClipResult.On">
+            <summary>Whether the player's rules carry NoClip now.</summary>
+        </member>
+        <member name="P:Kiln.NoClipResult.Reason">
+            <summary>Null when <paramref name="Ok"/>; else <c>policy</c> (the server's rules.json), <c>client</c> (the
+            player's game) or <c>denied</c> (another rule set turns it off).</summary>
+        </member>
+        <member name="P:Kiln.NoClipResult.Message">
+            <summary>One line for the one who asked.</summary>
+        </member>
+        <member name="T:Kiln.NoClipEnd">
+            <summary>Why NoClip ended for a player (<see cref="T:Kiln.PlayerNoClipEndedEvent"/>).</summary>
+        </member>
+        <member name="F:Kiln.NoClipEnd.RuleEnded">
+            <summary>The player's rules stopped carrying it: the switch or a rule set went off, or the server's limits changed.</summary>
+        </member>
+        <member name="F:Kiln.NoClipEnd.Death">
+            <summary>The player died.</summary>
+        </member>
+        <member name="F:Kiln.NoClipEnd.Teleport">
+            <summary>The player was teleported (fast travel, a bed, a command, a mod).</summary>
+        </member>
+        <member name="F:Kiln.NoClipEnd.Left">
+            <summary>The player left the world, or the world closed (a server restart, a hosted game quit), while NoClip was
+            on. Posted when the player is next in the world, once: with <see cref="P:Kiln.PlayerNoClipEndedEvent.RestoredTo"/> when
+            the character came back inside something and Kiln moved it to its last free position first, null when it came
+            back in open space. (Since 0.2.0-dev.28.)</summary>
+        </member>
+        <member name="T:Kiln.PlayerNoClipEndedEvent">
+            <summary>NoClip ended for a player and collision is back. Posted on the tick thread; not cancelable. (That NoClip
+            started shows as <see cref="T:Kiln.PlayerRulesChangedEvent"/>.)</summary>
+        </member>
+        <member name="P:Kiln.PlayerNoClipEndedEvent.Player">
+            <summary>The player.</summary>
+        </member>
+        <member name="P:Kiln.PlayerNoClipEndedEvent.Reason">
+            <summary>Why it ended.</summary>
+        </member>
+        <member name="P:Kiln.PlayerNoClipEndedEvent.RestoredTo">
+            <summary>Where Kiln put the character before collision returned, when it was inside something; else null.</summary>
+        </member>
+        <member name="M:Kiln.PlayerNoClipEndedEvent.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.NoClipSpace">
+            <summary>Whether a character's place is open space, as NoClip judges it.</summary>
+        </member>
+        <member name="F:Kiln.NoClipSpace.Free">
+            <summary>The cells at the character's knees, waist and head are empty.</summary>
+        </member>
+        <member name="F:Kiln.NoClipSpace.Inside">
+            <summary>One of them holds matter: terrain or a block.</summary>
+        </member>
+        <member name="F:Kiln.NoClipSpace.Unknown">
+            <summary>The voxels there could not be read (not loaded, outside the world): not known to be free.</summary>
+        </member>
+        <member name="T:Kiln.NoClipMath">
+            <summary>NoClip's decisions (pure: unit-tested without a game).</summary>
+        </member>
+        <member name="F:Kiln.NoClipMath.Body">
+            <summary>The heights above the character's position (its feet) whose cells must be empty. The lowest is half a
+            metre up: a character that stands on the ground has matter in the cell at its feet, and the game lifts one whose
+            feet are up to about a metre deep (seen in a lab: 1.07 m). Deeper than that it falls through the ground.</summary>
+        </member>
+        <member name="M:Kiln.NoClipMath.WithoutSpent(Kiln.PlayerRules,System.Int64,System.Int32,System.Collections.Generic.IReadOnlySet{System.ValueTuple{System.Int64,System.Int32}})">
+            <summary><paramref name="rules"/> as they count for a player: a NoClip request that a death or a teleport used
+            up (<paramref name="spent"/> holds the set's id and version) reads as not asked. An explicit false still counts.</summary>
+        </member>
+        <member name="M:Kiln.NoClipMath.Space(Kiln.WorldPosition,System.Func{Kiln.WorldPosition,System.Nullable{Kiln.Voxel}})">
+            <summary>What kind of place <paramref name="at"/> is, from the voxels at <see cref="F:Kiln.NoClipMath.Body"/>.</summary>
+        </member>
+        <member name="M:Kiln.NoClipMath.Torso(Kiln.WorldPosition,System.Func{Kiln.WorldPosition,System.Nullable{Kiln.Voxel}})">
+            <summary><see cref="M:Kiln.NoClipMath.Space(Kiln.WorldPosition,System.Func{Kiln.WorldPosition,System.Nullable{Kiln.Voxel}})"/> for the waist and the head alone (<see cref="F:Kiln.NoClipMath.Body"/> without its lowest). Free: a
+            character can be standing at <paramref name="at"/>, whatever is at its knees. Inside: it is in matter there.</summary>
+        </member>
+        <member name="M:Kiln.NoClipMath.Cells(Kiln.WorldPosition,System.Func{Kiln.WorldPosition,System.Nullable{Kiln.Voxel}})">
+            <summary>A number for the cells <see cref="M:Kiln.NoClipMath.Space(Kiln.WorldPosition,System.Func{Kiln.WorldPosition,System.Nullable{Kiln.Voxel}})"/> looks at: each one's material and fill, or that it is not
+            loaded. Equal numbers: nothing was built, dug or (un)loaded there in between.</summary>
+        </member>
+        <member name="T:Kiln.NoClipReturnEntry">
+            <summary>One player's entry: where their character last was in open space while NoClip was on.</summary>
+        </member>
+        <member name="P:Kiln.NoClipReturnEntry.Name">
+            <summary>The name the player had then (for the log).</summary>
+        </member>
+        <member name="P:Kiln.NoClipReturnEntry.At">
+            <summary>When the position was taken (UTC).</summary>
+        </member>
+        <member name="T:Kiln.NoClipReturnBook">
+            <summary>The book, as Kiln.Saves stores it (key: <see cref="M:Kiln.NoClipReturns.KeyOf(Kiln.CharacterKey,System.UInt64,Kiln.EntityId)"/>).</summary>
+        </member>
+        <member name="T:Kiln.INoClipReturnStore">
+            <summary>Where the book is kept: the world's data, or memory.</summary>
+        </member>
+        <member name="P:Kiln.INoClipReturnStore.Book">
+            <summary>The book now; null while it cannot be read yet (a hosted world before its load): decide nothing then.</summary>
+        </member>
+        <member name="M:Kiln.INoClipReturnStore.Wrote(System.String,Kiln.NoClipReturnEntry)">
+            <summary>The book's entry for <paramref name="key"/> was written (<paramref name="entry"/>) or removed (null).</summary>
+        </member>
+        <member name="T:Kiln.NoClipReturnStore">
+            <summary>
+            The store Kiln.Rules uses. With Kiln.Saves the book is the world's data, which reaches the disk only with a world save
+            that succeeds: a save that fails (or a hosted world closed without one) would drop what was written since. So every
+            write also goes into a copy per world that lives for the process, and a world's book that is loaded (again) gets the
+            entries of that copy it does not have. A hosted game that closes a world and loads it again in the same run restores
+            a player whatever the last save did; a server that stops after a failed save restores only what an earlier save
+            carried (the character's own position in the game's save is just as old). Without Kiln.Saves the book is memory for
+            the server's lifetime, dropped when a world closes.
+            </summary>
+        </member>
+        <member name="M:Kiln.NoClipReturnStore.#ctor(System.Func{System.Boolean},System.Func{System.Boolean},System.Func{System.String},System.Func{Kiln.NoClipReturnBook})">
+            <summary>
+            The store Kiln.Rules uses. With Kiln.Saves the book is the world's data, which reaches the disk only with a world save
+            that succeeds: a save that fails (or a hosted world closed without one) would drop what was written since. So every
+            write also goes into a copy per world that lives for the process, and a world's book that is loaded (again) gets the
+            entries of that copy it does not have. A hosted game that closes a world and loads it again in the same run restores
+            a player whatever the last save did; a server that stops after a failed save restores only what an earlier save
+            carried (the character's own position in the game's save is just as old). Without Kiln.Saves the book is memory for
+            the server's lifetime, dropped when a world closes.
+            </summary>
+        </member>
+        <member name="M:Kiln.NoClipReturnStore.WorldClosing">
+            <summary>A world closes: the memory book (no Kiln.Saves) goes with it; the copies of the world's data stay.</summary>
+        </member>
+        <member name="T:Kiln.NoClipReturns">
+            <summary>The rules of the book (pure: unit-tested with a store the test holds).</summary>
+        </member>
+        <member name="M:Kiln.NoClipReturns.#ctor(Kiln.INoClipReturnStore)">
+            <summary>The rules of the book (pure: unit-tested with a store the test holds).</summary>
+        </member>
+        <member name="F:Kiln.NoClipReturns.NoteEvery">
+            <summary>How far the last free position must move before the entry is written again: the world's data is a live
+            object, but there is no point in touching it every step.</summary>
+        </member>
+        <member name="M:Kiln.NoClipReturns.KeyOf(Kiln.CharacterKey,System.UInt64,Kiln.EntityId)">
+            <summary>The key of a player: their character (the game's CharacterId under the account), else their Steam id;
+            a lab's simulated character by its entity (it exists for that process only). Null: the player cannot be told
+            apart from the next one, so nothing is kept for them.</summary>
+        </member>
+        <member name="P:Kiln.NoClipReturns.Any">
+            <summary>True when the book holds anyone (cheap: the runtime asks it every step).</summary>
+        </member>
+        <member name="M:Kiln.NoClipReturns.Note(System.String,Kiln.WorldPosition,System.String,System.DateTime)">
+            <summary>The player is in NoClip and was last free at <paramref name="lastFree"/>: keep it. Returns true when the
+            book changed.</summary>
+        </member>
+        <member name="M:Kiln.NoClipReturns.Forget(System.String)">
+            <summary>The player's NoClip ended in the world (they were seen in open space, or put back there): nothing to keep.</summary>
+        </member>
+        <member name="M:Kiln.NoClipReturns.Of(System.String)">
+            <summary>The entry of a player who comes back; null when they did not leave in NoClip (or the book cannot be read).</summary>
+        </member>
+        <member name="T:Kiln.INoClipWorld">
+            <summary>What <see cref="T:Kiln.NoClipTrack"/> needs to know of one character and may do to it.</summary>
+        </member>
+        <member name="P:Kiln.INoClipWorld.Position">
+            <summary>Where the character is; null when it has no position (gone).</summary>
+        </member>
+        <member name="M:Kiln.INoClipWorld.Space(Kiln.WorldPosition)">
+            <summary>What kind of place <paramref name="at"/> is for a character standing there.</summary>
+        </member>
+        <member name="M:Kiln.INoClipWorld.Cells(Kiln.WorldPosition)">
+            <summary>A number for what fills the cells around a character's body at <paramref name="at"/>: it changes when
+            one of them changes (built over, dug out, loaded or unloaded).</summary>
+        </member>
+        <member name="M:Kiln.INoClipWorld.Torso(Kiln.WorldPosition)">
+            <summary>What the cells at the waist and the head of a character at <paramref name="at"/> say, leaving the
+            knees out. Free: it can be standing there, with matter at knee height beside it at most (a slope, a step).
+            Inside: it is in matter up to the waist or the head.</summary>
+        </member>
+        <member name="P:Kiln.INoClipWorld.Teleports">
+            <summary>The game's teleport counter of the character: it changes with every teleport, whoever caused it.</summary>
+        </member>
+        <member name="M:Kiln.INoClipWorld.InWorld(Kiln.WorldPosition)">
+            <summary>Whether Kiln may move a character to <paramref name="at"/> at all.</summary>
+        </member>
+        <member name="M:Kiln.INoClipWorld.Teleport(Kiln.WorldPosition)">
+            <summary>Starts moving the character to <paramref name="to"/>, exactly there (no ground search).</summary>
+        </member>
+        <member name="T:Kiln.NoClipRejoin">
+            <summary>What <see cref="M:Kiln.NoClipTrack.Rejoined(System.Nullable{Kiln.WorldPosition})"/> found.</summary>
+        </member>
+        <member name="T:Kiln.NoClipStepResult">
+            <summary>What one step of the tracker asks of the runtime.</summary>
+            <param name="Trip">A death or a teleport seen while NoClip was on: the runtime uses up the requests that asked for it
+            and resolves the rules, which reaches <see cref="M:Kiln.NoClipTrack.Leaving(System.Nullable{Kiln.WorldPosition}@)"/>.</param>
+            <param name="Released">The hold ended: the hooks may hear that NoClip is off.</param>
+            <param name="Problem">A move back that did not work, for the log; the hold goes on.</param>
+            <param name="Held">A hold began in this step (a move back landed late, inside something): the hooks must hear that
+            collision is off again.</param>
+            <param name="Before">Where the character was at the step before this one, with NoClip on: what a <paramref name="Trip"/>
+            is spent against (a hold that ends in the same step has forgotten it by the time the runtime asks).</param>
+        </member>
+        <member name="M:Kiln.NoClipStepResult.#ctor(System.Nullable{Kiln.NoClipEnd},System.Boolean,System.String,System.Boolean,System.Nullable{Kiln.WorldPosition})">
+            <summary>What one step of the tracker asks of the runtime.</summary>
+            <param name="Trip">A death or a teleport seen while NoClip was on: the runtime uses up the requests that asked for it
+            and resolves the rules, which reaches <see cref="M:Kiln.NoClipTrack.Leaving(System.Nullable{Kiln.WorldPosition}@)"/>.</param>
+            <param name="Released">The hold ended: the hooks may hear that NoClip is off.</param>
+            <param name="Problem">A move back that did not work, for the log; the hold goes on.</param>
+            <param name="Held">A hold began in this step (a move back landed late, inside something): the hooks must hear that
+            collision is off again.</param>
+            <param name="Before">Where the character was at the step before this one, with NoClip on: what a <paramref name="Trip"/>
+            is spent against (a hold that ends in the same step has forgotten it by the time the runtime asks).</param>
+        </member>
+        <member name="P:Kiln.NoClipStepResult.Trip">
+            <summary>A death or a teleport seen while NoClip was on: the runtime uses up the requests that asked for it
+            and resolves the rules, which reaches <see cref="M:Kiln.NoClipTrack.Leaving(System.Nullable{Kiln.WorldPosition}@)"/>.</summary>
+        </member>
+        <member name="P:Kiln.NoClipStepResult.Released">
+            <summary>The hold ended: the hooks may hear that NoClip is off.</summary>
+        </member>
+        <member name="P:Kiln.NoClipStepResult.Problem">
+            <summary>A move back that did not work, for the log; the hold goes on.</summary>
+        </member>
+        <member name="P:Kiln.NoClipStepResult.Held">
+            <summary>A hold began in this step (a move back landed late, inside something): the hooks must hear that
+            collision is off again.</summary>
+        </member>
+        <member name="P:Kiln.NoClipStepResult.Before">
+            <summary>Where the character was at the step before this one, with NoClip on: what a <paramref name="Trip"/>
+            is spent against (a hold that ends in the same step has forgotten it by the time the runtime asks).</summary>
+        </member>
+        <member name="T:Kiln.NoClipTrack">
+            <summary>
+            The rule of the whole thing: collision never returns while a living character is inside something. The game does
+            not push a character out of solid ground, it lets it fall through (docs/re/rules.md section 8). So when the rules
+            stop carrying NoClip inside something, the tracker holds (<see cref="P:Kiln.NoClipTrack.Restoring"/>: the runtime keeps the hooks'
+            flag on) and moves the character back to its last free position. The hold ends only when the character is in open
+            space (after the move, another try of it, or because the player flew out) or when it dies. Being near the move's
+            target is not enough: the place is asked again.
+            <para>A teleport by the game or a mod is never undone: the character stays where that put it, and no move back is
+            started or repeated afterwards. If that place is known to be inside something, collision waits there too.</para>
+            <para>A move back cannot be called off once asked for, and the teleport service answers every move (within 15
+            seconds at worst, normally two or three steps). So while one is out, nothing ends but by death: the hold waits
+            for the answer, and where the move landed is looked at with collision still off. The game's teleport counter is
+            not read anew while a move is out either: the answer tells whether it was Kiln's move or someone else's teleport
+            that counted. Only a death ends a hold with a move still out; if that move then lands the respawned character
+            inside something, collision goes off again, quietly, until the character is free.</para>
+            <para>One answer does not end a move: "timed out". The teleport service gives a move up after 10 seconds and takes
+            the game's Teleport component off again, and that removal can fail. The game may then still carry the move out,
+            any time later. So the place such a move was sent to is remembered (<c>_stray</c>) until a teleport ends there:
+            that landing is Kiln's own move, never someone else's teleport, and when it puts a character inside something
+            with NoClip off, collision goes off again, quietly, as after a late landing.</para>
+            <para>Open space is judged from the cells at the character's body, with one exception. Where the character stood
+            when NoClip began, collision was on: that place is free whatever its knee cell says (on a slope or a step there
+            is matter at knee height beside the character), for as long as its cells stay what they were and the character is
+            in cells that look the same. A lab showed why it matters: a character put back at such a starting place was never
+            released when only empty cells counted. A character whose waist or head is in matter when NoClip begins gets no
+            such word: it was not standing there.</para>
+            </summary>
+        </member>
+        <member name="M:Kiln.NoClipTrack.#ctor(Kiln.INoClipWorld)">
+            <summary>
+            The rule of the whole thing: collision never returns while a living character is inside something. The game does
+            not push a character out of solid ground, it lets it fall through (docs/re/rules.md section 8). So when the rules
+            stop carrying NoClip inside something, the tracker holds (<see cref="P:Kiln.NoClipTrack.Restoring"/>: the runtime keeps the hooks'
+            flag on) and moves the character back to its last free position. The hold ends only when the character is in open
+            space (after the move, another try of it, or because the player flew out) or when it dies. Being near the move's
+            target is not enough: the place is asked again.
+            <para>A teleport by the game or a mod is never undone: the character stays where that put it, and no move back is
+            started or repeated afterwards. If that place is known to be inside something, collision waits there too.</para>
+            <para>A move back cannot be called off once asked for, and the teleport service answers every move (within 15
+            seconds at worst, normally two or three steps). So while one is out, nothing ends but by death: the hold waits
+            for the answer, and where the move landed is looked at with collision still off. The game's teleport counter is
+            not read anew while a move is out either: the answer tells whether it was Kiln's move or someone else's teleport
+            that counted. Only a death ends a hold with a move still out; if that move then lands the respawned character
+            inside something, collision goes off again, quietly, until the character is free.</para>
+            <para>One answer does not end a move: "timed out". The teleport service gives a move up after 10 seconds and takes
+            the game's Teleport component off again, and that removal can fail. The game may then still carry the move out,
+            any time later. So the place such a move was sent to is remembered (<c>_stray</c>) until a teleport ends there:
+            that landing is Kiln's own move, never someone else's teleport, and when it puts a character inside something
+            with NoClip off, collision goes off again, quietly, as after a late landing.</para>
+            <para>Open space is judged from the cells at the character's body, with one exception. Where the character stood
+            when NoClip began, collision was on: that place is free whatever its knee cell says (on a slope or a step there
+            is matter at knee height beside the character), for as long as its cells stay what they were and the character is
+            in cells that look the same. A lab showed why it matters: a character put back at such a starting place was never
+            released when only empty cells counted. A character whose waist or head is in matter when NoClip begins gets no
+            such word: it was not standing there.</para>
+            </summary>
+        </member>
+        <member name="F:Kiln.NoClipTrack.RetrySeconds">
+            <summary>How long after a move back failed the next one starts.</summary>
+        </member>
+        <member name="F:Kiln.NoClipTrack.ArrivedWithin">
+            <summary>A move back counts as the reason the character is free when it ended this close to its target.</summary>
+        </member>
+        <member name="F:Kiln.NoClipTrack.VouchedWithin">
+            <summary>How close to the place NoClip began the character must be for that place's word to count.</summary>
+        </member>
+        <member name="P:Kiln.NoClipTrack.On">
+            <summary>The player's rules carry NoClip (between <see cref="M:Kiln.NoClipTrack.Entering"/> and <see cref="M:Kiln.NoClipTrack.Leaving(System.Nullable{Kiln.WorldPosition}@)"/>).</summary>
+        </member>
+        <member name="P:Kiln.NoClipTrack.LastFree">
+            <summary>The last place where the character was in open space while NoClip was on; at first, where it was when
+            NoClip began. Null when NoClip is off and nothing is held.</summary>
+        </member>
+        <member name="P:Kiln.NoClipTrack.LastSeen">
+            <summary>Where the character was at the last step with NoClip on (a teleport is noticed one step later: this is
+            from before it).</summary>
+        </member>
+        <member name="P:Kiln.NoClipTrack.Restoring">
+            <summary>The rules no longer carry NoClip, but the character is inside something: collision stays off until it
+            is in open space.</summary>
+        </member>
+        <member name="P:Kiln.NoClipTrack.Attempts">
+            <summary>Moves back started for the current hold.</summary>
+        </member>
+        <member name="M:Kiln.NoClipTrack.Entering">
+            <summary>The rules start carrying NoClip. Call it before the hooks hear of it: collision is still on then, so
+            where the character stands now is free.</summary>
+        </member>
+        <member name="M:Kiln.NoClipTrack.Leaving(System.Nullable{Kiln.WorldPosition}@)">
+            <summary>The rules stop carrying NoClip. Call it before the hooks hear of it; when <see cref="P:Kiln.NoClipTrack.Restoring"/> is true
+            afterwards, the hooks must not hear of it yet.</summary>
+            <param name="seenBefore">Where the character was at the last step, before whatever ended it.</param>
+            <returns>A death or a teleport that ended it and that <see cref="M:Kiln.NoClipTrack.Step"/> had not reported: the runtime uses up
+            the requests for it now (an area the teleport left is resolved before Step sees the counter). Else null.</returns>
+        </member>
+        <member name="M:Kiln.NoClipTrack.Step">
+            <summary>Once a server step.</summary>
+        </member>
+        <member name="M:Kiln.NoClipTrack.Rejoined(System.Nullable{Kiln.WorldPosition})">
+            <summary>The player left (or the world closed) while NoClip was on, and is back: <paramref name="lastFree"/> is where
+            they last were in open space then (kept in the world's data, <see cref="T:Kiln.NoClipReturns"/>). Call it before anything
+            else of this tracker, with NoClip off, as soon as the character is in the world. Waiting: the cells at the
+            character are not known yet (not loaded), ask again. Free: its waist and head are in open space; nothing is done
+            (standing on a slope is not being inside something). Held: it is inside matter; collision waits, the character
+            is moved to <paramref name="lastFree"/> (when Kiln may move it there), and the hold ends as a switch-off's does,
+            reported with <see cref="F:Kiln.NoClipEnd.Left"/>.</summary>
+        </member>
+        <member name="M:Kiln.NoClipTrack.TakeEnded(Kiln.NoClipEnd@,System.Nullable{Kiln.WorldPosition}@)">
+            <summary>The next "NoClip ended" to report, oldest first; false when there is none.</summary>
+        </member>
+        <member name="T:Kiln.PlayerRules">
+            <summary>
+            What a rule set asks of the game for the players it applies to. Every member is optional: null means "no opinion",
+            and the game's own rule stands unless another rule set says otherwise. Several rule sets can apply to one player at
+            once (from several mods, scopes and times); <see cref="T:Kiln.Rules"/> combines them member by member:
+            <list type="bullet">
+            <item>switches (<c>bool?</c>): <c>true</c> from any rule set grants it, an explicit <c>false</c> from any rule set
+            denies it, and a denial wins. The server's <c>kiln/config/rules.json</c> can deny any switch for everyone;</item>
+            <item>multipliers (<see cref="P:Kiln.PlayerRules.BuildCost"/>, <see cref="P:Kiln.PlayerRules.BuildRefund"/>, <see cref="P:Kiln.PlayerRules.DigDamage"/>): multiplied
+            together, then held to the server's limits;</item>
+            <item>floors (<see cref="P:Kiln.PlayerRules.MinHealth"/>, <see cref="P:Kiln.PlayerRules.MinStamina"/>, <see cref="P:Kiln.PlayerRules.MinMana"/>, <see cref="P:Kiln.PlayerRules.MinShroudTime"/>): the
+            highest wins;</item>
+            <item><see cref="P:Kiln.PlayerRules.Water"/>: the most generous wins (the fastest rate; the items of every rule set).</item>
+            <item><see cref="P:Kiln.PlayerRules.GlideBoost"/>, <see cref="P:Kiln.PlayerRules.GlideSteer"/>: the most generous wins (each value separately).</item>
+            <item><see cref="P:Kiln.PlayerRules.CharacterFlight"/>: an explicit <see cref="F:Kiln.CharacterFlightMode.Off"/> wins, then the widest mode.</item>
+            <item><see cref="P:Kiln.PlayerRules.SkillCost"/>: the smallest wins (the server's <c>minSkillCost</c> is its floor).</item>
+            <item><see cref="P:Kiln.PlayerRules.NoClip"/>: a switch like the others (an explicit false wins), and each rule set's request is used up
+            by a death or a teleport of the player (see the member).</item>
+            </list>
+            The same object reads from and writes to JSON (camelCase): a preset in <c>kiln/config/rules/&lt;name&gt;.json</c> is
+            one of these.
+            </summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.FlyAnywhere">
+            <summary>The game's building fly mode outside bases too (the game allows it only inside a base, for players with
+            the building permission and the fly-mode unlock; with this none of those is needed). Needs Kiln in the player's
+            game.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.FlightCarriesBody">
+            <summary>The character goes where the player flew: when the flight ends (the fly key, a hit, or the rule ending
+            outside a base) Kiln puts it on the ground below the spark, invulnerable until it stands there. (The game leaves it
+            sitting where the flight began.) Default: on wherever <see cref="P:Kiln.PlayerRules.FlyAnywhere"/> is on.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.BuildOutsideBases">
+            <summary>Build outside bases (the game's "outside a building zone").</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.IgnoreNoBuildZones">
+            <summary>Build inside the game's no-build zones (around points of interest, dungeons, altars).</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.IgnoreEnemiesNearby">
+            <summary>Build with enemies nearby.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.BuildInShroud">
+            <summary>Build inside the Shroud.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.IgnoreBasePermissions">
+            <summary>Build in other players' bases without their permission. Off unless the server's rules.json allows it.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.KeepBuildsOutsideBases">
+            <summary>Keep what the player builds outside bases in the save (the game saves terrain only inside bases): Kiln
+            adds those places to its kept regions (Kiln.Build). Default: on wherever <see cref="P:Kiln.PlayerRules.BuildOutsideBases"/> is.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.BuildCost">
+            <summary>x what placing blocks, terrain and props takes from the inventory (0 = free; free also lifts the
+            cursor's "missing materials").</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.BuildRefund">
+            <summary>x what dismantling and undo give back. Pair a low <see cref="P:Kiln.PlayerRules.BuildCost"/> with a low refund, or placing
+            and dismantling turns into a material source.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.FreeCrafting">
+            <summary>Requests crafting without input costs. Currently unavailable: effective rules deny it until an
+            authoritative transaction hook is available; the game keeps its own crafting behavior.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.KeepConsumables">
+            <summary>Used consumables are not removed: fired arrows, thrown items and staff ammunition, food, drinks,
+            potions and bandages (kiln.rules' consume hooks; denied where this build has none of them).</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.DigDamage">
+            <summary>x the damage the player's tools deal to terrain and building blocks (1000 breaks anything breakable in
+            one hit; unbreakable stays unbreakable).</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.Invulnerable">
+            <summary>No damage from hits (Kiln.Combat's invulnerability).</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.NoFallDamage">
+            <summary>No damage from falls, from any height, and no hard-landing stagger (Kiln.Combat's fall event, canceled
+            on the server). <see cref="P:Kiln.PlayerRules.Invulnerable"/> already covers falls; this is for rules that keep other damage.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.MinHealth">
+            <summary>Health is kept at least at this fraction of its max (1 = always full).</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.MinStamina">
+            <summary>Stamina is kept at least at this fraction of its max (1 = never runs out).</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.MinMana">
+            <summary>Mana is kept at least at this fraction of its max.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.FreezeShroudTimer">
+            <summary>The Shroud timer does not go down while the player is in the Shroud, and the Shroud cannot kill them (the
+            game kills by setting health to 0 when the timer runs out, which <see cref="P:Kiln.PlayerRules.Invulnerable"/> does not stop). When
+            the rule ends the timer counts down again from where it stands. A timer already at 0 recovers first.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.MinShroudTime">
+            <summary>The Shroud timer never drops below this fraction of its max (1 = always full): below it, it recovers at
+            the game's own rate (25 s per second); at it, it holds. Also keeps the Shroud from killing the player.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.UnlimitedGliding">
+            <summary>The glider never forces the player down for a gameplay reason: gliding costs no stamina and does not end
+            when stamina would have run out. (Landing, a hit, water and letting go still end it, as in the game.)</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.GlideSink">
+            <summary>x how fast the glider sinks (1 = the game's; 0 = holds its altitude). Multiplied with other rule sets'
+            values.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.GlideBoost">
+            <summary>The glider flies like a plane: it climbs and dives where the player looks (climbing costs speed, diving
+            gives it), and holding the sprint key pushes it along that path, up to a speed cap and a climb rate; letting go
+            glides on and settles into the game's glide. The most generous of every rule set wins (each value separately).</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.GlideSteer">
+            <summary>The glider's own nose follows the movement keys: holding S raises it (up to
+            <see cref="P:Kiln.GlideSteerRule.MaxClimbAngle"/> above level), letting go holds the pitch, W dives as in the game. The
+            game's own glide then follows the real pitch (the model points where it flies), and <see cref="P:Kiln.PlayerRules.GlideBoost"/> only
+            speeds the glider up along its nose while sprint is held (no plane path). Applied for a player only when their
+            game confirmed it steers too (an older Kiln, or a game build without the hook, glides as before, with
+            <see cref="P:Kiln.PlayerRules.GlideBoost"/>'s plane path); denied where this server's build has no steering hook. The largest
+            angle of every rule set wins.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.CharacterFlight">
+            <summary>The character itself flies (not the building spark): airborne, it takes off; jump climbs, sneak sinks,
+            sprint is faster; touching the ground while sinking lands it. <see cref="F:Kiln.CharacterFlightMode.BuildingArea"/>
+            only inside a base's building zone (leaving it in the air ends the flight). Off on every server until its
+            <c>rules.json</c> sets <c>allowCharacterFlight</c>; denied where the build has no flight hooks.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.NoClip">
+            <summary>The character moves through terrain, blocks and props: it flies as with <see cref="P:Kiln.PlayerRules.CharacterFlight"/>
+            (at once, from the ground and from water too; jump climbs, sneak sinks, sprint is faster) and the game's
+            collision step is skipped for it while it does. It needs Kiln in the player's game with the same hook (the
+            movement is predicted there), and it is off on every server until its <c>rules.json</c> sets
+            <c>allowNoClip</c>; denied where the build has no collision hook (<see cref="P:Kiln.NoClip.Available"/>).
+            <para>A death or a teleport of the player ends it: collision is back, and this rule set's request counts as used
+            until the set is updated or applied again (<see cref="M:Kiln.NoClip.Set(Kiln.EntityId,System.Boolean)"/> does that for Kiln's own switch). When it
+            ends inside something solid, Kiln first puts the character back at the last place where it was free
+            (<see cref="M:Kiln.NoClip.Of(Kiln.EntityId)"/>, <see cref="T:Kiln.PlayerNoClipEndedEvent"/>).</para></summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.Water">
+            <summary>The player's water containers get water back (Kiln.Items' refill policies).</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.SkillCost">
+            <summary>What unlocking a skill node costs, as a factor of the game's points: 0 = free, 0.5 = half, null = the
+            game's. Server: the count kiln.skills' PointsSpent hook gives the unlock check, the login budget check and the
+            respec cost; a Kiln client's skill screen gets it with the other client rules. Merged across rule sets as the
+            smallest. Range 0..1 (ArgumentOutOfRangeException otherwise). Since mod API 0.2.30.</summary>
+            <remarks>What a node cost when it was unlocked is kept (per player, saved in <c>kiln/data/kiln-rules</c>): the
+            points count what was paid, so ending the rule later never leaves a player over budget, and a respec refunds what
+            was paid, not the game's price. Half rounds the price up (a 1-point node still costs 1). Capabilities
+            <c>rules.skill_cost</c> (server) and <c>rules.skill_cost.client</c> (a Kiln client's screen and prediction). A
+            game without Kiln may still show "not enough points" on its skill screen and not send the unlock.</remarks>
+            <exception cref="T:System.ArgumentOutOfRangeException">The value is not 0..1.</exception>
+        </member>
+        <member name="P:Kiln.PlayerRules.CreativeExtras">
+            <summary>What <c>/creative</c> requests in addition to the preset where it says nothing. Effective rules still
+            enforce the server's limits and feature availability; an explicit false in the preset keeps a request off.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRules.Creative">
+            <summary>Kiln's built-in "creative" preset: free flight and building anywhere outside other players' bases,
+            nothing costs or runs out, tools break blocks in one hit, no damage, a steered glider that never sinks or tires.
+            No levels, XP, skill points or unlocks.</summary>
+        </member>
+        <member name="M:Kiln.PlayerRules.FromJson(System.String)">
+            <summary>Reads rules from JSON (camelCase members, comments allowed). Throws <see cref="T:System.Text.Json.JsonException"/> naming
+            the member that is wrong or unknown.</summary>
+        </member>
+        <member name="M:Kiln.PlayerRules.ToJson">
+            <summary>These rules as indented JSON with camelCase members; members that are not set are left out. <see cref="M:Kiln.PlayerRules.FromJson(System.String)"/> reads it back.</summary>
+        </member>
+        <member name="M:Kiln.PlayerRules.With(Kiln.PlayerRules)">
+            <summary>These rules with every member <paramref name="other"/> sets taking its place.</summary>
+        </member>
+        <member name="M:Kiln.PlayerRules.Problems">
+            <summary>Out-of-range values, by member name; empty when the rules are fine.</summary>
+        </member>
+        <member name="T:Kiln.WaterRule">
+            <summary>Water a player's containers get back (Kiln.Items' refill policies, on the player's inventories).</summary>
+        </member>
+        <member name="P:Kiln.WaterRule.ChargesPerSecond">
+            <summary>Charges per second of game time; <c>Infinity</c> (the default) keeps the containers full.</summary>
+        </member>
+        <member name="P:Kiln.WaterRule.Items">
+            <summary>The items refilled: debug names (<c>Tool_T1_WateringCan</c>, a mod's <c>&lt;mod&gt;.&lt;block&gt;</c>) or
+            ids (<c>0x8ec15337</c>). Null or empty: every container that holds water.</summary>
+        </member>
+        <member name="P:Kiln.WaterRule.KeepsFull">
+            <summary>True when the water never runs out: <see cref="P:Kiln.WaterRule.ChargesPerSecond"/> is infinite.</summary>
+        </member>
+        <member name="M:Kiln.WaterRule.KeepFull(System.String[])">
+            <summary>A rule that keeps the containers full.</summary>
+            <param name="items">The items to refill, as in <see cref="P:Kiln.WaterRule.Items"/>; none means every container that holds water.</param>
+        </member>
+        <member name="M:Kiln.WaterRule.Rate(System.Double,System.String[])">
+            <summary>A rule that gives water back at a fixed rate.</summary>
+            <param name="chargesPerSecond">Charges per second of game time.</param>
+            <param name="items">The items to refill, as in <see cref="P:Kiln.WaterRule.Items"/>; none means every container that holds water.</param>
+        </member>
+        <member name="M:Kiln.WaterRule.Equals(Kiln.WaterRule)">
+            <summary>Whether both rules have the same rate and the same items (the order of the items does not matter).</summary>
+        </member>
+        <member name="M:Kiln.WaterRule.GetHashCode">
+            <summary>A hash of the rate and the number of items.</summary>
+        </member>
+        <member name="M:Kiln.WaterRule.ToString">
+            <summary>The rule as text: <c>keep full</c> or the rate, then the items in brackets.</summary>
+        </member>
+        <member name="T:Kiln.GlideBoostRule">
+            <summary>Gliding like a plane (<see cref="P:Kiln.PlayerRules.GlideBoost"/>): the glider's path takes its pitch from where the
+            player looks (a view within about 5 degrees of level flies level), climbing trades speed for height and diving height
+            for speed, and the sprint key pushes along the path. It runs the same way in the server's world and the player's own
+            prediction, so the server agrees with what the player sees.</summary>
+        </member>
+        <member name="F:Kiln.GlideBoostRule.SpeedLimit">
+            <summary>The fastest any rule may make a boosted glider, m/s.</summary>
+        </member>
+        <member name="P:Kiln.GlideBoostRule.Thrust">
+            <summary>Acceleration along the glider's heading (it turns toward where the player looks) while sprint is held,
+            m/s². It replaces the game's air drag along the heading, so it is the same with every glider. Default 15: about
+            1.6 s from a plain glide (11-20 m/s) to the default cap.</summary>
+        </member>
+        <member name="P:Kiln.GlideBoostRule.MaxSpeed">
+            <summary>The boost accelerates up to this speed, m/s (default 35). It only caps the push: speed from a dive stays.</summary>
+        </member>
+        <member name="P:Kiln.GlideBoostRule.Lift">
+            <summary>Upward acceleration while boosting, m/s² (default 0: the boost goes where the glider points; a
+            "jetpack" might use 8-10).</summary>
+        </member>
+        <member name="P:Kiln.GlideBoostRule.Coast">
+            <summary>After letting go of sprint the glider slows down at most this fast, m/s² (default 8: about 2-3 s back
+            to a plain glide; 0 = the game's drag, which stops a fast glider almost at once).</summary>
+        </member>
+        <member name="P:Kiln.GlideBoostRule.Climb">
+            <summary>The fastest the glider climbs while the player looks up, m/s (default 15; 0 = it never climbs: looking up
+            then only slows it). Boosting while looking up climbs at up to this rate; without the boost a climb lasts as long
+            as the speed it trades.</summary>
+        </member>
+        <member name="P:Kiln.GlideBoostRule.Default">
+            <summary>The default boost: every value at its default.</summary>
+        </member>
+        <member name="M:Kiln.GlideBoostRule.ToString">
+            <summary>The boost's values as text, for logs.</summary>
+        </member>
+        <member name="T:Kiln.GlideSteerRule">
+            <summary>Steering the glider's own nose (<see cref="P:Kiln.PlayerRules.GlideSteer"/>): S raises it, a centred stick holds
+            the pitch, W dives as in the game. The game's own glide (its thrust along the nose, its drag, gravity) follows the
+            real pitch, so climbing steeply costs speed and diving gives it; it runs the same in the server's world and the
+            player's own prediction.</summary>
+        </member>
+        <member name="F:Kiln.GlideSteerRule.AngleLimit">
+            <summary>The highest <see cref="P:Kiln.GlideSteerRule.MaxClimbAngle"/>, degrees: never straight up, where the game's pitch measure
+            folds over.</summary>
+        </member>
+        <member name="P:Kiln.GlideSteerRule.MaxClimbAngle">
+            <summary>How far above level the nose may rise, degrees (0..85; default 85; 0 = up to level flight). The game's
+            own glider never goes above 5 degrees nose down.</summary>
+        </member>
+        <member name="P:Kiln.GlideSteerRule.Default">
+            <summary>The default steering: <see cref="P:Kiln.GlideSteerRule.MaxClimbAngle"/> at its default.</summary>
+        </member>
+        <member name="M:Kiln.GlideSteerRule.ToString">
+            <summary>The steering as text, for logs.</summary>
+        </member>
+        <member name="T:Kiln.EffectiveRules">
+            <summary>A player's rules after every rule set that applies was combined, and the server's limits held.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.Player">
+            <summary>The player entity these rules are for.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.FlyAnywhere">
+            <summary>The building fly mode works outside bases too (<see cref="P:Kiln.PlayerRules.FlyAnywhere"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.FlightCarriesBody">
+            <summary>The character goes where the player flew and is put on the ground when the flight ends (<see cref="P:Kiln.PlayerRules.FlightCarriesBody"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.BuildOutsideBases">
+            <summary>The player may build outside bases (<see cref="P:Kiln.PlayerRules.BuildOutsideBases"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.IgnoreNoBuildZones">
+            <summary>The player may build inside the game's no-build zones (<see cref="P:Kiln.PlayerRules.IgnoreNoBuildZones"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.IgnoreEnemiesNearby">
+            <summary>The player may build with enemies nearby (<see cref="P:Kiln.PlayerRules.IgnoreEnemiesNearby"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.BuildInShroud">
+            <summary>The player may build inside the Shroud (<see cref="P:Kiln.PlayerRules.BuildInShroud"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.IgnoreBasePermissions">
+            <summary>The player may build in other players' bases without their permission (<see cref="P:Kiln.PlayerRules.IgnoreBasePermissions"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.KeepBuildsOutsideBases">
+            <summary>What the player builds outside bases is kept in the save (<see cref="P:Kiln.PlayerRules.KeepBuildsOutsideBases"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.BuildCost">
+            <summary>The multiplier on what placing takes from the inventory (<see cref="P:Kiln.PlayerRules.BuildCost"/>). 1 is the game's own cost.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.BuildRefund">
+            <summary>The multiplier on what dismantling and undo give back (<see cref="P:Kiln.PlayerRules.BuildRefund"/>). 1 is the game's own refund.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.FreeCrafting">
+            <summary>Crafting takes no input costs (<see cref="P:Kiln.PlayerRules.FreeCrafting"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.KeepConsumables">
+            <summary>Used consumables are not removed (<see cref="P:Kiln.PlayerRules.KeepConsumables"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.DigDamage">
+            <summary>The multiplier on the damage the player's tools deal to terrain and building blocks (<see cref="P:Kiln.PlayerRules.DigDamage"/>). 1 is the game's own damage.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.Invulnerable">
+            <summary>The player takes no damage from hits (<see cref="P:Kiln.PlayerRules.Invulnerable"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.NoFallDamage">
+            <summary>The player takes no damage from falls (<see cref="P:Kiln.PlayerRules.NoFallDamage"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.MinHealth">
+            <summary>The fraction of maximum health the player is kept at least at, 0 to 1 (<see cref="P:Kiln.PlayerRules.MinHealth"/>). 0 keeps nothing.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.MinStamina">
+            <summary>The fraction of maximum stamina the player is kept at least at, 0 to 1 (<see cref="P:Kiln.PlayerRules.MinStamina"/>). 0 keeps nothing.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.MinMana">
+            <summary>The fraction of maximum mana the player is kept at least at, 0 to 1 (<see cref="P:Kiln.PlayerRules.MinMana"/>). 0 keeps nothing.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.FreezeShroudTimer">
+            <summary>The Shroud timer does not go down in the Shroud (<see cref="P:Kiln.PlayerRules.FreezeShroudTimer"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.MinShroudTime">
+            <summary>The fraction of its maximum the Shroud timer never drops below, 0 to 1 (<see cref="P:Kiln.PlayerRules.MinShroudTime"/>). 0 keeps nothing.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.UnlimitedGliding">
+            <summary>The glider never forces the player down for a gameplay reason (<see cref="P:Kiln.PlayerRules.UnlimitedGliding"/>).</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.GlideSink">
+            <summary>The multiplier on how fast the glider sinks (<see cref="P:Kiln.PlayerRules.GlideSink"/>). 1 is the game's own; 0 holds altitude.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.GlideBoost">
+            <summary>The glider boost in force (<see cref="P:Kiln.PlayerRules.GlideBoost"/>); null when no rule set asks for one.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.GlideSteer">
+            <summary>The glider steering in force (<see cref="P:Kiln.PlayerRules.GlideSteer"/>); null when no rule set asks for it.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.Water">
+            <summary>The water refill in force (<see cref="P:Kiln.PlayerRules.Water"/>); null when no rule set asks for one.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.CharacterFlight">
+            <summary>The character flight mode in force (<see cref="P:Kiln.PlayerRules.CharacterFlight"/>); <see cref="F:Kiln.CharacterFlightMode.Off"/> when none.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.NoClip">
+            <summary>The character flies without collision (<see cref="P:Kiln.PlayerRules.NoClip"/>). False again after a death or
+            a teleport, until a rule set asks anew.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.SkillCost">
+            <summary>The factor of the game's price that unlocking a skill node costs, 0 to 1 (<see cref="P:Kiln.PlayerRules.SkillCost"/>);
+            1 when no rule set says. Since mod API 0.2.30.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.From">
+            <summary>The rule sets that applied, in the order they were set.</summary>
+        </member>
+        <member name="P:Kiln.EffectiveRules.Denied">
+            <summary>What the server's limits or unavailable features took away, when they did.</summary>
+        </member>
+        <member name="M:Kiln.EffectiveRules.None(Kiln.EntityId)">
+            <summary>Rules that change nothing for <paramref name="player"/>: the game's own rules.</summary>
+            <param name="player">The player entity.</param>
+        </member>
+        <member name="P:Kiln.EffectiveRules.IsDefault">
+            <summary>True when nothing differs from the game's own rules.</summary>
+        </member>
+        <member name="M:Kiln.EffectiveRules.SameAs(Kiln.EffectiveRules)">
+            <summary>The same values, ignoring <see cref="P:Kiln.EffectiveRules.From"/>.</summary>
+        </member>
+        <member name="M:Kiln.EffectiveRules.ToString">
+            <summary>A short description of what differs from the game's own rules; <c>the game's rules</c> when nothing does.</summary>
+        </member>
+        <member name="T:Kiln.RulesMath">
+            <summary>How <see cref="T:Kiln.PlayerRules"/> combine (pure: unit-tested without a game).</summary>
+        </member>
+        <member name="T:Kiln.RulesLimits">
+            <summary>The server's limits on everyone's rules (<c>kiln/config/rules.json</c>), as plain values.</summary>
+        </member>
+        <member name="M:Kiln.RulesLimits.#ctor(System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Double,System.Double,System.Double,System.Double,System.Double,System.Boolean,System.Boolean,System.Double,System.Boolean,System.Boolean,System.Double,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Double,System.Boolean,System.Double)">
+            <summary>The server's limits on everyone's rules (<c>kiln/config/rules.json</c>), as plain values.</summary>
+        </member>
+        <member name="T:Kiln.CharacterFlightMode">
+            <summary>How <see cref="P:Kiln.PlayerRules.CharacterFlight"/> lets the character fly.</summary>
+        </member>
+        <member name="F:Kiln.CharacterFlightMode.Off">
+            <summary>The game's own movement.</summary>
+        </member>
+        <member name="F:Kiln.CharacterFlightMode.Unlimited">
+            <summary>Anywhere.</summary>
+        </member>
+        <member name="F:Kiln.CharacterFlightMode.BuildingArea">
+            <summary>Only inside a base's building zone.</summary>
+        </member>
+        <member name="T:Kiln.Rules">
+            <summary>
+            Per-player rules: what the game lets a player do (fly, build where, at what cost, how fast they mine) and what they
+            never run out of (health, stamina, mana, water). Mods apply rule sets to a scope (a player, everyone, an area) for a
+            while or until they say stop; Kiln combines every rule set that applies to a player (see <see cref="T:Kiln.PlayerRules"/>)
+            and applies the result where the game decides each thing.
+            </summary>
+            <remarks>
+            Server side (a dedicated server, or a game client hosting a world); tick thread. A rule set belongs to the mod that
+            applied it and ends when that mod unloads; one for a single player also ends when the player leaves. Flight and
+            placement need Kiln in the player's game: <see cref="M:Kiln.Rules.ClientOf(Kiln.EntityId)"/> says whether it has it. Rules are session state:
+            nothing is saved, so a restart starts from the game's rules.
+            </remarks>
+        </member>
+        <member name="F:Kiln.Rules.ChannelName">
+            <summary>The network channel a player's game applies its rules from (flight and the build cursor).</summary>
+        </member>
+        <member name="P:Kiln.Rules.Available">
+            <summary>True when the native kiln.rules service is loaded (its hooks may still be off: see <see cref="M:Kiln.Rules.Status"/>).</summary>
+        </member>
+        <member name="M:Kiln.Rules.Apply(Kiln.RuleScope,Kiln.PlayerRules,System.Nullable{System.TimeSpan},System.String)">
+            <summary>Applies <paramref name="rules"/> to <paramref name="scope"/> until the returned handle is disposed, the
+            calling mod unloads, <paramref name="duration"/> runs out, or (for a single player) the player leaves.</summary>
+            <exception cref="T:System.ArgumentException">A value is out of range (named in the message).</exception>
+        </member>
+        <member name="M:Kiln.Rules.Apply(Kiln.EntityId,Kiln.PlayerRules,System.Nullable{System.TimeSpan},System.String)">
+            <summary>Applies <paramref name="rules"/> to one player (<see cref="M:Kiln.RuleScope.ForPlayer(Kiln.EntityId)"/>).</summary>
+        </member>
+        <member name="M:Kiln.Rules.Of(Kiln.EntityId)">
+            <summary>A player's rules as they stand now (every rule set that applies, combined, the server's limits held).</summary>
+        </member>
+        <member name="P:Kiln.Rules.Active">
+            <summary>Every active rule set, in the order they were applied.</summary>
+        </member>
+        <member name="M:Kiln.Rules.Preset(System.String)">
+            <summary>
+            A named set of rules: <c>&lt;configDir&gt;/rules/&lt;name&gt;.json</c> on this server first, then one a mod
+            defined (<see cref="M:Kiln.Rules.DefinePreset(System.String,Kiln.PlayerRules)"/>), then Kiln's own (<c>creative</c>). Null when there is none.
+            </summary>
+            <exception cref="T:System.Text.Json.JsonException">The file is not valid rules (the message names the member).</exception>
+        </member>
+        <member name="P:Kiln.Rules.Presets">
+            <summary>Names of every preset: the server's files, the mods', Kiln's.</summary>
+        </member>
+        <member name="M:Kiln.Rules.DefinePreset(System.String,Kiln.PlayerRules)">
+            <summary>Defines a preset for as long as the calling mod is loaded (a server file of the same name wins).</summary>
+        </member>
+        <member name="P:Kiln.Rules.Policy">
+            <summary>The server's limits on everyone's rules (<c>&lt;configDir&gt;/rules.json</c>; edits apply within a second).</summary>
+        </member>
+        <member name="M:Kiln.Rules.Simulate(Kiln.EntityId,System.Boolean)">
+            <summary>Treats a player character that is not a joined player (a <c>1_Player</c> a lab test spawned) as a player:
+            rule sets for it apply as they would to a player (vitals, water, flight, the native hooks). For tests without a
+            client; never needed for real players. Up to 16 at once for the native hooks.</summary>
+        </member>
+        <member name="M:Kiln.Rules.ClientOf(Kiln.EntityId)">
+            <summary>Whether a player's game applies the client-side half of the rules (flight, the build cursor).</summary>
+        </member>
+        <member name="M:Kiln.Rules.Status">
+            <summary>The native hooks' state and counters (null when kiln.rules is not loaded).</summary>
+        </member>
+        <member name="T:Kiln.RuleSet">
+            <summary>One mod's rules for a scope. Dispose it to take them away.</summary>
+        </member>
+        <member name="P:Kiln.RuleSet.Id">
+            <summary>A number that identifies this rule set, unique in the process.</summary>
+        </member>
+        <member name="P:Kiln.RuleSet.Scope">
+            <summary>Who the rules apply to.</summary>
+        </member>
+        <member name="P:Kiln.RuleSet.Rules">
+            <summary>The rules this set asks for. <see cref="M:Kiln.RuleSet.Update(Kiln.PlayerRules)"/> replaces them.</summary>
+        </member>
+        <member name="P:Kiln.RuleSet.Owner">
+            <summary>Id of the mod that applied it ("kiln" outside mod code).</summary>
+        </member>
+        <member name="P:Kiln.RuleSet.Label">
+            <summary>A name for the set, for logs and listings; empty when none was given.</summary>
+        </member>
+        <member name="P:Kiln.RuleSet.Expires">
+            <summary>When it ends by itself (UTC), or null.</summary>
+        </member>
+        <member name="P:Kiln.RuleSet.Active">
+            <summary>True until the set ends: it was disposed, it expired, or it was removed with its mod or its player.</summary>
+        </member>
+        <member name="P:Kiln.RuleSet.Version">
+            <summary>Counts <see cref="M:Kiln.RuleSet.Update(Kiln.PlayerRules)"/> calls: a request a death or a teleport used up (NoClip) is asked anew by
+            the next one.</summary>
+        </member>
+        <member name="M:Kiln.RuleSet.Update(Kiln.PlayerRules)">
+            <summary>Changes the rules (same scope, owner and end). They count at once: <see cref="M:Kiln.Rules.Of(Kiln.EntityId)"/> can be
+            read right after, as after <see cref="M:Kiln.Rules.Apply(Kiln.RuleScope,Kiln.PlayerRules,System.Nullable{System.TimeSpan},System.String)"/>. Updating
+            a set with the rules it already has asks again for what a death or a teleport used up
+            (<see cref="P:Kiln.PlayerRules.NoClip"/>).</summary>
+        </member>
+        <member name="M:Kiln.RuleSet.Dispose">
+            <summary>Takes the rules away. Disposing a set that has already ended does nothing.</summary>
+        </member>
+        <member name="M:Kiln.RuleSet.ToString">
+            <summary>A short description for logs: the id, the owner, the label and the scope.</summary>
+        </member>
+        <member name="T:Kiln.RulesClient">
+            <summary>Whether a player's game applies the client-side half of the rules.</summary>
+        </member>
+        <member name="F:Kiln.RulesClient.Unknown">
+            <summary>No network peer is known for the player (yet).</summary>
+        </member>
+        <member name="F:Kiln.RulesClient.Host">
+            <summary>The player is the host of this world: their game is this process.</summary>
+        </member>
+        <member name="F:Kiln.RulesClient.Kiln">
+            <summary>A Kiln game with the rules channel: flight and placement work for them.</summary>
+        </member>
+        <member name="F:Kiln.RulesClient.KilnWithoutRules">
+            <summary>A Kiln game without the rules channel (an older Kiln): server-side rules only.</summary>
+        </member>
+        <member name="F:Kiln.RulesClient.Vanilla">
+            <summary>A game without Kiln: server-side rules only.</summary>
+        </member>
+        <member name="F:Kiln.RulesClient.Pending">
+            <summary>The Kiln handshake has not finished yet.</summary>
+        </member>
+        <member name="F:Kiln.RulesClient.Simulated">
+            <summary>A character <see cref="M:Kiln.Rules.Simulate(Kiln.EntityId,System.Boolean)"/> tracks (a lab test): it has no game, so its rules apply on the
+            server only, and creative mode is allowed for it.</summary>
+        </member>
+        <member name="T:Kiln.RulesStatus">
+            <summary>The state of kiln.rules' hooks and counters (diagnostics).</summary>
+            <param name="Flight">The fly-gate hook works (FlyAnywhere).</param>
+            <param name="Placement">The build cursor's hook works (the placement rules).</param>
+            <param name="Costs">The material cost hooks work (BuildCost, BuildRefund).</param>
+            <param name="Mining">The dig damage hook works (DigDamage).</param>
+            <param name="Players">Server entities that have rules set.</param>
+            <param name="FlyAllowed">Fly-gate decisions turned to allowed.</param>
+            <param name="CursorCleared">Cursor evaluations where a refusal flag was cleared.</param>
+            <param name="CostsScaled">Material lists scaled when placing.</param>
+            <param name="RefundsScaled">Material lists scaled when dismantling and undoing.</param>
+            <param name="DigsScaled">Damage values scaled.</param>
+            <param name="Faults">Hook bodies that faulted; the game's own path ran instead.</param>
+            <param name="Detail">What is switched off and why, as text; empty when nothing is.</param>
+        </member>
+        <member name="M:Kiln.RulesStatus.#ctor(System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Int32,System.UInt64,System.UInt64,System.UInt64,System.UInt64,System.UInt64,System.UInt64,System.String)">
+            <summary>The state of kiln.rules' hooks and counters (diagnostics).</summary>
+            <param name="Flight">The fly-gate hook works (FlyAnywhere).</param>
+            <param name="Placement">The build cursor's hook works (the placement rules).</param>
+            <param name="Costs">The material cost hooks work (BuildCost, BuildRefund).</param>
+            <param name="Mining">The dig damage hook works (DigDamage).</param>
+            <param name="Players">Server entities that have rules set.</param>
+            <param name="FlyAllowed">Fly-gate decisions turned to allowed.</param>
+            <param name="CursorCleared">Cursor evaluations where a refusal flag was cleared.</param>
+            <param name="CostsScaled">Material lists scaled when placing.</param>
+            <param name="RefundsScaled">Material lists scaled when dismantling and undoing.</param>
+            <param name="DigsScaled">Damage values scaled.</param>
+            <param name="Faults">Hook bodies that faulted; the game's own path ran instead.</param>
+            <param name="Detail">What is switched off and why, as text; empty when nothing is.</param>
+        </member>
+        <member name="P:Kiln.RulesStatus.Flight">
+            <summary>The fly-gate hook works (FlyAnywhere).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.Placement">
+            <summary>The build cursor's hook works (the placement rules).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.Costs">
+            <summary>The material cost hooks work (BuildCost, BuildRefund).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.Mining">
+            <summary>The dig damage hook works (DigDamage).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.Players">
+            <summary>Server entities that have rules set.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.FlyAllowed">
+            <summary>Fly-gate decisions turned to allowed.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.CursorCleared">
+            <summary>Cursor evaluations where a refusal flag was cleared.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.CostsScaled">
+            <summary>Material lists scaled when placing.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.RefundsScaled">
+            <summary>Material lists scaled when dismantling and undoing.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.DigsScaled">
+            <summary>Damage values scaled.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.Faults">
+            <summary>Hook bodies that faulted; the game's own path ran instead.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.Detail">
+            <summary>What is switched off and why, as text; empty when nothing is.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.BuildingZone">
+            <summary>The server cursor's building-zone hook (BuildOutsideBases: the hammer's "Needs a Flame Altar nearby").</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.ShroudTimer">
+            <summary>The Shroud timer's hook (FreezeShroudTimer, MinShroudTime).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.Gliding">
+            <summary>The glider's hooks (UnlimitedGliding, GlideSink, GlideBoost).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.ZoneForced">
+            <summary>Building-zone tests turned to "near a base".</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.ShroudHeld">
+            <summary>Shroud timer steps held or recovered instead of draining.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.GlideChanged">
+            <summary>Glider steps changed (sink, stamina, boost).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.FreeCrafting">
+            <summary>The recipe-payment hooks (FreeCrafting): crafts pay nothing inside the game's own transaction.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.KeptConsumables">
+            <summary>The two consume removals (KeepConsumables: fired arrows, thrown items, staff ammunition).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.KeptFoodAndPotions">
+            <summary>The buff item's consume removal (KeepConsumables: food, drinks, potions, bandages).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.CharacterFlight">
+            <summary>Character flight's hooks (CharacterFlight): the locomotion state, gravity and the flying mover.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.GlideSteer">
+            <summary>The glider's pitch step (GlideSteer; actor_rotation).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.GlideSteered">
+            <summary>Glider pitch steps steered so far.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.NoClip">
+            <summary>NoClip's hook on the character's collision step (NoClip; only ever on with <see cref="P:Kiln.RulesStatus.CharacterFlight"/>).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.MapReveal">
+            <summary>Game client: the fog of war's discover call (the creative menu's map reveal).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.CraftButtons">
+            <summary>Game client: the crafting menus' dry run through kiln.items (Craft enabled without the materials with FreeCrafting).</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.CraftsFree">
+            <summary>Recipe payments answered "paid" so far.</summary>
+        </member>
+        <member name="P:Kiln.RulesStatus.ConsumablesKept">
+            <summary>Consume removals skipped so far.</summary>
+        </member>
+        <member name="T:Kiln.PlayerRulesChangedEvent">
+            <summary>A player's rules changed (a rule set applied, updated, ended, or an area entered or left). Posted on the tick
+            thread; not cancelable.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRulesChangedEvent.Player">
+            <summary>The player entity whose rules changed.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRulesChangedEvent.Before">
+            <summary>The player's rules before the change.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRulesChangedEvent.After">
+            <summary>The player's rules after the change.</summary>
+        </member>
+        <member name="M:Kiln.PlayerRulesChangedEvent.ToString">
+            <summary>A short description for logs: the player and the new rules.</summary>
+        </member>
+        <member name="T:Kiln.RulesPolicy">
+            <summary>The server's limits on everyone's rules: <c>&lt;configDir&gt;/rules.json</c>.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowFlyAnywhere">
+            <summary>Players may get the building fly mode outside bases (<see cref="P:Kiln.PlayerRules.FlyAnywhere"/>). Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowBuildOutsideBases">
+            <summary>Players may build outside bases (<see cref="P:Kiln.PlayerRules.BuildOutsideBases"/>). Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowIgnoreNoBuildZones">
+            <summary>Players may build in the game's no-build zones around points of interest, dungeons and altars (<see cref="P:Kiln.PlayerRules.IgnoreNoBuildZones"/>). Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowIgnoreEnemiesNearby">
+            <summary>Players may build with enemies nearby (<see cref="P:Kiln.PlayerRules.IgnoreEnemiesNearby"/>). Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowBuildInShroud">
+            <summary>Players may build inside the Shroud (<see cref="P:Kiln.PlayerRules.BuildInShroud"/>). Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowIgnoreBasePermissions">
+            <summary>Players may build in other players' bases without their permission (<see cref="P:Kiln.PlayerRules.IgnoreBasePermissions"/>). Default false: other players' bases stay theirs.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowInvulnerable">
+            <summary>Players may be made invulnerable (<see cref="P:Kiln.PlayerRules.Invulnerable"/>). Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowWater">
+            <summary>Water containers may get water back (<see cref="P:Kiln.PlayerRules.Water"/>). Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.MinBuildCost">
+            <summary>The lowest building cost multiplier any rule may give, 0 to 1000 (0 allows free building). Default 0.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.MaxDigDamage">
+            <summary>The highest dig damage multiplier any rule may give, 1 to 1000000 (1000 breaks anything breakable in one hit). Default 1000.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.MaxHealthFloor">
+            <summary>The highest health floor any rule may keep, 0 to 1 (1 is full). Default 1.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.MaxStaminaFloor">
+            <summary>The highest stamina floor any rule may keep, 0 to 1 (1 is full). Default 1.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.MaxManaFloor">
+            <summary>The highest mana floor any rule may keep, 0 to 1 (1 is full). Default 1.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowFreezeShroudTimer">
+            <summary>The Shroud timer may be frozen for a player (<see cref="P:Kiln.PlayerRules.FreezeShroudTimer"/>). Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.MaxShroudFloor">
+            <summary>The highest Shroud timer floor any rule may keep, 0 to 1 (1 is full). Default 1.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowUnlimitedGliding">
+            <summary>Gliding may cost no stamina for a player (<see cref="P:Kiln.PlayerRules.UnlimitedGliding"/>). Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowGlideBoost">
+            <summary>Holding sprint may push a glider along the view (<see cref="P:Kiln.PlayerRules.GlideBoost"/>). Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.MaxGlideSpeed">
+            <summary>The fastest a boosted glider may go, m/s, 0 to 120. Default 60.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowGlideSteer">
+            <summary>The glider's own nose may be steered for a player (<see cref="P:Kiln.PlayerRules.GlideSteer"/>). It applies only for a player whose game confirms it steers too; others glide as before. Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.MaxGlideSteerAngle">
+            <summary>How far above level a steered glider's nose may rise, degrees, 0 to 85 (85 is almost straight up, 0 is level at most). Default 85.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowNoFallDamage">
+            <summary>Falls may do no damage for a player (<see cref="P:Kiln.PlayerRules.NoFallDamage"/>). Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowFreeCrafting">
+            <summary>Allows requesting <see cref="P:Kiln.PlayerRules.FreeCrafting"/>. Currently unavailable without an authoritative transaction hook. Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowKeepConsumables">
+            <summary>Allows requesting <see cref="P:Kiln.PlayerRules.KeepConsumables"/>: arrows, ammunition, food and potions are not used up. Default true.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowCharacterFlight">
+            <summary>The character itself may fly for a player (<see cref="P:Kiln.PlayerRules.CharacterFlight"/>). Default false: off until the server turns it on.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.AllowNoClip">
+            <summary>A player may move through terrain, blocks and props (<see cref="P:Kiln.PlayerRules.NoClip"/>, also <c>/noclip</c>). Default false: off until the server turns it on; a tool for admins and for debugging, not for normal play.</summary>
+        </member>
+        <member name="P:Kiln.RulesPolicy.MinSkillCost">
+            <summary>The lowest <see cref="P:Kiln.PlayerRules.SkillCost"/> any rule set may bring a player to, 0 to 1 (default 0:
+            skills may be made free; 1 turns skill-cost rules off). Since mod API 0.2.30.</summary>
+        </member>
+        <member name="F:Kiln.RulesCaps.Service">
+            <summary>kiln.rules' table is here (the core's row).</summary>
+        </member>
+        <member name="F:Kiln.RulesCaps.Features">
+            <summary>The sigdb features kiln.rules serves.</summary>
+        </member>
+        <member name="T:Kiln.RuleScope">
+            <summary>
+            Who a rule set applies to: one player, everyone, or the players inside an area (optionally only one of them). An
+            area is checked against the players' positions four times a second.
+            </summary>
+        </member>
+        <member name="P:Kiln.RuleScope.Player">
+            <summary>Only this player entity (a player's entity id goes to the next player who joins after they leave: a
+            player rule set ends when its player leaves).</summary>
+        </member>
+        <member name="P:Kiln.RuleScope.IsArea">
+            <summary>True for an area scope: a sphere, a box or a cylinder.</summary>
+        </member>
+        <member name="M:Kiln.RuleScope.ForPlayer(Kiln.EntityId)">
+            <summary>Only the player with this entity id.</summary>
+            <param name="player">The player entity.</param>
+            <exception cref="T:System.ArgumentException"><paramref name="player"/> is <see cref="F:Kiln.EntityId.None"/>.</exception>
+        </member>
+        <member name="P:Kiln.RuleScope.Everyone">
+            <summary>Every player in the world.</summary>
+        </member>
+        <member name="M:Kiln.RuleScope.Sphere(Kiln.WorldPosition,System.Double)">
+            <summary>The players within <paramref name="radius"/> metres of <paramref name="center"/>.</summary>
+            <param name="center">The middle of the sphere.</param>
+            <param name="radius">The radius in metres; a negative value counts as 0.</param>
+        </member>
+        <member name="M:Kiln.RuleScope.Box(Kiln.WorldPosition,Kiln.WorldPosition)">
+            <summary>The players inside the box between two corners (given in any order).</summary>
+            <param name="min">One corner of the box.</param>
+            <param name="max">The opposite corner.</param>
+        </member>
+        <member name="M:Kiln.RuleScope.Cylinder(Kiln.WorldPosition,System.Double,System.Double,System.Double)">
+            <summary>An upright cylinder: <paramref name="radius"/> around <paramref name="center"/> (x, z), from
+            <paramref name="minY"/> to <paramref name="maxY"/>.</summary>
+        </member>
+        <member name="M:Kiln.RuleScope.Only(Kiln.EntityId)">
+            <summary>This area, for one player only.</summary>
+        </member>
+        <member name="M:Kiln.RuleScope.Covers(Kiln.EntityId,System.Nullable{Kiln.WorldPosition})">
+            <summary>Whether the scope covers <paramref name="player"/> at <paramref name="at"/> (an area needs a position).</summary>
+        </member>
+        <member name="M:Kiln.RuleScope.ToString">
+            <summary>The scope as text, for logs.</summary>
+        </member>
+        <member name="P:Kiln.RulesCrafting.Counters">
+            <summary>Free crafts and kept consumables so far (kiln.rules' counters; 0 without them).</summary>
+        </member>
+        <member name="P:Kiln.RulesFalls.Canceled">
+            <summary>Falls canceled by the rule this session.</summary>
+        </member>
+        <member name="M:Kiln.RulesFalls.Changed(Kiln.EffectiveRules)">
+            <summary>Called when a player's rules change (tick thread).</summary>
+        </member>
+        <member name="T:Kiln.RulesNet.ClientHooks">
+            <summary>The client's own kiln.rules hooks its prediction applies (KILN_RULES_HOOK_* bits; the server reads
+            <see cref="F:Kiln.RulesNative.HookGlideSteer"/> and, since dev.27, <see cref="F:Kiln.RulesNative.HookNoClip"/>).</summary>
+        </member>
+        <member name="M:Kiln.RulesNet.ClientHooks.#ctor(System.UInt32)">
+            <summary>The client's own kiln.rules hooks its prediction applies (KILN_RULES_HOOK_* bits; the server reads
+            <see cref="F:Kiln.RulesNative.HookGlideSteer"/> and, since dev.27, <see cref="F:Kiln.RulesNative.HookNoClip"/>).</summary>
+        </member>
+        <member name="P:Kiln.RulesNet.Local">
+            <summary>The local player's rules as this game applies them (client).</summary>
+        </member>
+        <member name="M:Kiln.RulesNet.Send(Kiln.EntityId,Kiln.RulesNativePart)">
+            <summary>Server: sends a player's rules to their game; false when it has no Kiln with this channel.</summary>
+        </member>
+        <member name="T:Kiln.RulesStartup">
+            <summary>Started by Kiln at the first service tick on both sides: every Kiln game has the rules channel, and every
+            world (a dedicated server's, or one a game hosts or plays offline) has <c>/creative</c>.</summary>
+        </member>
+        <member name="F:Kiln.RulesPresets.FolderOverride">
+            <summary>Tests: the preset folder instead of <c>&lt;configDir&gt;/rules</c>.</summary>
+        </member>
+        <member name="M:Kiln.RulesPresets.WriteDefaults">
+            <summary>Writes Kiln's presets as files when they are missing (or still an earlier Kiln's unedited defaults), so a
+            server owner sees and can change them.</summary>
+        </member>
+        <member name="P:Kiln.RulesRuntime.Limits">
+            <summary>The server's limits from rules.json now.</summary>
+        </member>
+        <member name="M:Kiln.RulesRuntime.StartPolicy">
+            <summary>Only the server's limits: registers <c>rules.json</c> (followed when it changes) without the rest of
+            <see cref="M:Kiln.RulesRuntime.Start"/>. NoClip reads them before any rule set exists (issue #37), and reading them must not
+            subscribe to building events or the gameplay listener. Once; tick thread.</summary>
+        </member>
+        <member name="M:Kiln.RulesRuntime.TrackCharacter(Kiln.EntityId,System.Boolean)">
+            <summary>Treats a player character that is not a joined player (a lab's spawned <c>1_Player</c>) as a player.</summary>
+        </member>
+        <member name="M:Kiln.RulesRuntime.Fresh(Kiln.EntityId)">
+            <summary>The player's rules combined now, without waiting for the next tick (after a rule set changed).</summary>
+        </member>
+        <member name="M:Kiln.RulesRuntime.Replaced(System.UInt32,System.UInt32)">
+            <summary>Whether a player seen with connection <paramref name="now"/> is another one than the one seen with
+            <paramref name="was"/> under the same entity id. 0 means the connection is not known (yet): never a reason to
+            take a player's rules away.</summary>
+        </member>
+        <member name="M:Kiln.RulesRuntime.NoClipOf(Kiln.EntityId)">
+            <summary>NoClip for <paramref name="player"/> as the runtime holds it: the last free position and whether the
+            character is being moved back to it.</summary>
+        </member>
+        <member name="M:Kiln.RulesRuntime.InWorld(Kiln.WorldPosition)">
+            <summary>Whether <paramref name="p"/> is a position Kiln may move a character to: finite and in the world (with a
+            margin).</summary>
+        </member>
+        <member name="M:Kiln.RulesRuntime.GroundBelow(Kiln.WorldPosition,System.Double)">
+            <summary>The top of the highest solid cell below <paramref name="p"/>, within 256 m (the voxels the server has
+            loaded there; the flight's spark keeps them loaded), or null.</summary>
+        </member>
+        <member name="P:Kiln.RulesSkillCost.T">
+            <summary>kiln.skills with the cost members (0.2.0-dev.31.33 and later), or null.</summary>
+        </member>
+        <member name="M:Kiln.RulesSkillCost.UseTable(Kiln.RulesSkillCost.Table*)">
+            <summary>Test seam: a fake table (null: look again).</summary>
+        </member>
+        <member name="P:Kiln.RulesSkillCost.Available">
+            <summary>The server half works here: kiln.skills has the cost members and its hooks are in.</summary>
+        </member>
+        <member name="M:Kiln.RulesSkillCost.Set(Kiln.EntityId,System.Double)">
+            <summary>Gives kiln.skills a player's factor (1 = the game's price). Tick thread, server.</summary>
+        </member>
+        <member name="M:Kiln.RulesSkillCost.Discount(Kiln.EntityId)">
+            <summary>The record's sum for a player (what their client is told); 0 without kiln.skills.</summary>
+        </member>
+        <member name="M:Kiln.RulesSkillCost.HasRecord(Kiln.EntityId)">
+            <summary>A player whose record is not empty (Kiln.Rules keeps a state for them, so their client hears the sum).</summary>
+        </member>
+        <member name="M:Kiln.RulesSkillCost.Client(System.Single,System.Int32)">
+            <summary>Client: the local player's factor and the server's sum, from the rules channel.</summary>
+        </member>
+        <member name="M:Kiln.RulesSkillCost.Start">
+            <summary>Server, once (Kiln.Rules' first service tick): loads a joining player's record, saves what changed,
+            takes a leaving player's record off their entity.</summary>
+        </member>
+        <member name="M:Kiln.RulesSkillCost.DataKeyOf(System.Guid)">
+            <summary>The key of a character's record: one per character, as the game keeps a tree per character (an account's
+            characters never share one); <see cref="F:Kiln.RulesSkillCost.DataKey"/> alone when the character id can't be read on this build.</summary>
+        </member>
+        <member name="T:Kiln.RulesSkillCost.Record">
+            <summary>The saved form: "0x&lt;node&gt;" -> each level's discount, lowest first.</summary>
+        </member>
+        <member name="M:Kiln.RulesSkillCost.Saved(System.UInt64,System.Guid)">
+            <summary>Tests: the record saved for a player's character (empty: none).</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Field_0">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Field method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Field_0.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Field_0.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Field_0.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Field_0.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Field_0.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Field_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Field_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Field_0.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Utilities">
+            <summary>Helper methods used by generated <see cref="T:System.Text.RegularExpressions.Regex"/>-derived implementations.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout">
+            <summary>Default timeout value set in <see cref="T:System.AppContext"/>, or <see cref="F:System.Text.RegularExpressions.Regex.InfiniteMatchTimeout"/> if none was set.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_hasTimeout">
+            <summary>Whether <see cref="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout"/> is non-infinite.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IsBoundaryWordChar(System.Char)">
+            <summary>Determines whether the specified index is a boundary word character.</summary>
+            <remarks>This is the same as \w plus U+200C ZERO WIDTH NON-JOINER and U+200D ZERO WIDTH JOINER.</remarks>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IsPreWordCharBoundary(System.ReadOnlySpan{System.Char},System.Int32)">
+            <summary>Determines whether the specified index is a boundary.</summary>
+            <remarks>This variant is only employed when the subsequent character will separately be validated as a word character.</remarks>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.StackPop(System.Int32[],System.Int32@,System.Int32@,System.Int32@)">
+            <summary>Pops 2 values from the backtracking stack.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.StackPush(System.Int32[]@,System.Int32@,System.Int32,System.Int32)">
+            <summary>Pushes 2 values onto the backtracking stack.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.StackPush(System.Int32[]@,System.Int32@,System.Int32,System.Int32,System.Int32)">
+            <summary>Pushes 3 values onto the backtracking stack.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.WordCategoriesMask">
+            <summary>Provides a mask of Unicode categories that combine to form [\w].</summary>
+        </member>
+        <member name="P:System.Text.RegularExpressions.Generated.Utilities.WordCharBitmap">
+            <summary>Gets a bitmap for whether each character 0 through 127 is in [\w]</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiLetters">
+            <summary>Supports searching for characters in or not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".</summary>
+        </member>
+    </members>
+</doc>
