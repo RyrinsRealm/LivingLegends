@@ -1,4 +1,4 @@
-﻿<Project Sdk="Kiln.Sdk/0.2.0-dev.31.35">
+﻿<Project Sdk="Kiln.Sdk/0.2.0-dev.33.4">
   <!-- Living Legends core (parent mod). Chapters depend on it by id and read nothing but its exported DLL.
          dotnet build -t:KilnPack   bin\Debug\living-legends-<version>.zip -->
   <PropertyGroup>
@@ -7,11 +7,11 @@
     <!-- The mod id above is what saves and chapters depend on; never change it. -->
     <AssemblyName>LivingLegends</AssemblyName>
     <RootNamespace>LivingLegends</RootNamespace>
-    <Version>1.0.0-rc.1</Version>
+    <Version>1.0.1-rc.1</Version>
     <Description>The core every Living mod needs: one Options window, one intensity setting, story flags and a first-join welcome. Everything starts off.</Description>
     <KilnSide>both</KilnSide>
     <KilnClients>mod</KilnClients>
-    <KilnServices>Creatures;Stations;Gameplay;Chat;Saves;Players;Quests;ModValues;Client;Blocks;Abilities;Items;World;Queries;Terrain;Spawn;Combat;Ui;Time</KilnServices>
+    <KilnServices>Creatures;Stations;Gameplay;Chat;Saves;Players;Quests;ModValues;Client;Blocks;Abilities;Items;World;Queries;Terrain;Spawn;Combat;Ui;Time;Network</KilnServices>
     <!-- OnBoot stages the combat bodies (VillagerCombatBlock) the add-ons' fighting villagers use, before the game starts. -->
     <KilnBoot>true</KilnBoot>
     <!-- Chapters with C# compile against the core's public types (namespace LivingLegends.Api). -->

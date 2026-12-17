@@ -17,7 +17,7 @@ Labels: **READY** build it now. **WAITING ON KILN** not offered, stays in scope,
 |---|---|---|
 | One identity and load point, load order | READY | `dependencies` (required, range), `loadAfter`, `loadBefore`. Missing dependency, version mismatch or cycle stops that mod loading and says why in kiln.log and `mods.txt`. Bystanders still load. |
 | Every Living mod requires core only; other links optional | READY | Required dependency on core. Others as `{ "version": "*", "optional": true }`; a present optional mod still has its version checked. Optional links are checked with `Mods.IsLoaded(id)`. |
-| Shared code and public APIs | READY | `LivingLegends.Api.dll` listed under `exports`; dependents reference it `Private="false"`. A mod sees exports only of mods it depends on, so core cannot call add-on types: add-ons call into core (registries), never the other way round. Reloading core reloads every dependent in reverse load order. |
+| Shared code and public APIs | READY | `LivingLegends.dll` listed under `exports`; dependents reference it `Private="false"` and use its public `LivingLegends.Api` types. A mod sees exports only of mods it depends on, so core cannot call add-on types: add-ons call into core (registries), never the other way round. Reloading core reloads every dependent in reverse load order. |
 | Registries and events for series mods | READY | Exported registry types plus `Mods.Send(target, method, payload)`: delivered at the receiver's next step, at most 256 waiting per receiver, dropped if either side unloads. Payloads are BCL types, Kiln types or types from an exported assembly. Kiln has no cross-mod event bus. |
 | Config, switches, intensity | READY | `Config.Register<T>()`: JSONC, validated, clamped, hot-reloaded; `[Synced]`, `[RequiresRestart]`, `[Range]` sliders; `Config.RegisterWorld<T>()` per world. Offline-testable (Kiln.TestKit real). |
 | ONE Options window, installed mods only | READY, IN-GAME | Best route found: `Ui.AddMenuSection(modId, new UiMenuSection{...})` adds a page to the rail of Kiln's menu (Insert key); two sections per mod, a refusal says why on the handle. Core draws one page and lists only mods where `Mods.IsLoaded` is true; add-ons register settings with core through the exported API. UiKit gives the game-look widgets (toggle, slider, dropdown, tabs, stepper, item picker, rebindable window keys, 32.24+). Each mod's typed config also shows as its own Settings form with no code. Catches: UiKit is experimental (`KILNX033`, mod API 0.2.35 or 0.2.37, older Kiln refuses it); Kiln says no mod page was seen in a real game; window state is not saved, so keep choices in config; a dedicated server has no UI, keep a plain path. |
@@ -63,7 +63,7 @@ None needed for Core 1.0. The only WAITING ON KILN row, the production job at a 
 ## Do now (Core 1.0 order)
 
 1. Spec interview, then offline tests.
-2. Manifest, load order, exported `LivingLegends.Api.dll`.
+2. Manifest, load order, exported `LivingLegends.dll`.
 3. Config and `ModValues` helpers, then the settings registry add-ons call.
 4. Options window as a Kiln menu section, with an in-game check in the spec.
 5. Shared item pipeline after Larder 1.3's spoil proof; plan `BlockIdentity.Legacy` for any item that moves.
