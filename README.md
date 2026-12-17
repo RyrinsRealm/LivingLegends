@@ -3,7 +3,7 @@
 A villager overhaul for Enshrouded, built on [Kiln](https://frostdev.io/kiln/api/). Part of the "Living" series
 with Living Larder.
 
-**Status: Core 1.0.** The core mod and a sample chapter exist.
+**Status: Core 1.0.2.** The core mod and a sample chapter exist.
 
 Every survivor gets a personality, more lines, and a short questline across the biomes. Systems that change how
 villagers live (Liegemen, Lookout, Labor) are add-on mods built on the core.
@@ -12,7 +12,8 @@ villagers live (Liegemen, Lookout, Labor) are add-on mods built on the core.
 
 | Folder | What it is |
 | --- | --- |
-| `core/` | The parent mod, id `living-legends`, version 1.0. The shared code every add-on uses: the API in `Api/`, one intensity setting (Off, Gentle, Normal, Harsh), the Options window (F8, or the pause menu) with every loaded add-on's switches, the first-join welcome, per-player story flags, lines and speech, a per-world state, and the buffs and fighting bodies add-ons share. Chapters and add-ons need it. |
+| `core/` | The parent mod, id `living-legends`, version 1.0.2. The shared code every add-on uses: the API in `Api/`, one intensity setting (Off, Gentle, Normal, Harsh), the Living Legends page in Kiln's menu (F8, or Living Legends in the pause menu) with every loaded add-on's switches, the first-join welcome, What's new after core updates, per-player story flags, lines and speech, a per-world state, and the buffs and fighting bodies add-ons share. Chapters and add-ons need it. |
+| `integration/` | Integration contract 1.0 for Living mods: `CONTRACT.md`, the `legends.module.json` schema, a module template, the generated `api-surface.json`, and `tool/`, which validates a mod (`dotnet run --project integration\tool -- validate <mod folder>`) and writes its brief to `dist/` (`... -- brief <mod folder>`). |
 | `chapters/_template/` | A chapter to copy. A chapter is one Kiln mod per cluster of villagers, mostly data. |
 | `chapters/<name>/` | One cluster each, e.g. `hawthorn` (Cade and Mei-Yin). |
 | `docs/` | Notes, test sheets. |

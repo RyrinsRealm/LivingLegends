@@ -1,12 +1,13 @@
 using System.Collections.Concurrent;
+using System.Reflection;
 using Kiln;
 using LivingLegends.Api;
 
 namespace LivingLegends;
 
-// Living Legends core: the shared API (Api/), the one intensity setting, per-player story flags, the Options window with
-// every loaded add-on's switches, the first-join welcome, chapter lines in the game's own bubble, a per-world state, and
-// the fighting bodies and player buffs the add-ons share.
+// Living Legends core: the shared API (Api/) and its integration contract, the one intensity setting, per-player story
+// flags, the Living Legends page in Kiln's menu with every loaded add-on's switches, the first-join welcome, What's new,
+// chapter lines in the game's own bubble, a per-world state, and the fighting bodies and player buffs the add-ons share.
 public sealed partial class LivingLegendsMod : Mod
 {
     public const string Id = "living-legends";
@@ -15,6 +16,9 @@ public sealed partial class LivingLegendsMod : Mod
     const int SpeechPriority = 5;
     const ulong StepsPerSecond = 60;
     internal const double TalkRange = 12;
+    // This build's <major>.<minor>.<patch>: What's new shows once per player per version, test builds included.
+    internal static readonly string Version =
+        typeof(LivingLegendsMod).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('-', '+')[0];
 
     internal LegendState State { get; private set; } = new();
     // Running a world whose data is loaded. A hosted world starts about 10 s before the game loads its data, and what is
@@ -35,14 +39,17 @@ public sealed partial class LivingLegendsMod : Mod
 
     ModConfig<LegendsConfig> config = null!;
     internal Intensity Intensity => config.Value.Intensity;
-    // The local player's welcome was looked at in this world (a host's own player; joined players get theirs from the
-    // host, JoinedWelcome.cs).
+    // The local player's welcome and What's new were looked at in this world (a host's own player; joined players get
+    // theirs from the host, JoinedWelcome.cs).
     bool welcomeChecked;
-    // The Options window exists only where there is a game client to draw on. Its changes run on the tick thread, or in a
-    // joined game, which runs no world, on the client's main thread.
+    // The page and the windows exist only where there is a game client to draw on. Their changes run on the tick thread,
+    // or in a joined game, which runs no world, on the client's main thread.
     OptionsWindow? options;
     readonly ConcurrentQueue<Action> uiChanges = new();
     ulong clientSteps;
+    // Contract notices this world's host has been told (Legends.Contracts keeps them; mods ask in their OnLoad, before
+    // any world starts).
+    readonly HashSet<string> noticesSent = [];
 
     Chapters chapters = new();
     // This instance runs the world: from ServerStarted to ServerStopping. A side "both" mod stays loaded across a
@@ -70,8 +77,8 @@ public sealed partial class LivingLegendsMod : Mod
         Legends.Core = this;
         Legends.Walkthrough.Add(Id, "intensity", "Intensity sets how hard the Living mods push. Off does nothing; "
                                                  + "Gentle is a good start.", null);
-        Legends.Walkthrough.Add(Id, "switches", "Each system has its own switch in Options (F8, or Living Legends in the "
-                                                + "pause menu). Turn on the ones you want.", null);
+        Legends.Walkthrough.Add(Id, "switches", "Each system has its own switch in Options: press F8, or choose Living "
+                                                + "Legends in the pause menu. Turn on the ones you want.", null);
         Buffs = new PlayerBuffs(this);
         Context.Tick.Pre += OnPre;
         OpenWelcomeChannel();
@@ -129,6 +136,8 @@ public sealed partial class LivingLegendsMod : Mod
         idleAt.Clear();
         farewellOwed.Clear();
         welcomeOwed.Clear();
+        whatsNewOwed.Clear();
+        noticesSent.Clear();
         Buffs.Reset();
         ReleaseWorld();
     }
@@ -162,23 +171,26 @@ public sealed partial class LivingLegendsMod : Mod
 
     static string OnOff(bool on) => on ? "on" : "off";
 
-    // F8 (Living Larder has F6, Kiln's creative panel F7) and an entry in the pause menu. Once per game: the window
-    // outlives a world. A hosted world opens it at its start, a joined game once it is in the world (OnClientTick).
+    // The page, F8 (Living Larder has F6, Kiln's creative panel F7) and an entry in the pause menu, which Kiln also shows
+    // as the gold Living Legends button on its Mods list. Once per game: they outlive a world. A hosted world adds them at
+    // its start, a joined game once it is in the world (OnClientTick).
     void OpenUi()
     {
         if (options is not null) return;
         try
         {
             options = new OptionsWindow(this, uiChanges);
-            KeyBindings.Register("living-legends.options", "F8", options.Toggle, "Living Legends options", "Living Legends");
-            Ui.Menus.Add(MenuLocation.PauseMenu, "Living Legends", options.Open);
-            ShowOptions("Changes are saved at once.");
-            Log.Info("options window ready (F8, or Living Legends in the pause menu)");
             MenuPage.Add(options, Log);
+            // The binding id is the one F8 had when it opened a window of its own, so a player's own key is kept. It must
+            // fire over Kiln's menu, or a second F8 never reaches us to close it.
+            var f8 = KeyBindings.Register("living-legends.options", "F8", MenuPage.OnF8, "Living Legends page", "Living Legends");
+            f8.WhileCapturing = true;
+            Ui.Menus.Add(MenuLocation.PauseMenu, "Living Legends", MenuPage.OpenOrExplain);
+            ShowOptions("Changes are saved at once.");
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
-            Log.Warn($"no options window: {ex.Message}");
+            Log.Warn($"no options page: {ex.Message}");
         }
     }
 
@@ -192,10 +204,11 @@ public sealed partial class LivingLegendsMod : Mod
             .Select(p => new PageView(p.ModId, p.Title, p.Switches.Select(n => (n, p.Read is null ? null : ReadSwitch(p, n))).ToList()))
             .ToList();
         // A joined game runs no world: it shows the host's [Synced] values and cannot change them.
-        options.Show(new OptionsView(config.Value.Intensity, config.Value.Lines, pages, saved, OptionsAccess.ReadOnlyNote(started)));
+        options.Show(new OptionsView(config.Value.Intensity, config.Value.Lines, config.Value.WhatsNew, pages, saved,
+            OptionsAccess.ReadOnlyNote(started)));
     }
 
-    // An add-on's callback that throws, whatever it throws, is its fault, not the window's: the switch shows as unreadable.
+    // An add-on's callback that throws, whatever it throws, is its fault, not the page's: the switch shows as unreadable.
     bool? ReadSwitch(SettingsRegistry.Page page, string name)
     {
         try { return page.Read!(name); }
@@ -214,12 +227,12 @@ public sealed partial class LivingLegendsMod : Mod
         if (warnedAddOns.Add((modId, kind))) Log.Warn($"{message} (logged once per add-on for {kind} failures: {modId})");
     }
 
-    // Queued by the Options window when it opens, so it never shows the view from when it was last open.
+    // Queued by the page when it opens, so it never shows the view from when it was last open.
     internal void RefreshOptions() => ShowOptions(SavedNote());
 
     string SavedNote() => config.LastWriteError is { } e ? $"Not saved: {e}" : "Changes are saved at once.";
 
-    // From the Options window and `legends intensity`, on the tick thread.
+    // From the page and `legends intensity`, on the tick thread.
     internal void SetIntensity(Intensity step)
     {
         config.Value.Intensity = step;
@@ -228,7 +241,7 @@ public sealed partial class LivingLegendsMod : Mod
         Log.Info($"options: intensity {step}");
     }
 
-    // From the Options window and `legends switch`, on the tick thread.
+    // From the page and `legends switch`, on the tick thread.
     internal void SetLines(bool on)
     {
         config.Value.Lines = on;
@@ -238,13 +251,27 @@ public sealed partial class LivingLegendsMod : Mod
         Log.Info($"options: lines {OnOff(on)}");
     }
 
-    // "lines", or "<mod id>:<switch>" for an add-on's. The answer is for the window's log line and the command.
+    // From the page and `legends switch whatsnew`, on the tick thread.
+    internal void SetWhatsNew(bool on)
+    {
+        config.Value.WhatsNew = on;
+        config.Save();
+        ShowOptions(SavedNote());
+        Log.Info($"options: whatsnew {OnOff(on)}");
+    }
+
+    // "lines", "whatsnew", or "<mod id>:<switch>" for an add-on's. The answer is for the page's log line and the command.
     internal string SetSwitch(string name, bool on)
     {
         if (name == "lines")
         {
             SetLines(on);
             return $"lines {OnOff(on)}";
+        }
+        if (name == "whatsnew")
+        {
+            SetWhatsNew(on);
+            return $"whatsnew {OnOff(on)}";
         }
         var cut = name.IndexOf(':');
         if (cut < 1) return $"No switch '{name}'. legends switch lists them.";
@@ -265,29 +292,57 @@ public sealed partial class LivingLegendsMod : Mod
 
     WelcomeView WelcomeFor(string? playerKey) => new(playerKey, Legends.Walkthrough.TextsFor(IsLoaded));
 
-    // The host's own player, once a world's data is open. Joined players are told by the host (OnPlayerJoined).
+    // The host's own player, once a world's data is open: the welcome if unseen, else What's new if this version is new to
+    // them. Joined players are told by the host (OnPlayerJoined).
     void CheckWelcome()
     {
         if (welcomeChecked || options is null || !Client.HasLocalPlayer || Client.LocalPlayer == EntityId.None) return;
         welcomeChecked = true;
         var key = Legends.PlayerKey(Client.LocalPlayer);
         if (!Legends.Welcome.HasSeen(key)) options.OpenWelcome(WelcomeFor(key));
+        else if (Legends.WhatsNew.ShouldShow(key, Version, config.Value.WhatsNew)) ShowWhatsNewToLocalPlayer();
     }
 
-    // From the Options window and `legends welcome now`: shows it whether seen or not. In a joined game the key is the
-    // host's business (WelcomeView.PlayerKey).
+    // From the page and `legends welcome now`: shows it whether seen or not. In a joined game the key is the host's
+    // business (WelcomeView.PlayerKey).
     internal void ShowWelcomeToLocalPlayer()
     {
         if (options is null || !Client.HasLocalPlayer || Client.LocalPlayer == EntityId.None) return;
         options.OpenWelcome(WelcomeFor(started ? Legends.PlayerKey(Client.LocalPlayer) : null));
     }
 
-    // The player closed the welcome. Their own choice, so it may write into their character. No key: a joined game,
-    // which asks the host to mark it.
+    // The player closed the welcome. Their own choice, so it may write into their character. The welcome covers this
+    // version, so What's new is marked seen with it. No key: a joined game, which asks the host to mark it.
     internal void WelcomeSeen(string? playerKey)
     {
         if (playerKey is null) SendWelcomeSeen();
-        else if (Ready) Legends.Welcome.MarkSeen(playerKey);
+        else if (Ready)
+        {
+            Legends.Welcome.MarkSeen(playerKey);
+            Legends.WhatsNew.MarkSeen(playerKey, Version);
+        }
+    }
+
+    // Seen or not, switch or not: the check before it is the caller's.
+    void ShowWhatsNewToLocalPlayer()
+    {
+        if (options is null || !Client.HasLocalPlayer || Client.LocalPlayer == EntityId.None) return;
+        options.OpenWhatsNew(new WhatsNewView(Legends.PlayerKey(Client.LocalPlayer)));
+        Log.Info($"whatsnew: shown to {NameOf(Client.LocalPlayer)} ({Version})");
+    }
+
+    // The player closed What's new. No key: a joined game, which asks the host to mark it.
+    internal void WhatsNewSeen(string? playerKey)
+    {
+        if (playerKey is null)
+        {
+            SendWhatsNewSeen();
+            return;
+        }
+        if (!Ready) return;
+        var (ok, why) = Legends.WhatsNew.MarkSeen(playerKey, Version);
+        if (ok) Log.Info($"whatsnew: seen by {NameOf(Client.LocalPlayer)} ({Version})");
+        else Log.Warn($"whatsnew: seen by {NameOf(Client.LocalPlayer)}, but not marked: {why}");
     }
 
     [Subscribe]
@@ -306,7 +361,7 @@ public sealed partial class LivingLegendsMod : Mod
         ClearGreetings();
     }
 
-    // A queued Options change runs add-on code (a switch's Write). One that throws must not stop the tick or the rest of the queue.
+    // A queued page change runs add-on code (a switch's Write). One that throws must not stop the tick or the rest of the queue.
     void RunUiChange(Action change)
     {
         try { change(); }
@@ -318,13 +373,14 @@ public sealed partial class LivingLegendsMod : Mod
         while (uiChanges.TryDequeue(out var change)) RunUiChange(change);
         previousClock = Step;
         Step += tick.ClockDelta;
+        if (started && Crossed(StepsPerSecond)) SendNewContractNotices();
         if (Ready && Crossed(StepsPerSecond))
         {
             Buffs.Tick();
             CheckWelcome();
             SendOwedWelcomes();
             // Add-ons change their switches on their own too (their settings file, a command): look again only while
-            // someone is looking. Opening the window asks for a fresh view (RefreshOptions).
+            // someone is looking. Opening the page asks for a fresh view (RefreshOptions).
             if (options is { IsOpen: true }) ShowOptions(SavedNote());
         }
         if (!Ready || !Crossed(2 * StepsPerSecond)) return;
@@ -352,7 +408,7 @@ public sealed partial class LivingLegendsMod : Mod
         Farewells(all, players);
     }
 
-    // A joined game runs no world, so no world tick: its window opens, takes its changes and refreshes on the client's
+    // A joined game runs no world, so no world tick: its page opens, takes its changes and refreshes on the client's
     // own steps instead. A game that runs the world does all of that in OnPre.
     void OnClientTick(in TickInfo tick)
     {
@@ -554,6 +610,31 @@ public sealed partial class LivingLegendsMod : Mod
         }
     }
 
+    // A dedicated server has no host player, so its notices go to kiln.log only; a hosted world's wait until the host's
+    // player is in it.
+    void SendNewContractNotices()
+    {
+        var fresh = Legends.Contracts.Notices.Where(n => !noticesSent.Contains(n)).ToList();
+        if (fresh.Count == 0) return;
+        if (!Client.IsDedicatedServer && (!Client.HasLocalPlayer || Client.LocalPlayer == EntityId.None)) return;
+        foreach (var notice in fresh) SendContractNotice(notice);
+    }
+
+    void SendContractNotice(string notice)
+    {
+        noticesSent.Add(notice);
+        Log.Warn($"contract: {notice}");
+        if (Client.IsDedicatedServer || !Client.HasLocalPlayer || Client.LocalPlayer == EntityId.None) return;
+        try
+        {
+            if (!Chat.Tell(Client.LocalPlayer, notice)) Log.Info("contract: the notice was not shown in chat");
+        }
+        catch (KilnUnavailableException ex)
+        {
+            Log.Info($"contract: the notice was not shown in chat: {ex.Message}");
+        }
+    }
+
     // ---- Commands
 
     // The player who ran the command (a player in chat, or the host's own console); never the first player found.
@@ -633,7 +714,7 @@ public sealed partial class LivingLegendsMod : Mod
 
     string ListSwitches()
     {
-        var rows = new List<string> { $"lines {OnOff(config.Value.Lines)}" };
+        var rows = new List<string> { $"lines {OnOff(config.Value.Lines)}", $"whatsnew {OnOff(config.Value.WhatsNew)}" };
         foreach (var page in Legends.Settings.Loaded(IsLoaded))
             foreach (var name in page.Switches)
                 rows.Add($"{page.ModId}:{name} {(page.Read is null ? "(its own settings)" : ReadSwitch(page, name) is { } on ? OnOff(on) : "(unreadable)")}");
@@ -649,14 +730,14 @@ public sealed partial class LivingLegendsMod : Mod
         return "Welcome window opened.";
     }
 
-    // The same call F8 will make once the page is proven (spec rule 4).
+    // The same call F8 and the pause-menu entry make.
     [Command("legends page", Description = "Opens Kiln's menu on the Living Legends page (your own game only)")]
     string Page(CommandContext c)
     {
         if (options is null) return "No game window here (a dedicated server has no UI).";
         if (Caller(c) is not { } p) return NotAPlayer;
         if (p.Entity != Client.LocalPlayer) return "The page opens only on the game that hosts the world. Use F8 for your own Options.";
-        return MenuPage.Open() ? "Living Legends page opened." : "The Living Legends page is not in Kiln's menu; kiln.log says why.";
+        return MenuPage.Open() ? "Living Legends page opened." : MenuPage.NotInMenu;
     }
 
     [Command("legends welcome show", Description = "Test: opens the welcome on a player's screen, seen or not: legends welcome show [player name]", Permission = CommandPermission.Admin)]
@@ -686,19 +767,20 @@ public sealed partial class LivingLegendsMod : Mod
         return string.Join("\n", rows);
     }
 
-    [Command("legends welcome reset", Description = "Test: a player's welcome is unseen again (you, or legends welcome reset <player name>)", Permission = CommandPermission.Admin)]
+    [Command("legends welcome reset", Description = "Test: makes a player's welcome unseen again; opens it at once for you, and a joined player named in it gets it at their next join", Permission = CommandPermission.Admin)]
     string WelcomeReset(CommandContext c, [Greedy] string text = "")
     {
         if (!Ready) return Idle;
         if (PlayerNamed(c, text) is not { } p) return NoSuchPlayer(text);
-        var (ok, why) = Legends.Welcome.Forget(Legends.PlayerKey(p.Entity));
+        var key = Legends.PlayerKey(p.Entity);
+        var (ok, why) = Legends.Welcome.Forget(key);
         if (!ok) return $"Not reset: {why}";
-        if (p.Entity == Client.LocalPlayer)
-        {
-            welcomeChecked = false;
-            return "Your welcome is unseen again.";
-        }
-        return $"{p.Name}'s welcome is unseen again; they get it at their next join.";
+        if (p.Entity != Client.LocalPlayer) return $"{p.Name}'s welcome is unseen again; they get it at their next join.";
+        if (options is null) return "Your welcome is unseen again, but there is no game window here to open it in.";
+        welcomeChecked = true;
+        options.OpenWelcome(WelcomeFor(key));
+        Log.Info($"welcome: reset for {p.Name}, window opened");
+        return "Your welcome is unseen again and open now.";
     }
 
     // The player a test command names, or with no name the one who ran it.
@@ -712,6 +794,59 @@ public sealed partial class LivingLegendsMod : Mod
 
     static string NoSuchPlayer(string text) =>
         text.Trim().Length == 0 ? NotAPlayer : $"No player called '{text.Trim()}' is in the world. legends welcome check lists them.";
+
+    [Command("legends contract", Description = "The integration contract this core keeps, and its capabilities", Permission = CommandPermission.Everyone)]
+    string ContractCommand(CommandContext c)
+    {
+        var line = $"contract: {Legends.Contract}; items: {(Legends.Has("items") ? "yes" : "no")}";
+        Log.Info(line);
+        return line;
+    }
+
+    [Command("legends contract needs", Description = "Test: asks as the mod contract-test for a contract and sends the notice it gets: legends contract needs <n>", Permission = CommandPermission.Admin)]
+    string ContractNeeds(CommandContext c, [Greedy] string text = "")
+    {
+        const string TestMod = "contract-test";
+        var needs = text.Trim();
+        if (needs.Length == 0) return "legends contract needs <major>.<minor>";
+        if (Legends.Supports(needs, TestMod)) return $"{TestMod}: contract {needs} is supported.";
+        var notice = Legends.Contracts.NoticeFor(needs, TestMod);
+        SendContractNotice(notice);
+        return notice;
+    }
+
+    [Command("legends whatsnew show", Description = "Test: opens What's new on a player's screen, whatever the switch and their seen mark say: legends whatsnew show [player name]", Permission = CommandPermission.Admin)]
+    string WhatsNewShow(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        if (PlayerNamed(c, text) is not { } p) return NoSuchPlayer(text);
+        if (p.Entity == Client.LocalPlayer)
+        {
+            if (options is null) return "No game window here.";
+            ShowWhatsNewToLocalPlayer();
+            return "What's new opened.";
+        }
+        if (!SendWhatsNew(p.Entity)) return $"What's new not sent to {p.Name}; kiln.log says why.";
+        Log.Info($"whatsnew: shown to {p.Name} ({Version})");
+        return $"What's new sent to {p.Name}.";
+    }
+
+    [Command("legends whatsnew reset", Description = "Test: forgets which version a player saw What's new for; opens it at once for you when the switch is on, and a joined player named in it gets it at their next join", Permission = CommandPermission.Admin)]
+    string WhatsNewReset(CommandContext c, [Greedy] string text = "")
+    {
+        const string SwitchOff = "The What's new switch is off: legends switch whatsnew on";
+        if (!Ready) return Idle;
+        if (PlayerNamed(c, text) is not { } p) return NoSuchPlayer(text);
+        var key = Legends.PlayerKey(p.Entity);
+        var (ok, why) = Legends.WhatsNew.Forget(key);
+        if (!ok) return $"Not reset: {why}";
+        if (!config.Value.WhatsNew) return SwitchOff;
+        if (p.Entity != Client.LocalPlayer) return $"{p.Name}'s What's new is unseen again; they get it at their next join.";
+        if (options is null) return "What's new is unseen again, but there is no game window here to open it in.";
+        if (!Legends.WhatsNew.ShouldShow(key, Version, true)) return "What's new is unseen again; it opens after your welcome, which is still unseen.";
+        ShowWhatsNewToLocalPlayer();
+        return "What's new is unseen again and open now.";
+    }
 
     [Command("legends welcome done", Description = "Marks the welcome seen for you")]
     string WelcomeDone(CommandContext c)

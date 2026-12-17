@@ -11,6 +11,20 @@ public static class Legends
     // One store for both, so story flags and the welcome's seen mark switch between memory and the world's save together.
     internal static readonly PlayerCounters Counters = new();
 
+    // The integration contract this core keeps (integration\CONTRACT.md). A Living mod asks Supports first in its OnLoad
+    // and registers nothing when the answer is no.
+    public const string Contract = "1.0";
+
+    internal static readonly ContractCheck Contracts = new(Contract);
+
+    // Capabilities beyond the contract, by name. None yet: "items" waits for the item pipeline.
+    public static bool Has(string capability) => false;
+
+    public static bool Supports(string contract) => Contracts.Supports(contract, "A Living mod");
+
+    // As Supports(contract), with the mod's id in the host's notice when the answer is no.
+    public static bool Supports(string contract, string modId) => Contracts.Supports(contract, modId);
+
     // Whether the core is running in this world.
     public static bool Ready => Core is { Ready: true };
 
@@ -25,6 +39,7 @@ public static class Legends
 
     public static StoryFlags Flags { get; } = new(Counters);
     public static WelcomeBook Welcome { get; } = new(Counters);
+    internal static WhatsNewBook WhatsNew { get; } = new(Counters);
 
     // The key core keeps per-player values under: the player's character on this world, stable across sessions.
     public static string PlayerKey(EntityId player) => CharacterData.KeyOf(player).Text;
