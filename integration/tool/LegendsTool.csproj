@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Living Legends integration tool: validate and brief, each with a mod folder (Program.cs has the command lines).
+       It reads core's built LivingLegends.dll for api-surface.json, so it builds core first. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>LegendsTool</AssemblyName>
+    <RootNamespace>LivingLegends.Integration</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../core/LivingLegends.csproj" />
+    <!-- Core compiles against Kiln.Api but never ships it; the tool needs it to read core's member signatures. Private,
+         so a project that references the tool keeps its own Kiln.Api (the tests pin Kiln.TestKit's). -->
+    <PackageReference Include="Kiln.Api" Version="0.2.0-dev.33.4" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
