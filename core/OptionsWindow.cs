@@ -4,24 +4,24 @@ using LivingLegends.Api;
 
 namespace LivingLegends;
 
-// What the windows show, built on the tick thread and only read by the render thread. A switch whose mod gave core no
+// What the page shows, built on the tick thread and only read by the render thread. A switch whose mod gave core no
 // way to read it has On = null. ReadOnly is the line a joined player sees instead of controls (OptionsAccess).
-sealed record OptionsView(Intensity Intensity, bool Lines, IReadOnlyList<PageView> Pages, string Saved, string? ReadOnly);
+sealed record OptionsView(Intensity Intensity, bool Lines, bool WhatsNew, IReadOnlyList<PageView> Pages, string Saved, string? ReadOnly);
 sealed record PageView(string ModId, string Title, IReadOnlyList<(string Name, bool? On)> Switches);
-// PlayerKey is null in a joined game: closing the welcome there tells the host, which marks the sender.
+// PlayerKey is null in a joined game: closing the window there tells the host, which marks the sender.
 sealed record WelcomeView(string? PlayerKey, IReadOnlyList<(string ModId, string Text)> Steps);
+sealed record WhatsNewView(string? PlayerKey);
 
-// Who may change the settings from a window. Core's settings are [Synced]: the game that runs the world owns them, and a
-// joined player's window shows the host's values read-only.
+// Who may change the settings from the page. Core's settings are [Synced]: the game that runs the world owns them, and a
+// joined player's page shows the host's values read-only.
 static class OptionsAccess
 {
     public static string? ReadOnlyNote(bool hostsTheWorld) => hostsTheWorld ? null : "The host sets these.";
 }
 
-// The one Options window: core's intensity and switches, then a block per loaded add-on that registered with core. Draws
-// on the render thread; a change goes back to the tick thread through the queue, which is where settings are changed
-// and saved. The same settings are core's page in Kiln's own menu (MenuPage); 1.0.1 keeps this window, on F8 and in the
-// pause menu, beside that page until the page has been seen working in a game.
+// Core's settings page in Kiln's menu (MenuPage calls DrawPage), the welcome window and the What's new window. Draws on
+// the render thread; a change goes back to the tick thread through the queue, which is where settings are changed and
+// saved. The class keeps its name from when it was a floating Options window.
 sealed class OptionsWindow
 {
     static readonly UiThemeSpec Look = new()
@@ -48,27 +48,17 @@ sealed class OptionsWindow
 
     readonly ConcurrentQueue<Action> changes;
     readonly LivingLegendsMod mod;
-    readonly UiScreen screen;
     readonly UiScreen welcome;
+    readonly UiScreen whatsNew;
     volatile OptionsView? view;
     volatile WelcomeView? welcomeView;
-    // When Kiln's menu last drew core's page (Environment.TickCount64), so the view is kept fresh while it shows.
-    long pageDrawnAt = long.MinValue / 2;
+    volatile WhatsNewView? whatsNewView;
 
     public OptionsWindow(LivingLegendsMod mod, ConcurrentQueue<Action> changes)
     {
         this.mod = mod;
         this.changes = changes;
         var theme = Ui.Themes.Define("legends", Look);
-        screen = Ui.Screen("Living Legends", Draw, new UiScreenOptions
-        {
-            Theme = theme,
-            TitleBar = true,
-            CloseButton = true,
-            CloseOnEscape = true,
-            Width = 540,
-            Height = 580,
-        });
         welcome = Ui.Screen("Welcome to Living Legends", DrawWelcome, new UiScreenOptions
         {
             Theme = theme,
@@ -78,23 +68,21 @@ sealed class OptionsWindow
             Width = 560,
             Height = 520,
         });
+        whatsNew = Ui.Screen("What's new in Living Legends", DrawWhatsNew, new UiScreenOptions
+        {
+            Theme = theme,
+            TitleBar = true,
+            CloseButton = false,
+            CloseOnEscape = false,
+            Width = 520,
+            Height = 420,
+        });
     }
 
     public void Show(OptionsView v) => view = v;
-    public bool IsOpen => screen.IsOpen || Environment.TickCount64 - Volatile.Read(ref pageDrawnAt) < 2000;
 
-    // Opening asks the tick thread for a fresh view first: the core stops rebuilding it while the window is closed.
-    public void Toggle()
-    {
-        if (!screen.IsOpen) changes.Enqueue(mod.RefreshOptions);
-        screen.Toggle();
-    }
-
-    public void Open()
-    {
-        changes.Enqueue(mod.RefreshOptions);
-        screen.Open();
-    }
+    // The page stays "open" for two seconds after its last frame, so the view is kept fresh while it shows.
+    public bool IsOpen => MenuPage.ShownWithin(2000);
 
     public void OpenWelcome(WelcomeView v)
     {
@@ -102,18 +90,16 @@ sealed class OptionsWindow
         welcome.Open();
     }
 
-    void Draw(UiDraw ui) => DrawSettings(ui);
+    public void OpenWhatsNew(WhatsNewView v)
+    {
+        whatsNewView = v;
+        whatsNew.Open();
+    }
 
-    // Kiln's menu page: the same settings. Its first frame asks the tick thread for a fresh view, as opening the window does.
+    // Its first frame asks the tick thread for a fresh view: the core stops rebuilding it while the page is closed.
     public void DrawPage(UiDraw ui, bool firstShown)
     {
         if (firstShown) changes.Enqueue(mod.RefreshOptions);
-        Volatile.Write(ref pageDrawnAt, Environment.TickCount64);
-        DrawSettings(ui);
-    }
-
-    void DrawSettings(UiDraw ui)
-    {
         var v = view;
         if (v is null)
         {
@@ -144,6 +130,11 @@ sealed class OptionsWindow
         var lines = v.Lines;
         if (ui.Checkbox("Villager lines", ref lines)) Post(v with { Lines = lines }, () => mod.SetLines(lines));
         ui.TextDisabled("Greetings, chatter and goodbyes from the chapters, in the villager's own bubble.");
+        ui.Spacing();
+
+        var news = v.WhatsNew;
+        if (ui.Checkbox("Show What's new after core updates", ref news)) Post(v with { WhatsNew = news }, () => mod.SetWhatsNew(news));
+        ui.TextDisabled("Once per player, after Living Legends updates.");
 
         foreach (var page in v.Pages)
         {
@@ -174,16 +165,19 @@ sealed class OptionsWindow
         ui.TextDisabled(note);
         ui.Spacing();
         ui.Text($"Intensity: {v.Intensity}");
-        ui.Text($"Villager lines: {(v.Lines ? "on" : "off")}");
+        ui.Text($"Villager lines: {OnOff(v.Lines)}");
+        ui.Text($"Show What's new after core updates: {OnOff(v.WhatsNew)}");
         foreach (var page in v.Pages)
         {
             ui.Spacing();
             ui.Separator(page.Title);
             if (page.Switches.Count == 0) ui.TextDisabled("No switches.");
             foreach (var (name, on) in page.Switches)
-                ui.Text(on is { } now ? $"{name}: {(now ? "on" : "off")}" : $"{name}: set in {page.Title}'s own settings.");
+                ui.Text(on is { } now ? $"{name}: {OnOff(now)}" : $"{name}: set in {page.Title}'s own settings.");
         }
     }
+
+    static string OnOff(bool on) => on ? "on" : "off";
 
     void DrawFooter(UiDraw ui)
     {
@@ -213,7 +207,7 @@ sealed class OptionsWindow
         if (ui.Button("Open Options"))
         {
             CloseWelcome(v);
-            Open();
+            MenuPage.OpenOrExplain();
         }
         ui.SameLine();
         if (ui.Button("Got it")) CloseWelcome(v);
@@ -223,6 +217,22 @@ sealed class OptionsWindow
     {
         welcome.Close();
         changes.Enqueue(() => mod.WelcomeSeen(v.PlayerKey));
+    }
+
+    void DrawWhatsNew(UiDraw ui)
+    {
+        if (whatsNewView is not { } v) return;
+        ui.Spacing();
+        ui.TextWrapped($"Living Legends {WhatsNewNotes.Version}");
+        ui.Spacing();
+        foreach (var line in WhatsNewNotes.Lines) ui.TextWrapped(line);
+        ui.Spacing();
+        ui.Separator();
+        if (ui.Button("Got it"))
+        {
+            whatsNew.Close();
+            changes.Enqueue(() => mod.WhatsNewSeen(v.PlayerKey));
+        }
     }
 
     // Shown at once; the tick thread's next view confirms it.
