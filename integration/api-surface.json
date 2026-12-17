@@ -1,0 +1,84 @@
+{
+  "contract": "1.0",
+  "types": [
+    {
+      "name": "LivingLegends.Api.ContractCheck",
+      "kind": "sealed class",
+      "members": [
+        "ContractCheck(string coreContract)",
+        "IReadOnlyList<string> Notices { get; }",
+        "bool Supports(string needs, string modId)",
+        "static (int, int)? Parse(string contract)",
+        "string NoticeFor(string needs, string modId)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.Intensity",
+      "kind": "enum",
+      "members": [
+        "Gentle = 1",
+        "Harsh = 3",
+        "Normal = 2",
+        "Off = 0"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.Legends",
+      "kind": "static class",
+      "members": [
+        "const string Contract = \"1.0\"",
+        "static Intensity Intensity { get; }",
+        "static SettingsRegistry Settings { get; }",
+        "static StoryFlags Flags { get; }",
+        "static Walkthrough Walkthrough { get; }",
+        "static WelcomeBook Welcome { get; }",
+        "static bool Has(string capability)",
+        "static bool HasFlag(string flag)",
+        "static bool Ready { get; }",
+        "static bool Say(string villagerKey, string line)",
+        "static bool SetFlag(string playerKey, string flag, long value)",
+        "static bool Supports(string contract)",
+        "static bool Supports(string contract, string modId)",
+        "static string PlayerKey(EntityId player)",
+        "static string Side { get; }",
+        "static void SetFlag(string flag, bool on = true)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.SettingsRegistry",
+      "kind": "sealed class",
+      "members": [
+        "IReadOnlyList<string> PagesFor(Func<string, bool> isLoaded)",
+        "SettingsRegistry()",
+        "void Register(string modId, string title, IReadOnlyList<string> switchNames)",
+        "void Register(string modId, string title, IReadOnlyList<string> switchNames, Func<string, bool> read, Action<string, bool> write)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.StoryFlags",
+      "kind": "sealed class",
+      "members": [
+        "IReadOnlyList<string> Names { get; }",
+        "long Get(string playerKey, string flag)",
+        "static bool IsValidName(string flag)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.Walkthrough",
+      "kind": "sealed class",
+      "members": [
+        "IReadOnlyList<string> StepsFor(Func<string, bool> isLoaded)",
+        "Walkthrough()",
+        "void Add(string modId, string stepId, string text, string comesAfter)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.WelcomeBook",
+      "kind": "sealed class",
+      "members": [
+        "bool HasSeen(string playerKey)",
+        "bool OnJoin(string playerKey)"
+      ]
+    }
+  ]
+}
