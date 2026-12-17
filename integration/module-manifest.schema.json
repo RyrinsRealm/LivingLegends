@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "legends.module.json (Living Legends integration contract 1.0)",
+  "description": "How a Living mod describes itself to Living Legends core. Kept beside the mod's project; never shipped in its zip.",
+  "type": "object",
+  "properties": {
+    "moduleId": {
+      "description": "The mod's Kiln id.",
+      "type": "string",
+      "pattern": "^living-[a-z0-9-]+$"
+    },
+    "displayName": {
+      "description": "The mod's name as players see it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "description": "The mod's version: <major>.<minor>.<patch> with an optional -<pre>.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
+    },
+    "contract": {
+      "description": "The lowest integration contract the mod needs: <major>.<minor>.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "comesAfter": {
+      "description": "The Living mod whose welcome steps come before this mod's, or null.",
+      "type": ["string", "null"],
+      "pattern": "^living-[a-z0-9-]+$"
+    },
+    "welcomeSteps": {
+      "description": "The mod's welcome steps. A step's full id is <moduleId>:<id>, as Walkthrough.Add builds it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "text": { "type": "string", "minLength": 1 }
+        },
+        "required": ["id", "text"],
+        "additionalProperties": false
+      }
+    },
+    "settings": {
+      "description": "The mod's block on the Living Legends page: a title and its switch names.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "switches": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "required": ["title", "switches"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["moduleId", "displayName", "version", "contract", "comesAfter", "welcomeSteps", "settings"],
+  "additionalProperties": false
+}
