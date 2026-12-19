@@ -17,7 +17,11 @@ Tested on Kiln 0.2.0-dev.33.18.
 - `legends set` lists every setting with its value, and `legends set <mod>:<name> <value>` sets any of them, core's
   own too (`living-legends:intensity`, `:lines`, `:whatsnew`). `legends switch` still works.
 
+### Removed
+- The leftover test quest "Legends test: A Walk for Cade", which earlier versions shipped by mistake.
+
 ### Changed
+- The download now has a README and the MIT LICENSE inside.
 - A value that doesn't fit, such as a state the setting doesn't have, a number outside its range or a list with a bad
   name, is turned away. The old value stays, nothing is saved, and kiln.log has one line saying why.
 - A player who joined someone else's world sees the host's values for every kind of setting as text.
