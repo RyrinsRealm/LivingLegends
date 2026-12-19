@@ -105,6 +105,13 @@ sealed class OptionsWindow
         welcome.Open();
     }
 
+    // The world ended under an open welcome. It isn't marked seen: the player never closed it.
+    public void WorldEnded()
+    {
+        welcomeOpen = false;
+        welcome.Close();
+    }
+
     public void OpenWhatsNew(WhatsNewView v)
     {
         whatsNewView = v;

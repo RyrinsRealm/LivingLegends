@@ -62,9 +62,10 @@ static class Brief
             yield return $"Settings: `legends set`. PASS: it lists {string.Join(", ", mod.Settings.Select(s => $"`{mod.ModuleId}:{s.Name}`"))} "
                          + "with their values.";
         }
-        if (mod.Settings.FirstOrDefault(s => s.Kind != "switch") is { } first)
-            yield return $"Refusal: `legends set {mod.ModuleId}:{first.Name} ?`. PASS: it answers `not set`, kiln.log has "
-                         + $"`options: refused {mod.ModuleId}:{first.Name}`, and the page still shows the old value.";
+        // Settings holds value tuples, so FirstOrDefault on them never gives null; pick the name, which can be.
+        if (mod.Settings.Where(s => s.Kind != "switch").Select(s => s.Name).FirstOrDefault() is { } first)
+            yield return $"Refusal: `legends set {mod.ModuleId}:{first} ?`. PASS: it answers `not set`, kiln.log has "
+                         + $"`options: refused {mod.ModuleId}:{first}`, and the page still shows the old value.";
     }
 
     static string Control(string kind) => kind switch

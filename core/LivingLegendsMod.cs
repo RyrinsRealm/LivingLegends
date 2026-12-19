@@ -139,6 +139,7 @@ public sealed partial class LivingLegendsMod : Mod
         whatsNewOwed.Clear();
         noticesSent.Clear();
         Buffs.Reset();
+        options?.WorldEnded();
         ReleaseWorld();
     }
 
