@@ -14,7 +14,9 @@ Core's settings page and welcome walkthrough learn four kinds of setting: switch
 8. The contract goes to 1.1, add-only. `Legends.Supports("1.1", Id)` is the check. Mods that use the new kinds depend on `living-legends >=1.0.3`. A mod on 1.0 still loads and works. (Q5)
 9. All settings code runs on the tick thread, with no per-frame work beyond drawing. Core writes nothing into a character or world on join. (series rule, board 2026-12-17)
 10. `integration\CONTRACT.md`, `integration\module-template.md`, `integration\api-surface.json`, the module manifest schema, the brief generator and the validator describe and check the new kinds. (priority 1)
-11. A `CHANGELOG.md` entry under [Unreleased], in player words, "For mod makers:" lines last.
+11. Shape (so the tests and the build agree): `Setting.Switch/Choice/Number/TextList` factories in LivingLegends.Api; `SettingsRegistry.Register(modId, title, IReadOnlyList<Setting>)` plus `NamesOf`, `KindOf`, `Get`, `TrySet` and `SetFromCommand("mod:name", text)`; a `Walkthrough.Add` overload taking setting names, plus `SettingsOf`. Text-list names may use letters, digits, space, `-`, `_` and an apostrophe; anything else (such as `bad name!`) is refused. (tests, 2026-12-18)
+12. The two 1.0.2 tests that pin Contract "1.0" and a 1.0.2 version are updated by the build to 1.1 and 1.0.3. (tests, 2026-12-18)
+13. A `CHANGELOG.md` entry under [Unreleased], in player words, "For mod makers:" lines last.
 
 ## Known Kiln limits
 - UiKit is experimental (KILNX033). Toggle, slider, dropdown and stepper are listed in the Kiln notes; a text box and a list editor are not named. The in-game step proves the text box works. If it doesn't, the coffee list goes read-only on the page and editable by `legends set`, and that goes back to Marshall on a card.
@@ -44,6 +46,6 @@ project: core/.tests/LivingLegends.Tests
 
 ### Your steps
 A. Welcome: `legends welcome reset`, then the welcome shows a step with a choice and a number. PASS: changing them in the welcome changes the same values on the Options page.
-B. Options page: Intensity, a choice, a number and the text box are on the page. PASS: each change shows at once and is still there after a save and reload.
+B. Options page: Intensity, a choice, a number and the text box are on the page. The agent fires `legends set` for a choice, a number and a switch, then reloads core. PASS: each change shows at once on the page and is still there after the save and reload.
 C. Bad values: the agent types `legends set` with a bad choice, a number out of range and a bad name. PASS: log shows three refusals and the values are unchanged.
-D. Text box: type a coffee list into the page. PASS: the list changes; screenshot because this is a new control.
+D. Text box: No command: typing in the text box is the thing under test, so Marshall types a coffee list into the page. PASS: the list changes; screenshot because this is a new control.
