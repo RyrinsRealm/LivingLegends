@@ -28,6 +28,11 @@ public sealed class Walkthrough
         }
     }
 
+    internal void Remove(string modId, string stepId)
+    {
+        lock (gate) steps.RemoveAll(s => s.ModId == modId && s.StepId == stepId);
+    }
+
     // "modId:stepId" of each step to show, in order.
     public IReadOnlyList<string> StepsFor(Func<string, bool> isLoaded) =>
         Ordered(isLoaded).Select(s => $"{s.ModId}:{s.StepId}").ToList();

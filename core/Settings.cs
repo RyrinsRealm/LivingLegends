@@ -181,6 +181,12 @@ public sealed class SettingsRegistry
         }
     }
 
+    // Takes a mod's page away (core's test demo, switched off).
+    internal void Remove(string modId)
+    {
+        lock (gate) pages.RemoveAll(p => p.ModId == modId);
+    }
+
     // The mod ids whose pages show.
     public IReadOnlyList<string> PagesFor(Func<string, bool> isLoaded) => Loaded(isLoaded).Select(p => p.ModId).ToList();
 
