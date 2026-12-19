@@ -9,15 +9,23 @@ public sealed partial class LivingLegendsMod
 {
     const string DemoStep = "demo";
 
+    // The instance whose callbacks the demo page is bound to.
+    static LivingLegendsMod? demoOwner;
+
     void SyncDemo()
     {
         var on = config.Value.Demo.On;
-        if (on == Legends.Settings.NamesOf(Id).Count > 0) return;
+        var present = Legends.Settings.NamesOf(Id).Count > 0;
         if (!on)
         {
-            RemoveDemo();
+            if (present) RemoveDemo();
+            demoOwner = null;
             return;
         }
+        // The page's callbacks capture the instance that registered it, so after a hot reload where the old instance
+        // never removed its page, register again for this one.
+        if (present && ReferenceEquals(demoOwner, this)) return;
+        demoOwner = this;
         Legends.Settings.Register(Id, "Settings demo (test)",
         [
             Setting.Switch("demo-switch", () => config.Value.Demo.Switch, v => SaveDemo(d => d.Switch = v)),
