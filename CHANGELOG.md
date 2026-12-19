@@ -5,6 +5,10 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-19
+
+Tested on Kiln 0.2.0-dev.33.18.
+
 ### Added
 - The Living Legends page (F8) shows more than tick boxes for a Living mod: a dropdown for a setting with named
   states, - and + buttons for a number, and one text box for a list of names separated by commas (Enter saves it).
