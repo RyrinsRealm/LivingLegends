@@ -3,7 +3,7 @@
 A villager overhaul for Enshrouded, built on [Kiln](https://frostdev.io/kiln/api/). Part of the "Living" series
 with Living Larder.
 
-**Status: Core 1.0.3.** The core mod and a sample chapter exist.
+**Status: Core 1.0.3, released on [Nexus Mods](https://www.nexusmods.com/enshrouded/mods/547) (2026-12-19, tag `v1.0.3`).** The core mod and a sample chapter exist.
 
 Every survivor gets a personality, more lines, and a short questline across the biomes. Systems that change how
 villagers live (Liegemen, Lookout, Labor) are add-on mods built on the core.
