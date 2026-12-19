@@ -1,5 +1,5 @@
 {
-  "contract": "1.0",
+  "contract": "1.1",
   "types": [
     {
       "name": "LivingLegends.Api.ContractCheck",
@@ -26,7 +26,7 @@
       "name": "LivingLegends.Api.Legends",
       "kind": "static class",
       "members": [
-        "const string Contract = \"1.0\"",
+        "const string Contract = \"1.1\"",
         "static Intensity Intensity { get; }",
         "static SettingsRegistry Settings { get; }",
         "static StoryFlags Flags { get; }",
@@ -45,11 +45,33 @@
       ]
     },
     {
+      "name": "LivingLegends.Api.Setting",
+      "kind": "sealed class",
+      "members": [
+        "IReadOnlyList<string> States { get; }",
+        "double Max { get; }",
+        "double Min { get; }",
+        "double Step { get; }",
+        "static Setting Choice(string name, IReadOnlyList<string> states, Func<string> read, Action<string> write)",
+        "static Setting Number(string name, double min, double max, double step, Func<double> read, Action<double> write)",
+        "static Setting Switch(string name, Func<bool> read, Action<bool> write)",
+        "static Setting TextList(string name, Func<IReadOnlyList<string>> read, Action<IReadOnlyList<string>> write)",
+        "string Kind { get; }",
+        "string Name { get; }"
+      ]
+    },
+    {
       "name": "LivingLegends.Api.SettingsRegistry",
       "kind": "sealed class",
       "members": [
+        "(bool, string) SetFromCommand(string target, string text)",
+        "(bool, string) TrySet(string modId, string name, string text)",
+        "IReadOnlyList<string> NamesOf(string modId)",
         "IReadOnlyList<string> PagesFor(Func<string, bool> isLoaded)",
         "SettingsRegistry()",
+        "string Get(string modId, string name)",
+        "string KindOf(string modId, string name)",
+        "void Register(string modId, string title, IReadOnlyList<Setting> settings)",
         "void Register(string modId, string title, IReadOnlyList<string> switchNames)",
         "void Register(string modId, string title, IReadOnlyList<string> switchNames, Func<string, bool> read, Action<string, bool> write)"
       ]
@@ -67,9 +89,11 @@
       "name": "LivingLegends.Api.Walkthrough",
       "kind": "sealed class",
       "members": [
+        "IReadOnlyList<string> SettingsOf(string modId, string stepId, Func<string, bool> isLoaded)",
         "IReadOnlyList<string> StepsFor(Func<string, bool> isLoaded)",
         "Walkthrough()",
-        "void Add(string modId, string stepId, string text, string comesAfter)"
+        "void Add(string modId, string stepId, string text, string comesAfter)",
+        "void Add(string modId, string stepId, string text, string comesAfter, IReadOnlyList<string> settingNames)"
       ]
     },
     {

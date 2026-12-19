@@ -196,25 +196,29 @@ public sealed partial class LivingLegendsMod : Mod
 
     static bool IsLoaded(string modId) => Mods.All.Any(m => m.Id == modId && m.IsLoaded);
 
-    // Add-on switches are read here on the tick thread, where their mods expect to be called.
+    // Add-on settings are read here on the tick thread, where their mods expect to be called.
     void ShowOptions(string saved)
     {
         if (options is null) return;
         var pages = Legends.Settings.Loaded(IsLoaded)
-            .Select(p => new PageView(p.ModId, p.Title, p.Switches.Select(n => (n, p.Read is null ? null : ReadSwitch(p, n))).ToList()))
+            .Select(p => new PageView(p.ModId, p.Title, p.Settings.Select(s => ViewOf(p, s)).ToList()))
             .ToList();
         // A joined game runs no world: it shows the host's [Synced] values and cannot change them.
         options.Show(new OptionsView(config.Value.Intensity, config.Value.Lines, config.Value.WhatsNew, pages, saved,
             OptionsAccess.ReadOnlyNote(started)));
     }
 
-    // An add-on's callback that throws, whatever it throws, is its fault, not the page's: the switch shows as unreadable.
-    bool? ReadSwitch(SettingsRegistry.Page page, string name)
+    SettingView ViewOf(SettingsRegistry.Page page, Setting setting) =>
+        new(setting.Name, setting.Kind, ReadSetting(page, setting), setting.Writable, setting.States, setting.Min, setting.Max, setting.Step);
+
+    // An add-on's callback that throws, whatever it throws, is its fault, not the page's: the setting shows as unreadable.
+    string? ReadSetting(SettingsRegistry.Page page, Setting setting)
     {
-        try { return page.Read!(name); }
+        if (!setting.Readable) return null;
+        try { return setting.Read(); }
         catch (Exception ex)
         {
-            WarnOnce(page.ModId, "read", $"options: {page.ModId} could not read its switch {name}: {ex.Message}");
+            WarnOnce(page.ModId, "read", $"options: {page.ModId} could not read its setting {setting.Name}: {ex.Message}");
             return null;
         }
     }
@@ -274,20 +278,57 @@ public sealed partial class LivingLegendsMod : Mod
             return $"whatsnew {OnOff(on)}";
         }
         var cut = name.IndexOf(':');
-        if (cut < 1) return $"No switch '{name}'. legends switch lists them.";
-        var (modId, switchName) = (name[..cut], name[(cut + 1)..]);
-        var page = Legends.Settings.Loaded(IsLoaded).FirstOrDefault(p => p.ModId == modId);
-        if (page is null || !page.Switches.Contains(switchName)) return $"No switch '{name}'. legends switch lists them.";
-        if (page.Write is null) return $"{page.Title} sets {switchName} in its own settings.";
-        try { page.Write(switchName, on); }
+        if (cut < 1 || !IsLoaded(name[..cut]) || Legends.Settings.KindOf(name[..cut], name[(cut + 1)..]) != "switch")
+            return $"No switch '{name}'. legends switch lists them.";
+        return SetSetting(name, OnOff(on)).Message;
+    }
+
+    // "<mod id>:<name>" of any setting, from the page, the welcome, `legends set` and `legends switch`, on the tick
+    // thread. Core's own are living-legends:intensity, :lines and :whatsnew. A refusal keeps the old value and is one
+    // log line.
+    internal (bool Ok, string Message) SetSetting(string target, string text)
+    {
+        var cut = target.IndexOf(':');
+        if (cut > 0 && target[..cut] == Id) return SetCoreSetting(target[(cut + 1)..], text.Trim());
+        if (cut > 0 && !IsLoaded(target[..cut])) return Refused(target, text, $"{target} not set: no mod {target[..cut]} is loaded");
+        (bool Ok, string Message) answer;
+        try { answer = Legends.Settings.SetFromCommand(target, text); }
         catch (Exception ex)
         {
-            WarnOnce(modId, "write", $"options: {modId} refused {switchName} {OnOff(on)}: {ex.Message}");
-            return $"{page.Title} refused it: {ex.Message}";
+            WarnOnce(target[..Math.Max(cut, 0)], "write", $"options: {target} threw on {text}: {ex.Message}");
+            return (false, $"{target} not set: its mod refused it ({ex.Message})");
         }
-        ShowOptions("Changes are saved at once.");
-        Log.Info($"options: {name} {OnOff(on)}");
-        return $"{name} {OnOff(on)}";
+        if (!answer.Ok) return Refused(target, text, answer.Message);
+        ShowOptions(SavedNote());
+        Log.Info($"options: {answer.Message}");
+        return answer;
+    }
+
+    (bool Ok, string Message) Refused(string target, string text, string message)
+    {
+        Log.Info($"options: refused {target} '{text}': {message}");
+        return (false, message);
+    }
+
+    (bool Ok, string Message) SetCoreSetting(string name, string text)
+    {
+        var target = $"{Id}:{name}";
+        switch (name)
+        {
+            case "intensity":
+                if (!Enum.TryParse<Intensity>(text, true, out var step) || !Enum.IsDefined(step) || int.TryParse(text, out _))
+                    return Refused(target, text, $"{target} not set: '{text}' is not one of {string.Join(", ", Enum.GetNames<Intensity>())}");
+                SetIntensity(step);
+                return (true, $"{target} is now {step}");
+            case "lines" or "whatsnew":
+                if (text.ToLowerInvariant() is not ("on" or "off")) return Refused(target, text, $"{target} not set: '{text}' is not on or off");
+                var on = text.Equals("on", StringComparison.OrdinalIgnoreCase);
+                if (name == "lines") SetLines(on);
+                else SetWhatsNew(on);
+                return (true, $"{target} is now {OnOff(on)}");
+            default:
+                return Refused(target, text, $"{target} not set: Living Legends has no setting {name}");
+        }
     }
 
     WelcomeView WelcomeFor(string? playerKey) => new(playerKey, Legends.Walkthrough.TextsFor(IsLoaded));
@@ -702,6 +743,39 @@ public sealed partial class LivingLegendsMod : Mod
         return $"Intensity is now {step}.";
     }
 
+    [Command("legends set", Description = "Lists every setting with its value, or sets one with the page's checks: legends set <mod>:<name> <value>")]
+    string SetCommand(CommandContext c, [Greedy] string text = "")
+    {
+        var line = text.Trim();
+        if (line.Length == 0) return ListSettings();
+        var space = line.IndexOf(' ');
+        if (space < 0) return "legends set <mod>:<name> <value> (legends set lists them)";
+        if (!c.Source.IsAdmin) return "Only an admin sets a setting.";
+        return SetSetting(line[..space], line[(space + 1)..].Trim()).Message;
+    }
+
+    string ListSettings()
+    {
+        var rows = new List<string>
+        {
+            $"{Id}:intensity {config.Value.Intensity} (choice: {string.Join(", ", Enum.GetNames<Intensity>())})",
+            $"{Id}:lines {OnOff(config.Value.Lines)} (switch)",
+            $"{Id}:whatsnew {OnOff(config.Value.WhatsNew)} (switch)",
+        };
+        foreach (var page in Legends.Settings.Loaded(IsLoaded))
+            foreach (var setting in page.Settings)
+                rows.Add($"{page.ModId}:{setting.Name} {ReadSetting(page, setting) ?? "(its own settings)"} ({Describe(setting)})");
+        return string.Join("\n", rows);
+    }
+
+    static string Describe(Setting setting) => setting.Kind switch
+    {
+        "choice" => $"choice: {string.Join(", ", setting.States)}",
+        "number" => $"number {Setting.Format(setting.Min)} to {Setting.Format(setting.Max)}, step {Setting.Format(setting.Step)}",
+        "textlist" => "text list, names separated by commas",
+        _ => "switch",
+    };
+
     [Command("legends switch", Description = "Lists every switch, or sets one: legends switch <name> on|off")]
     string SwitchCommand(CommandContext c, [Greedy] string text = "")
     {
@@ -716,8 +790,8 @@ public sealed partial class LivingLegendsMod : Mod
     {
         var rows = new List<string> { $"lines {OnOff(config.Value.Lines)}", $"whatsnew {OnOff(config.Value.WhatsNew)}" };
         foreach (var page in Legends.Settings.Loaded(IsLoaded))
-            foreach (var name in page.Switches)
-                rows.Add($"{page.ModId}:{name} {(page.Read is null ? "(its own settings)" : ReadSwitch(page, name) is { } on ? OnOff(on) : "(unreadable)")}");
+            foreach (var setting in page.Settings.Where(s => s.Kind == "switch"))
+                rows.Add($"{page.ModId}:{setting.Name} {(!setting.Readable ? "(its own settings)" : ReadSetting(page, setting) ?? "(unreadable)")}");
         return string.Join("\n", rows);
     }
 
