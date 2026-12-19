@@ -1,0 +1,1509 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.Combat</name>
+    </assembly>
+    <members>
+        <member name="T:Kiln.ActionSpeedChanged">
+            <summary>An effective action speed changed (<see cref="E:Kiln.ActionSpeed.Changed"/>).</summary>
+            <param name="Player">The player whose value changed.</param>
+            <param name="Kind">The action kind.</param>
+            <param name="Multiplier">The new effective multiplier (every mod's value multiplied, clamped).</param>
+        </member>
+        <member name="M:Kiln.ActionSpeedChanged.#ctor(Kiln.EntityId,Kiln.ActionKind,System.Double)">
+            <summary>An effective action speed changed (<see cref="E:Kiln.ActionSpeed.Changed"/>).</summary>
+            <param name="Player">The player whose value changed.</param>
+            <param name="Kind">The action kind.</param>
+            <param name="Multiplier">The new effective multiplier (every mod's value multiplied, clamped).</param>
+        </member>
+        <member name="P:Kiln.ActionSpeedChanged.Player">
+            <summary>The player whose value changed.</summary>
+        </member>
+        <member name="P:Kiln.ActionSpeedChanged.Kind">
+            <summary>The action kind.</summary>
+        </member>
+        <member name="P:Kiln.ActionSpeedChanged.Multiplier">
+            <summary>The new effective multiplier (every mod's value multiplied, clamped).</summary>
+        </member>
+        <member name="T:Kiln.ActionSpeedStatus">
+            <summary>Which parts of <see cref="T:Kiln.ActionSpeed"/> work in this game. Each false part has its reason in
+            <see cref="P:Kiln.ActionSpeedStatus.Reason"/> (capabilities <c>combat.action_speed</c>, <c>combat.bow_timing</c>, <c>combat.melee_sampling</c>,
+            <c>combat.action_speed.prediction</c>).</summary>
+            <param name="Sequence">The action sequence clock is scaled (hit events, combos, recovery).</param>
+            <param name="Graph">The animation graph delta is scaled (visible and collision poses).</param>
+            <param name="BowTiming">Bow charge and fire durations are scaled.</param>
+            <param name="MeleeSampling">Melee contacts are sampled between frames above <see cref="F:Kiln.ActionSpeed.MeleeSamplingAbove"/>.</param>
+            <param name="Prediction">A joined client applies the rates to its own actor's prediction and presentation.</param>
+            <param name="Reason">Why a part is off, or null.</param>
+        </member>
+        <member name="M:Kiln.ActionSpeedStatus.#ctor(System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.String)">
+            <summary>Which parts of <see cref="T:Kiln.ActionSpeed"/> work in this game. Each false part has its reason in
+            <see cref="P:Kiln.ActionSpeedStatus.Reason"/> (capabilities <c>combat.action_speed</c>, <c>combat.bow_timing</c>, <c>combat.melee_sampling</c>,
+            <c>combat.action_speed.prediction</c>).</summary>
+            <param name="Sequence">The action sequence clock is scaled (hit events, combos, recovery).</param>
+            <param name="Graph">The animation graph delta is scaled (visible and collision poses).</param>
+            <param name="BowTiming">Bow charge and fire durations are scaled.</param>
+            <param name="MeleeSampling">Melee contacts are sampled between frames above <see cref="F:Kiln.ActionSpeed.MeleeSamplingAbove"/>.</param>
+            <param name="Prediction">A joined client applies the rates to its own actor's prediction and presentation.</param>
+            <param name="Reason">Why a part is off, or null.</param>
+        </member>
+        <member name="P:Kiln.ActionSpeedStatus.Sequence">
+            <summary>The action sequence clock is scaled (hit events, combos, recovery).</summary>
+        </member>
+        <member name="P:Kiln.ActionSpeedStatus.Graph">
+            <summary>The animation graph delta is scaled (visible and collision poses).</summary>
+        </member>
+        <member name="P:Kiln.ActionSpeedStatus.BowTiming">
+            <summary>Bow charge and fire durations are scaled.</summary>
+        </member>
+        <member name="P:Kiln.ActionSpeedStatus.MeleeSampling">
+            <summary>Melee contacts are sampled between frames above <see cref="F:Kiln.ActionSpeed.MeleeSamplingAbove"/>.</summary>
+        </member>
+        <member name="P:Kiln.ActionSpeedStatus.Prediction">
+            <summary>A joined client applies the rates to its own actor's prediction and presentation.</summary>
+        </member>
+        <member name="P:Kiln.ActionSpeedStatus.Reason">
+            <summary>Why a part is off, or null.</summary>
+        </member>
+        <member name="T:Kiln.ActionSpeed">
+            <summary>Per-player speed multipliers for melee, bow and tool actions. Kiln scales the action sequence clock and the
+            animation graph delta together, divides a bow's fresh, skill-adjusted charge and fire durations, samples melee contacts
+            between frames above <see cref="F:Kiln.ActionSpeed.MeleeSamplingAbove"/> (the game's own box colliders; contacts go into the original impact
+            before damage, so block and repeat-hit rules apply), and sends the effective rates to joined clients itself.
+            Each mod's values are its own; across mods they multiply, clamped to [<see cref="F:Kiln.ActionSpeed.Min"/>, <see cref="F:Kiln.ActionSpeed.Max"/>]; a mod's
+            values go when it unloads. At 1.0 everywhere nothing is scaled. Players only in this version.</summary>
+            <remarks>
+            <para>Since Kiln 0.2.0-dev.31.30 (mod API 0.2.28). Kiln provides the mechanism; which multipliers to use is the mod's
+            choice, and nothing changes in a game until a mod sets a value.</para>
+            <para>What is classified: a player's light and heavy melee attacks and their combos (a melee weapon's Primary and
+            Heavy triggers), tool swings (axes, pickaxes and the other tools, their skill swings included), and a bow's draw and
+            shot (while the player's ranged weapon is a bow; staffs and wands keep their timing). Blocks, dodges, spells, a
+            weapon's special, eating and everything else keep the game's timing.</para>
+            <para>Melee sampling (since 0.2.0-dev.31.31): while a player's effective melee multiplier is above
+            <see cref="F:Kiln.ActionSpeed.MeleeSamplingAbove"/>, the authority casts the game's own box collider of the swing at up to ten poses between
+            two server frames and hands what it touches to the original impact before damage. A server admin can switch it off
+            with <c>kiln/config/combat.json</c> <c>{"meleeSampling": false}</c>; <see cref="P:Kiln.ActionSpeedStatus.MeleeSampling"/> then
+            says false and <see cref="P:Kiln.ActionSpeedStatus.Reason"/> says why.</para>
+            <para>Where it applies: the server world (a dedicated server or a host) for every player; a joined client with Kiln
+            applies the server's rates to its own player's prediction and presentation (other players look as the server sends
+            them). A client on an older Kiln sees server-timed results.</para>
+            </remarks>
+            <example><code>
+            public override void OnLoad()
+            {
+                if (!ActionSpeed.Available) { Log.Warn($"action speed: {ActionSpeed.Status.Reason}"); return; }
+                if (Client.IsRemote) return;                 // the host or the server decides
+                ActionSpeed.SetDefault(ActionKind.Melee, 2.0); // every player, also later joins
+                ActionSpeed.SetDefault(ActionKind.Bow, 1.5);
+            }
+            </code></example>
+        </member>
+        <member name="F:Kiln.ActionSpeed.Min">
+            <summary>The smallest effective multiplier.</summary>
+        </member>
+        <member name="F:Kiln.ActionSpeed.Max">
+            <summary>The largest effective multiplier.</summary>
+        </member>
+        <member name="F:Kiln.ActionSpeed.MeleeSamplingAbove">
+            <summary>Kiln samples melee contacts between frames while a player's effective melee multiplier is above this.</summary>
+        </member>
+        <member name="P:Kiln.ActionSpeed.Available">
+            <summary>The sequence and graph scaling work in this game (server, host or joined client).</summary>
+        </member>
+        <member name="P:Kiln.ActionSpeed.Status">
+            <summary>Which parts work here, with the reason for any that don't.</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeed.SetDefault(Kiln.ActionKind,System.Double)">
+            <summary>Sets this mod's multiplier for <paramref name="kind"/> for every player, now and later joins.
+            Server or host only, tick thread.</summary>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="multiplier"/> is outside [<see cref="F:Kiln.ActionSpeed.Min"/>,
+            <see cref="F:Kiln.ActionSpeed.Max"/>], NaN or infinite.</exception>
+            <exception cref="T:System.InvalidOperationException">Called on a joined client.</exception>
+        </member>
+        <member name="M:Kiln.ActionSpeed.ClearDefault(Kiln.ActionKind)">
+            <summary>Removes this mod's default for <paramref name="kind"/>. Server or host only, tick thread.</summary>
+            <exception cref="T:System.InvalidOperationException">Called on a joined client.</exception>
+        </member>
+        <member name="M:Kiln.ActionSpeed.Set(Kiln.EntityId,Kiln.ActionKind,System.Double)">
+            <summary>Sets this mod's multiplier for one player; it overrides this mod's default for that player.
+            Server or host only, tick thread.</summary>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="multiplier"/> is outside [<see cref="F:Kiln.ActionSpeed.Min"/>,
+            <see cref="F:Kiln.ActionSpeed.Max"/>], NaN or infinite.</exception>
+            <exception cref="T:System.InvalidOperationException">Called on a joined client.</exception>
+            <exception cref="T:System.ArgumentException"><paramref name="player"/> is not a player entity (1 to 1023).</exception>
+        </member>
+        <member name="M:Kiln.ActionSpeed.Clear(Kiln.EntityId,Kiln.ActionKind)">
+            <summary>Removes this mod's value for one player and kind (its default applies again).</summary>
+            <exception cref="T:System.InvalidOperationException">Called on a joined client.</exception>
+        </member>
+        <member name="M:Kiln.ActionSpeed.Clear(Kiln.EntityId)">
+            <summary>Removes all of this mod's values for one player.</summary>
+            <exception cref="T:System.InvalidOperationException">Called on a joined client.</exception>
+        </member>
+        <member name="M:Kiln.ActionSpeed.Get(Kiln.EntityId,Kiln.ActionKind)">
+            <summary>The effective multiplier: every mod's value multiplied, clamped to [<see cref="F:Kiln.ActionSpeed.Min"/>, <see cref="F:Kiln.ActionSpeed.Max"/>].
+            Readable on any side.</summary>
+            <remarks>On a joined client it is the value the server sent (1.0 before it did, or from a server without it).
+            Any thread.</remarks>
+        </member>
+        <member name="E:Kiln.ActionSpeed.Changed">
+            <summary>An effective value changed (any side).</summary>
+            <remarks>Raised on the thread that changed it: the server's tick thread, or a joined client's main thread when the
+            server's rates arrive. A handler goes when its mod unloads.</remarks>
+        </member>
+        <member name="P:Kiln.SpeedNative.T">
+            <summary>The table, or null when kiln.combat.speed is not there (an older kiln-combat.dll, or none).</summary>
+        </member>
+        <member name="M:Kiln.SpeedNative.Read">
+            <summary>The native status, or null without the table.</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeedRelay.Start">
+            <summary>Opens the channel (Kiln's own, not the calling mod's). Idempotent; fails soft without kiln.net.</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeedRelay.Broadcast(Kiln.ActionSpeedState.View)">
+            <summary>The view changed on a server or host: every Kiln client gets it.</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeedRelay.Due(System.Collections.Generic.IEnumerable{System.ValueTuple{System.UInt32,System.UInt32,System.Boolean}},System.Collections.Generic.Dictionary{System.UInt32,System.UInt32})">
+            <summary>The peers to serve now: those that share kiln:speed (Ready, with the channel) and have a player, and were
+            not served with that player yet (the same peer id with another player is a new join). Peers that are gone are
+            forgotten. Server side, tick thread.</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeedRelay.Receive(Kiln.ActionSpeedRelay.RatesMsg)">
+            <summary>Tests: the client's handling of a received message.</summary>
+        </member>
+        <member name="T:Kiln.ActionSpeedState.View">
+            <summary>An effective view: the rates every player without values of their own has, and the players with.</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeedState.View.#ctor(System.Double[],System.Collections.Generic.IReadOnlyDictionary{System.UInt32,System.Double[]})">
+            <summary>An effective view: the rates every player without values of their own has, and the players with.</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeedState.Apply">
+            <summary>Recomputes, pushes the view that applies here to the native table, sends a server's or host's to its
+            clients, and raises Changed for what changed.</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeedState.SetRemote(Kiln.ActionSpeedState.View)">
+            <summary>A client: the server's view arrived (or went: <see cref="F:Kiln.ActionSpeedState.View.Empty"/>). It applies once the client is
+            in game: a joining client gets it on its loading screen, so the side is watched from here on (CheckSide).</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeedState.Retire(Kiln.ModContext)">
+            <summary>A mod unloads: its values and handlers go.</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeedState.Departed(System.UInt32)">
+            <summary>A player left: every mod's values for that entity go (a later player may get the same id).</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeedState.CheckSide">
+            <summary>Kiln's service tick: a client that joined, left or hosts gets the view that applies to it now.</summary>
+        </member>
+        <member name="M:Kiln.ActionSpeedState.Reset">
+            <summary>Tests: forget everything (values, handlers, views).</summary>
+        </member>
+        <member name="T:Kiln.GameAttribute">
+            <summary>The attribute pairs <see cref="T:Kiln.Attributes"/> handles: a current value with a minimum and a maximum that the
+            game computes (level, gear, buffs).</summary>
+        </member>
+        <member name="F:Kiln.GameAttribute.Health">
+            <summary>Health. Writes are <see cref="M:Kiln.Combat.SetHealth(Kiln.EntityId,System.Int32)"/>: silent, 0 kills on the next step, god mode keeps 1.</summary>
+        </member>
+        <member name="F:Kiln.GameAttribute.Stamina">
+            <summary>Stamina (creatures and players).</summary>
+        </member>
+        <member name="F:Kiln.GameAttribute.Mana">
+            <summary>Mana (players, and the few creatures that carry it, such as Player_Vukah_Melee).</summary>
+        </member>
+        <member name="F:Kiln.GameAttribute.BodyHeat">
+            <summary>Body heat (players).</summary>
+        </member>
+        <member name="F:Kiln.GameAttribute.Oxygen">
+            <summary>Oxygen (players and most creatures).</summary>
+        </member>
+        <member name="T:Kiln.AttributeIds">
+            <summary>The game's attribute ids of one pair, read from its attribute resource when the first world starts.</summary>
+            <param name="Kind">The pair.</param>
+            <param name="CurrentId">The id of the current value (the one <see cref="M:Kiln.Attributes.Set(Kiln.EntityId,Kiln.GameAttribute,System.Int32)"/> writes).</param>
+            <param name="MinId">The id of the minimum, 0 when the pair has none.</param>
+            <param name="MaxId">The id of the maximum, 0 when the pair has none.</param>
+            <param name="ComponentHash">FNV-1a of the component's type name (keen::ecs::Stamina is 0x92410664).</param>
+            <param name="GameClamp">The game's own formula clamps the current value to [min, max] after every change.</param>
+        </member>
+        <member name="M:Kiln.AttributeIds.#ctor(Kiln.GameAttribute,System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.Boolean)">
+            <summary>The game's attribute ids of one pair, read from its attribute resource when the first world starts.</summary>
+            <param name="Kind">The pair.</param>
+            <param name="CurrentId">The id of the current value (the one <see cref="M:Kiln.Attributes.Set(Kiln.EntityId,Kiln.GameAttribute,System.Int32)"/> writes).</param>
+            <param name="MinId">The id of the minimum, 0 when the pair has none.</param>
+            <param name="MaxId">The id of the maximum, 0 when the pair has none.</param>
+            <param name="ComponentHash">FNV-1a of the component's type name (keen::ecs::Stamina is 0x92410664).</param>
+            <param name="GameClamp">The game's own formula clamps the current value to [min, max] after every change.</param>
+        </member>
+        <member name="P:Kiln.AttributeIds.Kind">
+            <summary>The pair.</summary>
+        </member>
+        <member name="P:Kiln.AttributeIds.CurrentId">
+            <summary>The id of the current value (the one <see cref="M:Kiln.Attributes.Set(Kiln.EntityId,Kiln.GameAttribute,System.Int32)"/> writes).</summary>
+        </member>
+        <member name="P:Kiln.AttributeIds.MinId">
+            <summary>The id of the minimum, 0 when the pair has none.</summary>
+        </member>
+        <member name="P:Kiln.AttributeIds.MaxId">
+            <summary>The id of the maximum, 0 when the pair has none.</summary>
+        </member>
+        <member name="P:Kiln.AttributeIds.ComponentHash">
+            <summary>FNV-1a of the component's type name (keen::ecs::Stamina is 0x92410664).</summary>
+        </member>
+        <member name="P:Kiln.AttributeIds.GameClamp">
+            <summary>The game's own formula clamps the current value to [min, max] after every change.</summary>
+        </member>
+        <member name="T:Kiln.AttributeReading">
+            <summary>One attribute of an entity with its pair's current value and bounds.</summary>
+            <param name="Id">The attribute id asked for.</param>
+            <param name="Kind">The pair it belongs to.</param>
+            <param name="Value">The value of <paramref name="Id"/> (for a current value: the same as <paramref name="Current"/>).</param>
+            <param name="Current">The pair's current value.</param>
+            <param name="Min">The pair's minimum, null when it has none.</param>
+            <param name="Max">The pair's maximum, null when it has none.</param>
+            <param name="IsCurrent"><paramref name="Id"/> is the pair's current value, the one that can be set and added to.</param>
+            <param name="CurrentId">The pair's current-value id.</param>
+            <param name="MaxId">The pair's maximum id, 0 when it has none.</param>
+        </member>
+        <member name="M:Kiln.AttributeReading.#ctor(System.UInt32,Kiln.GameAttribute,System.Int32,System.Int32,System.Nullable{System.Int32},System.Nullable{System.Int32},System.Boolean,System.UInt32,System.UInt32)">
+            <summary>One attribute of an entity with its pair's current value and bounds.</summary>
+            <param name="Id">The attribute id asked for.</param>
+            <param name="Kind">The pair it belongs to.</param>
+            <param name="Value">The value of <paramref name="Id"/> (for a current value: the same as <paramref name="Current"/>).</param>
+            <param name="Current">The pair's current value.</param>
+            <param name="Min">The pair's minimum, null when it has none.</param>
+            <param name="Max">The pair's maximum, null when it has none.</param>
+            <param name="IsCurrent"><paramref name="Id"/> is the pair's current value, the one that can be set and added to.</param>
+            <param name="CurrentId">The pair's current-value id.</param>
+            <param name="MaxId">The pair's maximum id, 0 when it has none.</param>
+        </member>
+        <member name="P:Kiln.AttributeReading.Id">
+            <summary>The attribute id asked for.</summary>
+        </member>
+        <member name="P:Kiln.AttributeReading.Kind">
+            <summary>The pair it belongs to.</summary>
+        </member>
+        <member name="P:Kiln.AttributeReading.Value">
+            <summary>The value of <paramref name="Id"/> (for a current value: the same as <paramref name="Current"/>).</summary>
+        </member>
+        <member name="P:Kiln.AttributeReading.Current">
+            <summary>The pair's current value.</summary>
+        </member>
+        <member name="P:Kiln.AttributeReading.Min">
+            <summary>The pair's minimum, null when it has none.</summary>
+        </member>
+        <member name="P:Kiln.AttributeReading.Max">
+            <summary>The pair's maximum, null when it has none.</summary>
+        </member>
+        <member name="P:Kiln.AttributeReading.IsCurrent">
+            <summary><paramref name="Id"/> is the pair's current value, the one that can be set and added to.</summary>
+        </member>
+        <member name="P:Kiln.AttributeReading.CurrentId">
+            <summary>The pair's current-value id.</summary>
+        </member>
+        <member name="P:Kiln.AttributeReading.MaxId">
+            <summary>The pair's maximum id, 0 when it has none.</summary>
+        </member>
+        <member name="P:Kiln.AttributeReading.Fraction">
+            <summary>Current / maximum, 0 without a positive maximum.</summary>
+        </member>
+        <member name="M:Kiln.AttributeReading.ToString">
+            <summary>The reading as <c>current/maximum (kind)</c>, with <c>?</c> when there is no maximum.</summary>
+        </member>
+        <member name="T:Kiln.Attributes">
+            <summary>
+            Health, stamina, mana, body heat and oxygen of any entity on the server world, by the game's own attribute ids
+            (<see cref="M:Kiln.Attributes.Ids(Kiln.GameAttribute)"/>: resolved from the game's attribute resource, not built in). Reading works on creatures and
+            players alike; <see cref="M:Kiln.Attributes.Set(Kiln.EntityId,Kiln.GameAttribute,System.Int32)"/> and <see cref="M:Kiln.Attributes.Add(Kiln.EntityId,Kiln.GameAttribute,System.Int32)"/>
+            clamp to the pair's minimum and maximum and go through the game's attribute code (its formulas re-run, and its
+            own programs copy the values into what players are sent). A write is silent in game (no hit); on Kiln's bus it posts
+            <see cref="T:Kiln.CombatChangedEvent"/> when the value changed.
+            Tick thread only (except <see cref="M:Kiln.Attributes.Ids(Kiln.GameAttribute)"/>).
+            </summary>
+            <remarks>The ids are also accepted as numbers (the game's attribute hash), which is how EMF's attribute_get and
+            attribute_add name them; any id of the five components can be read, only a pair's current value can be written.
+            <para><c>Abilities.Attributes</c> (Kiln.Abilities) is the older, narrower API over the same game function: health,
+            mana, stamina and the special-ability charge by built-in ids, <c>Add</c> only, returning false on a missing attribute.
+            Both write through the game's attribute add, so a value written by one reads back the same in the other; this class
+            adds the run-time ids, an explicit clamp, body heat and oxygen, and the pair's bounds.</para>
+            Player persistence is unverified: a write is not marked written for saving (Kiln's only mark-written path, kiln.world's,
+            needs an ECS program's write record), the same as <see cref="M:Kiln.Combat.SetHealth(Kiln.EntityId,System.Int32)"/> (docs/re/combat.md "Attributes").</remarks>
+        </member>
+        <member name="P:Kiln.Attributes.Available">
+            <summary>True when the attribute functions work on this build and a world has started (capability
+            <c>combat.attributes</c>).</summary>
+        </member>
+        <member name="M:Kiln.Attributes.Ids(Kiln.GameAttribute)">
+            <summary>The game's ids of a pair, or null before the first server world runs or when this build has no
+            attribute resource Kiln understands.</summary>
+        </member>
+        <member name="M:Kiln.Attributes.Get(Kiln.EntityId,Kiln.GameAttribute)">
+            <summary>The current value of a pair with its bounds, or null when the entity has no such attribute (a creature
+            without mana, a missing entity) or attributes are unavailable.</summary>
+        </member>
+        <member name="M:Kiln.Attributes.Get(Kiln.EntityId,System.UInt32)">
+            <summary>Any attribute of the five components by its id (current, minimum, maximum, recharge...), with its pair's
+            current value and bounds; null when the entity lacks it. An id Kiln does not know throws.</summary>
+        </member>
+        <member name="M:Kiln.Attributes.Set(Kiln.EntityId,Kiln.GameAttribute,System.Int32)">
+            <summary>Sets the current value, clamped to the pair's [min, max]. Returns the new value. Throws when the entity
+            has no such attribute (see <see cref="M:Kiln.Attributes.TrySet(Kiln.EntityId,Kiln.GameAttribute,System.Int32,Kiln.AttributeReading@)"/>).</summary>
+        </member>
+        <member name="M:Kiln.Attributes.Add(Kiln.EntityId,Kiln.GameAttribute,System.Int32)">
+            <summary>Adds <paramref name="delta"/> (negative to spend) to the current value, clamped like Set. Returns the new
+            value.</summary>
+        </member>
+        <member name="M:Kiln.Attributes.Set(Kiln.EntityId,System.UInt32,System.Int32)">
+            <summary>Set by the game's attribute id of a pair's current value (see <see cref="M:Kiln.Attributes.Ids(Kiln.GameAttribute)"/>).</summary>
+        </member>
+        <member name="M:Kiln.Attributes.Add(Kiln.EntityId,System.UInt32,System.Int32)">
+            <summary>Add by the game's attribute id of a pair's current value.</summary>
+        </member>
+        <member name="M:Kiln.Attributes.TrySet(Kiln.EntityId,Kiln.GameAttribute,System.Int32,Kiln.AttributeReading@)">
+            <summary>Like <see cref="M:Kiln.Attributes.Set(Kiln.EntityId,Kiln.GameAttribute,System.Int32)"/>, false instead of throwing when the entity lacks the
+            attribute or attributes are unavailable.</summary>
+        </member>
+        <member name="M:Kiln.Attributes.TryAdd(Kiln.EntityId,Kiln.GameAttribute,System.Int32,Kiln.AttributeReading@)">
+            <summary>Like <see cref="M:Kiln.Attributes.Add(Kiln.EntityId,Kiln.GameAttribute,System.Int32)"/>, false instead of throwing when the entity lacks
+            the attribute or attributes are unavailable.</summary>
+        </member>
+        <member name="T:Kiln.Health">
+            <summary>An entity's health (engine health points).</summary>
+            <param name="Current">Health points now.</param>
+            <param name="Max">The computed maximum.</param>
+            <param name="Dead">The game's dead state (Actor state 7, read through the game's own state test) as its death check
+            leaves it at the next step: that check marks an actor dead while Health is below 1 and alive again once Health is
+            1 or more. So a heal or <see cref="M:Kiln.Combat.SetHealth(Kiln.EntityId,System.Int32)"/> that revives a dead entity reads back alive at once, and
+            <c>SetHealth(e, 0)</c> reads back dead (dying), although the game flips its mark one step later. False without an
+            Actor.</param>
+            <param name="HasActor">The entity has an Actor (creatures, players, NPCs).</param>
+            <param name="Invulnerable">Kiln god mode is on for it.</param>
+        </member>
+        <member name="M:Kiln.Health.#ctor(System.Int32,System.Int32,System.Boolean,System.Boolean,System.Boolean)">
+            <summary>An entity's health (engine health points).</summary>
+            <param name="Current">Health points now.</param>
+            <param name="Max">The computed maximum.</param>
+            <param name="Dead">The game's dead state (Actor state 7, read through the game's own state test) as its death check
+            leaves it at the next step: that check marks an actor dead while Health is below 1 and alive again once Health is
+            1 or more. So a heal or <see cref="M:Kiln.Combat.SetHealth(Kiln.EntityId,System.Int32)"/> that revives a dead entity reads back alive at once, and
+            <c>SetHealth(e, 0)</c> reads back dead (dying), although the game flips its mark one step later. False without an
+            Actor.</param>
+            <param name="HasActor">The entity has an Actor (creatures, players, NPCs).</param>
+            <param name="Invulnerable">Kiln god mode is on for it.</param>
+        </member>
+        <member name="P:Kiln.Health.Current">
+            <summary>Health points now.</summary>
+        </member>
+        <member name="P:Kiln.Health.Max">
+            <summary>The computed maximum.</summary>
+        </member>
+        <member name="P:Kiln.Health.Dead">
+            <summary>The game's dead state (Actor state 7, read through the game's own state test) as its death check
+            leaves it at the next step: that check marks an actor dead while Health is below 1 and alive again once Health is
+            1 or more. So a heal or <see cref="M:Kiln.Combat.SetHealth(Kiln.EntityId,System.Int32)"/> that revives a dead entity reads back alive at once, and
+            <c>SetHealth(e, 0)</c> reads back dead (dying), although the game flips its mark one step later. False without an
+            Actor.</summary>
+        </member>
+        <member name="P:Kiln.Health.HasActor">
+            <summary>The entity has an Actor (creatures, players, NPCs).</summary>
+        </member>
+        <member name="P:Kiln.Health.Invulnerable">
+            <summary>Kiln god mode is on for it.</summary>
+        </member>
+        <member name="P:Kiln.Health.Fraction">
+            <summary>Current health as a fraction of the maximum (0 when the maximum is 0 or less).</summary>
+        </member>
+        <member name="M:Kiln.Health.ToString">
+            <summary>The health as <c>current/max</c>, followed by <c>dead</c> and <c>god</c> when they apply.</summary>
+        </member>
+        <member name="T:Kiln.DamageOptions">
+            <summary>Options for <see cref="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)"/>.</summary>
+        </member>
+        <member name="F:Kiln.DamageOptions.Default">
+            <summary>Options with every setting at its default.</summary>
+        </member>
+        <member name="P:Kiln.DamageOptions.Reaction">
+            <summary>Stagger of the target (none by default).</summary>
+        </member>
+        <member name="P:Kiln.DamageOptions.PushBack">
+            <summary>Push-back force 0..255.</summary>
+        </member>
+        <member name="P:Kiln.DamageOptions.Aggro">
+            <summary>Threat for enemy AI (the game's own hits use about 1).</summary>
+        </member>
+        <member name="P:Kiln.DamageOptions.ForceInterrupt">
+            <summary>The hit interrupts the target's current action.</summary>
+        </member>
+        <member name="P:Kiln.DamageOptions.Silent">
+            <summary>No HitEvent: health changes, but no reaction, no damage number for clients, no kill credit for this hit
+            (a player who hit the target before keeps the credit; see <see cref="P:Kiln.DamageOptions.NoCredit"/>).</summary>
+        </member>
+        <member name="P:Kiln.DamageOptions.NoCredit">
+            <summary>Clears the target's credit before the hit. The game gives a kill's XP (and kill credit) to the last player
+            who hit the target, whoever lands the killing blow; with no attacker and this option, a kill credits nobody.</summary>
+        </member>
+        <member name="P:Kiln.DamageOptions.Source">
+            <summary>The direct source entity (weapon, projectile); default: the attacker.</summary>
+        </member>
+        <member name="P:Kiln.DamageOptions.AsGameHit">
+            <summary>Treat the hit like one the engine produced: no synchronous <see cref="T:Kiln.EntityHurtEvent"/>; it is held and
+            reported in the next Pre like game hits (when anything subscribes to EntityHurtEvent).</summary>
+        </member>
+        <member name="T:Kiln.HitState">
+            <summary>Where a hit made by <see cref="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)"/> or <see cref="M:Kiln.Combat.Kill(Kiln.EntityId,Kiln.EntityId,Kiln.DamageOptions)"/> stands.</summary>
+        </member>
+        <member name="F:Kiln.HitState.Pending">
+            <summary>Waiting for the engine's next hit conclusion (or held for EntityHurtEvent handlers).</summary>
+        </member>
+        <member name="F:Kiln.HitState.Applied">
+            <summary>The engine applied it to the target.</summary>
+        </member>
+        <member name="F:Kiln.HitState.Dropped">
+            <summary>Never applied: canceled by a handler, the target is invulnerable or gone, the engine skipped it.</summary>
+        </member>
+        <member name="T:Kiln.HitResult">
+            <summary>Outcome of one <see cref="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)"/> / <see cref="M:Kiln.Combat.Kill(Kiln.EntityId,Kiln.EntityId,Kiln.DamageOptions)"/> hit. A hit the game did not apply
+            (<see cref="F:Kiln.HitState.Dropped"/>) is the game's refusal: <see cref="P:Kiln.HitResult.Ok"/> false with <see cref="P:Kiln.HitResult.Reason"/>.</summary>
+            <param name="State">Whether the hit is still waiting, was applied or was dropped.</param>
+            <param name="Target">The entity the hit was aimed at.</param>
+            <param name="Amount">The damage the hit asked for, after any <see cref="T:Kiln.EntityHurtEvent"/> handler changed it. For a kill it is the target's health at the time (at least 1).</param>
+            <param name="HealthBefore">The target's health before the hit; -1 when it could not be read.</param>
+            <param name="HealthAfter">The target's health after the hit; -1 when it could not be read.</param>
+            <param name="KillingBlow">The hit took the target from above 0 health to 0 or below.</param>
+            <param name="Steps">How many sim steps passed from the request until the hit reached its state.</param>
+        </member>
+        <member name="M:Kiln.HitResult.#ctor(Kiln.HitState,Kiln.EntityId,System.Int32,System.Int32,System.Int32,System.Boolean,System.Int32)">
+            <summary>Outcome of one <see cref="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)"/> / <see cref="M:Kiln.Combat.Kill(Kiln.EntityId,Kiln.EntityId,Kiln.DamageOptions)"/> hit. A hit the game did not apply
+            (<see cref="F:Kiln.HitState.Dropped"/>) is the game's refusal: <see cref="P:Kiln.HitResult.Ok"/> false with <see cref="P:Kiln.HitResult.Reason"/>.</summary>
+            <param name="State">Whether the hit is still waiting, was applied or was dropped.</param>
+            <param name="Target">The entity the hit was aimed at.</param>
+            <param name="Amount">The damage the hit asked for, after any <see cref="T:Kiln.EntityHurtEvent"/> handler changed it. For a kill it is the target's health at the time (at least 1).</param>
+            <param name="HealthBefore">The target's health before the hit; -1 when it could not be read.</param>
+            <param name="HealthAfter">The target's health after the hit; -1 when it could not be read.</param>
+            <param name="KillingBlow">The hit took the target from above 0 health to 0 or below.</param>
+            <param name="Steps">How many sim steps passed from the request until the hit reached its state.</param>
+        </member>
+        <member name="P:Kiln.HitResult.State">
+            <summary>Whether the hit is still waiting, was applied or was dropped.</summary>
+        </member>
+        <member name="P:Kiln.HitResult.Target">
+            <summary>The entity the hit was aimed at.</summary>
+        </member>
+        <member name="P:Kiln.HitResult.Amount">
+            <summary>The damage the hit asked for, after any <see cref="T:Kiln.EntityHurtEvent"/> handler changed it. For a kill it is the target's health at the time (at least 1).</summary>
+        </member>
+        <member name="P:Kiln.HitResult.HealthBefore">
+            <summary>The target's health before the hit; -1 when it could not be read.</summary>
+        </member>
+        <member name="P:Kiln.HitResult.HealthAfter">
+            <summary>The target's health after the hit; -1 when it could not be read.</summary>
+        </member>
+        <member name="P:Kiln.HitResult.KillingBlow">
+            <summary>The hit took the target from above 0 health to 0 or below.</summary>
+        </member>
+        <member name="P:Kiln.HitResult.Steps">
+            <summary>How many sim steps passed from the request until the hit reached its state.</summary>
+        </member>
+        <member name="P:Kiln.HitResult.Applied">
+            <summary>True when the engine applied the hit to the target (<see cref="F:Kiln.HitState.Applied"/>).</summary>
+        </member>
+        <member name="P:Kiln.HitResult.Ok">
+            <summary>The engine applied the hit (<see cref="P:Kiln.HitResult.Applied"/>). Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.HitResult.Reason">
+            <summary>Why the hit was not applied; null when it was. Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="M:Kiln.HitResult.ToString">
+            <summary>A short description for logs: the target, the health before and after, and how many steps it took; or the hit's state when it was not applied.</summary>
+        </member>
+        <member name="T:Kiln.CombatStatus">
+            <summary>Counters of kiln.combat (diagnostics).</summary>
+            <param name="Health">Health reads and writes work on this build.</param>
+            <param name="Hits">Damage and kill hits and the hit hooks work on this build.</param>
+            <param name="Deaths">Death events work on this build.</param>
+            <param name="Holding">Hits are being held for the listener right now (see <see cref="T:Kiln.EntityHurtEvent"/>).</param>
+            <param name="Interest">The mask of event kinds the listener asked for.</param>
+            <param name="HitsSeen">Hits the engine produced that kiln.combat saw.</param>
+            <param name="HitsHeld">Hits held for one step for the listener.</param>
+            <param name="HitsReleased">Held hits let go to apply.</param>
+            <param name="HitsCanceled">Held hits that handlers canceled.</param>
+            <param name="HitsModified">Held hits whose amount a handler changed.</param>
+            <param name="KilnHits">Hits from <see cref="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)"/> and <see cref="M:Kiln.Combat.Kill(Kiln.EntityId,Kiln.EntityId,Kiln.DamageOptions)"/> that were applied.</param>
+            <param name="GodBlocked">Hits dropped because the target was invulnerable.</param>
+            <param name="GodRestored">Other health losses that god mode took back.</param>
+            <param name="DeathsSeen">Deaths that kiln.combat reported.</param>
+            <param name="EventsDelivered">Events delivered to the listener.</param>
+            <param name="Invulnerable">How many entities are in god mode now.</param>
+            <param name="GameDiedEvents">The game's own entity-died events kiln.combat read.</param>
+            <param name="HitsDeferred">Damage hits moved to a later step (the engine applies at most 4 impacts per target per step).</param>
+            <param name="DropsSeen">Loot containers seen at corpses.</param>
+            <param name="DropsCanceled">Loot containers that handlers canceled (they are destroyed).</param>
+            <param name="RepeatHits">Held hits not reported because they repeat an impact on a target that the engine skips.</param>
+        </member>
+        <member name="M:Kiln.CombatStatus.#ctor(System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.UInt32,System.UInt64,System.UInt64,System.UInt64,System.UInt64,System.UInt64,System.UInt64,System.UInt64,System.UInt64,System.UInt64,System.UInt64,System.UInt32,System.UInt64,System.UInt64,System.UInt64,System.UInt64,System.UInt64)">
+            <summary>Counters of kiln.combat (diagnostics).</summary>
+            <param name="Health">Health reads and writes work on this build.</param>
+            <param name="Hits">Damage and kill hits and the hit hooks work on this build.</param>
+            <param name="Deaths">Death events work on this build.</param>
+            <param name="Holding">Hits are being held for the listener right now (see <see cref="T:Kiln.EntityHurtEvent"/>).</param>
+            <param name="Interest">The mask of event kinds the listener asked for.</param>
+            <param name="HitsSeen">Hits the engine produced that kiln.combat saw.</param>
+            <param name="HitsHeld">Hits held for one step for the listener.</param>
+            <param name="HitsReleased">Held hits let go to apply.</param>
+            <param name="HitsCanceled">Held hits that handlers canceled.</param>
+            <param name="HitsModified">Held hits whose amount a handler changed.</param>
+            <param name="KilnHits">Hits from <see cref="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)"/> and <see cref="M:Kiln.Combat.Kill(Kiln.EntityId,Kiln.EntityId,Kiln.DamageOptions)"/> that were applied.</param>
+            <param name="GodBlocked">Hits dropped because the target was invulnerable.</param>
+            <param name="GodRestored">Other health losses that god mode took back.</param>
+            <param name="DeathsSeen">Deaths that kiln.combat reported.</param>
+            <param name="EventsDelivered">Events delivered to the listener.</param>
+            <param name="Invulnerable">How many entities are in god mode now.</param>
+            <param name="GameDiedEvents">The game's own entity-died events kiln.combat read.</param>
+            <param name="HitsDeferred">Damage hits moved to a later step (the engine applies at most 4 impacts per target per step).</param>
+            <param name="DropsSeen">Loot containers seen at corpses.</param>
+            <param name="DropsCanceled">Loot containers that handlers canceled (they are destroyed).</param>
+            <param name="RepeatHits">Held hits not reported because they repeat an impact on a target that the engine skips.</param>
+        </member>
+        <member name="P:Kiln.CombatStatus.Health">
+            <summary>Health reads and writes work on this build.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.Hits">
+            <summary>Damage and kill hits and the hit hooks work on this build.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.Deaths">
+            <summary>Death events work on this build.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.Holding">
+            <summary>Hits are being held for the listener right now (see <see cref="T:Kiln.EntityHurtEvent"/>).</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.Interest">
+            <summary>The mask of event kinds the listener asked for.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.HitsSeen">
+            <summary>Hits the engine produced that kiln.combat saw.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.HitsHeld">
+            <summary>Hits held for one step for the listener.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.HitsReleased">
+            <summary>Held hits let go to apply.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.HitsCanceled">
+            <summary>Held hits that handlers canceled.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.HitsModified">
+            <summary>Held hits whose amount a handler changed.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.KilnHits">
+            <summary>Hits from <see cref="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)"/> and <see cref="M:Kiln.Combat.Kill(Kiln.EntityId,Kiln.EntityId,Kiln.DamageOptions)"/> that were applied.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.GodBlocked">
+            <summary>Hits dropped because the target was invulnerable.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.GodRestored">
+            <summary>Other health losses that god mode took back.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.DeathsSeen">
+            <summary>Deaths that kiln.combat reported.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.EventsDelivered">
+            <summary>Events delivered to the listener.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.Invulnerable">
+            <summary>How many entities are in god mode now.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.GameDiedEvents">
+            <summary>The game's own entity-died events kiln.combat read.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.HitsDeferred">
+            <summary>Damage hits moved to a later step (the engine applies at most 4 impacts per target per step).</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.DropsSeen">
+            <summary>Loot containers seen at corpses.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.DropsCanceled">
+            <summary>Loot containers that handlers canceled (they are destroyed).</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.RepeatHits">
+            <summary>Held hits not reported because they repeat an impact on a target that the engine skips.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.Falls">
+            <summary>Fall damage is intercepted on this build (<see cref="T:Kiln.EntityFallEvent"/>).</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.Regeneration">
+            <summary>Natural regeneration reaches <see cref="T:Kiln.EntityHealEvent"/>.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.AttributeHeals">
+            <summary>changeAttributeValue health gains reach <see cref="T:Kiln.EntityHealEvent"/>.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.FallsSeen">
+            <summary>Fall damage events kiln.combat saw (see <see cref="T:Kiln.EntityFallEvent"/>).</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.FallsCanceled">
+            <summary>Fall damage events that handlers canceled.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.FallsModified">
+            <summary>Fall damage events whose damage a handler changed.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.RegenSeen">
+            <summary>Natural regeneration events kiln.combat saw (see <see cref="T:Kiln.EntityHealEvent"/>).</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.RegenCanceled">
+            <summary>Natural regeneration events that handlers canceled.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.AttributeHealsSeen">
+            <summary>Direct health gains (<c>changeAttributeValue</c>: potions, food, skills) kiln.combat saw.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.AttributeHealsCorrected">
+            <summary>Direct health gains that a handler canceled or changed, so Kiln corrected the health.</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.KnockbacksSeen">
+            <summary>Push-back and hit-reaction events kiln.combat saw (see <see cref="T:Kiln.EntityKnockbackEvent"/>).</summary>
+        </member>
+        <member name="P:Kiln.CombatStatus.KnockbacksModified">
+            <summary>Push-back and hit-reaction events that a handler changed or canceled.</summary>
+        </member>
+        <member name="T:Kiln.Combat">
+            <summary>
+            Health, damage, healing, kills and god mode on the server world, through the engine's own paths: health writes go
+            through the attribute system (the game copies Health into the replicated NetworkHealth every step) and damage is a
+            real engine hit (health change, killing blow, hit reaction, damage numbers and kill credit for the attacker).
+            Tick thread only. Events: <see cref="T:Kiln.EntityHurtEvent"/>, <see cref="T:Kiln.EntityHealEvent"/>,
+            <see cref="T:Kiln.EntityDamagedEvent"/>, <see cref="T:Kiln.EntityDeathEvent"/>, <see cref="T:Kiln.PlayerRespawnEvent"/>,
+            <see cref="T:Kiln.EntityDropsEvent"/>; <see cref="T:Kiln.CombatChangedEvent"/> for health set and god mode.
+            </summary>
+        </member>
+        <member name="M:Kiln.Combat.Used">
+            <summary>A call into Kiln.Combat by a mod is a use (its first one started the listener in dev.26): every public
+            entry asks this. After the first service tick ran the static constructor for the rows, it is what starts the
+            listener for a mod that calls Combat and has only a catch-all handler. One field read once listening; Kiln's own
+            reads (the rows, the service tick) do not count.</summary>
+        </member>
+        <member name="P:Kiln.Combat.Available">
+            <summary>True when health access works on this build and a server world runs.</summary>
+        </member>
+        <member name="P:Kiln.Combat.HitsAvailable">
+            <summary>True when Damage/Kill (the engine hit path) work.</summary>
+        </member>
+        <member name="P:Kiln.Combat.Status">
+            <summary>kiln.combat's state and counters, or null when it is not loaded. Any thread.</summary>
+        </member>
+        <member name="M:Kiln.Combat.GetHealth(Kiln.EntityId)">
+            <summary>The entity's health, or null when it has none (props without Health, unknown ids).</summary>
+        </member>
+        <member name="M:Kiln.Combat.TryGetHealth(Kiln.EntityId,Kiln.Health@)">
+            <summary>The entity's health; false when it has none.</summary>
+        </member>
+        <member name="M:Kiln.Combat.SetHealth(Kiln.EntityId,System.Int32)">
+            <summary>Sets current health (clamped to 0..max) silently. 0 kills on the next step without a killer. Returns
+            the new health. Posts <see cref="T:Kiln.CombatChangedEvent"/> (<c>Health</c>) when the health changed.</summary>
+        </member>
+        <member name="M:Kiln.Combat.Changed(Kiln.EntityId,System.String,System.Int32,System.Int32,System.String)">
+            <summary>Posts <see cref="T:Kiln.CombatChangedEvent"/> for a change that took (the caller checked that someone listens).</summary>
+        </member>
+        <member name="M:Kiln.Combat.Heal(Kiln.EntityId,System.Int32)">
+            <summary>Heals up to max, silently (no HitEvent). Fires <see cref="T:Kiln.EntityHealEvent"/> first (cancelable,
+            amount writable). Returns the health actually added (0 when canceled or already full).</summary>
+        </member>
+        <member name="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)">
+            <summary>Deals <paramref name="amount"/> damage to <paramref name="target"/> as an engine hit from
+            <paramref name="attacker"/> (kill credit and XP go to the attacker when it is a player). Fires
+            <see cref="T:Kiln.EntityHurtEvent"/> first (unless <see cref="P:Kiln.DamageOptions.AsGameHit"/>); a canceled event gives a
+            Dropped result. The hit applies in the engine's next hit conclusion (this step when called in Pre); the task
+            completes on the tick thread at the next Pre after that.</summary>
+        </member>
+        <member name="M:Kiln.Combat.Kill(Kiln.EntityId,Kiln.EntityId,Kiln.DamageOptions)">
+            <summary>Kills <paramref name="target"/> with a hit of exactly its current health (a killing blow; kill credit
+            for <paramref name="attacker"/>). Fires <see cref="T:Kiln.EntityHurtEvent"/> (Lethal) first.</summary>
+        </member>
+        <member name="M:Kiln.Combat.Status_(System.UInt64,Kiln.EntityId,System.Int32)">
+            <summary>State of a hit by its native id (diagnostics; <see cref="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)"/> already reports it).</summary>
+        </member>
+        <member name="M:Kiln.Combat.SetInvulnerable(Kiln.EntityId,System.Boolean)">
+            <summary>God mode for one entity (players too): damage hits on it are dropped before they apply (no reaction
+            either), and health it loses another way (fall damage, drowning) is restored before the game's death check.
+            Healing still works. Held per mod: it ends when the mod turns it off or unloads (and every mod that turned it
+            on has let go). Posts <see cref="T:Kiln.CombatChangedEvent"/> (<c>Invulnerable</c>) when the entity's god mode changed
+            (not when another mod still holds it), also when a mod's unload ended it (its origin is that mod).</summary>
+        </member>
+        <member name="M:Kiln.Combat.IsInvulnerable(Kiln.EntityId)">
+            <summary>Kiln god mode is on for the entity (<see cref="M:Kiln.Combat.SetInvulnerable(Kiln.EntityId,System.Boolean)"/>, any mod). False without kiln.combat.
+            Any thread (kiln.combat reads a counter and its holders under a lock).</summary>
+        </member>
+        <member name="M:Kiln.Combat.EnsureListener">
+            <summary>Starts the listener; false while kiln.combat's table is not there (ServiceUse then waits for it).</summary>
+        </member>
+        <member name="F:Kiln.Combat.HoldFilterCapability">
+            <summary>combat.hold_filter: kiln.combat holds only the hits a handler's entity filter lets through (a table with
+            hold_filter, since 0.2.0-dev.27). Without it a filtered handler still gets only its entities' hits, but every hit
+            of the world waits a step. Reported by <see cref="T:Kiln.CombatCaps"/>.</summary>
+        </member>
+        <member name="F:Kiln.CombatCaps.Service">
+            <summary>kiln.combat's table is here (the core's row).</summary>
+        </member>
+        <member name="F:Kiln.CombatCaps.HoldFilter">
+            <summary>Kiln.Combat's own row: kiln.combat holds only the hits a handler's entity filter lets through (table v3).</summary>
+        </member>
+        <member name="F:Kiln.CombatCaps.Attributes">
+            <summary>Kiln.Combat's session row: <see cref="F:Kiln.CombatCaps.Attributes"/> reads and writes the game's attributes (kiln.combat's
+            attribute functions, and the game's attribute resource read once a server world runs).</summary>
+        </member>
+        <member name="F:Kiln.CombatCaps.Features">
+            <summary>The sigdb features kiln.combat serves.</summary>
+        </member>
+        <member name="M:Kiln.CombatCaps.Off(System.String,System.String)">
+            <summary>The exception a member throws when <paramref name="capability"/> is off; the rows are reported first.</summary>
+        </member>
+        <member name="T:Kiln.CombatStartup">
+            <summary>Started by Kiln (ServiceTick.AutoStart) at its first service tick: the capability rows are there before a
+            mod asks for them, not from Kiln.Combat's first use.</summary>
+        </member>
+        <member name="T:Kiln.CombatChangedEvent">
+            <summary>
+            A mod changed an entity through Kiln.Combat without a hit or a heal: its health set (<see cref="M:Kiln.Combat.SetHealth(Kiln.EntityId,System.Int32)"/>),
+            its god mode (<see cref="M:Kiln.Combat.SetInvulnerable(Kiln.EntityId,System.Boolean)"/>) or an attribute's current value (<see cref="T:Kiln.Attributes"/>:
+            <c>Set</c>, <c>Add</c>, <c>TrySet</c>, <c>TryAdd</c>; Kiln.Abilities' <c>Abilities.Attributes.Add</c> too, as
+            <c>Attribute.Health</c>, <c>Attribute.Mana</c>, <c>Attribute.Stamina</c> or <c>Attribute.SpecialAbility</c>), or a
+            mod's unload ended god mode it held (its origin is that mod). Posted on the tick thread right after the change took, and only
+            when the value changed; a change made while this event is being dispatched (a handler that writes again) is posted
+            at the start of the next step instead, once per entity and value (the newest wins), so such a handler cannot loop.
+            Observe only. Built only while someone subscribes. Hits and heals keep their own events
+            (<see cref="T:Kiln.EntityHurtEvent"/>, <see cref="T:Kiln.EntityHealEvent"/>). Since 0.2.0-dev.27.
+            </summary>
+        </member>
+        <member name="P:Kiln.CombatChangedEvent.Entity">
+            <summary>The entity.</summary>
+        </member>
+        <member name="P:Kiln.CombatChangedEvent.What">
+            <summary>What changed: <c>Health</c>, <c>Invulnerable</c>, or <c>Attribute.&lt;name&gt;</c>
+            (<c>Attribute.Stamina</c>; <c>Attribute.0x…</c> for an id outside the five pairs).</summary>
+        </member>
+        <member name="P:Kiln.CombatChangedEvent.Before">
+            <summary>The value before (health points, the attribute's current value, 1/0 for god mode on/off).</summary>
+        </member>
+        <member name="P:Kiln.CombatChangedEvent.After">
+            <summary>The value after.</summary>
+        </member>
+        <member name="P:Kiln.CombatChangedEvent.Origin">
+            <summary>The id of the mod that made the change ("" when Kiln made it for no mod).</summary>
+        </member>
+        <member name="M:Kiln.CombatChangedEvent.Involves(Kiln.EntityId)">
+            <summary>Whether the event is about <paramref name="entity"/>.</summary>
+        </member>
+        <member name="M:Kiln.CombatChangedEvent.ToString">
+            <summary>The change and who made it, for a log line.</summary>
+        </member>
+        <member name="T:Kiln.CombatOrigin">
+            <summary>Where a hit or a death came from.</summary>
+        </member>
+        <member name="F:Kiln.CombatOrigin.Game">
+            <summary>The engine's own hits: weapons, spells, AI attacks, traps.</summary>
+        </member>
+        <member name="F:Kiln.CombatOrigin.Kiln">
+            <summary>A <see cref="T:Kiln.Combat"/> call (Damage, Kill, Heal).</summary>
+        </member>
+        <member name="F:Kiln.CombatOrigin.Other">
+            <summary>No hit Kiln saw: fall damage, drowning, <see cref="M:Kiln.Combat.SetHealth(Kiln.EntityId,System.Int32)"/>, the game's own scripts.</summary>
+        </member>
+        <member name="T:Kiln.HitFlags">
+            <summary>The engine's HitEventFlags (what the hit was).</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.None">
+            <summary>No flags set.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Blocked">
+            <summary>The target blocked the hit.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Parried">
+            <summary>The target parried the hit.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.BlockBroken">
+            <summary>The hit broke the target's block.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Crit">
+            <summary>A critical hit.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Visceral">
+            <summary>A visceral hit (the engine's Visceral flag).</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Backstab">
+            <summary>A hit from behind.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Weakspot">
+            <summary>The hit landed on a weak spot.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.SkillShot">
+            <summary>A skill shot, as the engine flags it.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Resistance">
+            <summary>The hit met a resistance of the target (the engine's Resistance flag).</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Immune">
+            <summary>The target is immune to the hit.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Ineffective">
+            <summary>The hit was ineffective (the engine's Ineffective flag).</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.KillingBlow">
+            <summary>The hit took the target from above 0 health to 0 or below.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Healing">
+            <summary>The hit heals instead of damaging.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Terrain">
+            <summary>The hit landed on terrain.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.Building">
+            <summary>The hit landed on a building.</summary>
+        </member>
+        <member name="F:Kiln.HitFlags.ForceInterrupt">
+            <summary>The hit interrupts the target's current action.</summary>
+        </member>
+        <member name="T:Kiln.HitReaction">
+            <summary>The engine's hit reaction (impact::HitReactionType): how hard the target staggers.</summary>
+        </member>
+        <member name="F:Kiln.HitReaction.None">
+            <summary>No reaction: the target does not stagger.</summary>
+        </member>
+        <member name="F:Kiln.HitReaction.VeryLight">
+            <summary>A very light stagger.</summary>
+        </member>
+        <member name="F:Kiln.HitReaction.Light">
+            <summary>A light stagger.</summary>
+        </member>
+        <member name="F:Kiln.HitReaction.Medium">
+            <summary>A medium stagger.</summary>
+        </member>
+        <member name="F:Kiln.HitReaction.Heavy">
+            <summary>A heavy stagger.</summary>
+        </member>
+        <member name="F:Kiln.HitReaction.Boss">
+            <summary>The stagger of a boss hit.</summary>
+        </member>
+        <member name="F:Kiln.HitReaction.LongStun">
+            <summary>A long stun.</summary>
+        </member>
+        <member name="F:Kiln.HitReaction.TrapStun">
+            <summary>The stun of a trap.</summary>
+        </member>
+        <member name="F:Kiln.HitReaction.ThrowIntoAir">
+            <summary>The target is thrown into the air.</summary>
+        </member>
+        <member name="T:Kiln.PendingHitEvent">
+            <summary>Common fields of a hit that is about to apply (<see cref="T:Kiln.EntityHurtEvent"/>, <see cref="T:Kiln.EntityHealEvent"/>).</summary>
+        </member>
+        <member name="M:Kiln.PendingHitEvent.Involves(Kiln.EntityId)">
+            <summary>For event filters (<see cref="T:Kiln.EventFilter"/>): the target, the part hit, the attacker or the source, the
+            four entities kiln.combat's hold also tests (a hit an entity deals is about it too). Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.Target">
+            <summary>The entity whose health changes (a creature, not its weakspot).</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.Part">
+            <summary>The entity the hit landed on (a weakspot or body part); equals <see cref="P:Kiln.PendingHitEvent.Target"/> otherwise.</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.Attacker">
+            <summary>The root attacker (the player for player hits, the creature for creature hits); None if unknown.</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.Source">
+            <summary>The direct source: weapon, projectile, spell or the attacker itself.</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.Amount">
+            <summary>Health points the hit changes, as a positive number. Handlers may change it (0 = a hit without
+            effect: the target still reacts). Negative values count as 0.</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.OriginalAmount">
+            <summary>The amount the engine (or the Combat call) produced, before any handler.</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.HealthBefore">
+            <summary>The target's health when the event was built (-1 unknown, e.g. a destructible prop without Health yet).</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.HealthMax">
+            <summary>The target's maximum health when the event was built (-1 when unknown).</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.Flags">
+            <summary>The engine's hit flags: what kind of hit this is (blocked, critical, backstab and so on).</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.DamageTypes">
+            <summary>The engine's damage type mask (Cut, Pierce, Blunt, Fire, Ice, ...; bit order of DamageSetup).</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.Reaction">
+            <summary>How hard the hit makes the target stagger, as the engine decided it. Hits that push or stagger also raise an
+            <see cref="T:Kiln.EntityKnockbackEvent"/>, where the reaction can be changed.</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.AttackCategory">
+            <summary>The engine's attack category of the hit, as the raw number the game uses.</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.WeaponCategory">
+            <summary>The engine's weapon category of the hit, as the raw number the game uses.</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.Origin">
+            <summary>Where the hit came from: the engine or a <see cref="T:Kiln.Combat"/> call.</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.IsPlayer">
+            <summary>True when the target is a player.</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.ImpactId">
+            <summary>The engine's impact instance id (one swing or projectile).</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.Position">
+            <summary>Hit point (metres).</summary>
+        </member>
+        <member name="P:Kiln.PendingHitEvent.Step">
+            <summary>Sim step in which the engine produced the hit.</summary>
+        </member>
+        <member name="T:Kiln.EntityHurtEvent">
+            <summary>An entity is about to take damage from a hit (Forge: LivingAttackEvent + LivingHurtEvent +
+            LivingDamageEvent in one). Cancel it and the hit never happens (no health change, no reaction, no HitEvent);
+            change <see cref="P:Kiln.PendingHitEvent.Amount"/> to change the damage.</summary>
+            <remarks>
+            Game hits: while anything subscribes, Kiln holds every entity hit for one sim step (about 41 ms on a dedicated
+            server) so the handlers run on the tick thread before it applies; with no subscriber hits are untouched.
+            <see cref="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)"/> hits fire this synchronously inside the call. Hits that bypass the hit pipeline are not
+            seen: fall damage has its own <see cref="T:Kiln.EntityFallEvent"/>; drowning and other direct losses only
+            <see cref="T:Kiln.EntityDeathEvent"/> / <see cref="M:Kiln.Combat.SetInvulnerable(Kiln.EntityId,System.Boolean)"/>.
+            Damage is "true damage" here: armour and resistances were already applied by the engine.
+            </remarks>
+        </member>
+        <member name="P:Kiln.EntityHurtEvent.Lethal">
+            <summary>The original amount would kill the target (cancel or lower it to keep the target alive).</summary>
+        </member>
+        <member name="T:Kiln.HealCause">
+            <summary>What healed an entity (<see cref="P:Kiln.EntityHealEvent.Cause"/>).</summary>
+        </member>
+        <member name="F:Kiln.HealCause.Hit">
+            <summary>A healing hit through the hit pipeline (spells, healing projectiles). Held one step like hurt hits.</summary>
+        </member>
+        <member name="F:Kiln.HealCause.Kiln">
+            <summary><see cref="M:Kiln.Combat.Heal(Kiln.EntityId,System.Int32)"/>.</summary>
+        </member>
+        <member name="F:Kiln.HealCause.Regeneration">
+            <summary>The game's natural regeneration (health_recharge, also regen buffs that raise its rate). Held one step:
+            cancel = the points are not added, Amount writable.</summary>
+        </member>
+        <member name="F:Kiln.HealCause.Attribute">
+            <summary>An effect that adds Health directly (the impact native changeAttributeValue: potions, food, skills).
+            Reported in the Pre after it applied (the client saw it): cancel = Kiln takes it back, a lower or higher Amount
+            is corrected; never below 1 health for an entity that was alive.</summary>
+        </member>
+        <member name="T:Kiln.EntityHealEvent">
+            <summary>An entity is about to be healed (Forge: LivingHealEvent): healing hits (spells), natural regeneration,
+            effects that add health directly (potions, food), and <see cref="M:Kiln.Combat.Heal(Kiln.EntityId,System.Int32)"/>; see <see cref="P:Kiln.EntityHealEvent.Cause"/>.
+            Cancelable; <see cref="P:Kiln.PendingHitEvent.Amount"/> is writable.</summary>
+        </member>
+        <member name="P:Kiln.EntityHealEvent.Cause">
+            <summary>What heals the entity: a healing hit, <see cref="M:Kiln.Combat.Heal(Kiln.EntityId,System.Int32)"/>, natural regeneration or an effect that adds
+            health directly.</summary>
+        </member>
+        <member name="T:Kiln.EntityKnockbackEvent">
+            <summary>A hit is about to push an entity back or make it stagger (Forge: LivingKnockBackEvent). Posted after the
+            hit's <see cref="T:Kiln.EntityHurtEvent"/> (not at all when that was canceled), for the same held game hits, and inside
+            <see cref="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)"/> for Kiln hits with a push-back or reaction. Cancel: no push-back and no hit reaction
+            (the damage still applies). <see cref="P:Kiln.EntityKnockbackEvent.Strength"/>, <see cref="P:Kiln.EntityKnockbackEvent.Direction"/> and <see cref="P:Kiln.EntityKnockbackEvent.Reaction"/> are
+            writable.</summary>
+            <remarks>How far a strength pushes is up to the target's own logic (enemies turn it into an impulse, players into
+            a stagger); without a player near, creatures are not simulated and do not move.</remarks>
+        </member>
+        <member name="M:Kiln.EntityKnockbackEvent.Involves(Kiln.EntityId)">
+            <summary>For event filters (<see cref="T:Kiln.EventFilter"/>): the target, the part hit, the attacker or the source. Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.Target">
+            <summary>The entity whose health the hit changes (a creature, not its weakspot).</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.Part">
+            <summary>The entity the hit landed on (a weakspot or body part); equals <see cref="P:Kiln.EntityKnockbackEvent.Target"/> otherwise.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.Attacker">
+            <summary>The root attacker (the player for player hits, the creature for creature hits); None if unknown.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.Source">
+            <summary>The direct source: weapon, projectile, spell or the attacker itself.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.Strength">
+            <summary>Push-back force 0..255 (the engine's pushBackForce). Writable; clamped.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.OriginalStrength">
+            <summary>The push-back force the engine produced, before any handler changed <see cref="P:Kiln.EntityKnockbackEvent.Strength"/>.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.Direction">
+            <summary>The hit direction the push follows (attacker → target). Writable; normalised when applied (a zero
+            vector keeps the original). Not used by <see cref="M:Kiln.Combat.Damage(Kiln.EntityId,System.Int32,Kiln.EntityId,Kiln.DamageOptions)"/> hits (they push away from the attacker).</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.OriginalDirection">
+            <summary>The hit direction the engine produced, before any handler changed <see cref="P:Kiln.EntityKnockbackEvent.Direction"/>.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.Reaction">
+            <summary>How hard the target staggers. Writable.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.OriginalReaction">
+            <summary>The hit reaction the engine produced, before any handler changed <see cref="P:Kiln.EntityKnockbackEvent.Reaction"/>.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.Flags">
+            <summary>The engine's hit flags of the hit.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.Origin">
+            <summary>Where the hit came from: the engine or a <see cref="T:Kiln.Combat"/> call.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.IsPlayer">
+            <summary>True when the target is a player.</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.ImpactId">
+            <summary>The engine's impact instance id (one swing or projectile).</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.Position">
+            <summary>The hit point (metres).</summary>
+        </member>
+        <member name="P:Kiln.EntityKnockbackEvent.Step">
+            <summary>The sim step the engine produced the hit in.</summary>
+        </member>
+        <member name="T:Kiln.EntityFallEvent">
+            <summary>An entity is about to take fall damage (Forge: LivingFallEvent). The game's fall damage bypasses hits
+            (fall_damage_infliction writes Health directly), so <see cref="T:Kiln.EntityHurtEvent"/> never sees it. Kiln holds it for
+            one step (about 41 ms on a dedicated server) while anything subscribes; the game then applies the decided damage.
+            Cancel: no damage and no hard-landing stagger. <see cref="P:Kiln.EntityFallEvent.Damage"/> is writable (0 = cancel).</summary>
+            <remarks>Entities in god mode (<see cref="M:Kiln.Combat.SetInvulnerable(Kiln.EntityId,System.Boolean)"/>) arrive canceled. The game computes the damage
+            as a fraction of max health from the fall height between the entity's own start and lethal distances.</remarks>
+        </member>
+        <member name="M:Kiln.EntityFallEvent.Involves(Kiln.EntityId)">
+            <summary>For event filters (<see cref="T:Kiln.EventFilter"/>): the entity that fell. Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.EntityFallEvent.Entity">
+            <summary>The entity that fell.</summary>
+        </member>
+        <member name="P:Kiln.EntityFallEvent.Distance">
+            <summary>Metres fallen (the game's detected fall distance).</summary>
+        </member>
+        <member name="P:Kiln.EntityFallEvent.DamageFraction">
+            <summary>The game's damage as a fraction of max health (1 = lethal from full health).</summary>
+        </member>
+        <member name="P:Kiln.EntityFallEvent.Damage">
+            <summary>Health points the fall takes. Writable (>= 0; 0 cancels).</summary>
+        </member>
+        <member name="P:Kiln.EntityFallEvent.OriginalDamage">
+            <summary>The damage the game computed, before any handler changed <see cref="P:Kiln.EntityFallEvent.Damage"/>.</summary>
+        </member>
+        <member name="P:Kiln.EntityFallEvent.HealthBefore">
+            <summary>The entity's health when the event was built.</summary>
+        </member>
+        <member name="P:Kiln.EntityFallEvent.HealthMax">
+            <summary>The entity's maximum health when the event was built.</summary>
+        </member>
+        <member name="P:Kiln.EntityFallEvent.Lethal">
+            <summary>The original damage would kill.</summary>
+        </member>
+        <member name="P:Kiln.EntityFallEvent.IsPlayer">
+            <summary>True when the entity is a player.</summary>
+        </member>
+        <member name="P:Kiln.EntityFallEvent.Position">
+            <summary>Where the entity is (metres).</summary>
+        </member>
+        <member name="P:Kiln.EntityFallEvent.Step">
+            <summary>The sim step the fall was reported for.</summary>
+        </member>
+        <member name="T:Kiln.EntityDamagedEvent">
+            <summary>A hit changed an entity's health (after the fact; observe only). One event per entity whose Health
+            changed: a hit on a weakspot that propagates to its creature reports the creature.</summary>
+        </member>
+        <member name="M:Kiln.EntityDamagedEvent.Involves(Kiln.EntityId)">
+            <summary>For event filters (<see cref="T:Kiln.EventFilter"/>): the target, the attacker or the source. Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.Target">
+            <summary>The entity whose health changed (a creature, not its weakspot).</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.Attacker">
+            <summary>The root attacker (the player for player hits, the creature for creature hits); None if unknown.</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.Source">
+            <summary>The direct source: weapon, projectile, spell or the attacker itself.</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.Reaction">
+            <summary>The hit reaction the hit applied with (after <see cref="T:Kiln.EntityKnockbackEvent"/> handlers).</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.PushBack">
+            <summary>The push-back force the hit applied with (after <see cref="T:Kiln.EntityKnockbackEvent"/> handlers).</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.Amount">
+            <summary>Health lost (positive) or gained (negative).</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.HealthBefore">
+            <summary>The target's health before the hit.</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.HealthAfter">
+            <summary>The target's health after the hit.</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.HealthMax">
+            <summary>The target's maximum health.</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.Flags">
+            <summary>The engine's hit flags of the hit.</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.KillingBlow">
+            <summary>This hit took the target from above 0 to 0 or below.</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.Origin">
+            <summary>Where the hit came from: the engine or a <see cref="T:Kiln.Combat"/> call.</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.IsPlayer">
+            <summary>True when the target is a player.</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.Position">
+            <summary>The hit point (metres).</summary>
+        </member>
+        <member name="P:Kiln.EntityDamagedEvent.Step">
+            <summary>The sim step the hit was reported for.</summary>
+        </member>
+        <member name="T:Kiln.EntityDeathEvent">
+            <summary>An entity died (Forge: LivingDeathEvent; here observe only): the game's EntityDiedEvent, posted in the
+            Pre after the game's death program ran. To keep something alive, cancel the lethal <see cref="T:Kiln.EntityHurtEvent"/>
+            (<see cref="P:Kiln.EntityHurtEvent.Lethal"/>) or use <see cref="M:Kiln.Combat.SetInvulnerable(Kiln.EntityId,System.Boolean)"/>: by the time a death is reported
+            the game has already marked the actor dead and other programs (XP, quests, loot) consume the same event.</summary>
+        </member>
+        <member name="M:Kiln.EntityDeathEvent.Involves(Kiln.EntityId)">
+            <summary>For event filters (<see cref="T:Kiln.EventFilter"/>): the victim, the killer or the source. Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.EntityDeathEvent.Victim">
+            <summary>The entity that died.</summary>
+        </member>
+        <member name="P:Kiln.EntityDeathEvent.Killer">
+            <summary>Root attacker of the killing blow (a player, a creature) when the death came from a hit Kiln saw;
+            None for deaths without a hit (fall damage, SetHealth(0), scripts).</summary>
+        </member>
+        <member name="P:Kiln.EntityDeathEvent.Source">
+            <summary>The killing blow's direct source (weapon, projectile).</summary>
+        </member>
+        <member name="P:Kiln.EntityDeathEvent.Origin">
+            <summary>Game/Kiln: the killing blow was a hit of that origin; Other: no hit.</summary>
+        </member>
+        <member name="P:Kiln.EntityDeathEvent.Flags">
+            <summary>Flags of the killing blow (KillingBlow is always set when there was one).</summary>
+        </member>
+        <member name="P:Kiln.EntityDeathEvent.IsPlayer">
+            <summary>True when the victim is a player.</summary>
+        </member>
+        <member name="P:Kiln.EntityDeathEvent.Position">
+            <summary>Where the victim was when the death was reported (metres).</summary>
+        </member>
+        <member name="P:Kiln.EntityDeathEvent.Health">
+            <summary>The victim's health when the death was reported.</summary>
+        </member>
+        <member name="P:Kiln.EntityDeathEvent.Step">
+            <summary>The sim step the death was reported for.</summary>
+        </member>
+        <member name="T:Kiln.PlayerRespawnEvent">
+            <summary>A dead player is alive again (Forge: PlayerRespawnEvent): respawned at a flame altar / bed or revived by
+            another player. Detected when the game clears the player's dead state (its Health is back above 0).</summary>
+        </member>
+        <member name="M:Kiln.PlayerRespawnEvent.Involves(Kiln.EntityId)">
+            <summary>For event filters (<see cref="T:Kiln.EventFilter"/>): the player. Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRespawnEvent.Player">
+            <summary>The player that is alive again.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRespawnEvent.Health">
+            <summary>The player's health after the respawn.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRespawnEvent.HealthMax">
+            <summary>The player's maximum health.</summary>
+        </member>
+        <member name="P:Kiln.PlayerRespawnEvent.Position">
+            <summary>Where the player is (metres).</summary>
+        </member>
+        <member name="P:Kiln.PlayerRespawnEvent.Step">
+            <summary>The sim step the respawn was reported for.</summary>
+        </member>
+        <member name="T:Kiln.EntityDropsEvent">
+            <summary>A loot container appeared at a corpse (Forge: LivingDropsEvent, one event per container): an entity of a
+            LootContainer_* template with the game's DestroyOnLoot tag (the loot spot / bag the game spawns for a killed creature) within 4 m of
+            the victim within 30 s of its death, or the corpse itself once it turned into loot (it has an Inventory).
+            Cancel to remove the container (it is destroyed, with its items). To change the items, use Kiln.Items on
+            <see cref="P:Kiln.EntityDropsEvent.Container"/> (read, give, take: it is an ordinary inventory). Posted in Pre, about 1 s after the container
+            appeared, so the game has filled it.</summary>
+            <remarks>The game spawns loot from the creature's death sequence, which only runs near a player: a creature killed
+            where no player is has no loot (and no game EntityDiedEvent) until one comes near.</remarks>
+        </member>
+        <member name="M:Kiln.EntityDropsEvent.Involves(Kiln.EntityId)">
+            <summary>For event filters (<see cref="T:Kiln.EventFilter"/>): the victim, the container or the killer. Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.EntityDropsEvent.Victim">
+            <summary>The entity whose death produced the container.</summary>
+        </member>
+        <member name="P:Kiln.EntityDropsEvent.Container">
+            <summary>The loot container entity (may equal <see cref="P:Kiln.EntityDropsEvent.Victim"/> when the corpse itself became loot).</summary>
+        </member>
+        <member name="P:Kiln.EntityDropsEvent.Killer">
+            <summary>The root attacker of the killing blow when Kiln saw one; None otherwise.</summary>
+        </member>
+        <member name="P:Kiln.EntityDropsEvent.Position">
+            <summary>Where the container is (metres).</summary>
+        </member>
+        <member name="P:Kiln.EntityDropsEvent.Step">
+            <summary>The sim step the container was reported for.</summary>
+        </member>
+        <member name="T:Kiln.EntityDyingEvent">
+            <summary>
+            An entity's health reached 0 or less and the game is about to let it die: a handler may <see cref="M:Kiln.CancelableEvent.Cancel"/>
+            to keep it alive with <see cref="P:Kiln.EntityDyingEvent.SurvivalHealth"/> (1 unless a handler sets more; clamped to the entity's maximum).
+            Posted on the tick thread in Pre, one or two steps after the lethal step: the game's death program skipped this
+            entity until the answer. This is not damage cancellation: the lethal hit has already changed the health and shown
+            its effects (refuse the hit itself in <see cref="T:Kiln.EntityHurtEvent"/>). Every decision ends in one
+            <see cref="T:Kiln.DecisionCompletedEvent"/> with the same <see cref="P:Kiln.EntityDyingEvent.Id"/>: <c>Prevented</c> when the entity was kept alive,
+            <c>Allowed</c> when no handler canceled (the game then lets it die), <c>AlreadyAlive</c> when its health was positive
+            again before the answer (a heal in a handler wins; nothing is written), and a failure status with a reason
+            otherwise (<c>NoPositiveRange</c>, <c>WriteRefused</c>, <c>SourceChanged</c>, <c>StaleEntity</c>,
+            <c>TimeoutReleased</c>, ...). An entity that is already dead (a corpse) is never asked about again.
+            </summary>
+            <remarks>
+            <para>Only deaths from health are held (not a script that kills an actor directly). The entities held are the ones
+            handlers ask for: a handler with <see cref="M:Kiln.EventFilter.ForEntity(Kiln.EntityId)"/> holds those entities only; a handler
+            without a filter (also one for a base class such as <see cref="T:Kiln.KilnEvent"/>) holds every death in the world.</para>
+            <para>Capability <c>events.death</c>: while it is off, <c>Events.On&lt;EntityDyingEvent&gt;</c> throws <see cref="T:Kiln.KilnUnavailableException"/>
+            naming it. A pending safe-Pre installation accepts the listener; captures start after the row becomes available.
+            Since 0.2.0-dev.29.</para>
+            </remarks>
+        </member>
+        <member name="M:Kiln.EntityDyingEvent.#ctor(Kiln.DecisionId,Kiln.EventEntityKey,System.Int32,System.Int32)">
+            <summary>Makes the event (Kiln posts it; a mod has no reason to).</summary>
+        </member>
+        <member name="P:Kiln.EntityDyingEvent.Id">
+            <summary>The decision; the same id is on its <see cref="T:Kiln.DecisionCompletedEvent"/>.</summary>
+        </member>
+        <member name="P:Kiln.EntityDyingEvent.Key">
+            <summary>Which life of the entity id is dying.</summary>
+        </member>
+        <member name="P:Kiln.EntityDyingEvent.Entity">
+            <summary>The dying entity.</summary>
+        </member>
+        <member name="P:Kiln.EntityDyingEvent.Health">
+            <summary>Its health, read in this Pre (0 or less).</summary>
+        </member>
+        <member name="P:Kiln.EntityDyingEvent.MaximumHealth">
+            <summary>Its maximum health, read in this Pre (0 when it could not be read).</summary>
+        </member>
+        <member name="P:Kiln.EntityDyingEvent.SurvivalHealth">
+            <summary>The health a canceled death leaves the entity with: positive, 1 by default, clamped to the entity's
+            maximum when it is written.</summary>
+            <exception cref="T:System.ArgumentOutOfRangeException">0 or less.</exception>
+        </member>
+        <member name="M:Kiln.EntityDyingEvent.Involves(Kiln.EntityId)">
+            <summary>Whether the event is about <paramref name="entity"/>.</summary>
+        </member>
+        <member name="T:Kiln.DeathDecisions">
+            <summary>Kind 1 of kiln.decisions for the managed dispatcher: a request becomes an <see cref="T:Kiln.EntityDyingEvent"/>;
+            a canceled one is answered with its survival health, and the health it then has is told to CombatChangedEvent
+            listeners once.</summary>
+        </member>
+        <member name="F:Kiln.DeathDecisions.Row">
+            <summary>The capability row of a cancelable death (a sigdb feature, lowered if its hook is unavailable).</summary>
+        </member>
+        <member name="M:Kiln.DeathDecisions.Ensure">
+            <summary>Registers the producer once (EntityDyingEvent's static constructor; tests).</summary>
+        </member>
+        <member name="M:Kiln.DeathDecisions.ResetForTests">
+            <summary>Test hook: the producer goes away (and comes back with the next <see cref="M:Kiln.DeathDecisions.Ensure"/>).</summary>
+        </member>
+        <member name="T:Kiln.DeathDecisions.DeathRequest">
+            <summary><c>KilnDeathRequestV1</c> (kiln_decisions.h), 24 bytes.</summary>
+        </member>
+        <member name="T:Kiln.CombatChangedBridge">
+            <summary>Health writes Kiln makes for a decision (a canceled death's survival health), told to
+            <see cref="T:Kiln.CombatChangedEvent"/> listeners like every other Kiln health write: once per decision, origin
+            <c>kiln.decisions</c>, never by calling the setter a second time.</summary>
+        </member>
+        <member name="F:Kiln.CombatChangedBridge.Origin">
+            <summary>The <see cref="P:Kiln.CombatChangedEvent.Origin"/> of a decision's write.</summary>
+        </member>
+        <member name="M:Kiln.CombatChangedBridge.RecordDecisionWrite(Kiln.DecisionId,Kiln.EntityId,System.Int32,System.Int32,System.String)">
+            <summary>Posts <see cref="T:Kiln.CombatChangedEvent"/> (<c>Health</c>, <paramref name="before"/> to <paramref name="after"/>)
+            for the write of decision <paramref name="id"/>, once; nothing when the value did not change.
+            <paramref name="canceledBy"/> is the mod whose handler canceled: kept with the decision for the component
+            watches' provenance (S7), not part of the event. Tick thread. Returns whether an event was posted.</summary>
+        </member>
+        <member name="F:Kiln.CombatNative.AttrHealth">
+            <summary>Attribute kinds (KILN_ATTR_*), also the values of <see cref="T:Kiln.GameAttribute"/>.</summary>
+        </member>
+        <member name="F:Kiln.CombatNative.AttrStamina">
+            <summary>Attribute kinds (KILN_ATTR_*), also the values of <see cref="T:Kiln.GameAttribute"/>.</summary>
+        </member>
+        <member name="F:Kiln.CombatNative.AttrMana">
+            <summary>Attribute kinds (KILN_ATTR_*), also the values of <see cref="T:Kiln.GameAttribute"/>.</summary>
+        </member>
+        <member name="F:Kiln.CombatNative.AttrBodyHeat">
+            <summary>Attribute kinds (KILN_ATTR_*), also the values of <see cref="T:Kiln.GameAttribute"/>.</summary>
+        </member>
+        <member name="F:Kiln.CombatNative.AttrOxygen">
+            <summary>Attribute kinds (KILN_ATTR_*), also the values of <see cref="T:Kiln.GameAttribute"/>.</summary>
+        </member>
+        <member name="T:Kiln.CombatNative.TableV2">
+            <summary>The whole v2 table: v1 followed by the attribute functions. Use it only when the header's size says the
+            native service has them (an older runtime publishes v1).</summary>
+        </member>
+        <member name="T:Kiln.CombatNative.TableV3">
+            <summary>Since 0.2.0-dev.27 (appended): the entity filter of held hits.</summary>
+        </member>
+        <member name="P:Kiln.CombatNative.V3">
+            <summary>The table with hold_filter, or null (kiln.combat missing, or an older runtime's).</summary>
+        </member>
+        <member name="P:Kiln.CombatNative.V3Found">
+            <summary>The v3 table if kiln.combat was found already; never asks the backend (EntityWatch's push runs on every
+            subscription, in the subscribing mod's code: a test kit would count a lookup there as that mod needing kiln.combat).</summary>
+        </member>
+        <member name="P:Kiln.CombatNative.T">
+            <summary>The table, or null when kiln.combat is not loaded (looked up again until it is found).</summary>
+        </member>
+        <member name="P:Kiln.CombatNative.V2">
+            <summary>The v2 table (attributes), or null when kiln.combat is missing or an older runtime's v1.</summary>
+        </member>
+        <member name="T:Kiln.PlayerHostilityStatus">
+            <summary>Which parts of <see cref="T:Kiln.PlayerHostility"/> work here (capabilities <c>combat.pvp</c>,
+            <c>combat.pvp.masks</c>). Since mod API 0.2.30.</summary>
+            <param name="Natives">isEnemy, isFriend and filterFriends are wrapped (direct hits).</param>
+            <param name="Masks">filterFaction and hasFaction are wrapped.</param>
+            <param name="AreaQueries">The faction-mask range queries are wrapped (false in 0.2.30: deferred, with the reason).</param>
+            <param name="HostilePairs">Group pairs declared now, all mods.</param>
+            <param name="HitsMade">Answers the wraps changed to "enemy" since start.</param>
+            <param name="Reason">Why a part is off, or null.</param>
+        </member>
+        <member name="M:Kiln.PlayerHostilityStatus.#ctor(System.Boolean,System.Boolean,System.Boolean,System.Int32,System.UInt64,System.String)">
+            <summary>Which parts of <see cref="T:Kiln.PlayerHostility"/> work here (capabilities <c>combat.pvp</c>,
+            <c>combat.pvp.masks</c>). Since mod API 0.2.30.</summary>
+            <param name="Natives">isEnemy, isFriend and filterFriends are wrapped (direct hits).</param>
+            <param name="Masks">filterFaction and hasFaction are wrapped.</param>
+            <param name="AreaQueries">The faction-mask range queries are wrapped (false in 0.2.30: deferred, with the reason).</param>
+            <param name="HostilePairs">Group pairs declared now, all mods.</param>
+            <param name="HitsMade">Answers the wraps changed to "enemy" since start.</param>
+            <param name="Reason">Why a part is off, or null.</param>
+        </member>
+        <member name="P:Kiln.PlayerHostilityStatus.Natives">
+            <summary>isEnemy, isFriend and filterFriends are wrapped (direct hits).</summary>
+        </member>
+        <member name="P:Kiln.PlayerHostilityStatus.Masks">
+            <summary>filterFaction and hasFaction are wrapped.</summary>
+        </member>
+        <member name="P:Kiln.PlayerHostilityStatus.AreaQueries">
+            <summary>The faction-mask range queries are wrapped (false in 0.2.30: deferred, with the reason).</summary>
+        </member>
+        <member name="P:Kiln.PlayerHostilityStatus.HostilePairs">
+            <summary>Group pairs declared now, all mods.</summary>
+        </member>
+        <member name="P:Kiln.PlayerHostilityStatus.HitsMade">
+            <summary>Answers the wraps changed to "enemy" since start.</summary>
+        </member>
+        <member name="P:Kiln.PlayerHostilityStatus.Reason">
+            <summary>Why a part is off, or null.</summary>
+        </member>
+        <member name="T:Kiln.PlayerHostility">
+            <summary>Which players' attacks can hit which players. The game never lets one player's attack hit another (its
+            faction rules make players friends; docs/re/admin-protect.md 1). With a hostile pair declared here, Kiln's wraps of the
+            game's target natives answer "enemy" for that pair, so the hit goes through the game's own damage path: armour,
+            reactions, numbers, EntityHurtEvent, god mode and kill credit as for any hit. Groups are numbers a mod gives players;
+            Kiln knows no teams. Nothing changes until a mod declares a hostile pair. Since mod API 0.2.30.</summary>
+            <remarks>
+            <para>Kiln provides the mechanism; teams, safe zones and whether PvP is on are the mod's choice (Kiln.Admin's Teams
+            &amp; PvP page is one such mod). Refusing or scaling a player's hit stays with <see cref="T:Kiln.EntityHurtEvent"/> handlers.</para>
+            <para>Effective rule: a player's attack can hit another player when ANY mod gave both of them a group (they are not
+            the same player) and declared that pair of its groups hostile. A mod's groups and pairs are its own and go when it
+            unloads; a player's groups end when the player leaves (entity ids are reused: set them again at
+            <c>Players.Joined</c>).</para>
+            <para>What v1 covers: weapon swings, projectiles and spells that hit directly (the natives isEnemy, isFriend,
+            filterFriends, and the faction masks of filterFaction and hasFaction). Not in v1: area spells that collect targets by a
+            faction-mask range query, and summons or tamed animals choosing players as targets (their AI is not changed).
+            Server world only: a dedicated server or the host of a local game; vanilla clients see the hit as any hit.</para>
+            </remarks>
+            <example><code>
+            // two teams that can fight each other, and friendly fire off
+            PlayerHostility.SetGroup(alice, 1);
+            PlayerHostility.SetGroup(bob, 2);
+            PlayerHostility.SetHostile(1, 2);
+            </code></example>
+        </member>
+        <member name="F:Kiln.PlayerHostility.MaxGroup">
+            <summary>The highest group number.</summary>
+        </member>
+        <member name="P:Kiln.PlayerHostility.Available">
+            <summary>The wraps are in (capability <c>combat.pvp</c>).</summary>
+        </member>
+        <member name="P:Kiln.PlayerHostility.Status">
+            <summary>Which parts work here, each false one with its reason.</summary>
+        </member>
+        <member name="M:Kiln.PlayerHostility.SetGroup(Kiln.EntityId,System.Int32)">
+            <summary>Puts a player in one of this mod's groups (1..<see cref="F:Kiln.PlayerHostility.MaxGroup"/>), until the player leaves, the mod
+            clears it or unloads. 0 clears.</summary>
+            <exception cref="T:System.ArgumentOutOfRangeException">Group out of range.</exception>
+            <exception cref="T:System.ArgumentException">Not a player entity.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException">A group other than 0 while <c>combat.pvp</c> is off here.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread, or on a joined client.</exception>
+        </member>
+        <member name="M:Kiln.PlayerHostility.ClearGroup(Kiln.EntityId)">
+            <summary>Takes a player out of this mod's group (as <c>SetGroup(player, 0)</c>).</summary>
+            <exception cref="T:System.ArgumentException">Not a player entity.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread, or on a joined client.</exception>
+        </member>
+        <member name="M:Kiln.PlayerHostility.GroupOf(Kiln.EntityId)">
+            <summary>This mod's group of the player; 0 = none.</summary>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread.</exception>
+        </member>
+        <member name="M:Kiln.PlayerHostility.SetHostile(System.Int32,System.Int32,System.Boolean)">
+            <summary>Declares (or withdraws) that players of <paramref name="groupA"/> and <paramref name="groupB"/> can hit
+            each other (symmetric). <c>groupA == groupB</c> is friendly fire inside a group. Group 0 is never hostile.</summary>
+            <exception cref="T:System.ArgumentOutOfRangeException">A group outside 1..MaxGroup.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException">Declaring a pair while <c>combat.pvp</c> is off here.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread, or on a joined client.</exception>
+        </member>
+        <member name="M:Kiln.PlayerHostility.Clear">
+            <summary>Withdraws every group and pair of this mod.</summary>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread, or on a joined client.</exception>
+        </member>
+        <member name="M:Kiln.PlayerHostility.IsHostile(Kiln.EntityId,Kiln.EntityId)">
+            <summary>The effective answer for an attacker's root player and a target player (any mod).</summary>
+            <remarks>Pass the attacking player (the root of an attack, as <see cref="T:Kiln.EntityHurtEvent"/> reports the attacker);
+            false for any entity that is not a player.</remarks>
+        </member>
+        <member name="T:Kiln.HostilityCaps">
+            <summary>Kiln.PlayerHostility's capability rows: <c>combat.pvp</c> and <c>combat.pvp.masks</c> are sigdb features (the
+            core's rows), lowered here when kiln.combat.hostility cannot serve them.</summary>
+        </member>
+        <member name="P:Kiln.HostilityNative.T">
+            <summary>The table, or null when kiln.combat.hostility is not there (an older kiln-combat.dll, or none).</summary>
+        </member>
+        <member name="T:Kiln.VillagerGuard">
+            <summary>kiln.combat's villager guard: a villager with a combat body never dies (a lethal hit leaves 1 health and downs him),
+            is not hit while a civilian (the default) or downed, and never hits the players' side. Internal: VillagerCombat's.</summary>
+        </member>
+        <member name="T:Kiln.VillagerGuard.Downing">
+            <summary>KilnVillagerDowned (32 bytes).</summary>
+        </member>
+        <member name="T:Kiln.VillagerGuard.Status">
+            <summary>KilnVillagerGuardStatus (264 bytes).</summary>
+        </member>
+        <member name="P:Kiln.VillagerGuard.T">
+            <summary>The table, or null without it (an older kiln-combat.dll, or none).</summary>
+        </member>
+        <member name="M:Kiln.VillagerGuard.Read">
+            <summary>The native status, or null without the table.</summary>
+        </member>
+        <member name="P:Kiln.VillagerGuard.Armed">
+            <summary>The guard runs in this start: its hooks are in and kiln.content made villager combat bodies.</summary>
+        </member>
+        <member name="F:Kiln.VillagerGuard.BodyRow">
+            <summary>kiln.content's row of this start's villager combat bodies.</summary>
+        </member>
+        <member name="M:Kiln.VillagerGuard.Why">
+            <summary>Why no villager can fight here; empty when one can (villagers.combat's first condition). Any thread.</summary>
+        </member>
+        <member name="M:Kiln.VillagerGuard.Why(System.Boolean,System.Nullable{Kiln.VillagerGuard.Status},System.Boolean)">
+            <summary>The rule of <see cref="M:Kiln.VillagerGuard.Why"/>: <paramref name="table"/> the native table is here, <paramref name="status"/> its status,
+            <paramref name="bodies"/> kiln.content made bodies in this start. Bodies made and the server world's first Pre not run yet: no
+            reason (the guard arms there, before any hit). Armed without kiln.decisions' death guard (the backstop: one guard at a time, so
+            another owner such as dev.32's pets may hold it, or a fault lowered it): no villager fights, because nothing else stops a game
+            write of his health just before the death program.</summary>
+        </member>
+        <member name="M:Kiln.VillagerGuard.SetMode(Kiln.EntityId,System.UInt32,System.Boolean)">
+            <summary>His mode and flags, the owning mod's order (tick thread). The native result (<see cref="F:Kiln.VillagerGuard.Ok"/> or an error).</summary>
+        </member>
+        <member name="M:Kiln.VillagerGuard.ModeOf(Kiln.EntityId)">
+            <summary>His mode now (<see cref="F:Kiln.VillagerGuard.Civilian"/> without a record) and whether he is targetable.</summary>
+        </member>
+        <member name="M:Kiln.VillagerGuard.ReadDowned">
+            <summary>The downings since the last read, oldest first (tick thread).</summary>
+        </member>
+    </members>
+</doc>

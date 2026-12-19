@@ -1,0 +1,18 @@
+{
+  "thread": "core-1.0.3",
+  "approved": "2026-12-19T05:06:13.786Z",
+  "approvedBy": "Marshall",
+  "card": "cmsg_01EAd3pWUrccBpbVD9TKXAxYJ9GS7tKiYuqzcZ62Dum8DD",
+  "answer": "Approve and build",
+  "files": {
+    ".modkit/specs/core-1.0.3/SPEC.md": "23781700968f0f188b4a31b29c4afdb8b5d8da8a002fd47ff9ab94a575e05515",
+    "core/.tests/LivingLegends.Tests/Core101Tests.cs": "8ecb9574c1db9f90f605f519ba31b065ef28e3e65a66ea8dfdf33101e1f5fdb1",
+    "core/.tests/LivingLegends.Tests/Core102Tests.cs": "fda22dcc07344fe248f9f8684bcd2f39027dd949a27247a7c1cbfc15d1689426",
+    "core/.tests/LivingLegends.Tests/Core103Tests.cs": "75f130d7d9d905b1f86d4ab76da70696d6fc2e8bcc0779f8cef219cb2ac0a442",
+    "core/.tests/LivingLegends.Tests/CoreShape.cs": "30a8e5a2a15a5fc31842fd3b64e40d9c7bde7ea8df6dde216e230a50d5297139",
+    "core/.tests/LivingLegends.Tests/CoreShape101.cs": "7f9c699ba93204dcaced12ad1d700077e53f5d826a91fd50bcc3af4375e735ec",
+    "core/.tests/LivingLegends.Tests/CoreShape102.cs": "c3ff586504917a5532ae3be60f5904254c2a35d2a9e3d9239961a1a24c537350",
+    "core/.tests/LivingLegends.Tests/CoreTests.cs": "53228f84b4c572f3d94f2f982611aa98cce592ddc87d1ec135997face0bc9472",
+    "core/.tests/LivingLegends.Tests/LivingLegends.Tests.csproj": "80d4e66771d1006504ca9d5e034fd56ec90a1f8678d6d93645636ca8baae629f"
+  }
+}
