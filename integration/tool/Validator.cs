@@ -6,21 +6,27 @@ using LivingLegends.Api;
 
 namespace LivingLegends.Integration;
 
-// What the brief needs from a manifest that passed.
-sealed record Manifest(string ModuleId, string DisplayName, string? ComesAfter, IReadOnlyList<(string Id, string Text)> Steps,
-    string Title, IReadOnlyList<string> Switches);
+// What the brief needs from a manifest that passed. Settings is every setting name with its kind ("switch", "choice",
+// "number", "textlist"), switches first.
+sealed record Manifest(string ModuleId, string DisplayName, string? ComesAfter, IReadOnlyList<Step> Steps,
+    string Title, IReadOnlyList<(string Name, string Kind)> Settings);
+
+// A welcome step and the setting names it shows.
+sealed record Step(string Id, string Text, IReadOnlyList<string> Settings);
 
 // Failures, one line each, as "<file>: <field>: expected <format>, found <value>". Manifest is set exactly when there are
 // none.
 sealed record Verdict(IReadOnlyList<string> Failures, Manifest? Manifest);
 
-// Checks a Living mod's folder against contract 1.0: its legends.module.json field by field as
-// module-manifest.schema.json describes it, repeated ids, the Kiln id and the living-legends dependency, the contract it
-// asks for and its comesAfter.
+// Checks a Living mod's folder against the contract: its legends.module.json field by field as
+// module-manifest.schema.json describes it, repeated ids and names, the Kiln id and the living-legends dependency, the
+// contract it asks for and its comesAfter. Choices, numbers and text lists need contract 1.1 and core 1.0.3.
 static partial class Validator
 {
     const string ManifestFile = "legends.module.json";
-    const string NoSuchField = "no such field (contract 1.0 has none)";
+    const string NoSuchField = "no such field (the contract has none)";
+    // The first core that keeps contract 1.1, which brought choices, numbers and text lists.
+    static readonly Version CoreFor11 = new(1, 0, 3);
     static readonly string[] Fields = ["moduleId", "displayName", "version", "contract", "comesAfter", "welcomeSteps", "settings"];
 
     [GeneratedRegex("^living-[a-z0-9-]+$")]
@@ -69,22 +75,43 @@ static partial class Validator
             manifest.Fail("contract", $"a contract this core keeps ({Legends.Contract}, or an older one with the same major)", contract);
         var comesAfter = manifest.ComesAfter(root, moduleId);
         var steps = manifest.Steps(root);
-        var (title, switches) = manifest.Settings(root);
+        var (title, settings) = manifest.Settings(root);
         foreach (var (key, node) in root)
             if (!Fields.Contains(key)) manifest.Fail(key, NoSuchField, Found(node));
+        for (var i = 0; i < steps.Count; i++)
+            foreach (var name in steps[i].Settings.Where(n => settings.All(s => s.Name != n)))
+                manifest.Fail($"welcomeSteps[{i}].settings", "names from the mod's own settings", name);
+        var newKinds = settings.Any(s => s.Kind != "switch") || steps.Any(s => s.Settings.Count > 0);
+        if (newKinds && contract is not null && ContractCheck.Parse(contract) is { } asked && asked.CompareTo((1, 1)) < 0)
+            manifest.Fail("contract", "1.1 or newer (the mod has choices, numbers, text lists or settings in a welcome step)", contract);
 
-        CheckKilnMod(folder, moduleId, failures);
+        var needs = CheckKilnMod(folder, moduleId, failures);
+        if (newKinds && needs is not null && (needs.Version is null || needs.Version < CoreFor11))
+            failures.Add($"{needs.File}: dependencies: expected {LivingLegendsMod.Id} at >={CoreFor11} (choices, numbers and text "
+                         + $"lists came with it), found {needs.Text}");
 
         if (failures.Count > 0) return new(failures, null);
-        return new(failures, new Manifest(moduleId!, displayName!, comesAfter, steps, title!, switches));
+        return new(failures, new Manifest(moduleId!, displayName!, comesAfter, steps, title!, settings));
     }
 
-    // The mod's Kiln id and dependencies, from its .csproj (KilnModId, KilnDependency) or else its kiln.mod.json.
-    static void CheckKilnMod(string folder, string? moduleId, List<string> failures)
+    // The living-legends dependency as the mod's file has it: ">=1.0.3" gives 1.0.3, anything else no version.
+    sealed record Dependency(string File, string Text, Version? Version);
+
+    static Dependency DependencyOf(string file, string? range)
+    {
+        var text = string.IsNullOrWhiteSpace(range) ? "no version" : range.Trim();
+        var lowest = text.StartsWith(">=", StringComparison.Ordinal) && System.Version.TryParse(text[2..].Trim().Split('-')[0], out var v) ? v : null;
+        return new(file, text, lowest);
+    }
+
+    // The mod's Kiln id and dependencies, from its .csproj (KilnModId, KilnDependency) or else its kiln.mod.json. The
+    // answer is its living-legends dependency, null when it has none or the file couldn't be read.
+    static Dependency? CheckKilnMod(string folder, string? moduleId, List<string> failures)
     {
         string file;
         string? kilnId;
         bool needsCore;
+        string? range;
         var projects = Directory.GetFiles(folder, "*.csproj").Order(StringComparer.Ordinal).ToList();
         var kilnJson = Path.Combine(folder, "kiln.mod.json");
         if (projects.Count > 0)
@@ -93,9 +120,11 @@ static partial class Validator
             file = Path.GetFileName(path);
             var project = XDocument.Load(path);
             kilnId = project.Descendants().FirstOrDefault(e => e.Name.LocalName == "KilnModId")?.Value.Trim();
-            needsCore = project.Descendants().Any(e => e.Name.LocalName == "KilnDependency"
+            var core = project.Descendants().FirstOrDefault(e => e.Name.LocalName == "KilnDependency"
                 && (string?)e.Attribute("Include") == LivingLegendsMod.Id
                 && !string.Equals((string?)e.Attribute("Optional"), "true", StringComparison.OrdinalIgnoreCase));
+            needsCore = core is not null;
+            range = (string?)core?.Attribute("Version");
         }
         else if (File.Exists(kilnJson))
         {
@@ -107,26 +136,38 @@ static partial class Validator
             catch (JsonException ex)
             {
                 failures.Add($"{file}: file: expected JSON, found {ex.Message}");
-                return;
+                return null;
             }
             kilnId = kiln?["id"] is JsonValue id && id.TryGetValue<string>(out var text) ? text : null;
             // "living-legends": ">=1.0.2", or { "version": ..., "optional": true } for one it can do without.
-            needsCore = kiln?["dependencies"] is JsonObject dependencies && dependencies[LivingLegendsMod.Id] switch
+            var core = kiln?["dependencies"] is JsonObject dependencies ? dependencies[LivingLegendsMod.Id] : null;
+            needsCore = core switch
             {
                 JsonValue => true,
                 JsonObject d => d["optional"]?.GetValueKind() != JsonValueKind.True,
                 _ => false,
             };
+            range = core switch
+            {
+                JsonValue v when v.TryGetValue<string>(out var t) => t,
+                JsonObject d when d["version"] is JsonValue v && v.TryGetValue<string>(out var t) => t,
+                _ => null,
+            };
         }
         else
         {
             failures.Add($"kiln.mod.json: id: expected the mod's .csproj with KilnModId, or its kiln.mod.json, in {folder}, found nothing");
-            return;
+            return null;
         }
 
         if (string.IsNullOrEmpty(kilnId)) failures.Add($"{file}: {(file.EndsWith(".csproj") ? "KilnModId" : "id")}: expected the mod's Kiln id, found nothing");
         else if (moduleId is not null && moduleId != kilnId) failures.Add($"{ManifestFile}: moduleId: expected {kilnId} (the mod's Kiln id), found {moduleId}");
-        if (!needsCore) failures.Add($"{file}: dependencies: expected {LivingLegendsMod.Id} as a required dependency, found none");
+        if (!needsCore)
+        {
+            failures.Add($"{file}: dependencies: expected {LivingLegendsMod.Id} as a required dependency, found none");
+            return null;
+        }
+        return DependencyOf(file, range);
     }
 
     // A string shows as itself ("found Larder"), an empty one as "", anything else as its JSON.
@@ -178,9 +219,9 @@ static partial class Validator
             return after;
         }
 
-        public IReadOnlyList<(string Id, string Text)> Steps(JsonObject parent)
+        public IReadOnlyList<Step> Steps(JsonObject parent)
         {
-            var steps = new List<(string Id, string Text)>();
+            var steps = new List<Step>();
             if (!parent.TryGetPropertyValue("welcomeSteps", out var node) || node is not JsonArray list)
             {
                 Fail("welcomeSteps", "a list of { \"id\", \"text\" }", node is null && !parent.ContainsKey("welcomeSteps") ? "nothing" : Found(node));
@@ -198,20 +239,27 @@ static partial class Validator
                 var id = Text(step, "id", $"{field}.id", Name(), "a step id (^[a-z0-9-]+$)");
                 var text = Text(step, "text", $"{field}.text", NotEmpty(), "text, not empty");
                 if (id is not null && !seen.Add(id)) Fail($"{field}.id", "a step id not used before in this mod", id);
+                var settings = new List<string>();
+                if (step.TryGetPropertyValue("settings", out var names))
+                {
+                    if (names is not JsonArray shown || shown.Any(n => n is not JsonValue v || v.GetValueKind() != JsonValueKind.String))
+                        Fail($"{field}.settings", "a list of setting names", Found(names));
+                    else settings.AddRange(shown.Select(n => n!.GetValue<string>()));
+                }
                 foreach (var (key, extra) in step)
-                    if (key is not ("id" or "text")) Fail($"{field}.{key}", NoSuchField, Found(extra));
-                if (id is not null && text is not null) steps.Add((id, text));
+                    if (key is not ("id" or "text" or "settings")) Fail($"{field}.{key}", NoSuchField, Found(extra));
+                if (id is not null && text is not null) steps.Add(new Step(id, text, settings));
             }
             return steps;
         }
 
-        public (string? Title, IReadOnlyList<string> Switches) Settings(JsonObject parent)
+        public (string? Title, IReadOnlyList<(string Name, string Kind)> Settings) Settings(JsonObject parent)
         {
-            var switches = new List<string>();
+            var named = new List<(string Name, string Kind)>();
             if (!parent.TryGetPropertyValue("settings", out var node) || node is not JsonObject settings)
             {
                 Fail("settings", "{ \"title\", \"switches\" }", node is null && !parent.ContainsKey("settings") ? "nothing" : Found(node));
-                return (null, switches);
+                return (null, named);
             }
             var title = Text(settings, "title", "settings.title", NotEmpty(), "text, not empty");
             if (!settings.TryGetPropertyValue("switches", out var listNode) || listNode is not JsonArray list)
@@ -221,17 +269,83 @@ static partial class Validator
             else
             {
                 for (var i = 0; i < list.Count; i++)
-                {
-                    var field = $"settings.switches[{i}]";
-                    var name = list[i] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;
-                    if (name is null || !Name().IsMatch(name)) Fail(field, "a switch name (^[a-z0-9-]+$)", Found(list[i]));
-                    else if (switches.Contains(name)) Fail(field, "a switch name not used before in this mod", name);
-                    else switches.Add(name);
-                }
+                    Add(named, $"settings.switches[{i}]", list[i] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null,
+                        list[i], "switch");
+            }
+            Each(settings, "choices", "a list of { \"name\", \"states\" }", (field, item) =>
+            {
+                Add(named, $"{field}.name", SettingName(item), item["name"], "choice");
+                var states = item["states"] as JsonArray;
+                var texts = states?.Select(s => s is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null).ToList();
+                if (texts is null || texts.Count == 0 || texts.Any(string.IsNullOrWhiteSpace))
+                    Fail($"{field}.states", "a list of state names, not empty", Found(item["states"]));
+                else if (texts.Distinct().Count() != texts.Count)
+                    Fail($"{field}.states", "state names not used twice", Found(states));
+                Extra(item, field, "name", "states");
+            });
+            Each(settings, "numbers", "a list of { \"name\", \"min\", \"max\", \"step\" }", (field, item) =>
+            {
+                Add(named, $"{field}.name", SettingName(item), item["name"], "number");
+                var min = Number(item, $"{field}.min");
+                var max = Number(item, $"{field}.max");
+                var step = Number(item, $"{field}.step");
+                if (min is { } lo && max is { } hi && lo > hi) Fail($"{field}.max", $"a number not below min ({lo})", Found(item["max"]));
+                if (step is <= 0) Fail($"{field}.step", "a number above 0", Found(item["step"]));
+                Extra(item, field, "name", "min", "max", "step");
+            });
+            if (settings.TryGetPropertyValue("textLists", out var textNode))
+            {
+                if (textNode is not JsonArray lists) Fail("settings.textLists", "a list of text-list names", Found(textNode));
+                else
+                    for (var i = 0; i < lists.Count; i++)
+                        Add(named, $"settings.textLists[{i}]", lists[i] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null,
+                            lists[i], "textlist");
             }
             foreach (var (key, extra) in settings)
-                if (key is not ("title" or "switches")) Fail($"settings.{key}", NoSuchField, Found(extra));
-            return (title, switches);
+                if (key is not ("title" or "switches" or "choices" or "numbers" or "textLists")) Fail($"settings.{key}", NoSuchField, Found(extra));
+            return (title, named);
+        }
+
+        // A setting name, unique across all of the mod's settings.
+        void Add(List<(string Name, string Kind)> named, string field, string? name, JsonNode? node, string kind)
+        {
+            if (name is null || !Name().IsMatch(name)) Fail(field, $"a {kind} name (^[a-z0-9-]+$)", Found(node));
+            else if (named.Any(n => n.Name == name)) Fail(field, "a setting name not used before in this mod", name);
+            else named.Add((name, kind));
+        }
+
+        static string? SettingName(JsonObject item) =>
+            item["name"] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;
+
+        double? Number(JsonObject item, string field)
+        {
+            var key = field[(field.LastIndexOf('.') + 1)..];
+            if (item[key] is JsonValue v && v.GetValueKind() == JsonValueKind.Number) return v.GetValue<double>();
+            Fail(field, "a number", item.ContainsKey(key) ? Found(item[key]) : "nothing");
+            return null;
+        }
+
+        void Extra(JsonObject item, string field, params string[] keys)
+        {
+            foreach (var (key, extra) in item)
+                if (!keys.Contains(key)) Fail($"{field}.{key}", NoSuchField, Found(extra));
+        }
+
+        // An optional list of objects under settings, each handed over with its field name ("settings.numbers[2]").
+        void Each(JsonObject settings, string key, string expected, Action<string, JsonObject> check)
+        {
+            if (!settings.TryGetPropertyValue(key, out var node)) return;
+            if (node is not JsonArray list)
+            {
+                Fail($"settings.{key}", expected, Found(node));
+                return;
+            }
+            for (var i = 0; i < list.Count; i++)
+            {
+                var field = $"settings.{key}[{i}]";
+                if (list[i] is JsonObject item) check(field, item);
+                else Fail(field, expected, Found(list[i]));
+            }
         }
     }
 }

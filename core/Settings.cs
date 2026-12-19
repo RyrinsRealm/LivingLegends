@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
 namespace LivingLegends.Api;
 
 // The one intensity setting every Living mod reads. Each mod turns the step into its own numbers.
@@ -9,14 +12,141 @@ public enum Intensity
     Harsh,
 }
 
-// The add-ons' pages on core's Options window: a title and named on/off switches per mod. The Options window shows only
-// mods that are loaded, in the order they registered. With read and write callbacks the switches can be flipped from
-// core's window and its `legends switch` command; core calls them on the tick thread. Without them the page lists the
-// switches and points to the mod's own settings.
+// One setting on a mod's block of the Living Legends page: a switch, a choice of named states, a number or a text list.
+// Core reads and writes it only through the mod's callbacks, on the tick thread. A value that doesn't fit is refused,
+// never clamped, and the write callback isn't called.
+public sealed partial class Setting
+{
+    // A text-list name: "flat white", "Sadie's brew", "cold-brew_2". Commas separate names, so a name has none.
+    [GeneratedRegex(@"^[\p{L}\p{Nd} _'-]+$")]
+    private static partial Regex ListName();
+
+    public string Name { get; }
+
+    // "switch", "choice", "number" or "textlist".
+    public string Kind { get; }
+
+    // A choice's states, in the order the dropdown shows them; empty for the other kinds.
+    public IReadOnlyList<string> States { get; } = [];
+
+    public double Min { get; }
+    public double Max { get; }
+    public double Step { get; }
+
+    // Null for a switch a mod registered without callbacks: the page names it and points to the mod's own settings.
+    readonly Func<string>? read;
+    readonly Func<string, (Action? Write, string? Why)>? parse;
+
+    Setting(string name, string kind, Func<string>? read, Func<string, (Action?, string?)>? parse)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Name = name;
+        Kind = kind;
+        this.read = read;
+        this.parse = parse;
+    }
+
+    Setting(string name, IReadOnlyList<string> states, Func<string> read, Func<string, (Action?, string?)> parse)
+        : this(name, "choice", read, parse) => States = states;
+
+    Setting(string name, double min, double max, double step, Func<double> read, Func<string, (Action?, string?)> parse)
+        : this(name, "number", () => Format(read()), parse) => (Min, Max, Step) = (min, max, step);
+
+    public static Setting Switch(string name, Func<bool> read, Action<bool> write)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(write);
+        return new(name, "switch", () => read() ? "on" : "off", text => text.Trim().ToLowerInvariant() switch
+        {
+            "on" => (() => write(true), null),
+            "off" => (() => write(false), null),
+            _ => (null, $"'{text}' is not on or off"),
+        });
+    }
+
+    // The old Register without a write callback: the page shows the switch (or only its name, with no read either) and
+    // points to the mod's own settings.
+    internal static Setting KeptByMod(string name, Func<bool>? read) =>
+        new(name, "switch", read is null ? null : () => read() ? "on" : "off", null);
+
+    public static Setting Choice(string name, IReadOnlyList<string> states, Func<string> read, Action<string> write)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(write);
+        if (states is null || states.Count == 0) throw new ArgumentException("a choice needs at least one state", nameof(states));
+        var copy = states.ToList();
+        return new(name, copy, read, text =>
+        {
+            // The console is forgiving about case; the mod is always handed the state as it registered it.
+            var state = copy.FirstOrDefault(s => string.Equals(s, text.Trim(), StringComparison.OrdinalIgnoreCase));
+            return state is null ? (null, $"'{text}' is not one of {string.Join(", ", copy)}") : (() => write(state), null);
+        });
+    }
+
+    public static Setting Number(string name, double min, double max, double step, Func<double> read, Action<double> write)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(write);
+        if (!double.IsFinite(min) || !double.IsFinite(max) || min > max) throw new ArgumentException($"{min} to {max} is not a range", nameof(max));
+        if (!double.IsFinite(step) || step <= 0) throw new ArgumentException($"step {step} is not above 0", nameof(step));
+        return new(name, min, max, step, read, text =>
+        {
+            if (!double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) || !double.IsFinite(number))
+                return (null, $"'{text}' is not a number");
+            if (number < min || number > max) return (null, $"{text.Trim()} is outside {Format(min)} to {Format(max)}");
+            // 0.1 steps don't add up exactly in binary, so "on a step" allows a millionth of a step either way.
+            var steps = (number - min) / step;
+            if (Math.Abs(steps - Math.Round(steps)) > 1e-6) return (null, $"{text.Trim()} is not on a step of {Format(step)} from {Format(min)}");
+            return (() => write(number), null);
+        });
+    }
+
+    public static Setting TextList(string name, Func<IReadOnlyList<string>> read, Action<IReadOnlyList<string>> write)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(write);
+        return new(name, "textlist", () => string.Join(", ", read()), text =>
+        {
+            if (string.IsNullOrWhiteSpace(text)) return (() => write([]), null);
+            var names = text.Split(',').Select(n => n.Trim()).ToList();
+            if (names.FirstOrDefault(n => !ListName().IsMatch(n)) is { } bad)
+                return (null, bad.Length == 0
+                    ? $"'{text}' has an empty name between commas"
+                    : $"'{bad}' is not a name (letters, digits, spaces, '-', '_' and ')");
+            return (() => write(names), null);
+        });
+    }
+
+    internal bool Readable => read is not null;
+
+    // False for a switch the mod changes only in its own settings.
+    internal bool Writable => parse is not null;
+
+    // The value as the page and the console show it; null when the mod keeps it to itself.
+    internal string? Read() => read?.Invoke();
+
+    // Checks the text and, when it fits, hands it to the mod. Why says what was wrong with a refusal.
+    internal (bool Ok, string? Why) TrySet(string text, string title)
+    {
+        if (parse is null) return (false, $"{title} sets {Name} in its own settings");
+        var (write, why) = parse(text);
+        if (write is null) return (false, why);
+        write();
+        return (true, null);
+    }
+
+    internal static string Format(double number) => number.ToString(CultureInfo.InvariantCulture);
+}
+
+// The add-ons' blocks on core's Living Legends page: a title and named settings per mod. The page shows only mods that
+// are loaded, in the order they registered. Core reads and writes the settings through the mod's callbacks, from the
+// page, the welcome and `legends set`, on the tick thread.
 public sealed class SettingsRegistry
 {
-    internal sealed record Page(string ModId, string Title, IReadOnlyList<string> Switches, Func<string, bool>? Read,
-        Action<string, bool>? Write);
+    internal sealed record Page(string ModId, string Title, IReadOnlyList<Setting> Settings)
+    {
+        public Setting? Find(string name) => Settings.FirstOrDefault(s => s.Name == name);
+    }
 
     readonly List<Page> pages = [];
     readonly Lock gate = new();
@@ -24,13 +154,25 @@ public sealed class SettingsRegistry
     public void Register(string modId, string title, IReadOnlyList<string> switchNames) =>
         Register(modId, title, switchNames, null, null);
 
-    // Registering a mod again replaces its page (a reloaded add-on registers again).
+    // Switches only, as before contract 1.1. Without read and write the page lists the switches and points to the
+    // mod's own settings.
     public void Register(string modId, string title, IReadOnlyList<string> switchNames, Func<string, bool>? read,
         Action<string, bool>? write)
     {
+        var settings = switchNames.Select(name => read is null || write is null
+            ? Setting.KeptByMod(name, read is null ? null : () => read(name))
+            : Setting.Switch(name, () => read(name), on => write(name, on))).ToList();
+        Register(modId, title, settings);
+    }
+
+    // Registering a mod again replaces its page (a reloaded add-on registers again).
+    public void Register(string modId, string title, IReadOnlyList<Setting> settings)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(modId);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
-        var page = new Page(modId, title, switchNames.ToList(), read, write);
+        var twice = settings.GroupBy(s => s.Name).FirstOrDefault(g => g.Count() > 1);
+        if (twice is not null) throw new ArgumentException($"{modId} has two settings called {twice.Key}", nameof(settings));
+        var page = new Page(modId, title, settings.ToList());
         lock (gate)
         {
             var at = pages.FindIndex(p => p.ModId == modId);
@@ -42,8 +184,42 @@ public sealed class SettingsRegistry
     // The mod ids whose pages show.
     public IReadOnlyList<string> PagesFor(Func<string, bool> isLoaded) => Loaded(isLoaded).Select(p => p.ModId).ToList();
 
+    // A mod's setting names in page order; empty for a mod that registered none.
+    public IReadOnlyList<string> NamesOf(string modId) => PageOf(modId)?.Settings.Select(s => s.Name).ToList() ?? [];
+
+    // "switch", "choice", "number" or "textlist"; null when the mod has no such setting.
+    public string? KindOf(string modId, string name) => PageOf(modId)?.Find(name)?.Kind;
+
+    // The value as text: a switch is "on" or "off", a number "2.5", a text list "a, b, c". Null when there is no such
+    // setting or its mod keeps it in its own settings. Calls the mod's read callback.
+    public string? Get(string modId, string name) => PageOf(modId)?.Find(name)?.Read();
+
+    // Checks the text against the setting and writes it through the mod's callback. A refusal writes nothing and Why
+    // says what was wrong.
+    public (bool Ok, string? Why) TrySet(string modId, string name, string text)
+    {
+        if (PageOf(modId) is not { } page) return (false, $"no mod {modId} has settings here");
+        if (page.Find(name) is not { } setting) return (false, $"{page.Title} has no setting {name}");
+        return setting.TrySet(text, page.Title);
+    }
+
+    // What `legends set <mod>:<name> <value>` does, with the same checks as TrySet. Message is the console's answer.
+    public (bool Ok, string Message) SetFromCommand(string target, string text)
+    {
+        var cut = target.IndexOf(':');
+        if (cut < 1 || cut == target.Length - 1) return (false, $"'{target}' is not <mod>:<name>. legends set lists them.");
+        var (modId, name) = (target[..cut], target[(cut + 1)..]);
+        var (ok, why) = TrySet(modId, name, text);
+        return ok ? (true, $"{target} is now {Get(modId, name) ?? text}") : (false, $"{target} not set: {why}");
+    }
+
     internal IReadOnlyList<Page> Loaded(Func<string, bool> isLoaded)
     {
         lock (gate) return pages.Where(p => isLoaded(p.ModId)).ToList();
+    }
+
+    Page? PageOf(string modId)
+    {
+        lock (gate) return pages.FirstOrDefault(p => p.ModId == modId);
     }
 }

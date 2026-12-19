@@ -17,21 +17,28 @@ public sealed class LivingMod : Mod
     public override void OnLoad()
     {
         // Core tells the host why when this is false; the mod stays off.
-        if (!Legends.Supports("1.0", Id)) return;
+        if (!Legends.Supports("1.1", Id)) return;
 
         config = Config.Register<LivingModSettings>();
-        // One call per step in legends.module.json's welcomeSteps; the last argument is its comesAfter.
-        Legends.Walkthrough.Add(Id, "intro", "What {DisplayName} adds, and which switch turns it on.", {ComesAfter});
-        // The switches in legends.module.json's settings. With read and write, the Living Legends page and
-        // `legends switch {ModuleId}:<switch>` can flip them; core calls both on the tick thread.
-        Legends.Settings.Register(Id, "{DisplayName}", ["enabled"],
-            name => name == "enabled" && config.Value.Enabled,
-            (name, on) =>
+        // The settings in legends.module.json's settings, in page order. The Living Legends page, the welcome and
+        // `legends set {ModuleId}:<name> <value>` change them; core checks each value, then calls write on the tick thread.
+        Legends.Settings.Register(Id, "{DisplayName}",
+        [
+            Setting.Switch("enabled", () => config.Value.Enabled, on =>
             {
-                if (name != "enabled") return;
                 config.Value.Enabled = on;
                 config.Save();
-            });
+            }),
+            Setting.Choice("pace", ["slow", "steady", "quick"], () => config.Value.Pace, pace =>
+            {
+                config.Value.Pace = pace;
+                config.Save();
+            }),
+        ]);
+        // One call per step in legends.module.json's welcomeSteps; the fourth argument is its comesAfter, the last the
+        // settings the welcome shows under the step (leave it off for none).
+        Legends.Walkthrough.Add(Id, "intro", "What {DisplayName} adds, and which switch turns it on.", {ComesAfter},
+            ["enabled", "pace"]);
     }
 }
 
@@ -40,6 +47,10 @@ public sealed class LivingModSettings
     [Synced]
     [Comment("Off until the player turns it on.")]
     public bool Enabled { get; set; }
+
+    [Synced]
+    [Comment("slow, steady or quick.")]
+    public string Pace { get; set; } = "steady";
 }
 ```
 
@@ -49,7 +60,7 @@ public sealed class LivingModSettings
 <KilnModId>{ModuleId}</KilnModId>
 ...
 <ItemGroup>
-  <KilnDependency Include="living-legends" Version=">=1.0.2" />
+  <KilnDependency Include="living-legends" Version=">=1.0.3" />
 </ItemGroup>
 ```
 
@@ -62,14 +73,15 @@ Beside the project file, never in the zip.
   "moduleId": "{ModuleId}",
   "displayName": "{DisplayName}",
   "version": "1.0.0",
-  "contract": "1.0",
+  "contract": "1.1",
   "comesAfter": {ComesAfter},
   "welcomeSteps": [
-    { "id": "intro", "text": "What {DisplayName} adds, and which switch turns it on." }
+    { "id": "intro", "text": "What {DisplayName} adds, and which switch turns it on.", "settings": ["enabled", "pace"] }
   ],
   "settings": {
     "title": "{DisplayName}",
-    "switches": ["enabled"]
+    "switches": ["enabled"],
+    "choices": [{ "name": "pace", "states": ["slow", "steady", "quick"] }]
   }
 }
 ```

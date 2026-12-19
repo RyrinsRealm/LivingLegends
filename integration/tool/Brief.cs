@@ -50,16 +50,31 @@ static class Brief
         yield return $"Contract: read kiln.log. PASS: no `contract: {mod.ModuleId} needs Living Legends contract` warning.";
         if (mod.Steps.Count > 0)
         {
-            var steps = string.Join("; ", mod.Steps.Select(s => $"\"{s.Text}\""));
+            var steps = string.Join("; ", mod.Steps.Select(s => $"\"{s.Text}\""
+                + (s.Settings.Count == 0 ? "" : $" with {string.Join(", ", s.Settings)} under it")));
             yield return $"Welcome: `legends welcome now`. PASS: the welcome shows {steps}"
                          + (mod.ComesAfter is null ? "." : $", after {mod.ComesAfter}'s steps when it is loaded.");
         }
-        if (mod.Switches.Count > 0)
+        if (mod.Settings.Count > 0)
         {
-            yield return $"Page: press F8. PASS: the Living Legends page has a \"{mod.Title}\" block with {string.Join(", ", mod.Switches)}.";
-            yield return $"Switches: `legends switch`. PASS: it lists {string.Join(", ", mod.Switches.Select(s => $"`{mod.ModuleId}:{s}`"))}.";
+            yield return $"Page: press F8. PASS: the Living Legends page has a \"{mod.Title}\" block with "
+                         + $"{string.Join(", ", mod.Settings.Select(s => $"{s.Name} ({Control(s.Kind)})"))}.";
+            yield return $"Settings: `legends set`. PASS: it lists {string.Join(", ", mod.Settings.Select(s => $"`{mod.ModuleId}:{s.Name}`"))} "
+                         + "with their values.";
         }
+        // Settings holds value tuples, so FirstOrDefault on them never gives null; pick the name, which can be.
+        if (mod.Settings.Where(s => s.Kind != "switch").Select(s => s.Name).FirstOrDefault() is { } first)
+            yield return $"Refusal: `legends set {mod.ModuleId}:{first} ?`. PASS: it answers `not set`, kiln.log has "
+                         + $"`options: refused {mod.ModuleId}:{first}`, and the page still shows the old value.";
     }
+
+    static string Control(string kind) => kind switch
+    {
+        "choice" => "a dropdown",
+        "number" => "- and + buttons",
+        "textlist" => "a text box",
+        _ => "a tick box",
+    };
 
     // "1.0.2" of core 1.0.2-rc.1.
     static string CoreVersion() =>

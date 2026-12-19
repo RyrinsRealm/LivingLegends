@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "legends.module.json (Living Legends integration contract 1.0)",
+  "title": "legends.module.json (Living Legends integration contract 1.1)",
   "description": "How a Living mod describes itself to Living Legends core. Kept beside the mod's project; never shipped in its zip.",
   "type": "object",
   "properties": {
@@ -30,24 +30,62 @@
       "pattern": "^living-[a-z0-9-]+$"
     },
     "welcomeSteps": {
-      "description": "The mod's welcome steps. A step's full id is <moduleId>:<id>, as Walkthrough.Add builds it.",
+      "description": "The mod's welcome steps. A step's full id is <moduleId>:<id>, as Walkthrough.Add builds it; settings is the list Walkthrough.Add gets last.",
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-          "text": { "type": "string", "minLength": 1 }
+          "text": { "type": "string", "minLength": 1 },
+          "settings": {
+            "description": "Contract 1.1: names of the mod's own settings the welcome shows under the step's text.",
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+          }
         },
         "required": ["id", "text"],
         "additionalProperties": false
       }
     },
     "settings": {
-      "description": "The mod's block on the Living Legends page: a title and its switch names.",
+      "description": "The mod's block on the Living Legends page: a title, its switch names and, from contract 1.1, its choices, numbers and text lists. Names are unique across all four.",
       "type": "object",
       "properties": {
         "title": { "type": "string", "minLength": 1 },
         "switches": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "choices": {
+          "description": "Contract 1.1: settings with named states (Setting.Choice), shown as a dropdown.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "states": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+            },
+            "required": ["name", "states"],
+            "additionalProperties": false
+          }
+        },
+        "numbers": {
+          "description": "Contract 1.1: numbers from min to max in steps (Setting.Number), shown with - and + buttons.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "min": { "type": "number" },
+              "max": { "type": "number" },
+              "step": { "type": "number", "exclusiveMinimum": 0 }
+            },
+            "required": ["name", "min", "max", "step"],
+            "additionalProperties": false
+          }
+        },
+        "textLists": {
+          "description": "Contract 1.1: lists of names (Setting.TextList), shown as one text box of names separated by commas.",
           "type": "array",
           "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
         }

@@ -5,19 +5,23 @@ namespace LivingLegends.Api;
 // its own place when it is not: a missing mod never holds a step back.
 public sealed class Walkthrough
 {
-    sealed record Step(string ModId, string StepId, string Text, string? ComesAfter);
+    sealed record Step(string ModId, string StepId, string Text, string? ComesAfter, IReadOnlyList<string> Settings);
 
     readonly List<Step> steps = [];
     readonly Lock gate = new();
 
     // Adding a step id again replaces its text and gate (a reloaded add-on registers again).
-    public void Add(string modId, string stepId, string text, string? comesAfter)
+    public void Add(string modId, string stepId, string text, string? comesAfter) => Add(modId, stepId, text, comesAfter, []);
+
+    // As Add, with the names of the mod's own settings (Legends.Settings) the welcome draws under the step's text, with
+    // the same controls as the page.
+    public void Add(string modId, string stepId, string text, string? comesAfter, IReadOnlyList<string> settingNames)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(modId);
         ArgumentException.ThrowIfNullOrWhiteSpace(stepId);
         lock (gate)
         {
-            var step = new Step(modId, stepId, text, comesAfter);
+            var step = new Step(modId, stepId, text, comesAfter, settingNames.ToList());
             var at = steps.FindIndex(s => s.ModId == modId && s.StepId == stepId);
             if (at >= 0) steps[at] = step;
             else steps.Add(step);
@@ -28,8 +32,15 @@ public sealed class Walkthrough
     public IReadOnlyList<string> StepsFor(Func<string, bool> isLoaded) =>
         Ordered(isLoaded).Select(s => $"{s.ModId}:{s.StepId}").ToList();
 
-    internal IReadOnlyList<(string ModId, string Text)> TextsFor(Func<string, bool> isLoaded) =>
-        Ordered(isLoaded).Select(s => (s.ModId, s.Text)).ToList();
+    // The setting names a step shows; empty when it names none, or its mod isn't loaded.
+    public IReadOnlyList<string> SettingsOf(string modId, string stepId, Func<string, bool> isLoaded)
+    {
+        if (!isLoaded(modId)) return [];
+        lock (gate) return steps.FirstOrDefault(s => s.ModId == modId && s.StepId == stepId)?.Settings ?? [];
+    }
+
+    internal IReadOnlyList<(string ModId, string Text, IReadOnlyList<string> Settings)> TextsFor(Func<string, bool> isLoaded) =>
+        Ordered(isLoaded).Select(s => (s.ModId, s.Text, s.Settings)).ToList();
 
     // In the order they were added, except that a step waits for the steps of its loaded "comes after" mod. Steps that
     // wait on each other in a ring go last, in the order they were added.

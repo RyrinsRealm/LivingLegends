@@ -12,8 +12,9 @@ public static class Legends
     internal static readonly PlayerCounters Counters = new();
 
     // The integration contract this core keeps (integration\CONTRACT.md). A Living mod asks Supports first in its OnLoad
-    // and registers nothing when the answer is no.
-    public const string Contract = "1.0";
+    // and registers nothing when the answer is no. 1.1 adds the choice, number and text-list settings to 1.0; a mod
+    // built for 1.0 runs unchanged.
+    public const string Contract = "1.1";
 
     internal static readonly ContractCheck Contracts = new(Contract);
 
