@@ -10,8 +10,6 @@ follow [Semantic Versioning](https://semver.org/).
   states, - and + buttons for a number, and one text box for a list of names separated by commas (Enter saves it).
 - A Living mod's welcome step can show some of its settings under the step's text. Changing one there changes it on
   the page at once.
-- A test command for admins, `legends demo on` or `off`, shows a sample page with one of each kind. It is off unless
-  you turn it on.
 - `legends set` lists every setting with its value, and `legends set <mod>:<name> <value>` sets any of them, core's
   own too (`living-legends:intensity`, `:lines`, `:whatsnew`). `legends switch` still works.
 

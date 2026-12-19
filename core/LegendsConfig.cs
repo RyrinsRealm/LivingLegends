@@ -18,18 +18,4 @@ public sealed class LegendsConfig
     [Synced]
     [Comment("After a core update, each player sees a short What's new window once.")]
     public bool WhatsNew { get; set; }
-
-    [Synced]
-    [Comment("For testing only (legends demo on|off): a sample settings page. Leave it off.")]
-    public DemoConfig Demo { get; set; } = new();
-}
-
-// The test demo's on flag and its four values (SettingsDemo.cs).
-public sealed class DemoConfig
-{
-    public bool On { get; set; }
-    public bool Switch { get; set; }
-    public string Mood { get; set; } = "calm";
-    public double Strength { get; set; } = 2;
-    public List<string> Coffees { get; set; } = [];
 }

@@ -79,7 +79,6 @@ public sealed partial class LivingLegendsMod : Mod
                                                  + "Gentle is a good start.", null);
         Legends.Walkthrough.Add(Id, "switches", "Each system has its own switch in Options: press F8, or choose Living "
                                                 + "Legends in the pause menu. Turn on the ones you want.", null);
-        SyncDemo();
         Buffs = new PlayerBuffs(this);
         Context.Tick.Pre += OnPre;
         OpenWelcomeChannel();
@@ -97,8 +96,6 @@ public sealed partial class LivingLegendsMod : Mod
         ClearGreetings();
         ReleaseWorld();
         if (Legends.Core != this) return;
-        // The demo's callbacks point at this instance.
-        RemoveDemo();
         Legends.Core = null;
         Legends.Counters.UseMemory();
     }
@@ -204,8 +201,6 @@ public sealed partial class LivingLegendsMod : Mod
     void ShowOptions(string saved)
     {
         if (options is null) return;
-        // A joined game learns the host's demo flag after OnLoad.
-        SyncDemo();
         var pages = Legends.Settings.Loaded(IsLoaded)
             .Select(p => new PageView(p.ModId, p.Title, p.Settings.Select(s => ViewOf(p, s)).ToList()))
             .ToList();
@@ -290,13 +285,12 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
     // "<mod id>:<name>" of any setting, from the page, the welcome, `legends set` and `legends switch`, on the tick
-    // thread. Core's own are living-legends:intensity, :lines and :whatsnew; its test demo's go through the registry
-    // like any add-on's. A refusal keeps the old value and is one log line.
+    // thread. Core's own are living-legends:intensity, :lines and :whatsnew. A refusal keeps the old value and is one
+    // log line.
     internal (bool Ok, string Message) SetSetting(string target, string text)
     {
         var cut = target.IndexOf(':');
-        if (cut > 0 && target[..cut] == Id && Legends.Settings.KindOf(Id, target[(cut + 1)..]) is null)
-            return SetCoreSetting(target[(cut + 1)..], text.Trim());
+        if (cut > 0 && target[..cut] == Id) return SetCoreSetting(target[(cut + 1)..], text.Trim());
         if (cut > 0 && !IsLoaded(target[..cut])) return Refused(target, text, $"{target} not set: no mod {target[..cut]} is loaded");
         (bool Ok, string Message) answer;
         try { answer = Legends.Settings.SetFromCommand(target, text); }
@@ -338,11 +332,7 @@ public sealed partial class LivingLegendsMod : Mod
         }
     }
 
-    WelcomeView WelcomeFor(string? playerKey)
-    {
-        SyncDemo();
-        return new(playerKey, Legends.Walkthrough.TextsFor(IsLoaded));
-    }
+    WelcomeView WelcomeFor(string? playerKey) => new(playerKey, Legends.Walkthrough.TextsFor(IsLoaded));
 
     // The host's own player, once a world's data is open: the welcome if unseen, else What's new if this version is new to
     // them. Joined players are told by the host (OnPlayerJoined).
