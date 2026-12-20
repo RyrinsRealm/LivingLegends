@@ -13,14 +13,14 @@ public static class Legends
 
     // The integration contract this core keeps (integration\CONTRACT.md). A Living mod asks Supports first in its OnLoad
     // and registers nothing when the answer is no. 1.1 adds the choice, number and text-list settings to 1.0; 1.2 adds
-    // each mod's own intensity (Setting.Intensity, IntensityOf, IntensityChanged). Mods built for 1.0 and 1.1 run
-    // unchanged.
-    public const string Contract = "1.2";
+    // each mod's own intensity (Setting.Intensity, IntensityOf, IntensityChanged); 1.3 adds the item pipeline (Items).
+    // Mods built for 1.0 to 1.2 run unchanged.
+    public const string Contract = "1.3";
 
     internal static readonly ContractCheck Contracts = new(Contract);
 
-    // Capabilities beyond the contract, by name. None yet: "items" waits for the item pipeline.
-    public static bool Has(string capability) => false;
+    // Capabilities beyond the contract, by name: "items" is the item pipeline.
+    public static bool Has(string capability) => capability == "items";
 
     public static bool Supports(string contract) => Contracts.Supports(contract, "A Living mod");
 
@@ -57,6 +57,10 @@ public static class Legends
 
     // Add-ons register their welcome steps here, in their OnLoad.
     public static Walkthrough Walkthrough { get; } = new();
+
+    // Add-ons register their items, recipes and beds here, in their OnLoad, after Supports("1.3", Id) and Has("items").
+    // Core sends them to Kiln as its own, under each mod's fixed GUIDs.
+    public static ItemPipeline Items { get; } = new();
 
     public static StoryFlags Flags { get; } = new(Counters);
     public static WelcomeBook Welcome { get; } = new(Counters);

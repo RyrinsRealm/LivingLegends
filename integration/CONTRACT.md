@@ -1,8 +1,8 @@
-# Living Legends integration contract 1.2
+# Living Legends integration contract 1.3
 
 What a Living mod may count on from Living Legends core, and what core asks of it in return. Core 1.0.2 is the first
-core that keeps contract 1.0, core 1.0.3 the first that keeps 1.1, core 1.0.4 the first that keeps 1.2. Each one only
-adds to the one before: a mod built for 1.0 or 1.1 runs on a 1.2 core unchanged.
+core that keeps contract 1.0, core 1.0.3 the first that keeps 1.1, core 1.0.4 the first that keeps 1.2, core 1.1.0 the
+first that keeps 1.3. Each one only adds to the one before: a mod built for 1.0 to 1.2 runs on a 1.3 core unchanged.
 
 ## The only door
 
@@ -16,11 +16,11 @@ core, so it is always what the DLL really has.
 The first thing a Living mod does in `OnLoad` is ask:
 
 ```csharp
-if (!Legends.Supports("1.2", "<your mod id>")) return;
+if (!Legends.Supports("1.3", "<your mod id>")) return;
 ```
 
 Ask for the lowest contract the mod needs: `"1.0"` for a mod with only switches, `"1.1"` for one that uses choices,
-numbers or text lists, `"1.2"` for one with its own intensity.
+numbers or text lists, `"1.2"` for one with its own intensity, `"1.3"` for one that adds items.
 
 When the answer is false, the mod registers nothing (no welcome steps, no settings, no commands, no events) and stays
 off. Core tells the host once, in chat and as a warning in kiln.log:
@@ -28,8 +28,7 @@ off. Core tells the host once, in chat and as a warning in kiln.log:
 
 A core supports a contract with its own major number and a minor number no higher than its own: core with 1.3 runs a mod
 built for 1.0, never one built for 2.0. `Legends.Contract` is the contract this core keeps. `Legends.Has(name)` answers
-whether a capability beyond the contract is there; in 1.2 every name answers false (`"items"` waits for the item
-pipeline).
+whether a capability beyond the contract is there: in 1.3 `Legends.Has("items")` is true, and every other name false.
 
 ## Settings
 
@@ -100,6 +99,59 @@ called. "Link every mod" (and `legends intensity link-all`) writes Linked into e
 - Core reads the mod's choice with its read callback whenever it needs it, and never writes it at load: a world that
   saved a step keeps it.
 
+## Items
+
+From contract 1.3 a mod adds its items and recipes through core, never with `Content.Items.Register` of its own. Core
+checks each one, registers it with Kiln at once, logs one line for it and lists it with `legends items`. Register in
+`OnLoad`, after the contract and the capability:
+
+```csharp
+if (!Legends.Supports("1.3", Id) || !Legends.Has("items")) return;
+
+Legends.Items.Register(Id, new ItemSpec
+{
+    Guid = Guid.Parse("<a new GUID>"),                            // fixed forever: saved stacks find the item by it
+    Name = "LivingLethargy_Rope",
+    LooksLike = "Material_T1_Twigs",                              // the game item it copies: model, picture, behaviour
+    DisplayName = "Rope",
+    Description = "A coil of rope.",
+    Icon = "icons/rope.png",                                      // a PNG in your mod's folder, or null for the copy's
+});
+Legends.Items.Register(Id, new RecipeSpec
+{
+    Guid = Guid.Parse("<another new GUID>"),
+    Name = "LivingLethargy_Rope_Recipe",
+    Station = "hand",                                             // or a game workshop, "0x6b8247d6"
+    Inputs = [("Material_T1_Twigs", 2)],
+    Outputs = [("LivingLethargy_Rope", 1)],
+    Switch = "camping",                                           // one of your switches, or null for always
+});
+```
+
+- **An item** (`ItemSpec`) is `Guid`, `Name`, `LooksLike`, `DisplayName`, `Description` and `Icon`. Core hands them to
+  Kiln unchanged, `LooksLike` as the clone's base: a copy of a food or potion keeps its effect. Its Kiln id is the
+  FNV-1a of the GUID, so it is the same in every save, on every PC. An item registers whenever its mod is installed,
+  switch or no switch, so saved stacks never go missing; a removed mod's stacks wait as `[Missing: ...]`.
+- **A recipe** (`RecipeSpec`) is `Guid`, `Name`, `Station` (`hand`, or `0x` and 8 hex digits for a game workshop),
+  `Inputs` and `Outputs` (1 to 32 each, counts 1 to 65535) and `Switch`. It is always unlocked. One with a `Switch`
+  waits until that switch of the mod is on, then goes to Kiln once; turning the switch off takes it away at the next
+  game start, since Kiln keeps a definition for the life of the process.
+- **A name** is 3 to 64 letters, digits and underscores, starting with a letter. Start it with your mod's name.
+- Core refuses, with the reason and without asking Kiln: an empty GUID, a bad name, a blank `LooksLike` or
+  `DisplayName`, a bad station or list, a GUID another mod (or another of your names) has, a name another item or
+  recipe has, and a GUID Kiln already has from a mod that registered it itself. The same item handed over again is
+  `already registered`. Kiln's own refusals are recorded the same way, and the next registration still works.
+- `Register` answers `(bool Ok, string Message)`, and the message is the log line:
+  `items: <mod>:<name> registered 0x<id>`, `already registered 0x<id>`, `waiting: switch <mod>:<switch> is off` or
+  `refused: <why>`. `Legends.Items.All` has an `ItemRecord` per thing; `Summary` is the page's `Items: N from M mods`.
+- Never change a released GUID or name: the saves keep the id.
+- Core ships no items of its own: no shared cloth, rope or oil.
+- `BedSpec` (`Name` in lower case with hyphens, `LooksLike` a game bed, `DisplayName`) registers a bed that is a spawn
+  point and sleeps the night through. It is for the proof build only until the in-game test shows whose block id Kiln
+  gives it; don't ship a mod that needs it yet.
+- A PNG `Icon` of your own folder registered through core is held for the same proof; until it passes, an item may
+  show its `LooksLike` picture.
+
 ## Describe the mod
 
 Keep `legends.module.json` beside the mod's project file. It is source only and never goes in the mod's zip. Its
@@ -108,8 +160,8 @@ fields are in `module-manifest.schema.json`, all of them required:
 - `moduleId`: the mod's Kiln id, `living-<name>`.
 - `displayName`: the mod's name as players see it.
 - `version`: `<major>.<minor>.<patch>`, with an optional `-<pre>`.
-- `contract`: the lowest contract the mod needs, `"1.0"`, `"1.1"` or `"1.2"`. A mod with choices, numbers or text
-  lists needs `"1.1"`, one with its own intensity `"1.2"`.
+- `contract`: the lowest contract the mod needs, `"1.0"` to `"1.3"`. A mod with choices, numbers or text lists needs
+  `"1.1"`, one with its own intensity `"1.2"`, one that adds items `"1.3"`.
 - `comesAfter`: the Living mod whose welcome steps come before this mod's, or `null`.
 - `welcomeSteps`: each step's `id` and `text`, as the mod passes them to `Legends.Walkthrough.Add`, and from contract
   1.1 the `settings` it shows (names from `settings`). A step's full id is `<moduleId>:<id>`.
@@ -123,13 +175,17 @@ Step ids and setting names are lower-case letters, digits and hyphens, and uniqu
 ## Depend on core
 
 The mod lists `living-legends` as a required dependency: at `>=1.0.2` for contract 1.0, at `>=1.0.3` for a mod that
-uses choices, numbers or text lists, at `>=1.0.4` for one with its own intensity
-(`<KilnDependency Include="living-legends" Version=">=1.0.4" />`). On an older
+uses choices, numbers or text lists, at `>=1.0.4` for one with its own intensity, at `>=1.1.0` for one that asks for
+contract 1.3 and adds items (`<KilnDependency Include="living-legends" Version=">=1.1.0" />`). On an older
 core Kiln itself refuses to load the mod, says why in kiln.log and on its Mods page, and nothing crashes. The validator
 checks the version.
 
-## Not in 1.2
+## Not in 1.3
 
 No hooks, and no events but `Legends.IntensityChanged`: core calls no mod's code except the read and write callbacks a
 mod hands to `Legends.Settings.Register` and the handlers it adds to `IntensityChanged`. The manifest has no `hooks`,
 `events` or `welcomeOrder` fields, and the validator refuses them.
+
+No items with an effect of their own, no loot, drops or trader lists, and no props, stations or workshops but the
+proof's bed. No shared materials in core. Taking one recipe off its station while the game runs has no Kiln call: a
+switch turned off takes it away at the next start.

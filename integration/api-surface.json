@@ -1,6 +1,16 @@
 {
-  "contract": "1.2",
+  "contract": "1.3",
   "types": [
+    {
+      "name": "LivingLegends.Api.BedSpec",
+      "kind": "sealed class",
+      "members": [
+        "BedSpec()",
+        "string DisplayName { get; set; }",
+        "string LooksLike { get; set; }",
+        "string Name { get; set; }"
+      ]
+    },
     {
       "name": "LivingLegends.Api.ContractCheck",
       "kind": "sealed class",
@@ -47,12 +57,64 @@
       ]
     },
     {
+      "name": "LivingLegends.Api.ItemPipeline",
+      "kind": "sealed class",
+      "members": [
+        "(bool, string) Register(string modId, BedSpec spec)",
+        "(bool, string) Register(string modId, ItemSpec spec)",
+        "(bool, string) Register(string modId, RecipeSpec spec)",
+        "(bool, string, uint, string, int, string) ParseGive(string text)",
+        "IReadOnlyList<ItemRecord> All { get; }",
+        "ItemPipeline()",
+        "ItemPipeline(Func<ItemDefinition, uint> sendItem, Func<RecipeDefinition, uint> sendRecipe, Func<string, BedSpec, uint> sendBed)",
+        "int SendRecipes(Func<string, string, bool> switchOn)",
+        "static ItemDefinition ToKiln(ItemSpec spec)",
+        "static RecipeDefinition ToKiln(RecipeSpec spec)",
+        "string List()",
+        "string Summary { get; }"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.ItemRecord",
+      "kind": "sealed class",
+      "members": [
+        "Guid Guid { get; set; }",
+        "ItemRecord <Clone>$()",
+        "ItemRecord(string ModId, string Kind, string Name, Guid Guid, string State, uint Id, string Problem)",
+        "bool Equals(ItemRecord other)",
+        "bool Equals(object obj)",
+        "int GetHashCode()",
+        "string Kind { get; set; }",
+        "string ModId { get; set; }",
+        "string Name { get; set; }",
+        "string Problem { get; set; }",
+        "string State { get; set; }",
+        "string ToString()",
+        "uint Id { get; set; }",
+        "void Deconstruct(out string ModId, out string Kind, out string Name, out Guid Guid, out string State, out uint Id, out string Problem)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.ItemSpec",
+      "kind": "sealed class",
+      "members": [
+        "Guid Guid { get; set; }",
+        "ItemSpec()",
+        "string Description { get; set; }",
+        "string DisplayName { get; set; }",
+        "string Icon { get; set; }",
+        "string LooksLike { get; set; }",
+        "string Name { get; set; }"
+      ]
+    },
+    {
       "name": "LivingLegends.Api.Legends",
       "kind": "static class",
       "members": [
-        "const string Contract = \"1.2\"",
+        "const string Contract = \"1.3\"",
         "static Intensity Intensity { get; }",
         "static Intensity IntensityOf(string modId)",
+        "static ItemPipeline Items { get; }",
         "static SettingsRegistry Settings { get; }",
         "static StoryFlags Flags { get; }",
         "static Walkthrough Walkthrough { get; }",
@@ -68,6 +130,19 @@
         "static string PlayerKey(EntityId player)",
         "static string Side { get; }",
         "static void SetFlag(string flag, bool on = true)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.RecipeSpec",
+      "kind": "sealed class",
+      "members": [
+        "Guid Guid { get; set; }",
+        "IReadOnlyList<(string, int)> Inputs { get; set; }",
+        "IReadOnlyList<(string, int)> Outputs { get; set; }",
+        "RecipeSpec()",
+        "string Name { get; set; }",
+        "string Station { get; set; }",
+        "string Switch { get; set; }"
       ]
     },
     {

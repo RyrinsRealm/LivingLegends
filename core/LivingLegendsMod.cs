@@ -85,6 +85,7 @@ public sealed partial class LivingLegendsMod : Mod
         };
         Links.SharedChanged += OnSharedIntensityChanged;
         Legends.Core = this;
+        ConnectItems();
         Legends.Walkthrough.Add(Id, "intensity", "Intensity sets how hard the Living mods push. Gentle is a good start. "
                                                  + "Each mod can also be set on its own on the Living Legends page.", null,
             ["intensity"]);
@@ -161,6 +162,8 @@ public sealed partial class LivingLegendsMod : Mod
         welcomeOwed.Clear();
         whatsNewOwed.Clear();
         standInOwed.Clear();
+        itemsOwed.Clear();
+        itemsSent = "";
         // The stand-in is a test of one world; the next world starts without it.
         if (standInOn) RemoveStandIn();
         noticesSent.Clear();
@@ -185,6 +188,7 @@ public sealed partial class LivingLegendsMod : Mod
         }
         AppDomain.CurrentDomain.SetData(OwnerKey, instanceId);
         DropMirroredStandIn();
+        hostItems = null;
         started = true;
         // A dedicated server's data is open from the start; a hosted world's comes with WorldLoadedEvent.
         if (Saves.WorldDataReady) LoadState();
@@ -234,7 +238,7 @@ public sealed partial class LivingLegendsMod : Mod
             .ToList();
         // A joined game runs no world: it shows the host's [Synced] values and cannot change them.
         options.Show(new OptionsView(Links.Shared, config.Value.Lines, config.Value.WhatsNew, pages, saved,
-            OptionsAccess.ReadOnlyNote(started)));
+            OptionsAccess.ReadOnlyNote(started), ItemsLine()));
     }
 
     SettingView ViewOf(SettingsRegistry.Page page, Setting setting) =>
@@ -469,6 +473,8 @@ public sealed partial class LivingLegendsMod : Mod
             Buffs.Tick();
             CheckWelcome();
             SendOwedWelcomes();
+            SendSwitchedRecipes();
+            SendItemsCount();
             // Add-ons change their switches on their own too (their settings file, a command): look again only while
             // someone is looking. Opening the page asks for a fresh view (RefreshOptions).
             if (options is { IsOpen: true }) ShowOptions(SavedNote());

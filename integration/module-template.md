@@ -18,7 +18,7 @@ public sealed class LivingMod : Mod
     public override void OnLoad()
     {
         // Core tells the host why when this is false; the mod stays off.
-        if (!Legends.Supports("1.2", Id)) return;
+        if (!Legends.Supports("1.3", Id)) return;
 
         config = Config.Register<LivingModSettings>();
         world = Config.RegisterWorld<LivingModWorldSettings>();
@@ -48,6 +48,30 @@ public sealed class LivingMod : Mod
         // settings the welcome shows under the step (leave it off for none).
         Legends.Walkthrough.Add(Id, "intro", "What {DisplayName} adds, and which switch turns it on.", {ComesAfter},
             ["enabled", "pace"]);
+        // Items and recipes go through core, which registers them with Kiln under these GUIDs. Make your own GUIDs and
+        // never change a released one: saved stacks find their item by it.
+        if (Legends.Has("items"))
+        {
+            Legends.Items.Register(Id, new ItemSpec
+            {
+                Guid = Guid.Parse("<a new GUID>"),
+                Name = "LivingMod_Bundle",
+                LooksLike = "Material_T1_Twigs",
+                DisplayName = "Bundle",
+                Description = "What it is for, in a line.",
+                Icon = null,
+            });
+            // Listed while the enabled switch is on.
+            Legends.Items.Register(Id, new RecipeSpec
+            {
+                Guid = Guid.Parse("<another new GUID>"),
+                Name = "LivingMod_Bundle_Recipe",
+                Station = "hand",
+                Inputs = [("Material_T1_Twigs", 2)],
+                Outputs = [("LivingMod_Bundle", 1)],
+                Switch = "enabled",
+            });
+        }
         // A linked mod follows the shared step the moment it changes.
         Legends.IntensityChanged += _ => ApplyIntensity();
         ApplyIntensity();
@@ -89,7 +113,7 @@ public sealed class LivingModSettings
 <KilnModId>{ModuleId}</KilnModId>
 ...
 <ItemGroup>
-  <KilnDependency Include="living-legends" Version=">=1.0.4" />
+  <KilnDependency Include="living-legends" Version=">=1.1.0" />
 </ItemGroup>
 ```
 
@@ -102,7 +126,7 @@ Beside the project file, never in the zip.
   "moduleId": "{ModuleId}",
   "displayName": "{DisplayName}",
   "version": "1.0.0",
-  "contract": "1.2",
+  "contract": "1.3",
   "comesAfter": {ComesAfter},
   "welcomeSteps": [
     { "id": "intro", "text": "What {DisplayName} adds, and which switch turns it on.", "settings": ["enabled", "pace"] }
