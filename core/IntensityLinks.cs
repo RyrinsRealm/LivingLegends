@@ -77,7 +77,15 @@ public sealed class IntensityLinks
         foreach (var modId in settings.PagesFor(IsLoaded))
         {
             if (!HasOwn(modId) || ChoiceOf(modId) == IntensityChoice.Linked) continue;
-            if (settings.TrySet(modId, Name, nameof(IntensityChoice.Linked)).Ok) linked++;
+            try
+            {
+                if (settings.TrySet(modId, Name, nameof(IntensityChoice.Linked)).Ok) linked++;
+            }
+            catch (Exception ex)
+            {
+                // One mod's write callback must not leave the rest unlinked.
+                Log($"intensity: linking {modId} threw: {ex.Message}");
+            }
         }
         Log($"intensity: linked {linked} mods");
         return linked;
