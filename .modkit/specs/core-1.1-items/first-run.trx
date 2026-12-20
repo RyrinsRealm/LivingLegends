@@ -1,0 +1,976 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="ed999567-78ac-4c99-8c81-cb103b750333" name="Marshall Sisler@JIRAH 2026-12-19 20:36:27" runUser="JIRAH\Marshall Sisler" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-19T20:36:27.7962714-05:00" queuing="2026-12-19T20:36:27.7962715-05:00" start="2026-12-19T20:36:26.1726487-05:00" finish="2026-12-19T20:36:28.9253940-05:00" />
+  <TestSettings name="default" id="bea928c0-5d84-4bc9-bb6b-5bcf12103219">
+    <Deployment runDeploymentRoot="Marshall_Sisler_JIRAH_2026-12-19_20_36_27" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="0d31cd3b-7b66-4690-9545-2ed408169f75" testId="cd262f2b-3672-ab82-6608-7e1ca362241c" testName="LivingLegends.Tests.Core110Tests.RecipeWaitsForItsModsSwitch" computerName="JIRAH" duration="00:00:00.0005637" startTime="2026-12-19T20:36:28.8067656-05:00" endTime="2026-12-19T20:36:28.8074635-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0d31cd3b-7b66-4690-9545-2ed408169f75">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: type LivingLegends.Api.BedSpec"</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape.TypeNamed(String fullName) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 26&#xD;
+   at LivingLegends.Tests.Core110Tests.get_BedSpecType() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 27&#xD;
+   at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 86&#xD;
+   at LivingLegends.Tests.Core110Tests.RecipeWaitsForItsModsSwitch() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 304&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="410db412-31fd-48df-a256-387f331eafd8" testId="92458666-fb52-65ef-f786-9e3458f02914" testName="LivingLegends.Tests.Core102Tests.WhatsNewNotesAreForThisVersion" computerName="JIRAH" duration="00:00:00.0005555" startTime="2026-12-19T20:36:28.8674356-05:00" endTime="2026-12-19T20:36:28.8680131-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="410db412-31fd-48df-a256-387f331eafd8" />
+    <UnitTestResult executionId="475bb3ea-064e-4ad5-9320-9f24bb7c534d" testId="6ea8a349-6119-8f40-2ed2-307f9b802d8a" testName="LivingLegends.Tests.Core101Tests.JoinedPlayerSeesSettingsReadOnly" computerName="JIRAH" duration="00:00:00.0006854" startTime="2026-12-19T20:36:28.8068225-05:00" endTime="2026-12-19T20:36:28.8075335-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="475bb3ea-064e-4ad5-9320-9f24bb7c534d" />
+    <UnitTestResult executionId="a71133d3-3430-4de8-9dcc-7c82470e7a63" testId="b8a80995-2a2a-c02e-cf20-03c27ef226a1" testName="LivingLegends.Tests.Core110Tests.ProofModIsThere" computerName="JIRAH" duration="00:00:00.0005802" startTime="2026-12-19T20:36:28.6267691-05:00" endTime="2026-12-19T20:36:28.6274592-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a71133d3-3430-4de8-9dcc-7c82470e7a63">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: proof/LegendsItemsProof (the test-only mo"···</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.Core110Tests.ProofModIsThere() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 501&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="0efd9065-71fe-4f7a-b20f-397cedea3756" testId="12b59b64-0b14-5348-9e79-b67ce140506f" testName="LivingLegends.Tests.Core104Tests.IntensityCommandListsAndSets" computerName="JIRAH" duration="00:00:00.0044707" startTime="2026-12-19T20:36:27.8833963-05:00" endTime="2026-12-19T20:36:27.8878870-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0efd9065-71fe-4f7a-b20f-397cedea3756" />
+    <UnitTestResult executionId="fcf259bd-b76f-422c-8dfb-7876e376bacd" testId="1f1454e9-8eba-1c7d-a7be-7d3a80116af8" testName="LivingLegends.Tests.Core101Tests.WelcomeTestCommandsExist" computerName="JIRAH" duration="00:00:00.2588661" startTime="2026-12-19T20:36:28.5476181-05:00" endTime="2026-12-19T20:36:28.8065209-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fcf259bd-b76f-422c-8dfb-7876e376bacd" />
+    <UnitTestResult executionId="4c431f0f-261c-4b18-b290-1c037ae43928" testId="1e4942c8-3c47-1de9-0f05-cd57b0faf9b9" testName="LivingLegends.Tests.CoreTests.WelcomeSeenFlagIsPerPlayer" computerName="JIRAH" duration="00:00:01.0738052" startTime="2026-12-19T20:36:27.6428203-05:00" endTime="2026-12-19T20:36:28.7166941-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4c431f0f-261c-4b18-b290-1c037ae43928" />
+    <UnitTestResult executionId="42ff5658-89f7-441b-a4ed-2fba31e374ba" testId="e98a2d49-320c-622a-f79a-c53a3c2071e7" testName="LivingLegends.Tests.Core102Tests.FloatingWindowIsGoneAndMenuEntryOpensThePage" computerName="JIRAH" duration="00:00:00.0041462" startTime="2026-12-19T20:36:28.8169383-05:00" endTime="2026-12-19T20:36:28.8211157-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="42ff5658-89f7-441b-a4ed-2fba31e374ba" />
+    <UnitTestResult executionId="e72cf6b5-5cf4-4422-a0e5-2f24b741c964" testId="40a2f2f4-0f46-8486-2cf2-32a86434a1d2" testName="LivingLegends.Tests.Core104Tests.ApiSurfaceListsIntensityTypes" computerName="JIRAH" duration="00:00:00.0004315" startTime="2026-12-19T20:36:27.8760102-05:00" endTime="2026-12-19T20:36:27.8764616-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e72cf6b5-5cf4-4422-a0e5-2f24b741c964" />
+    <UnitTestResult executionId="8927e1a4-964e-4b5f-a993-d08fca115028" testId="0ccc3f20-4d21-4eb3-21f2-63e4c39045b1" testName="LivingLegends.Tests.Core102Tests.ManifestSchemaHasTheAgreedFields" computerName="JIRAH" duration="00:00:00.0033377" startTime="2026-12-19T20:36:28.8682223-05:00" endTime="2026-12-19T20:36:28.8715842-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8927e1a4-964e-4b5f-a993-d08fca115028" />
+    <UnitTestResult executionId="846d7b99-d180-4eee-aae4-53c79ff2c241" testId="f7a98ee0-5a13-fedc-00a3-b80b4cd34c36" testName="LivingLegends.Tests.Core102Tests.ValidatorPassesAGoodModule" computerName="JIRAH" duration="00:00:00.0079790" startTime="2026-12-19T20:36:28.8234590-05:00" endTime="2026-12-19T20:36:28.8314622-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="846d7b99-d180-4eee-aae4-53c79ff2c241" />
+    <UnitTestResult executionId="14b0d665-abd3-412c-9e43-3c7887c3f44d" testId="a99d6048-d933-0056-593b-9a3ea3ecb48f" testName="LivingLegends.Tests.Core110Tests.RecipeChecksStationsAndCounts" computerName="JIRAH" duration="00:00:00.0008845" startTime="2026-12-19T20:36:28.6277065-05:00" endTime="2026-12-19T20:36:28.6286999-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="14b0d665-abd3-412c-9e43-3c7887c3f44d">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: type LivingLegends.Api.BedSpec"</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape.TypeNamed(String fullName) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 26&#xD;
+   at LivingLegends.Tests.Core110Tests.get_BedSpecType() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 27&#xD;
+   at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 86&#xD;
+   at LivingLegends.Tests.Core110Tests.RecipeChecksStationsAndCounts() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 268&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="b060f860-2733-4032-9f2e-b60d602e596f" testId="183d6aaf-5232-e633-f62b-0391f7955e35" testName="LivingLegends.Tests.Core103Tests.ContractIs11AndAcceptsOldMods" computerName="JIRAH" duration="00:00:00.0001966" startTime="2026-12-19T20:36:28.8095242-05:00" endTime="2026-12-19T20:36:28.8097414-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b060f860-2733-4032-9f2e-b60d602e596f" />
+    <UnitTestResult executionId="bee1afb6-069b-41c1-aa67-c991be8eac37" testId="2d290ef8-8d8b-386b-63fb-897426a6dea2" testName="LivingLegends.Tests.Core102Tests.ApiSurfaceMatchesTheBuiltCore" computerName="JIRAH" duration="00:00:00.0009822" startTime="2026-12-19T20:36:28.8548545-05:00" endTime="2026-12-19T20:36:28.8558658-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bee1afb6-069b-41c1-aa67-c991be8eac37" />
+    <UnitTestResult executionId="9176fa9e-effc-4f8d-8175-f964e5f9f88c" testId="100c3734-f82a-5d59-bb5c-25f8aec5cedd" testName="LivingLegends.Tests.Core103Tests.WalkthroughStepNamesSettings" computerName="JIRAH" duration="00:00:00.0016445" startTime="2026-12-19T20:36:28.8136936-05:00" endTime="2026-12-19T20:36:28.8153652-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9176fa9e-effc-4f8d-8175-f964e5f9f88c" />
+    <UnitTestResult executionId="721f7ebf-001b-46c3-b22c-064e128ff762" testId="b4ff9ae6-ceaa-56a8-7232-20885a98a62f" testName="LivingLegends.Tests.CoreTests.StoryFlagsArePerPlayer" computerName="JIRAH" duration="00:00:00.0005944" startTime="2026-12-19T20:36:28.7197999-05:00" endTime="2026-12-19T20:36:28.7204249-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="721f7ebf-001b-46c3-b22c-064e128ff762" />
+    <UnitTestResult executionId="c8c0a2ec-5b82-45df-ad3d-578d4ec3244b" testId="cf21693f-84a1-6230-0ab5-c3b65de95fe4" testName="LivingLegends.Tests.Core101Tests.WelcomeSeenMarkIsSentToItsPlayer" computerName="JIRAH" duration="00:00:00.9029510" startTime="2026-12-19T20:36:27.6428201-05:00" endTime="2026-12-19T20:36:28.5458527-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c8c0a2ec-5b82-45df-ad3d-578d4ec3244b" />
+    <UnitTestResult executionId="3a03b7a8-0d37-4872-9c74-13715f6500a2" testId="dca461dc-8a87-1b76-24a0-fe043895205c" testName="LivingLegends.Tests.Core102Tests.ValidatorNamesTheFieldAndTheFormat" computerName="JIRAH" duration="00:00:00.1500161" startTime="2026-12-19T20:36:27.5674530-05:00" endTime="2026-12-19T20:36:27.7231813-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3a03b7a8-0d37-4872-9c74-13715f6500a2" />
+    <UnitTestResult executionId="9a0a88a0-50b6-4dec-88ab-17e083926c0c" testId="43cf9855-3314-faa3-3d05-1f82168df21f" testName="LivingLegends.Tests.Core110Tests.ItemsListAndSummary" computerName="JIRAH" duration="00:00:00.0004264" startTime="2026-12-19T20:36:28.6154621-05:00" endTime="2026-12-19T20:36:28.6159849-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9a0a88a0-50b6-4dec-88ab-17e083926c0c">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: type LivingLegends.Api.BedSpec"</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape.TypeNamed(String fullName) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 26&#xD;
+   at LivingLegends.Tests.Core110Tests.get_BedSpecType() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 27&#xD;
+   at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 86&#xD;
+   at LivingLegends.Tests.Core110Tests.ItemsListAndSummary() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 353&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="c6d3e22a-121f-45a7-bf35-ed65bdd106df" testId="72789215-529c-1b23-7072-aaaecba04232" testName="LivingLegends.Tests.Core102Tests.ContractCommandsExist" computerName="JIRAH" duration="00:00:00.0019057" startTime="2026-12-19T20:36:28.8213551-05:00" endTime="2026-12-19T20:36:28.8232849-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c6d3e22a-121f-45a7-bf35-ed65bdd106df" />
+    <UnitTestResult executionId="b5ab8ace-84b6-4084-a716-fa15e2032b4a" testId="daee9a23-4834-7c7b-0c79-062caa51b725" testName="LivingLegends.Tests.Core103Tests.ChoiceRefusesUnknownState" computerName="JIRAH" duration="00:00:00.0002303" startTime="2026-12-19T20:36:28.8186957-05:00" endTime="2026-12-19T20:36:28.8189516-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b5ab8ace-84b6-4084-a716-fa15e2032b4a" />
+    <UnitTestResult executionId="04e282e2-7ca9-40d0-8c50-19ae9a64f093" testId="194affd2-6afa-6a81-27cd-6bec85fb2dfa" testName="LivingLegends.Tests.Core102Tests.CoreIs102OnKiln33_4" computerName="JIRAH" duration="00:00:00.0004303" startTime="2026-12-19T20:36:28.8317004-05:00" endTime="2026-12-19T20:36:28.8321534-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="04e282e2-7ca9-40d0-8c50-19ae9a64f093" />
+    <UnitTestResult executionId="008e03bc-29f0-4d40-b034-27e26955ea7b" testId="fb3369c6-e51c-2bd8-0e28-30dbefa59c98" testName="LivingLegends.Tests.Core104Tests.IntensityCommandsAreThere" computerName="JIRAH" duration="00:00:00.9046343" startTime="2026-12-19T20:36:27.9048601-05:00" endTime="2026-12-19T20:36:28.8095487-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="008e03bc-29f0-4d40-b034-27e26955ea7b" />
+    <UnitTestResult executionId="89715303-a3fd-4b89-aece-1ff8285e8ac7" testId="1c665656-645f-4fa7-58c1-9f0caf3079f6" testName="LivingLegends.Tests.Core101Tests.JoinedPlayersGetNoNotice" computerName="JIRAH" duration="00:00:00.0028712" startTime="2026-12-19T20:36:28.8099453-05:00" endTime="2026-12-19T20:36:28.8128384-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="89715303-a3fd-4b89-aece-1ff8285e8ac7" />
+    <UnitTestResult executionId="72d4fbd5-c04d-4f4f-8b8b-568899fd7a30" testId="a2c7cc79-3952-b1ea-eed1-366f55b0efe4" testName="LivingLegends.Tests.Core102Tests.ValidatorFindsDuplicateIds" computerName="JIRAH" duration="00:00:00.0056154" startTime="2026-12-19T20:36:28.8615798-05:00" endTime="2026-12-19T20:36:28.8672196-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="72d4fbd5-c04d-4f4f-8b8b-568899fd7a30" />
+    <UnitTestResult executionId="51d3af66-0abb-4d23-8901-9b5a3ca4be78" testId="3d948b09-51c5-1cf2-8a60-19cd746b1a0a" testName="LivingLegends.Tests.Core110Tests.KilnRefusalIsRecorded" computerName="JIRAH" duration="00:00:00.0003061" startTime="2026-12-19T20:36:28.6261347-05:00" endTime="2026-12-19T20:36:28.6265549-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="51d3af66-0abb-4d23-8901-9b5a3ca4be78">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: type LivingLegends.Api.BedSpec"</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape.TypeNamed(String fullName) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 26&#xD;
+   at LivingLegends.Tests.Core110Tests.get_BedSpecType() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 27&#xD;
+   at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 86&#xD;
+   at LivingLegends.Tests.Core110Tests.KilnRefusalIsRecorded() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 216&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="c1e21beb-994e-4701-ad00-c4eb585bf172" testId="b57e6414-d893-abb1-66bb-df6c5e5201b5" testName="LivingLegends.Tests.Core110Tests.DocsDescribeItems" computerName="JIRAH" duration="00:00:00.0598337" startTime="2026-12-19T20:36:27.5674425-05:00" endTime="2026-12-19T20:36:27.8753184-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c1e21beb-994e-4701-ad00-c4eb585bf172">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.StartsWith() Failure: String start does not match&#xD;
+String:         "# Living Legends integration contract 1.2\r\n\r\nWhat "···&#xD;
+Expected start: "# Living Legends integration contract 1.3"</Message>
+          <StackTrace>   at LivingLegends.Tests.Core110Tests.DocsDescribeItems() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 461&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="ed489751-a61a-4c70-9842-8b209b181f4b" testId="3faac493-f1cf-8613-5b1b-bba4ae9bbf93" testName="LivingLegends.Tests.Core103Tests.SettingsOffOnExistingWorld" computerName="JIRAH" duration="00:00:00.1770014" startTime="2026-12-19T20:36:27.5674569-05:00" endTime="2026-12-19T20:36:27.7502092-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ed489751-a61a-4c70-9842-8b209b181f4b" />
+    <UnitTestResult executionId="0913801c-22c5-4836-bab6-ff5c1016ed79" testId="32eb5856-6c5f-9135-7889-89d69101b7ea" testName="LivingLegends.Tests.Core104Tests.DocsDescribeLinked" computerName="JIRAH" duration="00:00:00.0598173" startTime="2026-12-19T20:36:27.5674626-05:00" endTime="2026-12-19T20:36:27.8753219-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0913801c-22c5-4836-bab6-ff5c1016ed79">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: C:\\Dev\\Enshrouded\\_worktrees\\_toolcha"···</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.Core104Tests.DocsDescribeLinked() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core104Tests.cs:line 336&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="904da0db-e3d5-4449-ac64-c8175b2b01c7" testId="adff2f63-b3c6-bbd4-c4f3-171c1fd7228d" testName="LivingLegends.Tests.Core104Tests.PageAndWelcomeText" computerName="JIRAH" duration="00:00:00.0061341" startTime="2026-12-19T20:36:27.8880550-05:00" endTime="2026-12-19T20:36:27.8942111-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="904da0db-e3d5-4449-ac64-c8175b2b01c7" />
+    <UnitTestResult executionId="6f1d61f6-6715-4078-a3b4-f11af3a522b9" testId="5a6a3285-e777-15fc-c764-654d13fdca51" testName="LivingLegends.Tests.Core102Tests.ValidatorRefusesANewerContract" computerName="JIRAH" duration="00:00:00.0028934" startTime="2026-12-19T20:36:28.8349664-05:00" endTime="2026-12-19T20:36:28.8378835-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6f1d61f6-6715-4078-a3b4-f11af3a522b9" />
+    <UnitTestResult executionId="b6881951-9275-48b8-8011-2466d5e8d91a" testId="e26cdb22-4b27-97e4-7a1b-86ff7da12354" testName="LivingLegends.Tests.Core103Tests.SetCommandUsesSameChecks" computerName="JIRAH" duration="00:00:01.0580481" startTime="2026-12-19T20:36:27.7511645-05:00" endTime="2026-12-19T20:36:28.8092542-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b6881951-9275-48b8-8011-2466d5e8d91a" />
+    <UnitTestResult executionId="f78487af-c9a5-4b1e-80af-a6689454cd32" testId="6c7b37f7-e4dc-2e09-403f-27df8367b0f7" testName="LivingLegends.Tests.Core110Tests.GuidAndNameAreOneItemEach" computerName="JIRAH" duration="00:00:00.0003053" startTime="2026-12-19T20:36:28.6141170-05:00" endTime="2026-12-19T20:36:28.6145343-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f78487af-c9a5-4b1e-80af-a6689454cd32">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: type LivingLegends.Api.BedSpec"</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape.TypeNamed(String fullName) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 26&#xD;
+   at LivingLegends.Tests.Core110Tests.get_BedSpecType() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 27&#xD;
+   at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 86&#xD;
+   at LivingLegends.Tests.Core110Tests.GuidAndNameAreOneItemEach() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 196&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="67d02558-8bd9-43c3-85f1-7b03c770e435" testId="8636069f-91f1-7723-06b7-3f47f792616b" testName="LivingLegends.Tests.CoreTests.IntensityDefaultsOffAndHasFourSteps" computerName="JIRAH" duration="00:00:00.0005721" startTime="2026-12-19T20:36:28.7189508-05:00" endTime="2026-12-19T20:36:28.7195492-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="67d02558-8bd9-43c3-85f1-7b03c770e435" />
+    <UnitTestResult executionId="43ea30eb-c11c-431f-b022-f37ed40142d1" testId="07fc4c2f-94e7-cf1d-8f1d-71cf42c00368" testName="LivingLegends.Tests.Core104Tests.SetCommandAcceptsLinked" computerName="JIRAH" duration="00:00:00.0004557" startTime="2026-12-19T20:36:27.8953022-05:00" endTime="2026-12-19T20:36:27.8957788-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="43ea30eb-c11c-431f-b022-f37ed40142d1" />
+    <UnitTestResult executionId="78db7aff-ad41-47fb-9881-e2802d641bae" testId="b6bb3f2b-5772-5e8c-042d-dc3850b6e040" testName="LivingLegends.Tests.Core103Tests.RegistersAllFourKinds" computerName="JIRAH" duration="00:00:00.0005857" startTime="2026-12-19T20:36:28.8120637-05:00" endTime="2026-12-19T20:36:28.8126808-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="78db7aff-ad41-47fb-9881-e2802d641bae" />
+    <UnitTestResult executionId="8b217ae1-5d46-4834-b15a-3ef3c028cd77" testId="352e3433-63c5-52a9-2c62-30efb7913aca" testName="LivingLegends.Tests.Core101Tests.CoreIs101OnKiln33_4" computerName="JIRAH" duration="00:00:00.0006334" startTime="2026-12-19T20:36:28.8077840-05:00" endTime="2026-12-19T20:36:28.8084429-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8b217ae1-5d46-4834-b15a-3ef3c028cd77" />
+    <UnitTestResult executionId="cbb8d070-5497-42cc-991e-46f622c16d6c" testId="82238deb-9434-20a8-d406-ead2d239d5e3" testName="LivingLegends.Tests.Core110Tests.ItemCommandsAreThere" computerName="JIRAH" duration="00:00:00.1763608" startTime="2026-12-19T20:36:28.6289903-05:00" endTime="2026-12-19T20:36:28.8054840-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cbb8d070-5497-42cc-991e-46f622c16d6c">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: command \"legends items\""</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape102.Command(String text) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape102.cs:line 44&#xD;
+   at LivingLegends.Tests.Core110Tests.ItemCommandsAreThere() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 410&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="7b18fac9-116f-42cc-b872-cd5387b118f0" testId="10a384f2-0a37-0961-627a-56dd7b67a48b" testName="LivingLegends.Tests.Core102Tests.WelcomeResetOpensItForTheHost" computerName="JIRAH" duration="00:00:00.0002754" startTime="2026-12-19T20:36:28.8380971-05:00" endTime="2026-12-19T20:36:28.8383930-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7b18fac9-116f-42cc-b872-cd5387b118f0" />
+    <UnitTestResult executionId="7ef4c246-c298-4a49-8be9-ea87f807a475" testId="e4f9b7f8-d668-4386-0998-aaa47090245d" testName="LivingLegends.Tests.CoreTests.OnlyCoreWritesFlags" computerName="JIRAH" duration="00:00:00.0004178" startTime="2026-12-19T20:36:28.7205916-05:00" endTime="2026-12-19T20:36:28.7210333-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7ef4c246-c298-4a49-8be9-ea87f807a475" />
+    <UnitTestResult executionId="e0b7111b-862a-4305-a31a-b0ef5671e0d7" testId="a7ee9da8-2f18-1b1c-d8d4-fec9156413f7" testName="LivingLegends.Tests.CoreTests.WalkthroughSkipsMissingGateMod" computerName="JIRAH" duration="00:00:00.0009142" startTime="2026-12-19T20:36:28.7177766-05:00" endTime="2026-12-19T20:36:28.7187220-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e0b7111b-862a-4305-a31a-b0ef5671e0d7" />
+    <UnitTestResult executionId="0864dd54-f760-480a-b5a1-ed3531edc41f" testId="f5e1eb3d-4965-7b02-1624-2be13e589be1" testName="LivingLegends.Tests.CoreTests.SwitchesStartOffOnExistingWorld" computerName="JIRAH" duration="00:00:00.0004602" startTime="2026-12-19T20:36:28.7170239-05:00" endTime="2026-12-19T20:36:28.7175167-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0864dd54-f760-480a-b5a1-ed3531edc41f" />
+    <UnitTestResult executionId="62f7fe71-940a-4c26-8ea9-bd26231ee060" testId="e41ab9f6-3f28-2859-7e3f-41b5bdb270d8" testName="LivingLegends.Tests.Core103Tests.ApiSurfaceListsNewTypes" computerName="JIRAH" duration="00:00:00.0005048" startTime="2026-12-19T20:36:27.7504466-05:00" endTime="2026-12-19T20:36:27.7509771-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="62f7fe71-940a-4c26-8ea9-bd26231ee060" />
+    <UnitTestResult executionId="eadc1ed0-ccb7-495b-aeb0-28a7e77d585f" testId="8cc706fb-a2d0-bdfc-17f7-f8d3134568f3" testName="LivingLegends.Tests.Core110Tests.GiveParsesModItemsAndGameItems" computerName="JIRAH" duration="00:00:00.0011260" startTime="2026-12-19T20:36:28.6125991-05:00" endTime="2026-12-19T20:36:28.6138604-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="eadc1ed0-ccb7-495b-aeb0-28a7e77d585f">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: type LivingLegends.Api.BedSpec"</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape.TypeNamed(String fullName) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 26&#xD;
+   at LivingLegends.Tests.Core110Tests.get_BedSpecType() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 27&#xD;
+   at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 86&#xD;
+   at LivingLegends.Tests.Core110Tests.GiveParsesModItemsAndGameItems() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 374&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="6e5c16e0-7935-4922-a62d-b0bf0c5b2f6f" testId="94d09c38-706d-0909-240c-d29f528710c1" testName="LivingLegends.Tests.Core103Tests.TextListRefusesBadName" computerName="JIRAH" duration="00:00:00.0017832" startTime="2026-12-19T20:36:28.8099470-05:00" endTime="2026-12-19T20:36:28.8117515-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6e5c16e0-7935-4922-a62d-b0bf0c5b2f6f" />
+    <UnitTestResult executionId="fd291371-47c8-4894-84a0-95ab4f446736" testId="3bec420a-4e83-6d61-8fc6-c355ead878fb" testName="LivingLegends.Tests.Core110Tests.ItemSpecGoesToKilnUnchanged" computerName="JIRAH" duration="00:00:00.7360038" startTime="2026-12-19T20:36:27.8760101-05:00" endTime="2026-12-19T20:36:28.6122158-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fd291371-47c8-4894-84a0-95ab4f446736">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: type LivingLegends.Api.ItemSpec"</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape.TypeNamed(String fullName) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 26&#xD;
+   at LivingLegends.Tests.Core110Tests.get_ItemSpecType() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 25&#xD;
+   at LivingLegends.Tests.Core110Tests.Item(String name, Guid guid, String looksLike, String shown, String icon) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 43&#xD;
+   at LivingLegends.Tests.Core110Tests.ItemSpecGoesToKilnUnchanged() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 138&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="ffe6c28c-f990-4a73-99b5-8df33d5f0bc4" testId="0da235e1-67e9-f1d3-c289-be88d813d3cc" testName="LivingLegends.Tests.Core104Tests.SharedChangeNotifiesEveryMod" computerName="JIRAH" duration="00:00:00.0037372" startTime="2026-12-19T20:36:27.8977475-05:00" endTime="2026-12-19T20:36:27.9015052-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ffe6c28c-f990-4a73-99b5-8df33d5f0bc4" />
+    <UnitTestResult executionId="07cfb48e-bd6f-4f28-9b08-7e76643b43b9" testId="de6d52c8-4db7-f166-a825-2842d1ea41c8" testName="LivingLegends.Tests.Core104Tests.LinkAllLinksEveryMod" computerName="JIRAH" duration="00:00:00.0005704" startTime="2026-12-19T20:36:27.8944679-05:00" endTime="2026-12-19T20:36:27.8950684-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="07cfb48e-bd6f-4f28-9b08-7e76643b43b9" />
+    <UnitTestResult executionId="f78eadb6-2522-47f6-8612-525dd208c550" testId="3b0c162f-4e26-9589-172a-68f3c6bbfd20" testName="LivingLegends.Tests.Core102Tests.WhatsNewShowsOncePerVersion" computerName="JIRAH" duration="00:00:00.9956885" startTime="2026-12-19T20:36:27.7235404-05:00" endTime="2026-12-19T20:36:28.7192767-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f78eadb6-2522-47f6-8612-525dd208c550" />
+    <UnitTestResult executionId="e178762c-0394-4c74-9f02-c80ebd194fb5" testId="6a9723ee-7790-6ac3-4d30-a0a417d839fc" testName="LivingLegends.Tests.Core102Tests.ContractIsOnePointZero" computerName="JIRAH" duration="00:00:00.0004339" startTime="2026-12-19T20:36:28.8727840-05:00" endTime="2026-12-19T20:36:28.8732399-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e178762c-0394-4c74-9f02-c80ebd194fb5" />
+    <UnitTestResult executionId="6c071c41-b295-4648-bbad-7c324cc10261" testId="691c43f8-4157-7a4b-f518-c9d8e00e1edc" testName="LivingLegends.Tests.Core101Tests.FormatDocNamesNoAddOnFields" computerName="JIRAH" duration="00:00:00.0010300" startTime="2026-12-19T20:36:28.5462347-05:00" endTime="2026-12-19T20:36:28.5473032-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6c071c41-b295-4648-bbad-7c324cc10261" />
+    <UnitTestResult executionId="ea517d9d-f260-4cb6-a3a2-aa526dd6b456" testId="e5ff1496-7074-d358-2922-849ad4711056" testName="LivingLegends.Tests.Core104Tests.LinkedModFollowsShared" computerName="JIRAH" duration="00:00:00.0021369" startTime="2026-12-19T20:36:27.8810257-05:00" endTime="2026-12-19T20:36:27.8831823-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ea517d9d-f260-4cb6-a3a2-aa526dd6b456" />
+    <UnitTestResult executionId="eb4ccecf-cd59-4a02-b8ac-8a24fb5cb46f" testId="d059b28f-1495-b82e-ec2b-662f0656812f" testName="LivingLegends.Tests.Core101Tests.JoiningOpensWelcomeAndWritesNothing" computerName="JIRAH" duration="00:00:00.0010020" startTime="2026-12-19T20:36:28.8086834-05:00" endTime="2026-12-19T20:36:28.8097189-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="eb4ccecf-cd59-4a02-b8ac-8a24fb5cb46f" />
+    <UnitTestResult executionId="710bf1c0-c1e9-4005-a9a6-80cc0424e01e" testId="d6acdae3-3266-637d-636a-2bf261262b4d" testName="LivingLegends.Tests.Core102Tests.ValidatorChecksComesAfter" computerName="JIRAH" duration="00:00:00.0143197" startTime="2026-12-19T20:36:28.8402322-05:00" endTime="2026-12-19T20:36:28.8545861-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="710bf1c0-c1e9-4005-a9a6-80cc0424e01e" />
+    <UnitTestResult executionId="8caadeee-cda4-4fd9-befe-bc42ee820d5f" testId="63eb7445-d709-c149-c5f7-4f9cd3ed55a4" testName="LivingLegends.Tests.Core110Tests.RegisterRefusesBadItems" computerName="JIRAH" duration="00:00:00.0003379" startTime="2026-12-19T20:36:28.6162292-05:00" endTime="2026-12-19T20:36:28.6166934-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8caadeee-cda4-4fd9-befe-bc42ee820d5f">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: type LivingLegends.Api.BedSpec"</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape.TypeNamed(String fullName) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 26&#xD;
+   at LivingLegends.Tests.Core110Tests.get_BedSpecType() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 27&#xD;
+   at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 86&#xD;
+   at LivingLegends.Tests.Core110Tests.RegisterRefusesBadItems() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 172&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="90fec702-9a9a-4be4-9cb2-8d24c16ffea3" testId="e8c3c0ab-03b9-98ab-852b-dd64b308be8d" testName="LivingLegends.Tests.Core110Tests.RegisterSendsItemAndLogsId" computerName="JIRAH" duration="00:00:00.0004586" startTime="2026-12-19T20:36:28.8058780-05:00" endTime="2026-12-19T20:36:28.8064887-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="90fec702-9a9a-4be4-9cb2-8d24c16ffea3">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: type LivingLegends.Api.BedSpec"</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape.TypeNamed(String fullName) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 26&#xD;
+   at LivingLegends.Tests.Core110Tests.get_BedSpecType() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 27&#xD;
+   at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 86&#xD;
+   at LivingLegends.Tests.Core110Tests.RegisterSendsItemAndLogsId() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 153&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="0f9dfca0-e0bb-4c84-840d-8b0a7fb3402f" testId="8189d768-0623-faba-fa23-0e5200696a06" testName="LivingLegends.Tests.Core102Tests.F8OpensAndClosesThePage" computerName="JIRAH" duration="00:00:00.0016132" startTime="2026-12-19T20:36:28.8331107-05:00" endTime="2026-12-19T20:36:28.8347492-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0f9dfca0-e0bb-4c84-840d-8b0a7fb3402f" />
+    <UnitTestResult executionId="f37e5da4-72f6-4c3e-9107-a1eb9f508ed3" testId="72e35ad0-e389-0214-29cb-2d73c9bcaa33" testName="LivingLegends.Tests.Core102Tests.BriefIsWrittenToDistAndPrinted" computerName="JIRAH" duration="00:00:00.0971561" startTime="2026-12-19T20:36:28.7194951-05:00" endTime="2026-12-19T20:36:28.8166789-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f37e5da4-72f6-4c3e-9107-a1eb9f508ed3" />
+    <UnitTestResult executionId="b77df002-6c27-4efc-b573-7b7f9f296d93" testId="267bc7c7-37a6-8cbf-d160-68908e1a2f8b" testName="LivingLegends.Tests.Core103Tests.NumberRefusesOutOfRange" computerName="JIRAH" duration="00:00:00.0004804" startTime="2026-12-19T20:36:28.8156197-05:00" endTime="2026-12-19T20:36:28.8161273-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b77df002-6c27-4efc-b573-7b7f9f296d93" />
+    <UnitTestResult executionId="7dc0d48b-41ec-4841-ba6f-3b8314aed339" testId="252a6bc5-ef03-40da-4c40-19654b1ccefc" testName="LivingLegends.Tests.Core102Tests.WhatsNewSwitchStartsOff" computerName="JIRAH" duration="00:00:00.0005184" startTime="2026-12-19T20:36:28.8323522-05:00" endTime="2026-12-19T20:36:28.8328931-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7dc0d48b-41ec-4841-ba6f-3b8314aed339" />
+    <UnitTestResult executionId="64e44cc3-b3ab-40b5-bde3-2e5098c403ef" testId="e94e1466-b023-1841-954f-f35e2453cf81" testName="LivingLegends.Tests.Core104Tests.ContractIs12AndAcceptsOldMods" computerName="JIRAH" duration="00:00:00.0008410" startTime="2026-12-19T20:36:27.9017248-05:00" endTime="2026-12-19T20:36:27.9025879-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="64e44cc3-b3ab-40b5-bde3-2e5098c403ef" />
+    <UnitTestResult executionId="03d4b80f-4b07-4136-8a8d-260c6f825b71" testId="d99bc898-bc9a-d16d-dc59-fd5763806739" testName="LivingLegends.Tests.Core103Tests.TextListParsesCommaNames" computerName="JIRAH" duration="00:00:00.0004906" startTime="2026-12-19T20:36:28.8129365-05:00" endTime="2026-12-19T20:36:28.8134502-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="03d4b80f-4b07-4136-8a8d-260c6f825b71" />
+    <UnitTestResult executionId="fc82dde4-de8a-4094-ab22-126bbdd8713c" testId="a5315a07-3290-cfc8-8f11-5e64548166b6" testName="LivingLegends.Tests.Core104Tests.SavedOffReadsNormal" computerName="JIRAH" duration="00:00:00.0004794" startTime="2026-12-19T20:36:27.9040885-05:00" endTime="2026-12-19T20:36:27.9045869-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fc82dde4-de8a-4094-ab22-126bbdd8713c" />
+    <UnitTestResult executionId="29a182e2-144e-4817-9e3a-86655240b27f" testId="b0f5ac4d-b4dd-58cb-44b4-d77db186b0ee" testName="LivingLegends.Tests.Core104Tests.SharedStepIsPerWorldAndCopiedOnce" computerName="JIRAH" duration="00:00:00.0008962" startTime="2026-12-19T20:36:27.8960146-05:00" endTime="2026-12-19T20:36:27.8969324-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="29a182e2-144e-4817-9e3a-86655240b27f" />
+    <UnitTestResult executionId="ffec7dc1-0197-4743-a4d2-74f4dea9b2a5" testId="0d0f6500-077d-932f-ea1e-29aeb3c528a2" testName="LivingLegends.Tests.Core104Tests.LoadingWritesNoStep" computerName="JIRAH" duration="00:00:00.0003587" startTime="2026-12-19T20:36:27.8971537-05:00" endTime="2026-12-19T20:36:27.8975315-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ffec7dc1-0197-4743-a4d2-74f4dea9b2a5" />
+    <UnitTestResult executionId="1904b464-3810-49d2-b4a3-abc4b04bc2f2" testId="d8d11489-4b9e-e92e-cd80-471f1cbd683d" testName="LivingLegends.Tests.Core104Tests.ModIntensityChoicesAreLinkedGentleNormalHarsh" computerName="JIRAH" duration="00:00:00.0005737" startTime="2026-12-19T20:36:27.9028441-05:00" endTime="2026-12-19T20:36:27.9034487-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1904b464-3810-49d2-b4a3-abc4b04bc2f2" />
+    <UnitTestResult executionId="4a16cf47-34e2-4329-b117-31cb5a575a3a" testId="3fe575b8-cd5f-d2e7-0931-60b34463787f" testName="LivingLegends.Tests.Core102Tests.WhatsNewTestCommandsExist" computerName="JIRAH" duration="00:00:00.0007868" startTime="2026-12-19T20:36:28.8717679-05:00" endTime="2026-12-19T20:36:28.8725766-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4a16cf47-34e2-4329-b117-31cb5a575a3a" />
+    <UnitTestResult executionId="18329bc8-e984-4325-8266-fe2d907a500f" testId="932b85c4-7cd7-13b0-7c3c-bb1ec071ddc6" testName="LivingLegends.Tests.Core110Tests.ValidatorWantsCore110ForContract13" computerName="JIRAH" duration="00:00:00.0078456" startTime="2026-12-19T20:36:28.6178775-05:00" endTime="2026-12-19T20:36:28.6258773-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="18329bc8-e984-4325-8266-fe2d907a500f">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Contains() Failure: Filter not matched in collection&#xD;
+Collection: ["legends.module.json: contract: expected a contract"···]</Message>
+          <StackTrace>   at LivingLegends.Tests.Core110Tests.ValidatorWantsCore110ForContract13() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 488&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="6ce3bee5-78b4-4908-bf72-a3c17f0bb46f" testId="77308766-628d-7b8b-2564-c5c3ffaeef74" testName="LivingLegends.Tests.Core103Tests.OldSwitchRegisterStillWorks" computerName="JIRAH" duration="00:00:00.0019940" startTime="2026-12-19T20:36:28.8163967-05:00" endTime="2026-12-19T20:36:28.8184218-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6ce3bee5-78b4-4908-bf72-a3c17f0bb46f" />
+    <UnitTestResult executionId="5ff11f28-9199-40e7-9c16-5ef5352ce797" testId="9a80c6b4-016c-7ba4-1667-59889608cf95" testName="LivingLegends.Tests.Core110Tests.ReleasedGuidKeepsItsKilnId" computerName="JIRAH" duration="00:00:00.0006045" startTime="2026-12-19T20:36:28.6169323-05:00" endTime="2026-12-19T20:36:28.6176510-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5ff11f28-9199-40e7-9c16-5ef5352ce797">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: type LivingLegends.Api.BedSpec"</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape.TypeNamed(String fullName) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 26&#xD;
+   at LivingLegends.Tests.Core110Tests.get_BedSpecType() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 27&#xD;
+   at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 86&#xD;
+   at LivingLegends.Tests.Core110Tests.ReleasedGuidKeepsItsKilnId() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 244&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="ad21b846-d4a1-457c-9a83-026fc87f52e7" testId="d22d40da-0faa-530d-5fb4-5e0493cfb5d0" testName="LivingLegends.Tests.Core101Tests.MenuPageIsOneSectionCalledLivingLegends" computerName="JIRAH" duration="00:00:00.0623786" startTime="2026-12-19T20:36:27.5674470-05:00" endTime="2026-12-19T20:36:27.6375998-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ad21b846-d4a1-457c-9a83-026fc87f52e7" />
+    <UnitTestResult executionId="c9ce2cfd-8798-421f-8f7a-f2c024008450" testId="c8fe4176-4934-1bab-366f-2f2a7d945c06" testName="LivingLegends.Tests.Core110Tests.ContractIs13WithItems" computerName="JIRAH" duration="00:00:00.0005694" startTime="2026-12-19T20:36:28.8088093-05:00" endTime="2026-12-19T20:36:28.8095084-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c9ce2cfd-8798-421f-8f7a-f2c024008450">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Values differ&#xD;
+Expected: 1.3&#xD;
+Actual:   1.2</Message>
+          <StackTrace>   at LivingLegends.Tests.Core110Tests.ContractIs13WithItems() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 431&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="618b0ba6-6d06-40e0-b0b8-bea88ffe8a0c" testId="0d852b5f-2145-5da9-04fb-09df8788fe29" testName="LivingLegends.Tests.Core110Tests.ApiSurfaceListsItemTypes" computerName="JIRAH" duration="00:00:00.0007037" startTime="2026-12-19T20:36:28.8077179-05:00" endTime="2026-12-19T20:36:28.8085378-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="618b0ba6-6d06-40e0-b0b8-bea88ffe8a0c">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Contains() Failure: Sub-string not found&#xD;
+String:    "{\r\n  "contract": "1.2",\r\n  "types": [\r\n    {\r\n    "···&#xD;
+Not found: ""contract": "1.3""</Message>
+          <StackTrace>   at LivingLegends.Tests.Core110Tests.ApiSurfaceListsItemTypes() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 451&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="3634c9e3-4be7-4747-b815-1075e0b37583" testId="f8e7d360-a683-41a0-79ca-0c3c1a3f10bf" testName="LivingLegends.Tests.Core102Tests.ValidatorChecksKilnIdAndDependency" computerName="JIRAH" duration="00:00:00.0052000" startTime="2026-12-19T20:36:28.8561189-05:00" endTime="2026-12-19T20:36:28.8613485-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3634c9e3-4be7-4747-b815-1075e0b37583" />
+    <UnitTestResult executionId="c6778035-f8a8-4f7e-a0bd-9ef05a5971b1" testId="8274c8b4-e401-a15f-9074-794670d5f74e" testName="LivingLegends.Tests.CoreTests.OptionsListsOnlyLoadedMods" computerName="JIRAH" duration="00:00:00.0674584" startTime="2026-12-19T20:36:27.5674644-05:00" endTime="2026-12-19T20:36:27.6406624-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c6778035-f8a8-4f7e-a0bd-9ef05a5971b1" />
+    <UnitTestResult executionId="0e598457-ef34-4b48-8df4-a2506a2d1662" testId="6d7001d0-e77a-983f-efb3-ddffb5d13061" testName="LivingLegends.Tests.Core110Tests.BedGoesThroughBlocks" computerName="JIRAH" duration="00:00:00.0003578" startTime="2026-12-19T20:36:28.6147605-05:00" endTime="2026-12-19T20:36:28.6152262-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0e598457-ef34-4b48-8df4-a2506a2d1662">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Null() Failure: Value is not null&#xD;
+Expected: null&#xD;
+Actual:   "missing: type LivingLegends.Api.BedSpec"</Message>
+          <StackTrace>   at LivingLegends.Tests.CoreShape.Missing(String what) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 19&#xD;
+   at LivingLegends.Tests.CoreShape.TypeNamed(String fullName) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs:line 26&#xD;
+   at LivingLegends.Tests.Core110Tests.get_BedSpecType() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 27&#xD;
+   at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln) in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 86&#xD;
+   at LivingLegends.Tests.Core110Tests.BedGoesThroughBlocks() in C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs:line 332&#xD;
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="8bcba434-35c7-4ae0-b1f8-98736e80c93d" testId="faab5651-f13d-8a24-ccb3-b6f862274d70" testName="LivingLegends.Tests.Core104Tests.DescribeShowsLinkedWithShared" computerName="JIRAH" duration="00:00:00.0041710" startTime="2026-12-19T20:36:27.8766167-05:00" endTime="2026-12-19T20:36:27.8808053-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8bcba434-35c7-4ae0-b1f8-98736e80c93d" />
+    <UnitTestResult executionId="8f7c8ad0-53c9-46da-a2fd-e8b41e1e52b8" testId="d0cb1e13-6383-160d-70c5-8205c37dad28" testName="LivingLegends.Tests.Core104Tests.ModIntensityRefusesOff" computerName="JIRAH" duration="00:00:00.0002437" startTime="2026-12-19T20:36:27.9036446-05:00" endTime="2026-12-19T20:36:27.9039046-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8f7c8ad0-53c9-46da-a2fd-e8b41e1e52b8" />
+    <UnitTestResult executionId="9472c13c-e7c6-4026-a422-a268b04d0537" testId="d47e7334-e659-5bd3-c24b-34576511f0c9" testName="LivingLegends.Tests.Core102Tests.TooNewContractStaysOffWithOneNotice" computerName="JIRAH" duration="00:00:00.0013980" startTime="2026-12-19T20:36:28.8385747-05:00" endTime="2026-12-19T20:36:28.8400000-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9472c13c-e7c6-4026-a422-a268b04d0537" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="LivingLegends.Tests.Core101Tests.WelcomeTestCommandsExist" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="1f1454e9-8eba-1c7d-a7be-7d3a80116af8">
+      <Execution id="fcf259bd-b76f-422c-8dfb-7876e376bacd" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core101Tests" name="WelcomeTestCommandsExist" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.GiveParsesModItemsAndGameItems" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="8cc706fb-a2d0-bdfc-17f7-f8d3134568f3">
+      <Execution id="eadc1ed0-ccb7-495b-aeb0-28a7e77d585f" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="GiveParsesModItemsAndGameItems" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core103Tests.ApiSurfaceListsNewTypes" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="e41ab9f6-3f28-2859-7e3f-41b5bdb270d8">
+      <Execution id="62f7fe71-940a-4c26-8ea9-bd26231ee060" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core103Tests" name="ApiSurfaceListsNewTypes" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.ModIntensityRefusesOff" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="d0cb1e13-6383-160d-70c5-8205c37dad28">
+      <Execution id="8f7c8ad0-53c9-46da-a2fd-e8b41e1e52b8" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="ModIntensityRefusesOff" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.LoadingWritesNoStep" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="0d0f6500-077d-932f-ea1e-29aeb3c528a2">
+      <Execution id="ffec7dc1-0197-4743-a4d2-74f4dea9b2a5" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="LoadingWritesNoStep" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.ModIntensityChoicesAreLinkedGentleNormalHarsh" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="d8d11489-4b9e-e92e-cd80-471f1cbd683d">
+      <Execution id="1904b464-3810-49d2-b4a3-abc4b04bc2f2" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="ModIntensityChoicesAreLinkedGentleNormalHarsh" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.CoreTests.OptionsListsOnlyLoadedMods" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="8274c8b4-e401-a15f-9074-794670d5f74e">
+      <Execution id="c6778035-f8a8-4f7e-a0bd-9ef05a5971b1" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.CoreTests" name="OptionsListsOnlyLoadedMods" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core103Tests.SetCommandUsesSameChecks" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="e26cdb22-4b27-97e4-7a1b-86ff7da12354">
+      <Execution id="b6881951-9275-48b8-8011-2466d5e8d91a" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core103Tests" name="SetCommandUsesSameChecks" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.LinkAllLinksEveryMod" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="de6d52c8-4db7-f166-a825-2842d1ea41c8">
+      <Execution id="07cfb48e-bd6f-4f28-9b08-7e76643b43b9" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="LinkAllLinksEveryMod" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.ProofModIsThere" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="b8a80995-2a2a-c02e-cf20-03c27ef226a1">
+      <Execution id="a71133d3-3430-4de8-9dcc-7c82470e7a63" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="ProofModIsThere" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.SavedOffReadsNormal" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="a5315a07-3290-cfc8-8f11-5e64548166b6">
+      <Execution id="fc82dde4-de8a-4094-ab22-126bbdd8713c" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="SavedOffReadsNormal" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.ValidatorChecksKilnIdAndDependency" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="f8e7d360-a683-41a0-79ca-0c3c1a3f10bf">
+      <Execution id="3634c9e3-4be7-4747-b815-1075e0b37583" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="ValidatorChecksKilnIdAndDependency" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core101Tests.JoiningOpensWelcomeAndWritesNothing" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="d059b28f-1495-b82e-ec2b-662f0656812f">
+      <Execution id="eb4ccecf-cd59-4a02-b8ac-8a24fb5cb46f" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core101Tests" name="JoiningOpensWelcomeAndWritesNothing" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.IntensityCommandsAreThere" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="fb3369c6-e51c-2bd8-0e28-30dbefa59c98">
+      <Execution id="008e03bc-29f0-4d40-b034-27e26955ea7b" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="IntensityCommandsAreThere" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.ReleasedGuidKeepsItsKilnId" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="9a80c6b4-016c-7ba4-1667-59889608cf95">
+      <Execution id="5ff11f28-9199-40e7-9c16-5ef5352ce797" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="ReleasedGuidKeepsItsKilnId" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core103Tests.WalkthroughStepNamesSettings" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="100c3734-f82a-5d59-bb5c-25f8aec5cedd">
+      <Execution id="9176fa9e-effc-4f8d-8175-f964e5f9f88c" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core103Tests" name="WalkthroughStepNamesSettings" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.WhatsNewSwitchStartsOff" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="252a6bc5-ef03-40da-4c40-19654b1ccefc">
+      <Execution id="7dc0d48b-41ec-4841-ba6f-3b8314aed339" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="WhatsNewSwitchStartsOff" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.DocsDescribeLinked" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="32eb5856-6c5f-9135-7889-89d69101b7ea">
+      <Execution id="0913801c-22c5-4836-bab6-ff5c1016ed79" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="DocsDescribeLinked" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core103Tests.TextListParsesCommaNames" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="d99bc898-bc9a-d16d-dc59-fd5763806739">
+      <Execution id="03d4b80f-4b07-4136-8a8d-260c6f825b71" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core103Tests" name="TextListParsesCommaNames" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.WhatsNewTestCommandsExist" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="3fe575b8-cd5f-d2e7-0931-60b34463787f">
+      <Execution id="4a16cf47-34e2-4329-b117-31cb5a575a3a" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="WhatsNewTestCommandsExist" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.ValidatorNamesTheFieldAndTheFormat" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="dca461dc-8a87-1b76-24a0-fe043895205c">
+      <Execution id="3a03b7a8-0d37-4872-9c74-13715f6500a2" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="ValidatorNamesTheFieldAndTheFormat" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.BriefIsWrittenToDistAndPrinted" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="72e35ad0-e389-0214-29cb-2d73c9bcaa33">
+      <Execution id="f37e5da4-72f6-4c3e-9107-a1eb9f508ed3" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="BriefIsWrittenToDistAndPrinted" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.BedGoesThroughBlocks" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="6d7001d0-e77a-983f-efb3-ddffb5d13061">
+      <Execution id="0e598457-ef34-4b48-8df4-a2506a2d1662" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="BedGoesThroughBlocks" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.ContractCommandsExist" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="72789215-529c-1b23-7072-aaaecba04232">
+      <Execution id="c6d3e22a-121f-45a7-bf35-ed65bdd106df" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="ContractCommandsExist" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.ApiSurfaceListsIntensityTypes" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="40a2f2f4-0f46-8486-2cf2-32a86434a1d2">
+      <Execution id="e72cf6b5-5cf4-4422-a0e5-2f24b741c964" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="ApiSurfaceListsIntensityTypes" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.ValidatorPassesAGoodModule" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="f7a98ee0-5a13-fedc-00a3-b80b4cd34c36">
+      <Execution id="846d7b99-d180-4eee-aae4-53c79ff2c241" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="ValidatorPassesAGoodModule" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core101Tests.FormatDocNamesNoAddOnFields" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="691c43f8-4157-7a4b-f518-c9d8e00e1edc">
+      <Execution id="6c071c41-b295-4648-bbad-7c324cc10261" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core101Tests" name="FormatDocNamesNoAddOnFields" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.F8OpensAndClosesThePage" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="8189d768-0623-faba-fa23-0e5200696a06">
+      <Execution id="0f9dfca0-e0bb-4c84-840d-8b0a7fb3402f" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="F8OpensAndClosesThePage" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.CoreTests.OnlyCoreWritesFlags" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="e4f9b7f8-d668-4386-0998-aaa47090245d">
+      <Execution id="7ef4c246-c298-4a49-8be9-ea87f807a475" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.CoreTests" name="OnlyCoreWritesFlags" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core101Tests.MenuPageIsOneSectionCalledLivingLegends" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="d22d40da-0faa-530d-5fb4-5e0493cfb5d0">
+      <Execution id="ad21b846-d4a1-457c-9a83-026fc87f52e7" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core101Tests" name="MenuPageIsOneSectionCalledLivingLegends" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.CoreTests.StoryFlagsArePerPlayer" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="b4ff9ae6-ceaa-56a8-7232-20885a98a62f">
+      <Execution id="721f7ebf-001b-46c3-b22c-064e128ff762" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.CoreTests" name="StoryFlagsArePerPlayer" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.SharedChangeNotifiesEveryMod" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="0da235e1-67e9-f1d3-c289-be88d813d3cc">
+      <Execution id="ffe6c28c-f990-4a73-99b5-8df33d5f0bc4" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="SharedChangeNotifiesEveryMod" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core101Tests.CoreIs101OnKiln33_4" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="352e3433-63c5-52a9-2c62-30efb7913aca">
+      <Execution id="8b217ae1-5d46-4834-b15a-3ef3c028cd77" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core101Tests" name="CoreIs101OnKiln33_4" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.WhatsNewNotesAreForThisVersion" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="92458666-fb52-65ef-f786-9e3458f02914">
+      <Execution id="410db412-31fd-48df-a256-387f331eafd8" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="WhatsNewNotesAreForThisVersion" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.CoreTests.WalkthroughSkipsMissingGateMod" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="a7ee9da8-2f18-1b1c-d8d4-fec9156413f7">
+      <Execution id="e0b7111b-862a-4305-a31a-b0ef5671e0d7" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.CoreTests" name="WalkthroughSkipsMissingGateMod" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.LinkedModFollowsShared" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="e5ff1496-7074-d358-2922-849ad4711056">
+      <Execution id="ea517d9d-f260-4cb6-a3a2-aa526dd6b456" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="LinkedModFollowsShared" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.FloatingWindowIsGoneAndMenuEntryOpensThePage" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="e98a2d49-320c-622a-f79a-c53a3c2071e7">
+      <Execution id="42ff5658-89f7-441b-a4ed-2fba31e374ba" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="FloatingWindowIsGoneAndMenuEntryOpensThePage" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.ItemsListAndSummary" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="43cf9855-3314-faa3-3d05-1f82168df21f">
+      <Execution id="9a0a88a0-50b6-4dec-88ab-17e083926c0c" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="ItemsListAndSummary" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.ContractIs12AndAcceptsOldMods" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="e94e1466-b023-1841-954f-f35e2453cf81">
+      <Execution id="64e44cc3-b3ab-40b5-bde3-2e5098c403ef" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="ContractIs12AndAcceptsOldMods" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.CoreTests.WelcomeSeenFlagIsPerPlayer" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="1e4942c8-3c47-1de9-0f05-cd57b0faf9b9">
+      <Execution id="4c431f0f-261c-4b18-b290-1c037ae43928" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.CoreTests" name="WelcomeSeenFlagIsPerPlayer" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.SetCommandAcceptsLinked" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="07fc4c2f-94e7-cf1d-8f1d-71cf42c00368">
+      <Execution id="43ea30eb-c11c-431f-b022-f37ed40142d1" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="SetCommandAcceptsLinked" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.DescribeShowsLinkedWithShared" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="faab5651-f13d-8a24-ccb3-b6f862274d70">
+      <Execution id="8bcba434-35c7-4ae0-b1f8-98736e80c93d" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="DescribeShowsLinkedWithShared" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.RecipeChecksStationsAndCounts" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="a99d6048-d933-0056-593b-9a3ea3ecb48f">
+      <Execution id="14b0d665-abd3-412c-9e43-3c7887c3f44d" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="RecipeChecksStationsAndCounts" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.SharedStepIsPerWorldAndCopiedOnce" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="b0f5ac4d-b4dd-58cb-44b4-d77db186b0ee">
+      <Execution id="29a182e2-144e-4817-9e3a-86655240b27f" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="SharedStepIsPerWorldAndCopiedOnce" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core101Tests.WelcomeSeenMarkIsSentToItsPlayer" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="cf21693f-84a1-6230-0ab5-c3b65de95fe4">
+      <Execution id="c8c0a2ec-5b82-45df-ad3d-578d4ec3244b" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core101Tests" name="WelcomeSeenMarkIsSentToItsPlayer" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core103Tests.TextListRefusesBadName" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="94d09c38-706d-0909-240c-d29f528710c1">
+      <Execution id="6e5c16e0-7935-4922-a62d-b0bf0c5b2f6f" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core103Tests" name="TextListRefusesBadName" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.ItemSpecGoesToKilnUnchanged" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="3bec420a-4e83-6d61-8fc6-c355ead878fb">
+      <Execution id="fd291371-47c8-4894-84a0-95ab4f446736" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="ItemSpecGoesToKilnUnchanged" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core103Tests.ContractIs11AndAcceptsOldMods" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="183d6aaf-5232-e633-f62b-0391f7955e35">
+      <Execution id="b060f860-2733-4032-9f2e-b60d602e596f" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core103Tests" name="ContractIs11AndAcceptsOldMods" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.ContractIs13WithItems" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="c8fe4176-4934-1bab-366f-2f2a7d945c06">
+      <Execution id="c9ce2cfd-8798-421f-8f7a-f2c024008450" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="ContractIs13WithItems" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core103Tests.ChoiceRefusesUnknownState" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="daee9a23-4834-7c7b-0c79-062caa51b725">
+      <Execution id="b5ab8ace-84b6-4084-a716-fa15e2032b4a" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core103Tests" name="ChoiceRefusesUnknownState" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core103Tests.NumberRefusesOutOfRange" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="267bc7c7-37a6-8cbf-d160-68908e1a2f8b">
+      <Execution id="b77df002-6c27-4efc-b573-7b7f9f296d93" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core103Tests" name="NumberRefusesOutOfRange" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.KilnRefusalIsRecorded" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="3d948b09-51c5-1cf2-8a60-19cd746b1a0a">
+      <Execution id="51d3af66-0abb-4d23-8901-9b5a3ca4be78" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="KilnRefusalIsRecorded" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.ValidatorRefusesANewerContract" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="5a6a3285-e777-15fc-c764-654d13fdca51">
+      <Execution id="6f1d61f6-6715-4078-a3b4-f11af3a522b9" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="ValidatorRefusesANewerContract" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.TooNewContractStaysOffWithOneNotice" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="d47e7334-e659-5bd3-c24b-34576511f0c9">
+      <Execution id="9472c13c-e7c6-4026-a422-a268b04d0537" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="TooNewContractStaysOffWithOneNotice" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.ItemCommandsAreThere" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="82238deb-9434-20a8-d406-ead2d239d5e3">
+      <Execution id="cbb8d070-5497-42cc-991e-46f622c16d6c" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="ItemCommandsAreThere" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.ValidatorFindsDuplicateIds" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="a2c7cc79-3952-b1ea-eed1-366f55b0efe4">
+      <Execution id="72d4fbd5-c04d-4f4f-8b8b-568899fd7a30" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="ValidatorFindsDuplicateIds" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.ContractIsOnePointZero" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="6a9723ee-7790-6ac3-4d30-a0a417d839fc">
+      <Execution id="e178762c-0394-4c74-9f02-c80ebd194fb5" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="ContractIsOnePointZero" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.RegisterRefusesBadItems" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="63eb7445-d709-c149-c5f7-4f9cd3ed55a4">
+      <Execution id="8caadeee-cda4-4fd9-befe-bc42ee820d5f" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="RegisterRefusesBadItems" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.WelcomeResetOpensItForTheHost" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="10a384f2-0a37-0961-627a-56dd7b67a48b">
+      <Execution id="7b18fac9-116f-42cc-b872-cd5387b118f0" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="WelcomeResetOpensItForTheHost" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.DocsDescribeItems" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="b57e6414-d893-abb1-66bb-df6c5e5201b5">
+      <Execution id="c1e21beb-994e-4701-ad00-c4eb585bf172" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="DocsDescribeItems" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core103Tests.SettingsOffOnExistingWorld" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="3faac493-f1cf-8613-5b1b-bba4ae9bbf93">
+      <Execution id="ed489751-a61a-4c70-9842-8b209b181f4b" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core103Tests" name="SettingsOffOnExistingWorld" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.CoreTests.IntensityDefaultsOffAndHasFourSteps" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="8636069f-91f1-7723-06b7-3f47f792616b">
+      <Execution id="67d02558-8bd9-43c3-85f1-7b03c770e435" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.CoreTests" name="IntensityDefaultsOffAndHasFourSteps" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.WhatsNewShowsOncePerVersion" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="3b0c162f-4e26-9589-172a-68f3c6bbfd20">
+      <Execution id="f78eadb6-2522-47f6-8612-525dd208c550" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="WhatsNewShowsOncePerVersion" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.PageAndWelcomeText" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="adff2f63-b3c6-bbd4-c4f3-171c1fd7228d">
+      <Execution id="904da0db-e3d5-4449-ac64-c8175b2b01c7" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="PageAndWelcomeText" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core101Tests.JoinedPlayersGetNoNotice" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="1c665656-645f-4fa7-58c1-9f0caf3079f6">
+      <Execution id="89715303-a3fd-4b89-aece-1ff8285e8ac7" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core101Tests" name="JoinedPlayersGetNoNotice" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core103Tests.RegistersAllFourKinds" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="b6bb3f2b-5772-5e8c-042d-dc3850b6e040">
+      <Execution id="78db7aff-ad41-47fb-9881-e2802d641bae" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core103Tests" name="RegistersAllFourKinds" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.CoreIs102OnKiln33_4" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="194affd2-6afa-6a81-27cd-6bec85fb2dfa">
+      <Execution id="04e282e2-7ca9-40d0-8c50-19ae9a64f093" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="CoreIs102OnKiln33_4" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.ApiSurfaceListsItemTypes" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="0d852b5f-2145-5da9-04fb-09df8788fe29">
+      <Execution id="618b0ba6-6d06-40e0-b0b8-bea88ffe8a0c" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="ApiSurfaceListsItemTypes" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.RegisterSendsItemAndLogsId" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="e8c3c0ab-03b9-98ab-852b-dd64b308be8d">
+      <Execution id="90fec702-9a9a-4be4-9cb2-8d24c16ffea3" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="RegisterSendsItemAndLogsId" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core101Tests.JoinedPlayerSeesSettingsReadOnly" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="6ea8a349-6119-8f40-2ed2-307f9b802d8a">
+      <Execution id="475bb3ea-064e-4ad5-9320-9f24bb7c534d" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core101Tests" name="JoinedPlayerSeesSettingsReadOnly" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core103Tests.OldSwitchRegisterStillWorks" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="77308766-628d-7b8b-2564-c5c3ffaeef74">
+      <Execution id="6ce3bee5-78b4-4908-bf72-a3c17f0bb46f" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core103Tests" name="OldSwitchRegisterStillWorks" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.RecipeWaitsForItsModsSwitch" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="cd262f2b-3672-ab82-6608-7e1ca362241c">
+      <Execution id="0d31cd3b-7b66-4690-9545-2ed408169f75" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="RecipeWaitsForItsModsSwitch" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core104Tests.IntensityCommandListsAndSets" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="12b59b64-0b14-5348-9e79-b67ce140506f">
+      <Execution id="0efd9065-71fe-4f7a-b20f-397cedea3756" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core104Tests" name="IntensityCommandListsAndSets" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.ManifestSchemaHasTheAgreedFields" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="0ccc3f20-4d21-4eb3-21f2-63e4c39045b1">
+      <Execution id="8927e1a4-964e-4b5f-a993-d08fca115028" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="ManifestSchemaHasTheAgreedFields" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.ValidatorWantsCore110ForContract13" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="932b85c4-7cd7-13b0-7c3c-bb1ec071ddc6">
+      <Execution id="18329bc8-e984-4325-8266-fe2d907a500f" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="ValidatorWantsCore110ForContract13" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core110Tests.GuidAndNameAreOneItemEach" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="6c7b37f7-e4dc-2e09-403f-27df8367b0f7">
+      <Execution id="f78487af-c9a5-4b1e-80af-a6689454cd32" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core110Tests" name="GuidAndNameAreOneItemEach" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.ValidatorChecksComesAfter" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="d6acdae3-3266-637d-636a-2bf261262b4d">
+      <Execution id="710bf1c0-c1e9-4005-a9a6-80cc0424e01e" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="ValidatorChecksComesAfter" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.Core102Tests.ApiSurfaceMatchesTheBuiltCore" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="2d290ef8-8d8b-386b-63fb-897426a6dea2">
+      <Execution id="bee1afb6-069b-41c1-aa67-c991be8eac37" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.Core102Tests" name="ApiSurfaceMatchesTheBuiltCore" />
+    </UnitTest>
+    <UnitTest name="LivingLegends.Tests.CoreTests.SwitchesStartOffOnExistingWorld" storage="c:\dev\enshrouded\_worktrees\livinglegends-items\core\.tests\livinglegends.tests\bin\debug\net10.0\livinglegends.tests.dll" id="f5e1eb3d-4965-7b02-1624-2be13e589be1">
+      <Execution id="0864dd54-f760-480a-b5a1-ed3531edc41f" />
+      <TestMethod codeBase="C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\bin\Debug\net10.0\LivingLegends.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="LivingLegends.Tests.CoreTests" name="SwitchesStartOffOnExistingWorld" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="cd262f2b-3672-ab82-6608-7e1ca362241c" executionId="0d31cd3b-7b66-4690-9545-2ed408169f75" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="92458666-fb52-65ef-f786-9e3458f02914" executionId="410db412-31fd-48df-a256-387f331eafd8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ea8a349-6119-8f40-2ed2-307f9b802d8a" executionId="475bb3ea-064e-4ad5-9320-9f24bb7c534d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b8a80995-2a2a-c02e-cf20-03c27ef226a1" executionId="a71133d3-3430-4de8-9dcc-7c82470e7a63" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="12b59b64-0b14-5348-9e79-b67ce140506f" executionId="0efd9065-71fe-4f7a-b20f-397cedea3756" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1f1454e9-8eba-1c7d-a7be-7d3a80116af8" executionId="fcf259bd-b76f-422c-8dfb-7876e376bacd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1e4942c8-3c47-1de9-0f05-cd57b0faf9b9" executionId="4c431f0f-261c-4b18-b290-1c037ae43928" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e98a2d49-320c-622a-f79a-c53a3c2071e7" executionId="42ff5658-89f7-441b-a4ed-2fba31e374ba" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="40a2f2f4-0f46-8486-2cf2-32a86434a1d2" executionId="e72cf6b5-5cf4-4422-a0e5-2f24b741c964" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0ccc3f20-4d21-4eb3-21f2-63e4c39045b1" executionId="8927e1a4-964e-4b5f-a993-d08fca115028" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f7a98ee0-5a13-fedc-00a3-b80b4cd34c36" executionId="846d7b99-d180-4eee-aae4-53c79ff2c241" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a99d6048-d933-0056-593b-9a3ea3ecb48f" executionId="14b0d665-abd3-412c-9e43-3c7887c3f44d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="183d6aaf-5232-e633-f62b-0391f7955e35" executionId="b060f860-2733-4032-9f2e-b60d602e596f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2d290ef8-8d8b-386b-63fb-897426a6dea2" executionId="bee1afb6-069b-41c1-aa67-c991be8eac37" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="100c3734-f82a-5d59-bb5c-25f8aec5cedd" executionId="9176fa9e-effc-4f8d-8175-f964e5f9f88c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b4ff9ae6-ceaa-56a8-7232-20885a98a62f" executionId="721f7ebf-001b-46c3-b22c-064e128ff762" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cf21693f-84a1-6230-0ab5-c3b65de95fe4" executionId="c8c0a2ec-5b82-45df-ad3d-578d4ec3244b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dca461dc-8a87-1b76-24a0-fe043895205c" executionId="3a03b7a8-0d37-4872-9c74-13715f6500a2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="43cf9855-3314-faa3-3d05-1f82168df21f" executionId="9a0a88a0-50b6-4dec-88ab-17e083926c0c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="72789215-529c-1b23-7072-aaaecba04232" executionId="c6d3e22a-121f-45a7-bf35-ed65bdd106df" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="daee9a23-4834-7c7b-0c79-062caa51b725" executionId="b5ab8ace-84b6-4084-a716-fa15e2032b4a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="194affd2-6afa-6a81-27cd-6bec85fb2dfa" executionId="04e282e2-7ca9-40d0-8c50-19ae9a64f093" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fb3369c6-e51c-2bd8-0e28-30dbefa59c98" executionId="008e03bc-29f0-4d40-b034-27e26955ea7b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1c665656-645f-4fa7-58c1-9f0caf3079f6" executionId="89715303-a3fd-4b89-aece-1ff8285e8ac7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a2c7cc79-3952-b1ea-eed1-366f55b0efe4" executionId="72d4fbd5-c04d-4f4f-8b8b-568899fd7a30" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3d948b09-51c5-1cf2-8a60-19cd746b1a0a" executionId="51d3af66-0abb-4d23-8901-9b5a3ca4be78" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b57e6414-d893-abb1-66bb-df6c5e5201b5" executionId="c1e21beb-994e-4701-ad00-c4eb585bf172" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3faac493-f1cf-8613-5b1b-bba4ae9bbf93" executionId="ed489751-a61a-4c70-9842-8b209b181f4b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="32eb5856-6c5f-9135-7889-89d69101b7ea" executionId="0913801c-22c5-4836-bab6-ff5c1016ed79" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="adff2f63-b3c6-bbd4-c4f3-171c1fd7228d" executionId="904da0db-e3d5-4449-ac64-c8175b2b01c7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5a6a3285-e777-15fc-c764-654d13fdca51" executionId="6f1d61f6-6715-4078-a3b4-f11af3a522b9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e26cdb22-4b27-97e4-7a1b-86ff7da12354" executionId="b6881951-9275-48b8-8011-2466d5e8d91a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6c7b37f7-e4dc-2e09-403f-27df8367b0f7" executionId="f78487af-c9a5-4b1e-80af-a6689454cd32" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8636069f-91f1-7723-06b7-3f47f792616b" executionId="67d02558-8bd9-43c3-85f1-7b03c770e435" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="07fc4c2f-94e7-cf1d-8f1d-71cf42c00368" executionId="43ea30eb-c11c-431f-b022-f37ed40142d1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b6bb3f2b-5772-5e8c-042d-dc3850b6e040" executionId="78db7aff-ad41-47fb-9881-e2802d641bae" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="352e3433-63c5-52a9-2c62-30efb7913aca" executionId="8b217ae1-5d46-4834-b15a-3ef3c028cd77" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="82238deb-9434-20a8-d406-ead2d239d5e3" executionId="cbb8d070-5497-42cc-991e-46f622c16d6c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="10a384f2-0a37-0961-627a-56dd7b67a48b" executionId="7b18fac9-116f-42cc-b872-cd5387b118f0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e4f9b7f8-d668-4386-0998-aaa47090245d" executionId="7ef4c246-c298-4a49-8be9-ea87f807a475" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a7ee9da8-2f18-1b1c-d8d4-fec9156413f7" executionId="e0b7111b-862a-4305-a31a-b0ef5671e0d7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f5e1eb3d-4965-7b02-1624-2be13e589be1" executionId="0864dd54-f760-480a-b5a1-ed3531edc41f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e41ab9f6-3f28-2859-7e3f-41b5bdb270d8" executionId="62f7fe71-940a-4c26-8ea9-bd26231ee060" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8cc706fb-a2d0-bdfc-17f7-f8d3134568f3" executionId="eadc1ed0-ccb7-495b-aeb0-28a7e77d585f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="94d09c38-706d-0909-240c-d29f528710c1" executionId="6e5c16e0-7935-4922-a62d-b0bf0c5b2f6f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3bec420a-4e83-6d61-8fc6-c355ead878fb" executionId="fd291371-47c8-4894-84a0-95ab4f446736" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0da235e1-67e9-f1d3-c289-be88d813d3cc" executionId="ffe6c28c-f990-4a73-99b5-8df33d5f0bc4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="de6d52c8-4db7-f166-a825-2842d1ea41c8" executionId="07cfb48e-bd6f-4f28-9b08-7e76643b43b9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3b0c162f-4e26-9589-172a-68f3c6bbfd20" executionId="f78eadb6-2522-47f6-8612-525dd208c550" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6a9723ee-7790-6ac3-4d30-a0a417d839fc" executionId="e178762c-0394-4c74-9f02-c80ebd194fb5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="691c43f8-4157-7a4b-f518-c9d8e00e1edc" executionId="6c071c41-b295-4648-bbad-7c324cc10261" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e5ff1496-7074-d358-2922-849ad4711056" executionId="ea517d9d-f260-4cb6-a3a2-aa526dd6b456" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d059b28f-1495-b82e-ec2b-662f0656812f" executionId="eb4ccecf-cd59-4a02-b8ac-8a24fb5cb46f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d6acdae3-3266-637d-636a-2bf261262b4d" executionId="710bf1c0-c1e9-4005-a9a6-80cc0424e01e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="63eb7445-d709-c149-c5f7-4f9cd3ed55a4" executionId="8caadeee-cda4-4fd9-befe-bc42ee820d5f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e8c3c0ab-03b9-98ab-852b-dd64b308be8d" executionId="90fec702-9a9a-4be4-9cb2-8d24c16ffea3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8189d768-0623-faba-fa23-0e5200696a06" executionId="0f9dfca0-e0bb-4c84-840d-8b0a7fb3402f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="72e35ad0-e389-0214-29cb-2d73c9bcaa33" executionId="f37e5da4-72f6-4c3e-9107-a1eb9f508ed3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="267bc7c7-37a6-8cbf-d160-68908e1a2f8b" executionId="b77df002-6c27-4efc-b573-7b7f9f296d93" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="252a6bc5-ef03-40da-4c40-19654b1ccefc" executionId="7dc0d48b-41ec-4841-ba6f-3b8314aed339" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e94e1466-b023-1841-954f-f35e2453cf81" executionId="64e44cc3-b3ab-40b5-bde3-2e5098c403ef" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d99bc898-bc9a-d16d-dc59-fd5763806739" executionId="03d4b80f-4b07-4136-8a8d-260c6f825b71" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a5315a07-3290-cfc8-8f11-5e64548166b6" executionId="fc82dde4-de8a-4094-ab22-126bbdd8713c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b0f5ac4d-b4dd-58cb-44b4-d77db186b0ee" executionId="29a182e2-144e-4817-9e3a-86655240b27f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0d0f6500-077d-932f-ea1e-29aeb3c528a2" executionId="ffec7dc1-0197-4743-a4d2-74f4dea9b2a5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d8d11489-4b9e-e92e-cd80-471f1cbd683d" executionId="1904b464-3810-49d2-b4a3-abc4b04bc2f2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3fe575b8-cd5f-d2e7-0931-60b34463787f" executionId="4a16cf47-34e2-4329-b117-31cb5a575a3a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="932b85c4-7cd7-13b0-7c3c-bb1ec071ddc6" executionId="18329bc8-e984-4325-8266-fe2d907a500f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="77308766-628d-7b8b-2564-c5c3ffaeef74" executionId="6ce3bee5-78b4-4908-bf72-a3c17f0bb46f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9a80c6b4-016c-7ba4-1667-59889608cf95" executionId="5ff11f28-9199-40e7-9c16-5ef5352ce797" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d22d40da-0faa-530d-5fb4-5e0493cfb5d0" executionId="ad21b846-d4a1-457c-9a83-026fc87f52e7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c8fe4176-4934-1bab-366f-2f2a7d945c06" executionId="c9ce2cfd-8798-421f-8f7a-f2c024008450" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0d852b5f-2145-5da9-04fb-09df8788fe29" executionId="618b0ba6-6d06-40e0-b0b8-bea88ffe8a0c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f8e7d360-a683-41a0-79ca-0c3c1a3f10bf" executionId="3634c9e3-4be7-4747-b815-1075e0b37583" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8274c8b4-e401-a15f-9074-794670d5f74e" executionId="c6778035-f8a8-4f7e-a0bd-9ef05a5971b1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6d7001d0-e77a-983f-efb3-ddffb5d13061" executionId="0e598457-ef34-4b48-8df4-a2506a2d1662" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="faab5651-f13d-8a24-ccb3-b6f862274d70" executionId="8bcba434-35c7-4ae0-b1f8-98736e80c93d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d0cb1e13-6383-160d-70c5-8205c37dad28" executionId="8f7c8ad0-53c9-46da-a2fd-e8b41e1e52b8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d47e7334-e659-5bd3-c24b-34576511f0c9" executionId="9472c13c-e7c6-4026-a422-a268b04d0537" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="79" executed="79" passed="61" failed="18" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.53]   Discovering: LivingLegends.Tests&#xD;
+[xUnit.net 00:00:00.73]   Discovered:  LivingLegends.Tests&#xD;
+[xUnit.net 00:00:00.91]   Starting:    LivingLegends.Tests&#xD;
+[xUnit.net 00:00:01.27]       Assert.StartsWith() Failure: String start does not match&#xD;
+[xUnit.net 00:00:01.27]       String:         "# Living Legends integration contract 1.2\r\n\r\nWhat "···&#xD;
+[xUnit.net 00:00:01.27]       Expected start: "# Living Legends integration contract 1.3"&#xD;
+[xUnit.net 00:00:01.27]       Stack Trace:&#xD;
+[xUnit.net 00:00:01.27]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(461,0): at LivingLegends.Tests.Core110Tests.DocsDescribeItems()&#xD;
+[xUnit.net 00:00:01.27]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:01.28]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:01.28]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:01.28]       Expected: null&#xD;
+[xUnit.net 00:00:01.28]       Actual:   "missing: C:\\Dev\\Enshrouded\\_worktrees\\_toolcha"···&#xD;
+[xUnit.net 00:00:01.28]       Stack Trace:&#xD;
+[xUnit.net 00:00:01.28]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:01.28]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core104Tests.cs(336,0): at LivingLegends.Tests.Core104Tests.DocsDescribeLinked()&#xD;
+[xUnit.net 00:00:01.28]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:01.28]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.01]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.01]       Expected: null&#xD;
+[xUnit.net 00:00:02.01]       Actual:   "missing: type LivingLegends.Api.ItemSpec"&#xD;
+[xUnit.net 00:00:02.01]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(26,0): at LivingLegends.Tests.CoreShape.TypeNamed(String fullName)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(25,0): at LivingLegends.Tests.Core110Tests.get_ItemSpecType()&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(43,0): at LivingLegends.Tests.Core110Tests.Item(String name, Guid guid, String looksLike, String shown, String icon)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(138,0): at LivingLegends.Tests.Core110Tests.ItemSpecGoesToKilnUnchanged()&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.01]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.01]       Expected: null&#xD;
+[xUnit.net 00:00:02.01]       Actual:   "missing: type LivingLegends.Api.BedSpec"&#xD;
+[xUnit.net 00:00:02.01]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(26,0): at LivingLegends.Tests.CoreShape.TypeNamed(String fullName)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(27,0): at LivingLegends.Tests.Core110Tests.get_BedSpecType()&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(86,0): at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(374,0): at LivingLegends.Tests.Core110Tests.GiveParsesModItemsAndGameItems()&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.01]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.01]       Expected: null&#xD;
+[xUnit.net 00:00:02.01]       Actual:   "missing: type LivingLegends.Api.BedSpec"&#xD;
+[xUnit.net 00:00:02.01]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(26,0): at LivingLegends.Tests.CoreShape.TypeNamed(String fullName)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(27,0): at LivingLegends.Tests.Core110Tests.get_BedSpecType()&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(86,0): at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(196,0): at LivingLegends.Tests.Core110Tests.GuidAndNameAreOneItemEach()&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.01]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.01]       Expected: null&#xD;
+[xUnit.net 00:00:02.01]       Actual:   "missing: type LivingLegends.Api.BedSpec"&#xD;
+[xUnit.net 00:00:02.01]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(26,0): at LivingLegends.Tests.CoreShape.TypeNamed(String fullName)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(27,0): at LivingLegends.Tests.Core110Tests.get_BedSpecType()&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(86,0): at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(332,0): at LivingLegends.Tests.Core110Tests.BedGoesThroughBlocks()&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.01]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.01]       Expected: null&#xD;
+[xUnit.net 00:00:02.01]       Actual:   "missing: type LivingLegends.Api.BedSpec"&#xD;
+[xUnit.net 00:00:02.01]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(26,0): at LivingLegends.Tests.CoreShape.TypeNamed(String fullName)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(27,0): at LivingLegends.Tests.Core110Tests.get_BedSpecType()&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(86,0): at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(353,0): at LivingLegends.Tests.Core110Tests.ItemsListAndSummary()&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.01]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.01]       Expected: null&#xD;
+[xUnit.net 00:00:02.01]       Actual:   "missing: type LivingLegends.Api.BedSpec"&#xD;
+[xUnit.net 00:00:02.01]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(26,0): at LivingLegends.Tests.CoreShape.TypeNamed(String fullName)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(27,0): at LivingLegends.Tests.Core110Tests.get_BedSpecType()&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(86,0): at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(172,0): at LivingLegends.Tests.Core110Tests.RegisterRefusesBadItems()&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.01]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.01]       Expected: null&#xD;
+[xUnit.net 00:00:02.01]       Actual:   "missing: type LivingLegends.Api.BedSpec"&#xD;
+[xUnit.net 00:00:02.01]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(26,0): at LivingLegends.Tests.CoreShape.TypeNamed(String fullName)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(27,0): at LivingLegends.Tests.Core110Tests.get_BedSpecType()&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(86,0): at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln)&#xD;
+[xUnit.net 00:00:02.01]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(244,0): at LivingLegends.Tests.Core110Tests.ReleasedGuidKeepsItsKilnId()&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.01]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.02]       Assert.Contains() Failure: Filter not matched in collection&#xD;
+[xUnit.net 00:00:02.02]       Collection: ["legends.module.json: contract: expected a contract"···]&#xD;
+[xUnit.net 00:00:02.02]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(488,0): at LivingLegends.Tests.Core110Tests.ValidatorWantsCore110ForContract13()&#xD;
+[xUnit.net 00:00:02.02]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.02]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.02]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.02]       Expected: null&#xD;
+[xUnit.net 00:00:02.02]       Actual:   "missing: type LivingLegends.Api.BedSpec"&#xD;
+[xUnit.net 00:00:02.02]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(26,0): at LivingLegends.Tests.CoreShape.TypeNamed(String fullName)&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(27,0): at LivingLegends.Tests.Core110Tests.get_BedSpecType()&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(86,0): at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln)&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(216,0): at LivingLegends.Tests.Core110Tests.KilnRefusalIsRecorded()&#xD;
+[xUnit.net 00:00:02.02]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.02]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.02]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.02]       Expected: null&#xD;
+[xUnit.net 00:00:02.02]       Actual:   "missing: proof/LegendsItemsProof (the test-only mo"···&#xD;
+[xUnit.net 00:00:02.02]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(501,0): at LivingLegends.Tests.Core110Tests.ProofModIsThere()&#xD;
+[xUnit.net 00:00:02.02]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.02]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.02]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.02]       Expected: null&#xD;
+[xUnit.net 00:00:02.02]       Actual:   "missing: type LivingLegends.Api.BedSpec"&#xD;
+[xUnit.net 00:00:02.02]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(26,0): at LivingLegends.Tests.CoreShape.TypeNamed(String fullName)&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(27,0): at LivingLegends.Tests.Core110Tests.get_BedSpecType()&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(86,0): at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln)&#xD;
+[xUnit.net 00:00:02.02]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(268,0): at LivingLegends.Tests.Core110Tests.RecipeChecksStationsAndCounts()&#xD;
+[xUnit.net 00:00:02.02]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.02]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.20]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.20]       Expected: null&#xD;
+[xUnit.net 00:00:02.20]       Actual:   "missing: command \"legends items\""&#xD;
+[xUnit.net 00:00:02.20]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape102.cs(44,0): at LivingLegends.Tests.CoreShape102.Command(String text)&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(410,0): at LivingLegends.Tests.Core110Tests.ItemCommandsAreThere()&#xD;
+[xUnit.net 00:00:02.20]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.20]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.20]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.20]       Expected: null&#xD;
+[xUnit.net 00:00:02.20]       Actual:   "missing: type LivingLegends.Api.BedSpec"&#xD;
+[xUnit.net 00:00:02.20]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(26,0): at LivingLegends.Tests.CoreShape.TypeNamed(String fullName)&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(27,0): at LivingLegends.Tests.Core110Tests.get_BedSpecType()&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(86,0): at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln)&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(153,0): at LivingLegends.Tests.Core110Tests.RegisterSendsItemAndLogsId()&#xD;
+[xUnit.net 00:00:02.20]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.20]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.20]       Assert.Null() Failure: Value is not null&#xD;
+[xUnit.net 00:00:02.20]       Expected: null&#xD;
+[xUnit.net 00:00:02.20]       Actual:   "missing: type LivingLegends.Api.BedSpec"&#xD;
+[xUnit.net 00:00:02.20]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(19,0): at LivingLegends.Tests.CoreShape.Missing(String what)&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\CoreShape.cs(26,0): at LivingLegends.Tests.CoreShape.TypeNamed(String fullName)&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(27,0): at LivingLegends.Tests.Core110Tests.get_BedSpecType()&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(86,0): at LivingLegends.Tests.Core110Tests.Pipeline(FakeKiln kiln)&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(304,0): at LivingLegends.Tests.Core110Tests.RecipeWaitsForItsModsSwitch()&#xD;
+[xUnit.net 00:00:02.20]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.20]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.20]       Assert.Contains() Failure: Sub-string not found&#xD;
+[xUnit.net 00:00:02.20]       String:    "{\r\n  "contract": "1.2",\r\n  "types": [\r\n    {\r\n    "···&#xD;
+[xUnit.net 00:00:02.20]       Not found: ""contract": "1.3""&#xD;
+[xUnit.net 00:00:02.20]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.20]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(451,0): at LivingLegends.Tests.Core110Tests.ApiSurfaceListsItemTypes()&#xD;
+[xUnit.net 00:00:02.20]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.20]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.20]       Assert.Equal() Failure: Values differ&#xD;
+[xUnit.net 00:00:02.20]       Expected: 1.3&#xD;
+[xUnit.net 00:00:02.20]       Actual:   1.2&#xD;
+[xUnit.net 00:00:02.20]       Stack Trace:&#xD;
+[xUnit.net 00:00:02.21]         C:\Dev\Enshrouded\_worktrees\LivingLegends-items\core\.tests\LivingLegends.Tests\Core110Tests.cs(431,0): at LivingLegends.Tests.Core110Tests.ContractIs13WithItems()&#xD;
+[xUnit.net 00:00:02.21]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)&#xD;
+[xUnit.net 00:00:02.21]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)&#xD;
+[xUnit.net 00:00:02.27]   Finished:    LivingLegends.Tests&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:27.8799371-05:00">
+        <Text>[xUnit.net 00:00:01.27]     LivingLegends.Tests.Core110Tests.DocsDescribeItems [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:27.8821557-05:00">
+        <Text>[xUnit.net 00:00:01.28]     LivingLegends.Tests.Core104Tests.DocsDescribeLinked [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.6128991-05:00">
+        <Text>[xUnit.net 00:00:02.01]     LivingLegends.Tests.Core110Tests.ItemSpecGoesToKilnUnchanged [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.6142019-05:00">
+        <Text>[xUnit.net 00:00:02.01]     LivingLegends.Tests.Core110Tests.GiveParsesModItemsAndGameItems [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.6147853-05:00">
+        <Text>[xUnit.net 00:00:02.01]     LivingLegends.Tests.Core110Tests.GuidAndNameAreOneItemEach [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.6154416-05:00">
+        <Text>[xUnit.net 00:00:02.01]     LivingLegends.Tests.Core110Tests.BedGoesThroughBlocks [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.6200686-05:00">
+        <Text>[xUnit.net 00:00:02.01]     LivingLegends.Tests.Core110Tests.ItemsListAndSummary [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.6200882-05:00">
+        <Text>[xUnit.net 00:00:02.01]     LivingLegends.Tests.Core110Tests.RegisterRefusesBadItems [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.6201087-05:00">
+        <Text>[xUnit.net 00:00:02.01]     LivingLegends.Tests.Core110Tests.ReleasedGuidKeepsItsKilnId [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.6261654-05:00">
+        <Text>[xUnit.net 00:00:02.02]     LivingLegends.Tests.Core110Tests.ValidatorWantsCore110ForContract13 [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.6268793-05:00">
+        <Text>[xUnit.net 00:00:02.02]     LivingLegends.Tests.Core110Tests.KilnRefusalIsRecorded [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.6277558-05:00">
+        <Text>[xUnit.net 00:00:02.02]     LivingLegends.Tests.Core110Tests.ProofModIsThere [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.6289980-05:00">
+        <Text>[xUnit.net 00:00:02.02]     LivingLegends.Tests.Core110Tests.RecipeChecksStationsAndCounts [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.8060296-05:00">
+        <Text>[xUnit.net 00:00:02.20]     LivingLegends.Tests.Core110Tests.ItemCommandsAreThere [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.8077687-05:00">
+        <Text>[xUnit.net 00:00:02.20]     LivingLegends.Tests.Core110Tests.RegisterSendsItemAndLogsId [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.8113666-05:00">
+        <Text>[xUnit.net 00:00:02.20]     LivingLegends.Tests.Core110Tests.RecipeWaitsForItsModsSwitch [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.8113975-05:00">
+        <Text>[xUnit.net 00:00:02.20]     LivingLegends.Tests.Core110Tests.ApiSurfaceListsItemTypes [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="JIRAH" outcome="Error" timestamp="2026-12-19T20:36:28.8114253-05:00">
+        <Text>[xUnit.net 00:00:02.20]     LivingLegends.Tests.Core110Tests.ContractIs13WithItems [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>
