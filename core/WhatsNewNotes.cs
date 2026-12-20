@@ -3,13 +3,14 @@ namespace LivingLegends;
 // The "What's new in Living Legends" window's text. Rewrite both with each core version: players see it once per version.
 public static class WhatsNewNotes
 {
-    public const string Version = "1.0.3";
+    public const string Version = "1.0.4";
 
     public static IReadOnlyList<string> Lines { get; } =
     [
-        "The Living Legends page (F8) can now show a Living mod's dropdowns, numbers and lists, not only tick boxes.",
-        "The welcome can show a mod's settings right under its step; changing one there changes it on the page too.",
-        "A value that doesn't fit is turned away and the old one stays. kiln.log says why.",
-        "For mod makers: integration contract 1.1 adds choice, number and text-list settings, and `legends set`.",
+        "Each Living mod can now have its own Intensity on the Living Legends page (F8): Linked, Gentle, Normal or Harsh.",
+        "A mod set to Linked follows the shared intensity at the top of the page. Link every mod links them all at once.",
+        "The shared intensity is kept per world now. Each world takes your old setting the first time it opens.",
+        "Off is gone from the intensity: each mod has its own switch for that. A saved Off reads as Normal.",
+        "For mod makers: integration contract 1.2 adds Setting.Intensity, Legends.IntensityOf and Legends.IntensityChanged.",
     ];
 }
