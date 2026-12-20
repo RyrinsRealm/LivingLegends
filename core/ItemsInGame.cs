@@ -48,9 +48,14 @@ public sealed partial class LivingLegendsMod
         }
     }
 
-    static uint SendRecipe(RecipeDefinition recipe)
+    uint SendRecipe(RecipeDefinition recipe)
     {
-        try { return NewContent.Register(recipe).Id; }
+        try
+        {
+            var theirs = NewContent.Definitions().FirstOrDefault(d => d.Guid == recipe.Guid && !d.IsPlaceholder && d.Mod is { } m && m != Id);
+            if (theirs is not null) throw new ArgumentException($"GUID {recipe.Guid} is already {theirs.Mod}'s {theirs.Name} in Kiln");
+            return NewContent.Register(recipe).Id;
+        }
         catch (KilnUnavailableException ex)
         {
             throw new NotSupportedException(ex.Message, ex);
