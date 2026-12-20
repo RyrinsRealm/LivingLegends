@@ -5,11 +5,11 @@ using LivingLegends.Api;
 
 namespace LivingLegends;
 
-// What the page shows, built on the tick thread and only read by the render thread. ReadOnly is the line a joined
-// player sees instead of controls (OptionsAccess).
+// What the page shows, built on the tick thread and only read by the render thread. Intensity is the shared step, never
+// Off. ReadOnly is the line a joined player sees instead of controls (OptionsAccess).
 sealed record OptionsView(Intensity Intensity, bool Lines, bool WhatsNew, IReadOnlyList<PageView> Pages, string Saved, string? ReadOnly);
 sealed record PageView(string ModId, string Title, IReadOnlyList<SettingView> Settings);
-// One add-on setting as text ("on", "harsh", "2.5", "latte, mocha"). Text is null when its mod gave core no way to read
+// One add-on setting as text ("on", "harsh", "2.5", "latte, mocha", "Linked"). Text is null when its mod gave core no way to read
 // it or the read failed; Writable is false when the mod changes it only in its own settings.
 sealed record SettingView(string Name, string Kind, string? Text, bool Writable, IReadOnlyList<string> States, double Min, double Max,
     double Step);
@@ -50,7 +50,8 @@ sealed class OptionsWindow
         },
     };
 
-    static readonly string[] Steps = Enum.GetNames<Intensity>();
+    // Off is no step since 1.0.4: each mod turns off with its own switch.
+    static readonly string[] Steps = [nameof(Intensity.Gentle), nameof(Intensity.Normal), nameof(Intensity.Harsh)];
 
     // Kiln's text field holds about this much UTF-8; a coffee list is far shorter.
     const int ListBytes = 1024;
@@ -140,13 +141,9 @@ sealed class OptionsWindow
         ui.TextDisabled("Everything starts off. Turn on what you want; changes apply at once.");
         ui.Spacing();
 
-        var step = (int)v.Intensity;
-        if (ui.Combo("Intensity", ref step, Steps))
-        {
-            var picked = (Intensity)step;
-            Post(v with { Intensity = picked }, () => mod.SetIntensity(picked));
-        }
-        ui.TextDisabled("One setting for every Living mod. Each mod decides what Gentle, Normal and Harsh mean for it.");
+        DrawSharedIntensity(ui, v);
+        ui.TextDisabled("Mods set to Linked follow this. Each mod decides what Gentle, Normal and Harsh mean for it.");
+        if (ui.Button("Link every mod")) changes.Enqueue(mod.LinkEveryMod);
         ui.Spacing();
 
         var lines = v.Lines;
@@ -170,19 +167,34 @@ sealed class OptionsWindow
         ui.TextDisabled(v.Saved);
     }
 
-    // A switch as a tick box, a choice as a dropdown, a number as - and + buttons around its value, a text list as one
-    // text box of names separated by commas. A joined player gets the host's values as text. Every change goes to the
-    // tick thread, which checks it (SetSetting).
+    // The page's and the welcome's dropdown for the shared step.
+    void DrawSharedIntensity(UiDraw ui, OptionsView v)
+    {
+        var step = Math.Max(0, Array.IndexOf(Steps, v.Intensity.ToString()));
+        if (!ui.Combo("Shared intensity", ref step, Steps)) return;
+        var picked = Steps[step];
+        Post(v with { Intensity = Enum.Parse<Intensity>(picked) }, () => mod.SetSharedIntensity(picked));
+    }
+
+    // A mod's own intensity as the page shows it: "Linked (Normal)", with the shared step in brackets, or its own step.
+    static string IntensityText(string choice, Intensity shared) =>
+        choice == nameof(IntensityChoice.Linked) ? $"{choice} ({shared})" : choice;
+
+    // A switch as a tick box, a choice or a mod's own intensity as a dropdown, a number as - and + buttons around its
+    // value, a text list as one text box of names separated by commas. A joined player gets the host's values as text.
+    // Every change goes to the tick thread, which checks it (SetSetting).
     void DrawSetting(UiDraw ui, OptionsView v, PageView page, SettingView setting)
     {
+        var label = setting.Kind == "intensity" ? "Intensity" : setting.Name;
         if (setting.Text is not { } text)
         {
-            ui.TextDisabled($"{setting.Name}: set in {page.Title}'s own settings.");
+            ui.TextDisabled($"{label}: set in {page.Title}'s own settings.");
             return;
         }
         if (v.ReadOnly is not null || !setting.Writable)
         {
-            ui.Text($"{setting.Name}: {(text.Length == 0 ? "(none)" : text)}");
+            var shown = setting.Kind == "intensity" ? IntensityText(text, v.Intensity) : text;
+            ui.Text($"{label}: {(shown.Length == 0 ? "(none)" : shown)}");
             return;
         }
         var id = $"{page.ModId}:{setting.Name}";
@@ -195,6 +207,11 @@ sealed class OptionsWindow
             case "choice":
                 var picked = Math.Max(0, setting.States.ToList().IndexOf(text));
                 if (ui.Combo($"{setting.Name}##{id}", ref picked, setting.States)) PostSetting(v, page, setting, setting.States[picked]);
+                break;
+            case "intensity":
+                var choices = setting.States.Select(s => IntensityText(s, v.Intensity)).ToList();
+                var chosen = Math.Max(0, setting.States.ToList().IndexOf(text));
+                if (ui.Combo($"{label}##{id}", ref chosen, choices)) PostSetting(v, page, setting, setting.States[chosen]);
                 break;
             case "number":
                 DrawNumber(ui, v, page, setting, id, text);
@@ -261,7 +278,8 @@ sealed class OptionsWindow
     {
         ui.TextDisabled(note);
         ui.Spacing();
-        ui.Text($"Intensity: {v.Intensity}");
+        ui.Text($"Shared intensity: {v.Intensity}");
+        ui.TextDisabled("Mods set to Linked follow this. The host has the Link every mod button.");
         ui.Text($"Villager lines: {OnOff(v.Lines)}");
         ui.Text($"Show What's new after core updates: {OnOff(v.WhatsNew)}");
         foreach (var page in v.Pages)
@@ -313,10 +331,20 @@ sealed class OptionsWindow
         if (ui.Button("Got it")) CloseWelcome(v);
     }
 
-    // The same controls and the same view as the page, so a change here shows there at once.
+    // The same controls and the same view as the page, so a change here shows there at once. Core's own step shows the
+    // shared intensity only; each mod's own is on the page.
     void DrawStepSettings(UiDraw ui, string modId, IReadOnlyList<string> names)
     {
-        if (names.Count == 0 || view is not { } v || v.Pages.FirstOrDefault(p => p.ModId == modId) is not { } page) return;
+        if (names.Count == 0 || view is not { } v) return;
+        if (modId == LivingLegendsMod.Id)
+        {
+            if (!names.Contains("intensity")) return;
+            if (v.ReadOnly is null) DrawSharedIntensity(ui, v);
+            else ui.Text($"Shared intensity: {v.Intensity}");
+            ui.Spacing();
+            return;
+        }
+        if (v.Pages.FirstOrDefault(p => p.ModId == modId) is not { } page) return;
         foreach (var name in names)
             if (page.Settings.FirstOrDefault(s => s.Name == name) is { } setting) DrawSetting(ui, v, page, setting);
         ui.Spacing();

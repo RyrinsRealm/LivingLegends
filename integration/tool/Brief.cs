@@ -70,6 +70,7 @@ static class Brief
 
     static string Control(string kind) => kind switch
     {
+        "intensity" => "a dropdown of Linked, Gentle, Normal and Harsh",
         "choice" => "a dropdown",
         "number" => "- and + buttons",
         "textlist" => "a text box",

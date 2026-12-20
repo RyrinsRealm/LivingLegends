@@ -3,7 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace LivingLegends.Api;
 
-// The one intensity setting every Living mod reads. Each mod turns the step into its own numbers.
+// The intensity steps. Each mod turns a step into its own numbers. Off is no step since core 1.0.4 (each mod has its own
+// switch); it stays here, still 0, so mods built for contract 1.0 and 1.1 still load, and a saved Off reads as Normal.
 public enum Intensity
 {
     Off,
@@ -12,7 +13,8 @@ public enum Intensity
     Harsh,
 }
 
-// One setting on a mod's block of the Living Legends page: a switch, a choice of named states, a number or a text list.
+// One setting on a mod's block of the Living Legends page: a switch, a choice of named states, a number, a text list or
+// the mod's own intensity.
 // Core reads and writes it only through the mod's callbacks, on the tick thread. A value that doesn't fit is refused,
 // never clamped, and the write callback isn't called.
 public sealed partial class Setting
@@ -23,11 +25,11 @@ public sealed partial class Setting
 
     public string Name { get; }
 
-    // "switch", "choice", "number" or "textlist".
+    // "switch", "choice", "number", "textlist" or "intensity".
     public string Kind { get; }
 
-    // A choice's states, in the order the dropdown shows them; empty for the other kinds.
-    public IReadOnlyList<string> States { get; } = [];
+    // A choice's states, or an intensity's choices, in the order the dropdown shows them; empty for the other kinds.
+    public IReadOnlyList<string> States { get; private init; } = [];
 
     public double Min { get; }
     public double Max { get; }
@@ -81,6 +83,20 @@ public sealed partial class Setting
             var state = copy.FirstOrDefault(s => string.Equals(s, text.Trim(), StringComparison.OrdinalIgnoreCase));
             return state is null ? (null, $"'{text}' is not one of {string.Join(", ", copy)}") : (() => write(state), null);
         });
+    }
+
+    // The mod's own intensity, kept in its own per-world settings (contract 1.2): Linked follows the shared step, or the
+    // mod's own Gentle, Normal or Harsh. Its name and kind are both "intensity", and its block on the page starts with it.
+    // Off is refused: a mod turns off with its own switch.
+    public static Setting Intensity(Func<IntensityChoice> read, Action<IntensityChoice> write)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(write);
+        return new("intensity", "intensity", () => read().ToString(), text =>
+            IntensityLinks.ParseChoice(text) is { } choice ? (() => write(choice), null) : (null, IntensityLinks.ChoiceRefusal(text)))
+        {
+            States = Enum.GetNames<IntensityChoice>(),
+        };
     }
 
     public static Setting Number(string name, double min, double max, double step, Func<double> read, Action<double> write)
@@ -165,14 +181,15 @@ public sealed class SettingsRegistry
         Register(modId, title, settings);
     }
 
-    // Registering a mod again replaces its page (a reloaded add-on registers again).
+    // Registering a mod again replaces its page (a reloaded add-on registers again). A mod's own intensity goes first,
+    // wherever it is in the list.
     public void Register(string modId, string title, IReadOnlyList<Setting> settings)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(modId);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         var twice = settings.GroupBy(s => s.Name).FirstOrDefault(g => g.Count() > 1);
         if (twice is not null) throw new ArgumentException($"{modId} has two settings called {twice.Key}", nameof(settings));
-        var page = new Page(modId, title, settings.ToList());
+        var page = new Page(modId, title, settings.OrderBy(s => s.Kind == "intensity" ? 0 : 1).ToList());
         lock (gate)
         {
             var at = pages.FindIndex(p => p.ModId == modId);
@@ -187,7 +204,7 @@ public sealed class SettingsRegistry
     // A mod's setting names in page order; empty for a mod that registered none.
     public IReadOnlyList<string> NamesOf(string modId) => PageOf(modId)?.Settings.Select(s => s.Name).ToList() ?? [];
 
-    // "switch", "choice", "number" or "textlist"; null when the mod has no such setting.
+    // "switch", "choice", "number", "textlist" or "intensity"; null when the mod has no such setting.
     public string? KindOf(string modId, string name) => PageOf(modId)?.Find(name)?.Kind;
 
     // The value as text: a switch is "on" or "off", a number "2.5", a text list "a, b, c". Null when there is no such
@@ -211,6 +228,12 @@ public sealed class SettingsRegistry
         var (modId, name) = (target[..cut], target[(cut + 1)..]);
         var (ok, why) = TrySet(modId, name, text);
         return ok ? (true, $"{target} is now {Get(modId, name) ?? text}") : (false, $"{target} not set: {why}");
+    }
+
+    // Core's stand-in mod leaves the page again (`legends test intensity off`). Mods themselves never leave it.
+    internal void Remove(string modId)
+    {
+        lock (gate) pages.RemoveAll(p => p.ModId == modId);
     }
 
     internal IReadOnlyList<Page> Loaded(Func<string, bool> isLoaded)

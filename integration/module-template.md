@@ -13,17 +13,26 @@ public sealed class LivingMod : Mod
     public const string Id = "{ModuleId}";
 
     ModConfig<LivingModSettings> config = null!;
+    WorldConfig<LivingModWorldSettings> world = null!;
 
     public override void OnLoad()
     {
         // Core tells the host why when this is false; the mod stays off.
-        if (!Legends.Supports("1.1", Id)) return;
+        if (!Legends.Supports("1.2", Id)) return;
 
         config = Config.Register<LivingModSettings>();
+        world = Config.RegisterWorld<LivingModWorldSettings>();
         // The settings in legends.module.json's settings, in page order. The Living Legends page, the welcome and
         // `legends set {ModuleId}:<name> <value>` change them; core checks each value, then calls write on the tick thread.
         Legends.Settings.Register(Id, "{DisplayName}",
         [
+            // The mod's own intensity, first on its block: Linked follows the shared step.
+            Setting.Intensity(() => world.Value.Intensity, choice =>
+            {
+                world.Value.Intensity = choice;
+                world.Save();
+                ApplyIntensity();
+            }),
             Setting.Switch("enabled", () => config.Value.Enabled, on =>
             {
                 config.Value.Enabled = on;
@@ -39,7 +48,27 @@ public sealed class LivingMod : Mod
         // settings the welcome shows under the step (leave it off for none).
         Legends.Walkthrough.Add(Id, "intro", "What {DisplayName} adds, and which switch turns it on.", {ComesAfter},
             ["enabled", "pace"]);
+        // A linked mod follows the shared step the moment it changes.
+        Legends.IntensityChanged += _ => ApplyIntensity();
+        ApplyIntensity();
     }
+
+    // How much the mod pushes, from its step: Legends.IntensityOf gives its own, or the shared one while linked.
+    double strength = 1;
+
+    void ApplyIntensity() => strength = Legends.IntensityOf(Id) switch
+    {
+        Intensity.Gentle => 0.5,
+        Intensity.Harsh => 2,
+        _ => 1,
+    };
+}
+
+public sealed class LivingModWorldSettings
+{
+    [Synced]
+    [Comment("Linked, Gentle, Normal or Harsh. Linked follows the shared intensity on the Living Legends page.")]
+    public IntensityChoice Intensity { get; set; } = IntensityChoice.Normal;
 }
 
 public sealed class LivingModSettings
@@ -60,7 +89,7 @@ public sealed class LivingModSettings
 <KilnModId>{ModuleId}</KilnModId>
 ...
 <ItemGroup>
-  <KilnDependency Include="living-legends" Version=">=1.0.3" />
+  <KilnDependency Include="living-legends" Version=">=1.0.4" />
 </ItemGroup>
 ```
 
@@ -73,13 +102,14 @@ Beside the project file, never in the zip.
   "moduleId": "{ModuleId}",
   "displayName": "{DisplayName}",
   "version": "1.0.0",
-  "contract": "1.1",
+  "contract": "1.2",
   "comesAfter": {ComesAfter},
   "welcomeSteps": [
     { "id": "intro", "text": "What {DisplayName} adds, and which switch turns it on.", "settings": ["enabled", "pace"] }
   ],
   "settings": {
     "title": "{DisplayName}",
+    "intensity": true,
     "switches": ["enabled"],
     "choices": [{ "name": "pace", "states": ["slow", "steady", "quick"] }]
   }

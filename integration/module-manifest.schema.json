@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "legends.module.json (Living Legends integration contract 1.1)",
+  "title": "legends.module.json (Living Legends integration contract 1.2)",
   "description": "How a Living mod describes itself to Living Legends core. Kept beside the mod's project; never shipped in its zip.",
   "type": "object",
   "properties": {
@@ -48,10 +48,14 @@
       }
     },
     "settings": {
-      "description": "The mod's block on the Living Legends page: a title, its switch names and, from contract 1.1, its choices, numbers and text lists. Names are unique across all four.",
+      "description": "The mod's block on the Living Legends page: a title, its switch names, from contract 1.1 its choices, numbers and text lists, and from contract 1.2 its own intensity. Names are unique across all of them; the intensity is called intensity.",
       "type": "object",
       "properties": {
         "title": { "type": "string", "minLength": 1 },
+        "intensity": {
+          "description": "Contract 1.2: true when the mod registers Setting.Intensity, its own Linked, Gentle, Normal or Harsh, first on its block. Needs living-legends >=1.0.4.",
+          "type": "boolean"
+        },
         "switches": {
           "type": "array",
           "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }

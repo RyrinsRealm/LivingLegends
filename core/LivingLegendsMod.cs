@@ -5,7 +5,7 @@ using LivingLegends.Api;
 
 namespace LivingLegends;
 
-// Living Legends core: the shared API (Api/) and its integration contract, the one intensity setting, per-player story
+// Living Legends core: the shared API (Api/) and its integration contract, the shared intensity, per-player story
 // flags, the Living Legends page in Kiln's menu with every loaded add-on's switches, the first-join welcome, What's new,
 // chapter lines in the game's own bubble, a per-world state, and the fighting bodies and player buffs the add-ons share.
 public sealed partial class LivingLegendsMod : Mod
@@ -38,7 +38,10 @@ public sealed partial class LivingLegendsMod : Mod
     const string Idle = "Living Legends is idle; kiln.log says why.";
 
     ModConfig<LegendsConfig> config = null!;
-    internal Intensity Intensity => config.Value.Intensity;
+    // The shared intensity is per world; the PC file keeps only the value from before 1.0.4 that each world copies once.
+    WorldConfig<LegendsWorldConfig> world = null!;
+    internal IntensityLinks Links { get; private set; } = null!;
+    internal Intensity Intensity => Links.Shared;
     // The local player's welcome and What's new were looked at in this world (a host's own player; joined players get
     // theirs from the host, JoinedWelcome.cs).
     bool welcomeChecked;
@@ -74,9 +77,17 @@ public sealed partial class LivingLegendsMod : Mod
     public override void OnLoad()
     {
         config = Config.Register<LegendsConfig>();
+        world = Config.RegisterWorld<LegendsWorldConfig>();
+        Links = new IntensityLinks(Legends.Settings, () => world.Value.Intensity, SaveSharedIntensity)
+        {
+            IsLoaded = IsLoaded,
+            Log = Log.Info,
+        };
+        Links.SharedChanged += OnSharedIntensityChanged;
         Legends.Core = this;
-        Legends.Walkthrough.Add(Id, "intensity", "Intensity sets how hard the Living mods push. Off does nothing; "
-                                                 + "Gentle is a good start.", null);
+        Legends.Walkthrough.Add(Id, "intensity", "Intensity sets how hard the Living mods push. Gentle is a good start. "
+                                                 + "Each mod can also be set on its own on the Living Legends page.", null,
+            ["intensity"]);
         Legends.Walkthrough.Add(Id, "switches", "Each system has its own switch in Options: press F8, or choose Living "
                                                 + "Legends in the pause menu. Turn on the ones you want.", null);
         Buffs = new PlayerBuffs(this);
@@ -114,6 +125,18 @@ public sealed partial class LivingLegendsMod : Mod
         worldData = true;
         Legends.Counters.UseModValues(State.Counters);
         Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags");
+        CopyPcIntensity();
+    }
+
+    // The first time a world opens on 1.0.4 it takes the shared step this PC (or server) had, once (spec core-1.0.4
+    // rule 4). The world's own file is open by now: Kiln switches it before WorldLoadedEvent.
+    void CopyPcIntensity()
+    {
+        var before = Links.Shared;
+        if (!world.Value.CopyFromPc(config.Value.Intensity)) return;
+        world.Save();
+        Log.Info($"intensity: this world takes the PC's old intensity {config.Value.Intensity} as {world.Value.Intensity}");
+        if (Links.Shared != before) OnSharedIntensityChanged(Links.Shared);
     }
 
     void ReleaseWorld()
@@ -137,6 +160,9 @@ public sealed partial class LivingLegendsMod : Mod
         farewellOwed.Clear();
         welcomeOwed.Clear();
         whatsNewOwed.Clear();
+        standInOwed.Clear();
+        // The stand-in is a test of one world; the next world starts without it.
+        if (standInOn) RemoveStandIn();
         noticesSent.Clear();
         Buffs.Reset();
         options?.WorldEnded();
@@ -158,6 +184,7 @@ public sealed partial class LivingLegendsMod : Mod
             return;
         }
         AppDomain.CurrentDomain.SetData(OwnerKey, instanceId);
+        DropMirroredStandIn();
         started = true;
         // A dedicated server's data is open from the start; a hosted world's comes with WorldLoadedEvent.
         if (Saves.WorldDataReady) LoadState();
@@ -167,7 +194,7 @@ public sealed partial class LivingLegendsMod : Mod
         speechOn = true;
         LoadChapters();
         if (Ui.Available) OpenUi();
-        Log.Info($"started; intensity {config.Value.Intensity}, lines {OnOff(config.Value.Lines)}");
+        Log.Info($"started; intensity {Links.Shared}, lines {OnOff(config.Value.Lines)}");
     }
 
     static string OnOff(bool on) => on ? "on" : "off";
@@ -195,7 +222,8 @@ public sealed partial class LivingLegendsMod : Mod
         }
     }
 
-    static bool IsLoaded(string modId) => Mods.All.Any(m => m.Id == modId && m.IsLoaded);
+    // Core's stand-in mod counts as loaded while `legends test intensity on` has it on the page.
+    bool IsLoaded(string modId) => (modId == StandIn && standInOn) || Mods.All.Any(m => m.Id == modId && m.IsLoaded);
 
     // Add-on settings are read here on the tick thread, where their mods expect to be called.
     void ShowOptions(string saved)
@@ -205,7 +233,7 @@ public sealed partial class LivingLegendsMod : Mod
             .Select(p => new PageView(p.ModId, p.Title, p.Settings.Select(s => ViewOf(p, s)).ToList()))
             .ToList();
         // A joined game runs no world: it shows the host's [Synced] values and cannot change them.
-        options.Show(new OptionsView(config.Value.Intensity, config.Value.Lines, config.Value.WhatsNew, pages, saved,
+        options.Show(new OptionsView(Links.Shared, config.Value.Lines, config.Value.WhatsNew, pages, saved,
             OptionsAccess.ReadOnlyNote(started)));
     }
 
@@ -235,15 +263,35 @@ public sealed partial class LivingLegendsMod : Mod
     // Queued by the page when it opens, so it never shows the view from when it was last open.
     internal void RefreshOptions() => ShowOptions(SavedNote());
 
-    string SavedNote() => config.LastWriteError is { } e ? $"Not saved: {e}" : "Changes are saved at once.";
+    string SavedNote() => (config.LastWriteError ?? world.LastWriteError) is { } e ? $"Not saved: {e}" : "Changes are saved at once.";
 
-    // From the page and `legends intensity`, on the tick thread.
-    internal void SetIntensity(Intensity step)
+    void SaveSharedIntensity(Intensity step)
     {
-        config.Value.Intensity = step;
-        config.Save();
+        world.Value.Intensity = step;
+        world.Save();
+    }
+
+    // Every mod hears the new shared step at once, through Legends.IntensityChanged.
+    void OnSharedIntensityChanged(Intensity step)
+    {
+        Legends.TellIntensityChanged(step, Log.Warn);
         ShowOptions(SavedNote());
-        Log.Info($"options: intensity {step}");
+    }
+
+    // From the page and `legends intensity`, on the tick thread. Text is "gentle", "normal" or "harsh".
+    internal (bool Ok, string Message) SetSharedIntensity(string text)
+    {
+        var answer = Links.SetShared(text);
+        if (!answer.Ok) Log.Info($"intensity: refused shared '{text}': {answer.Message}");
+        ShowOptions(SavedNote());
+        return answer;
+    }
+
+    // The page's "Link every mod". A mod's write that throws is its own fault; RunUiChange logs it.
+    internal void LinkEveryMod()
+    {
+        Links.LinkAll();
+        ShowOptions(SavedNote());
     }
 
     // From the page and `legends switch`, on the tick thread.
@@ -317,10 +365,10 @@ public sealed partial class LivingLegendsMod : Mod
         switch (name)
         {
             case "intensity":
-                if (!Enum.TryParse<Intensity>(text, true, out var step) || !Enum.IsDefined(step) || int.TryParse(text, out _))
-                    return Refused(target, text, $"{target} not set: '{text}' is not one of {string.Join(", ", Enum.GetNames<Intensity>())}");
-                SetIntensity(step);
-                return (true, $"{target} is now {step}");
+                var (set, message) = Links.SetShared(text);
+                if (!set) return Refused(target, text, $"{target} not set: {message}");
+                ShowOptions(SavedNote());
+                return (true, $"{target} is now {Links.Shared}");
             case "lines" or "whatsnew":
                 if (text.ToLowerInvariant() is not ("on" or "off")) return Refused(target, text, $"{target} not set: '{text}' is not on or off");
                 var on = text.Equals("on", StringComparison.OrdinalIgnoreCase);
@@ -733,15 +781,23 @@ public sealed partial class LivingLegendsMod : Mod
 
     // ---- M0 experiments (docs/TEST-M0.md)
 
-    [Command("legends intensity", Description = "Shows the intensity, or sets it: legends intensity off|gentle|normal|harsh")]
+    [Command("legends intensity", Description = "Lists the shared intensity and each mod's, or sets one: legends intensity gentle|normal|harsh, legends intensity <mod> linked|gentle|normal|harsh, legends intensity link-all")]
     string IntensityCommand(CommandContext c, [Greedy] string text = "")
     {
-        var word = text.Trim();
-        if (word.Length == 0) return $"Intensity is {config.Value.Intensity}. legends intensity off|gentle|normal|harsh";
-        if (!c.Source.IsAdmin) return "Only an admin sets the intensity.";
-        if (!Enum.TryParse<Intensity>(word, true, out var step) || !Enum.IsDefined(step)) return "Use off, gentle, normal or harsh.";
-        SetIntensity(step);
-        return $"Intensity is now {step}.";
+        var line = text.Trim();
+        if (line.Length > 0 && !c.Source.IsAdmin) return "Only an admin sets the intensity.";
+        (bool Ok, string Message) answer;
+        // A mod's read or write callback runs in here, and whatever it throws is its fault, not the command's.
+        try { answer = Links.Command(line); }
+        catch (Exception ex)
+        {
+            Log.Warn($"intensity: '{line}' failed in a mod's setting: {ex.Message}");
+            return $"Not set: a mod's setting failed ({ex.Message}).";
+        }
+        if (line.Length == 0) return answer.Message;
+        if (!answer.Ok) Log.Info($"intensity: refused '{line}': {answer.Message}");
+        ShowOptions(SavedNote());
+        return answer.Message;
     }
 
     [Command("legends set", Description = "Lists every setting with its value, or sets one with the page's checks: legends set <mod>:<name> <value>")]
@@ -759,7 +815,7 @@ public sealed partial class LivingLegendsMod : Mod
     {
         var rows = new List<string>
         {
-            $"{Id}:intensity {config.Value.Intensity} (choice: {string.Join(", ", Enum.GetNames<Intensity>())})",
+            $"{Id}:intensity {Links.Shared} (choice: Gentle, Normal, Harsh)",
             $"{Id}:lines {OnOff(config.Value.Lines)} (switch)",
             $"{Id}:whatsnew {OnOff(config.Value.WhatsNew)} (switch)",
         };
@@ -774,6 +830,7 @@ public sealed partial class LivingLegendsMod : Mod
         "choice" => $"choice: {string.Join(", ", setting.States)}",
         "number" => $"number {Setting.Format(setting.Min)} to {Setting.Format(setting.Max)}, step {Setting.Format(setting.Step)}",
         "textlist" => "text list, names separated by commas",
+        "intensity" => $"intensity: {string.Join(", ", setting.States)}",
         _ => "switch",
     };
 
