@@ -50,13 +50,13 @@ public sealed partial class LivingLegendsMod
     {
         standInChoice = choice;
         standInMirrored = mirrored;
-        // A joined game's page is read-only, so the copy's write is never called.
-        Action<IntensityChoice> write = mirrored ? _ => { } : picked =>
+        Legends.Settings.Register(StandIn, StandIn, [Setting.Intensity(() => standInChoice, picked =>
         {
+            // A joined game's page is read-only, so a copy's write never comes; the host's choice arrives by message.
+            if (standInMirrored) return;
             standInChoice = picked;
             TellPlayersAboutStandIn();
-        };
-        Legends.Settings.Register(StandIn, StandIn, [Setting.Intensity(() => standInChoice, write)]);
+        })]);
         standInOn = true;
         ShowOptions(SavedNote());
     }
