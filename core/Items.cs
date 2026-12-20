@@ -206,8 +206,10 @@ public sealed partial class ItemPipeline
             Keep(registered, spec);
             return (true, Line(registered, $"registered 0x{id:x8}"));
         }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or InvalidOperationException)
+        catch (Exception ex)
         {
+            // Whatever Kiln throws, the record is refused: it is kept, so a recipe is not sent (and does not throw) again
+            // each second, and the next registration still goes through.
             var refused = record with { State = "refused", Problem = ex.Message };
             Keep(refused, spec);
             return (false, Line(refused, $"refused: {ex.Message}"));
