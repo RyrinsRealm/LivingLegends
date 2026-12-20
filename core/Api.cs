@@ -12,9 +12,10 @@ public static class Legends
     internal static readonly PlayerCounters Counters = new();
 
     // The integration contract this core keeps (integration\CONTRACT.md). A Living mod asks Supports first in its OnLoad
-    // and registers nothing when the answer is no. 1.1 adds the choice, number and text-list settings to 1.0; a mod
-    // built for 1.0 runs unchanged.
-    public const string Contract = "1.1";
+    // and registers nothing when the answer is no. 1.1 adds the choice, number and text-list settings to 1.0; 1.2 adds
+    // each mod's own intensity (Setting.Intensity, IntensityOf, IntensityChanged). Mods built for 1.0 and 1.1 run
+    // unchanged.
+    public const string Contract = "1.2";
 
     internal static readonly ContractCheck Contracts = new(Contract);
 
@@ -29,8 +30,27 @@ public static class Legends
     // Whether the core is running in this world.
     public static bool Ready => Core is { Ready: true };
 
-    // The one intensity setting. Off until the player picks a step.
+    // The shared intensity step: Gentle, Normal or Harsh, Normal until the player picks one. Off only while no core runs.
     public static Intensity Intensity => Core?.Intensity ?? Intensity.Off;
+
+    // The step a mod runs on: its own, or the shared one when it is set to Linked or has no intensity of its own. Off
+    // only while no core runs.
+    public static Intensity IntensityOf(string modId) => Core?.Links.StepOf(modId) ?? Intensity.Off;
+
+    // Raised on the tick thread with the new shared step each time it changes, so a linked mod can reset its numbers at
+    // once. A mod on its own step can ignore it.
+    public static event Action<Intensity>? IntensityChanged;
+
+    // Each mod hears it even when one before it throws; the one that threw is named in core's log.
+    internal static void TellIntensityChanged(Intensity step, Action<string> warn)
+    {
+        if (IntensityChanged is not { } changed) return;
+        foreach (var listener in changed.GetInvocationList().Cast<Action<Intensity>>())
+        {
+            try { listener(step); }
+            catch (Exception ex) { warn($"intensity: a mod's IntensityChanged threw ({listener.Method.DeclaringType?.Assembly.GetName().Name}): {ex.Message}"); }
+        }
+    }
 
     // Add-ons register their Options page here, in their OnLoad.
     public static SettingsRegistry Settings { get; } = new();
