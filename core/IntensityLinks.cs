@@ -128,13 +128,25 @@ public sealed class IntensityLinks
     internal static bool IsStep(Intensity step) => step is Intensity.Gentle or Intensity.Normal or Intensity.Harsh;
 
     // By name only, in any case: "2" or "Gentle, Harsh" would get past Enum.TryParse.
-    internal static Intensity? ParseStep(string? text) =>
-        Enum.GetValues<Intensity>().Where(IsStep).Cast<Intensity?>()
-            .FirstOrDefault(s => string.Equals(s.ToString(), text?.Trim(), StringComparison.OrdinalIgnoreCase));
+    // No allocation: StepOf runs this on every Legends.IntensityOf call.
+    internal static Intensity? ParseStep(string? text)
+    {
+        var word = text.AsSpan().Trim();
+        if (word.Equals(nameof(Intensity.Gentle), StringComparison.OrdinalIgnoreCase)) return Intensity.Gentle;
+        if (word.Equals(nameof(Intensity.Normal), StringComparison.OrdinalIgnoreCase)) return Intensity.Normal;
+        if (word.Equals(nameof(Intensity.Harsh), StringComparison.OrdinalIgnoreCase)) return Intensity.Harsh;
+        return null;
+    }
 
-    internal static IntensityChoice? ParseChoice(string? text) =>
-        Enum.GetValues<IntensityChoice>().Cast<IntensityChoice?>()
-            .FirstOrDefault(c => string.Equals(c.ToString(), text?.Trim(), StringComparison.OrdinalIgnoreCase));
+    internal static IntensityChoice? ParseChoice(string? text)
+    {
+        var word = text.AsSpan().Trim();
+        if (word.Equals(nameof(IntensityChoice.Linked), StringComparison.OrdinalIgnoreCase)) return IntensityChoice.Linked;
+        if (word.Equals(nameof(IntensityChoice.Gentle), StringComparison.OrdinalIgnoreCase)) return IntensityChoice.Gentle;
+        if (word.Equals(nameof(IntensityChoice.Normal), StringComparison.OrdinalIgnoreCase)) return IntensityChoice.Normal;
+        if (word.Equals(nameof(IntensityChoice.Harsh), StringComparison.OrdinalIgnoreCase)) return IntensityChoice.Harsh;
+        return null;
+    }
 
     internal static string StepRefusal(string? text) => $"'{text}' is not {Steps}{OffNote(text)}";
 
