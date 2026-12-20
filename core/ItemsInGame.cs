@@ -110,11 +110,11 @@ public sealed partial class LivingLegendsMod
     {
         var summary = Legends.Items.Summary;
         if (summary == itemsSent) return;
-        itemsSent = summary;
         List<Player> players;
         try { players = Players.All.Where(p => p.InGame && p.Entity != Client.LocalPlayer).ToList(); }
         catch (KilnUnavailableException) { return; }
         foreach (var p in players) SendItemsTo(p.Entity);
+        itemsSent = summary;
     }
 
     bool SendItemsTo(EntityId player) => SendTo(player, new ItemsMessage { Summary = Legends.Items.Summary }, "items");
