@@ -1,5 +1,5 @@
 {
-  "contract": "1.1",
+  "contract": "1.2",
   "types": [
     {
       "name": "LivingLegends.Api.ContractCheck",
@@ -23,11 +23,36 @@
       ]
     },
     {
+      "name": "LivingLegends.Api.IntensityChoice",
+      "kind": "enum",
+      "members": [
+        "Gentle = 1",
+        "Harsh = 3",
+        "Linked = 0",
+        "Normal = 2"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.IntensityLinks",
+      "kind": "sealed class",
+      "members": [
+        "(bool, string) Command(string text)",
+        "(bool, string) SetShared(string text)",
+        "Intensity Shared { get; }",
+        "Intensity StepOf(string modId)",
+        "IntensityLinks(SettingsRegistry settings, Func<Intensity> readShared, Action<Intensity> writeShared)",
+        "event Action<Intensity> SharedChanged",
+        "int LinkAll()",
+        "string Describe(string modId)"
+      ]
+    },
+    {
       "name": "LivingLegends.Api.Legends",
       "kind": "static class",
       "members": [
-        "const string Contract = \"1.1\"",
+        "const string Contract = \"1.2\"",
         "static Intensity Intensity { get; }",
+        "static Intensity IntensityOf(string modId)",
         "static SettingsRegistry Settings { get; }",
         "static StoryFlags Flags { get; }",
         "static Walkthrough Walkthrough { get; }",
@@ -39,6 +64,7 @@
         "static bool SetFlag(string playerKey, string flag, long value)",
         "static bool Supports(string contract)",
         "static bool Supports(string contract, string modId)",
+        "static event Action<Intensity> IntensityChanged",
         "static string PlayerKey(EntityId player)",
         "static string Side { get; }",
         "static void SetFlag(string flag, bool on = true)"
@@ -53,6 +79,7 @@
         "double Min { get; }",
         "double Step { get; }",
         "static Setting Choice(string name, IReadOnlyList<string> states, Func<string> read, Action<string> write)",
+        "static Setting Intensity(Func<IntensityChoice> read, Action<IntensityChoice> write)",
         "static Setting Number(string name, double min, double max, double step, Func<double> read, Action<double> write)",
         "static Setting Switch(string name, Func<bool> read, Action<bool> write)",
         "static Setting TextList(string name, Func<IReadOnlyList<string>> read, Action<IReadOnlyList<string>> write)",
