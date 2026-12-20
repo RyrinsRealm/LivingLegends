@@ -28,7 +28,7 @@ public class Core102Tests
     {
         var project = ReadModFile("core", "LivingLegends.csproj");
         Assert.Contains("Sdk=\"Kiln.Sdk/0.2.0-dev.33.4\"", project);
-        Assert.StartsWith("1.0.4", VersionOfCore());
+        Assert.StartsWith("1.1.0", VersionOfCore());
     }
 
     [Fact]
@@ -66,9 +66,9 @@ public class Core102Tests
     [Fact]
     public void ContractIsOnePointZero()
     {
-        Assert.Equal("1.2", StaticValue(typeof(Legends), "Contract"));
+        Assert.Equal("1.3", StaticValue(typeof(Legends), "Contract"));
         var has = Method(typeof(Legends), "Has", typeof(string));
-        Assert.Equal(false, has.Invoke(null, ["items"])); // no item pipeline yet (Q10)
+        Assert.Equal(true, has.Invoke(null, ["items"])); // the item pipeline came with core 1.1.0
         Assert.Equal(false, has.Invoke(null, ["no-such-capability"]));
         var supports = Method(typeof(Legends), "Supports", typeof(string));
         Method(typeof(Legends), "Supports", typeof(string), typeof(string));
@@ -174,10 +174,10 @@ public class Core102Tests
     public void ValidatorRefusesANewerContract()
     {
         var manifest = GoodManifest();
-        manifest["contract"] = "1.3";
+        manifest["contract"] = "1.4";
         var (code, output) = RunTool("validate", SampleMod(manifest));
         Assert.Equal(1, code);
-        Assert.Contains(FailuresFor(output, Manifest, "contract"), l => l.EndsWith(", found 1.3", StringComparison.Ordinal));
+        Assert.Contains(FailuresFor(output, Manifest, "contract"), l => l.EndsWith(", found 1.4", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public class Core102Tests
         var path = Path.Combine(ModFolder(), "dist", "module-integration-brief.md");
         Assert.True(File.Exists(path), $"no brief at {path}");
         var brief = File.ReadAllText(path).Replace("\r\n", "\n");
-        Assert.Equal($"Living Legends integration contract 1.2 (core {NumericVersion(VersionOfCore())})", brief.Split('\n')[0]);
+        Assert.Equal($"Living Legends integration contract 1.3 (core {NumericVersion(VersionOfCore())})", brief.Split('\n')[0]);
         Assert.Contains("living-test", brief); // ModuleId filled in
         Assert.Contains("Living Test", brief); // DisplayName filled in
         foreach (var part in new[] { "CONTRACT.md", "module-manifest.schema.json", "module-template.md" })
@@ -223,7 +223,7 @@ public class Core102Tests
         var made = ((string)generate.Invoke(null, null)!).Replace("\r\n", "\n").Trim();
         Assert.Equal(made, committed); // run the tool's brief to regenerate integration\api-surface.json
         var surface = JsonNode.Parse(committed)!;
-        Assert.Equal("1.2", surface["contract"]!.GetValue<string>());
+        Assert.Equal("1.3", surface["contract"]!.GetValue<string>());
         Assert.Contains("Supports", committed);
     }
 
