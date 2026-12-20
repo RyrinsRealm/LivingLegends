@@ -6,8 +6,8 @@ using LivingLegends.Api;
 
 namespace LivingLegends.Integration;
 
-// What the brief needs from a manifest that passed. Settings is every setting name with its kind ("switch", "choice",
-// "number", "textlist"), switches first.
+// What the brief needs from a manifest that passed. Settings is every setting name with its kind ("intensity", "switch",
+// "choice", "number", "textlist"), the mod's own intensity first, then switches.
 sealed record Manifest(string ModuleId, string DisplayName, string? ComesAfter, IReadOnlyList<Step> Steps,
     string Title, IReadOnlyList<(string Name, string Kind)> Settings);
 
@@ -20,13 +20,16 @@ sealed record Verdict(IReadOnlyList<string> Failures, Manifest? Manifest);
 
 // Checks a Living mod's folder against the contract: its legends.module.json field by field as
 // module-manifest.schema.json describes it, repeated ids and names, the Kiln id and the living-legends dependency, the
-// contract it asks for and its comesAfter. Choices, numbers and text lists need contract 1.1 and core 1.0.3.
+// contract it asks for and its comesAfter. Choices, numbers and text lists need contract 1.1 and core 1.0.3; the mod's
+// own intensity needs contract 1.2 and core 1.0.4.
 static partial class Validator
 {
     const string ManifestFile = "legends.module.json";
     const string NoSuchField = "no such field (the contract has none)";
     // The first core that keeps contract 1.1, which brought choices, numbers and text lists.
     static readonly Version CoreFor11 = new(1, 0, 3);
+    // The first core that keeps contract 1.2, which brought each mod's own intensity.
+    static readonly Version CoreFor12 = new(1, 0, 4);
     static readonly string[] Fields = ["moduleId", "displayName", "version", "contract", "comesAfter", "welcomeSteps", "settings"];
 
     [GeneratedRegex("^living-[a-z0-9-]+$")]
@@ -82,11 +85,18 @@ static partial class Validator
             foreach (var name in steps[i].Settings.Where(n => settings.All(s => s.Name != n)))
                 manifest.Fail($"welcomeSteps[{i}].settings", "names from the mod's own settings", name);
         var newKinds = settings.Any(s => s.Kind != "switch") || steps.Any(s => s.Settings.Count > 0);
-        if (newKinds && contract is not null && ContractCheck.Parse(contract) is { } asked && asked.CompareTo((1, 1)) < 0)
-            manifest.Fail("contract", "1.1 or newer (the mod has choices, numbers, text lists or settings in a welcome step)", contract);
+        var ownIntensity = settings.Any(s => s.Kind == "intensity");
+        var asked = contract is null ? null : ContractCheck.Parse(contract);
+        if (ownIntensity && asked is { } a12 && a12.CompareTo((1, 2)) < 0)
+            manifest.Fail("contract", "1.2 or newer (the mod has its own intensity)", contract!);
+        else if (newKinds && asked is { } a11 && a11.CompareTo((1, 1)) < 0)
+            manifest.Fail("contract", "1.1 or newer (the mod has choices, numbers, text lists or settings in a welcome step)", contract!);
 
         var needs = CheckKilnMod(folder, moduleId, failures);
-        if (newKinds && needs is not null && (needs.Version is null || needs.Version < CoreFor11))
+        if (ownIntensity && needs is not null && (needs.Version is null || needs.Version < CoreFor12))
+            failures.Add($"{needs.File}: dependencies: expected {LivingLegendsMod.Id} at >={CoreFor12} (each mod's own intensity "
+                         + $"came with it), found {needs.Text}");
+        else if (newKinds && needs is not null && (needs.Version is null || needs.Version < CoreFor11))
             failures.Add($"{needs.File}: dependencies: expected {LivingLegendsMod.Id} at >={CoreFor11} (choices, numbers and text "
                          + $"lists came with it), found {needs.Text}");
 
@@ -262,6 +272,13 @@ static partial class Validator
                 return (null, named);
             }
             var title = Text(settings, "title", "settings.title", NotEmpty(), "text, not empty");
+            // Contract 1.2: true when the mod registers Setting.Intensity, which is named "intensity" and goes first.
+            if (settings.TryGetPropertyValue("intensity", out var own))
+            {
+                if (own is not JsonValue v || (v.GetValueKind() != JsonValueKind.True && v.GetValueKind() != JsonValueKind.False))
+                    Fail("settings.intensity", "true or false", Found(own));
+                else if (v.GetValue<bool>()) named.Add(("intensity", "intensity"));
+            }
             if (!settings.TryGetPropertyValue("switches", out var listNode) || listNode is not JsonArray list)
             {
                 Fail("settings.switches", "a list of switch names", listNode is null && !settings.ContainsKey("switches") ? "nothing" : Found(listNode));
@@ -302,7 +319,7 @@ static partial class Validator
                             lists[i], "textlist");
             }
             foreach (var (key, extra) in settings)
-                if (key is not ("title" or "switches" or "choices" or "numbers" or "textLists")) Fail($"settings.{key}", NoSuchField, Found(extra));
+                if (key is not ("title" or "intensity" or "switches" or "choices" or "numbers" or "textLists")) Fail($"settings.{key}", NoSuchField, Found(extra));
             return (title, named);
         }
 
