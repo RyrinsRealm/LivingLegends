@@ -6,8 +6,10 @@ using LivingLegends.Api;
 namespace LivingLegends;
 
 // What the page shows, built on the tick thread and only read by the render thread. Intensity is the shared step, never
-// Off. ReadOnly is the line a joined player sees instead of controls (OptionsAccess).
-sealed record OptionsView(Intensity Intensity, bool Lines, bool WhatsNew, IReadOnlyList<PageView> Pages, string Saved, string? ReadOnly);
+// Off. ReadOnly is the line a joined player sees instead of controls (OptionsAccess). Items is "Items: N from M mods",
+// the host's count in a joined game.
+sealed record OptionsView(Intensity Intensity, bool Lines, bool WhatsNew, IReadOnlyList<PageView> Pages, string Saved, string? ReadOnly,
+    string Items);
 sealed record PageView(string ModId, string Title, IReadOnlyList<SettingView> Settings);
 // One add-on setting as text ("on", "harsh", "2.5", "latte, mocha", "Linked"). Text is null when its mod gave core no way to read
 // it or the read failed; Writable is false when the mod changes it only in its own settings.
@@ -154,6 +156,9 @@ sealed class OptionsWindow
         var news = v.WhatsNew;
         if (ui.Checkbox("Show What's new after core updates", ref news)) Post(v with { WhatsNew = news }, () => mod.SetWhatsNew(news));
         ui.TextDisabled("Once per player, after Living Legends updates.");
+        ui.Spacing();
+        ui.Text(v.Items);
+        ui.TextDisabled("Items the Living mods added. legends items lists them.");
 
         foreach (var page in v.Pages)
         {
@@ -282,6 +287,7 @@ sealed class OptionsWindow
         ui.TextDisabled("Mods set to Linked follow this. The host has the Link every mod button.");
         ui.Text($"Villager lines: {OnOff(v.Lines)}");
         ui.Text($"Show What's new after core updates: {OnOff(v.WhatsNew)}");
+        ui.Text(v.Items);
         foreach (var page in v.Pages)
         {
             ui.Spacing();

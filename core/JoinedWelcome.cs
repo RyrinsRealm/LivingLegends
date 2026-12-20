@@ -38,7 +38,8 @@ public sealed partial class LivingLegendsMod
                 .RegisterJson<WelcomeSeenMessage>(OnWelcomeSeenMessage, NetDirection.ToServer)
                 .RegisterJson<OpenWhatsNewMessage>(OnOpenWhatsNew, NetDirection.ToClient)
                 .RegisterJson<WhatsNewSeenMessage>(OnWhatsNewSeenMessage, NetDirection.ToServer)
-                .RegisterJson<StandInMessage>(OnStandInMessage, NetDirection.ToClient);
+                .RegisterJson<StandInMessage>(OnStandInMessage, NetDirection.ToClient)
+                .RegisterJson<ItemsMessage>(OnItemsMessage, NetDirection.ToClient);
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
@@ -55,6 +56,7 @@ public sealed partial class LivingLegendsMod
         if (Legends.Welcome.OnJoin(key)) welcomeOwed[e.Player.Entity] = until;
         else if (Legends.WhatsNew.ShouldShow(key, Version, config.Value.WhatsNew)) whatsNewOwed[e.Player.Entity] = until;
         if (standInOn) standInOwed[e.Player.Entity] = until;
+        itemsOwed[e.Player.Entity] = until;
     }
 
     // Each second on the tick thread: a joined game takes messages once its handshake is done, a moment after the join.
@@ -63,6 +65,7 @@ public sealed partial class LivingLegendsMod
         SendOwed(welcomeOwed, "welcome", SendWelcome, p => $"welcome: {NameOf(p)} joined unseen, window sent");
         SendOwed(whatsNewOwed, "whatsnew", SendWhatsNew, p => $"whatsnew: {NameOf(p)} joined, {Version} is new to them, window sent");
         SendOwed(standInOwed, "intensity", SendStandIn, p => $"intensity: stand-in {StandIn} sent to {NameOf(p)}");
+        SendOwed(itemsOwed, "items", SendItemsTo, p => $"items: {Legends.Items.Summary} sent to {NameOf(p)}");
     }
 
     void SendOwed(Dictionary<EntityId, ulong> owed, string what, Func<EntityId, bool> send, Func<EntityId, string> sentLine)

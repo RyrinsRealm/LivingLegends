@@ -1,0 +1,203 @@
+using Kiln;
+using LivingLegends.Api;
+
+namespace LivingLegends;
+
+// Host to a joined player's game: the page's "Items: N from M mods" line, as the host counts it.
+sealed class ItemsMessage
+{
+    public string Summary { get; set; } = "";
+}
+
+// The item pipeline in the game: Kiln's side of Legends.Items, its commands, the page's count and the stand-in mod
+// items-test, which goes through the same Legends.Items calls an add-on makes.
+public sealed partial class LivingLegendsMod
+{
+    const string ItemsStandIn = "items-test";
+    // Fixed forever, like any released item's: a test world may keep a stack of the bundle.
+    static readonly Guid BundleGuid = Guid.Parse("ad681d13-7800-448f-83a7-a722c8878807");
+    static readonly Guid BundleRecipeGuid = Guid.Parse("396fd2f9-cfe0-4e61-8650-fcb5cac3286a");
+
+    // The count a joined game got from its host; null in a game that runs its own world.
+    volatile string? hostItems;
+    // The count the joined players were last sent.
+    string itemsSent = "";
+    readonly Dictionary<EntityId, ulong> itemsOwed = new();
+
+    // OnLoad, before the add-ons' OnLoad: they register through Legends.Items there.
+    void ConnectItems()
+    {
+        Legends.Items.Log = Log.Info;
+        Legends.Items.Connect(SendItem, SendRecipe, SendBed);
+    }
+
+    // Kiln makes each definition the calling mod's, so core registers them all as its own. One Kiln already has from a
+    // mod that registered it itself stays that mod's: two definitions of one item would both claim the saved stacks. A
+    // game without new content (KilnUnavailableException) is Kiln refusing, which the pipeline records as such.
+    uint SendItem(ItemDefinition item)
+    {
+        try
+        {
+            var theirs = NewContent.Definitions().FirstOrDefault(d => d.Guid == item.Guid && !d.IsPlaceholder && d.Mod is { } m && m != Id);
+            if (theirs is not null) throw new ArgumentException($"GUID {item.Guid} is already {theirs.Mod}'s item {theirs.Name} in Kiln");
+            return NewContent.Register(item).Id;
+        }
+        catch (KilnUnavailableException ex)
+        {
+            throw new NotSupportedException(ex.Message, ex);
+        }
+    }
+
+    static uint SendRecipe(RecipeDefinition recipe)
+    {
+        try { return NewContent.Register(recipe).Id; }
+        catch (KilnUnavailableException ex)
+        {
+            throw new NotSupportedException(ex.Message, ex);
+        }
+    }
+
+    // A spawn point that sleeps the night through, as the game's beds don't on their own.
+    static uint SendBed(string modId, BedSpec bed)
+    {
+        try
+        {
+            return Blocks.Define(bed.Name, new BedBlock
+            {
+                Name = bed.DisplayName,
+                Visual = new VisualBlock { Like = bed.LooksLike },
+                SpawnPoint = true,
+                SkipsNight = true,
+            }).Id;
+        }
+        catch (BlockError ex)
+        {
+            throw new ArgumentException(ex.Message, ex);
+        }
+    }
+
+    // Each second while the world runs, only while a recipe waits for its switch: an add-on changes its switches on
+    // its own too, so asking is the one way to hear it.
+    void SendSwitchedRecipes()
+    {
+        if (Legends.Items.WaitsForSwitches) Legends.Items.SendRecipes(SwitchIsOn);
+    }
+
+    bool SwitchIsOn(string modId, string name)
+    {
+        if (!IsLoaded(modId) || Legends.Settings.KindOf(modId, name) != "switch") return false;
+        try { return Legends.Settings.Get(modId, name) == "on"; }
+        catch (Exception ex)
+        {
+            WarnOnce(modId, "read", $"items: {modId} could not read its switch {name}: {ex.Message}");
+            return false;
+        }
+    }
+
+    string ItemsLine() => hostItems ?? Legends.Items.Summary;
+
+    // Each second on the host: joined players' pages follow a new count (the stand-in, a recipe's switch).
+    void SendItemsCount()
+    {
+        var summary = Legends.Items.Summary;
+        if (summary == itemsSent) return;
+        itemsSent = summary;
+        List<Player> players;
+        try { players = Players.All.Where(p => p.InGame && p.Entity != Client.LocalPlayer).ToList(); }
+        catch (KilnUnavailableException) { return; }
+        foreach (var p in players) SendItemsTo(p.Entity);
+    }
+
+    bool SendItemsTo(EntityId player) => SendTo(player, new ItemsMessage { Summary = Legends.Items.Summary }, "items");
+
+    // A joined game, main thread.
+    void OnItemsMessage(ItemsMessage message, NetContext context)
+    {
+        if (started) return;
+        hostItems = message.Summary;
+    }
+
+    [Command("legends items", Description = "Every item, recipe and bed the Living mods added through core: its id, or why it waits or was refused", Permission = CommandPermission.Everyone)]
+    string ItemsCommand(CommandContext c) => Legends.Items.List();
+
+    [Command("legends items give", Description = "Puts an item or bed of a Living mod, or a game item, in a player's bag (yours with no name): legends items give <mod>:<name> [count] [player name]", Permission = CommandPermission.Admin)]
+    string ItemsGive(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        var (ok, why, id, name, count, playerName) = Legends.Items.ParseGive(text);
+        if (!ok)
+        {
+            Log.Info($"items: give '{text.Trim()}' refused: {why}");
+            return why;
+        }
+        if (PlayerNamed(c, playerName) is not { } p) return NoSuchPlayer(playerName);
+        var shown = text.Trim().Split(' ')[0];
+        _ = GiveItem(p, id, name, shown, count);
+        return $"Giving {count} {shown} to {p.Name}.";
+    }
+
+    // Items.Give answers with a Task; a command must not wait on the tick thread. A pipeline item goes by its id, a game
+    // item by its name.
+    async Task GiveItem(Player p, uint id, string name, string shown, int count)
+    {
+        try
+        {
+            var given = id != 0 ? await Items.Give(p.Entity, new ItemId(id), count) : await Items.Give(p.Entity, name, count);
+            if (given.Done > 0) Log.Info($"items: gave {given.Done} {shown} to {p.Name}");
+            if (given.Status != ItemsStatus.Done) Log.Warn($"items: {shown} for {p.Name}: {given.Status} {given.Message}");
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
+        {
+            Log.Warn($"items: {shown} not given to {p.Name}: {ex.Message}");
+        }
+    }
+
+    [Command("legends test items", Description = "Test: adds the stand-in mod items-test (a bundle, its recipe at hand and a copy that reuses the bundle's GUID) through Legends.Items, or takes it away: legends test items on|off", Permission = CommandPermission.Admin)]
+    string TestItems(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Started) return Idle;
+        switch (text.Trim().ToLowerInvariant())
+        {
+            case "on":
+                var added = $"items: stand-in {ItemsStandIn} added";
+                Log.Info(added);
+                return string.Join("\n", [added, .. AddItemsStandIn()]);
+            case "off":
+                // Kiln keeps a definition for the life of the process, so the stand-in's stacks stay valid.
+                var removed = $"items: stand-in {ItemsStandIn} removed (its items stay registered until the game closes)";
+                Log.Info(removed);
+                return removed;
+            default:
+                return "legends test items on|off";
+        }
+    }
+
+    // In memory, nothing saved: the same calls an add-on makes in its OnLoad. The copy is refused on purpose.
+    static IEnumerable<string> AddItemsStandIn()
+    {
+        yield return Legends.Items.Register(ItemsStandIn, new ItemSpec
+        {
+            Guid = BundleGuid,
+            Name = "LegendsTest_Bundle",
+            LooksLike = "Material_T1_Twigs",
+            DisplayName = "Test Bundle",
+            Description = "Twigs tied up to test Living Legends' items.",
+        }).Message;
+        yield return Legends.Items.Register(ItemsStandIn, new RecipeSpec
+        {
+            Guid = BundleRecipeGuid,
+            Name = "LegendsTest_Bundle_Recipe",
+            Station = "hand",
+            Inputs = [("Material_T1_Twigs", 2)],
+            Outputs = [("LegendsTest_Bundle", 1)],
+        }).Message;
+        yield return Legends.Items.Register(ItemsStandIn, new ItemSpec
+        {
+            Guid = BundleGuid,
+            Name = "LegendsTest_Copy",
+            LooksLike = "Material_T1_Twigs",
+            DisplayName = "Test Copy",
+            Description = "Never registered: its GUID is the Test Bundle's.",
+        }).Message;
+    }
+}
