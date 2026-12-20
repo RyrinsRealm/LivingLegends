@@ -1,0 +1,332 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.PlayerAnim</name>
+    </assembly>
+    <members>
+        <member name="T:Kiln.PlayerAnimNative.GameState">
+            <summary>KilnPaGameState: 48 bytes.</summary>
+        </member>
+        <member name="T:Kiln.PlayerAnimNative.State">
+            <summary>KilnPaState: 112 bytes.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimNative.FirstSize">
+            <summary>The table up to status_json: what every v1 table has.</summary>
+        </member>
+        <member name="M:Kiln.PlayerAnimNative.Get">
+            <summary>The table, or null when the service is missing or its table is shorter than the first v1 table.</summary>
+        </member>
+        <member name="M:Kiln.PlayerAnimNative.HasAt(Kiln.PlayerAnimNative.Table*)">
+            <summary>Whether the table has game_state_at and game_state_ids_at.</summary>
+        </member>
+        <member name="M:Kiln.PlayerAnimNative.HasVillager(Kiln.PlayerAnimNative.Table*)">
+            <summary>Whether the table has villager_state, villager_graph_hash and villager_enters (0.2.0-dev.31.33).</summary>
+        </member>
+        <member name="T:Kiln.PlayerAnimState">
+            <summary>A state a mod adds to the player's animation graph: the C# form of one entry of
+            <c>assets/player-states.json</c>. The mod id is the defining mod's; the file has no <c>mod</c> key.</summary>
+            <param name="Name">The state's name: 1 to 64 characters, no <c>/</c>, case-sensitive, unique in the mod. Its GUID is
+            <see cref="M:Kiln.PlayerAnimStates.GuidOf(System.String,System.String)"/>(mod, name).</param>
+            <param name="Clip">A clip of this mod's cook by name, or a GUID written out (a clip the game or another mod serves).</param>
+            <param name="Like">A state of the player's graph by its debug name (<c>State</c>, or <c>Machine/State</c> when several
+            machines have the name). The new state sits where it sits, is entered and left as it is, and plays its clip as it
+            does.</param>
+        </member>
+        <member name="M:Kiln.PlayerAnimState.#ctor(System.String,System.String,System.String)">
+            <summary>A state a mod adds to the player's animation graph: the C# form of one entry of
+            <c>assets/player-states.json</c>. The mod id is the defining mod's; the file has no <c>mod</c> key.</summary>
+            <param name="Name">The state's name: 1 to 64 characters, no <c>/</c>, case-sensitive, unique in the mod. Its GUID is
+            <see cref="M:Kiln.PlayerAnimStates.GuidOf(System.String,System.String)"/>(mod, name).</param>
+            <param name="Clip">A clip of this mod's cook by name, or a GUID written out (a clip the game or another mod serves).</param>
+            <param name="Like">A state of the player's graph by its debug name (<c>State</c>, or <c>Machine/State</c> when several
+            machines have the name). The new state sits where it sits, is entered and left as it is, and plays its clip as it
+            does.</param>
+        </member>
+        <member name="P:Kiln.PlayerAnimState.Name">
+            <summary>The state's name: 1 to 64 characters, no <c>/</c>, case-sensitive, unique in the mod. Its GUID is
+            <see cref="M:Kiln.PlayerAnimStates.GuidOf(System.String,System.String)"/>(mod, name).</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimState.Clip">
+            <summary>A clip of this mod's cook by name, or a GUID written out (a clip the game or another mod serves).</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimState.Like">
+            <summary>A state of the player's graph by its debug name (<c>State</c>, or <c>Machine/State</c> when several
+            machines have the name). The new state sits where it sits, is entered and left as it is, and plays its clip as it
+            does.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimState.BlendIn">
+            <summary>Blend-in time in seconds, 0 to 5; null: the neighbour's.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimState.Loop">
+            <summary>Whether the clip loops; null: the clip's own flag.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimState.Speed">
+            <summary>Play speed, above 0; null: 1.</summary>
+        </member>
+        <member name="T:Kiln.PlayerAnimStateKind">
+            <summary>How a sequence enters a state.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimStateKind.State">
+            <summary><c>SetAnimationEvent.animationName</c> = the state's GUID (full-body machines).</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimStateKind.Overlay">
+            <summary><c>SetAnimationOverlayEvent.overlayName</c> = the state's GUID (overlay machines).</summary>
+        </member>
+        <member name="T:Kiln.PlayerAnimStateStatus">
+            <summary>Where a mod's state stands.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimStateStatus.Live">
+            <summary>In the graph this process serves: a sequence that names it enters it.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimStateStatus.Refused">
+            <summary>Not merged; the reason says why. The mod's other states are not affected.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimStateStatus.Pending">
+            <summary>Defined from code after the boot merge: kept for the next start, not in the graph now. The game reads
+            the player's graph once per process, so a state defined or changed while the game runs takes effect only after
+            a restart, on every side that has the mod.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimStateStatus.Unavailable">
+            <summary>The merge is off on this game build; the reason is the service's.</summary>
+        </member>
+        <member name="T:Kiln.PlayerAnimGraphState">
+            <summary>What the player's graph is.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimGraphState.Off">
+            <summary>The service is missing or turned off, or the merge cannot be proven on this game build: the game's own
+            graph is served.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimGraphState.Waiting">
+            <summary>The game's resource service is not up yet: nothing is merged yet.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimGraphState.Untouched">
+            <summary>No state to merge (none defined, or every one refused): the game's own graph.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimGraphState.Merged">
+            <summary>The merged graph is served.</summary>
+        </member>
+        <member name="T:Kiln.PlayerAnimGameState">
+            <summary>A state of the game's own player graph. The graph holds ids, never GUIDs.</summary>
+            <param name="Machine">The debug name of the machine it is in.</param>
+            <param name="Name">Its debug name.</param>
+            <param name="Kind">How a sequence enters it.</param>
+            <param name="Ids">What enters it: one id for most states, four for a jump-attack state (one per weapon family), none
+            for a state no id enters (such as <c>Idle_Block</c>).</param>
+        </member>
+        <member name="M:Kiln.PlayerAnimGameState.#ctor(System.String,System.String,Kiln.PlayerAnimStateKind,System.Collections.Generic.IReadOnlyList{System.UInt32})">
+            <summary>A state of the game's own player graph. The graph holds ids, never GUIDs.</summary>
+            <param name="Machine">The debug name of the machine it is in.</param>
+            <param name="Name">Its debug name.</param>
+            <param name="Kind">How a sequence enters it.</param>
+            <param name="Ids">What enters it: one id for most states, four for a jump-attack state (one per weapon family), none
+            for a state no id enters (such as <c>Idle_Block</c>).</param>
+        </member>
+        <member name="P:Kiln.PlayerAnimGameState.Machine">
+            <summary>The debug name of the machine it is in.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimGameState.Name">
+            <summary>Its debug name.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimGameState.Kind">
+            <summary>How a sequence enters it.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimGameState.Ids">
+            <summary>What enters it: one id for most states, four for a jump-attack state (one per weapon family), none
+            for a state no id enters (such as <c>Idle_Block</c>).</summary>
+        </member>
+        <member name="T:Kiln.PlayerAnimStateInfo">
+            <summary>A state a mod defines, in its <c>assets/player-states.json</c> or from code.</summary>
+            <param name="Mod">The defining mod's id.</param>
+            <param name="Name">The state's name.</param>
+            <param name="Guid"><see cref="M:Kiln.PlayerAnimStates.GuidOf(System.String,System.String)"/>(Mod, Name): what a sequence event names.</param>
+            <param name="Id"><see cref="M:Kiln.PlayerAnimStates.IdOf(System.Guid)"/>(Guid): what the graph compares.</param>
+            <param name="Kind">How a sequence enters it (follows from the neighbour's machine).</param>
+            <param name="Status">Live, Refused, Pending (defined from code, in the graph from the next start) or Unavailable.</param>
+            <param name="Like">The game state it is like, as written.</param>
+            <param name="Machine">The debug name of the machine it is in; empty when it was not placed.</param>
+            <param name="Reason">Why it is not live; empty when it is.</param>
+        </member>
+        <member name="M:Kiln.PlayerAnimStateInfo.#ctor(System.String,System.String,System.Guid,System.UInt32,Kiln.PlayerAnimStateKind,Kiln.PlayerAnimStateStatus,System.String,System.String,System.String)">
+            <summary>A state a mod defines, in its <c>assets/player-states.json</c> or from code.</summary>
+            <param name="Mod">The defining mod's id.</param>
+            <param name="Name">The state's name.</param>
+            <param name="Guid"><see cref="M:Kiln.PlayerAnimStates.GuidOf(System.String,System.String)"/>(Mod, Name): what a sequence event names.</param>
+            <param name="Id"><see cref="M:Kiln.PlayerAnimStates.IdOf(System.Guid)"/>(Guid): what the graph compares.</param>
+            <param name="Kind">How a sequence enters it (follows from the neighbour's machine).</param>
+            <param name="Status">Live, Refused, Pending (defined from code, in the graph from the next start) or Unavailable.</param>
+            <param name="Like">The game state it is like, as written.</param>
+            <param name="Machine">The debug name of the machine it is in; empty when it was not placed.</param>
+            <param name="Reason">Why it is not live; empty when it is.</param>
+        </member>
+        <member name="P:Kiln.PlayerAnimStateInfo.Mod">
+            <summary>The defining mod's id.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStateInfo.Name">
+            <summary>The state's name.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStateInfo.Guid">
+            <summary><see cref="M:Kiln.PlayerAnimStates.GuidOf(System.String,System.String)"/>(Mod, Name): what a sequence event names.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStateInfo.Id">
+            <summary><see cref="M:Kiln.PlayerAnimStates.IdOf(System.Guid)"/>(Guid): what the graph compares.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStateInfo.Kind">
+            <summary>How a sequence enters it (follows from the neighbour's machine).</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStateInfo.Status">
+            <summary>Live, Refused, Pending (defined from code, in the graph from the next start) or Unavailable.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStateInfo.Like">
+            <summary>The game state it is like, as written.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStateInfo.Machine">
+            <summary>The debug name of the machine it is in; empty when it was not placed.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStateInfo.Reason">
+            <summary>Why it is not live; empty when it is.</summary>
+        </member>
+        <member name="T:Kiln.PlayerAnimDefineResult">
+            <summary>The answer to <see cref="M:Kiln.PlayerAnimStates.Define(Kiln.PlayerAnimState)"/>. <see cref="P:Kiln.PlayerAnimDefineResult.Ok"/> is true only when the state is
+            <see cref="F:Kiln.PlayerAnimStateStatus.Live"/>: the boot merge already has exactly this definition. <see cref="F:Kiln.PlayerAnimStateStatus.Pending"/>
+            means the definition is kept for the next start and is not in the game now; a sequence that names the state does
+            nothing until the game (server and every client) has restarted with it.</summary>
+            <param name="Mod">The defining mod's id.</param>
+            <param name="Name">The state's name.</param>
+            <param name="Guid">The state's GUID (<see cref="M:Kiln.PlayerAnimStates.GuidOf(System.String,System.String)"/>).</param>
+            <param name="Id">The state's id in the graph (<see cref="M:Kiln.PlayerAnimStates.IdOf(System.Guid)"/>).</param>
+            <param name="Status">Live, Pending or Refused.</param>
+            <param name="Reason">Null when live; "kept for the next start" when pending; the service's reason when refused.</param>
+        </member>
+        <member name="M:Kiln.PlayerAnimDefineResult.#ctor(System.String,System.String,System.Guid,System.UInt32,Kiln.PlayerAnimStateStatus,System.String)">
+            <summary>The answer to <see cref="M:Kiln.PlayerAnimStates.Define(Kiln.PlayerAnimState)"/>. <see cref="P:Kiln.PlayerAnimDefineResult.Ok"/> is true only when the state is
+            <see cref="F:Kiln.PlayerAnimStateStatus.Live"/>: the boot merge already has exactly this definition. <see cref="F:Kiln.PlayerAnimStateStatus.Pending"/>
+            means the definition is kept for the next start and is not in the game now; a sequence that names the state does
+            nothing until the game (server and every client) has restarted with it.</summary>
+            <param name="Mod">The defining mod's id.</param>
+            <param name="Name">The state's name.</param>
+            <param name="Guid">The state's GUID (<see cref="M:Kiln.PlayerAnimStates.GuidOf(System.String,System.String)"/>).</param>
+            <param name="Id">The state's id in the graph (<see cref="M:Kiln.PlayerAnimStates.IdOf(System.Guid)"/>).</param>
+            <param name="Status">Live, Pending or Refused.</param>
+            <param name="Reason">Null when live; "kept for the next start" when pending; the service's reason when refused.</param>
+        </member>
+        <member name="P:Kiln.PlayerAnimDefineResult.Mod">
+            <summary>The defining mod's id.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimDefineResult.Name">
+            <summary>The state's name.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimDefineResult.Guid">
+            <summary>The state's GUID (<see cref="M:Kiln.PlayerAnimStates.GuidOf(System.String,System.String)"/>).</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimDefineResult.Id">
+            <summary>The state's id in the graph (<see cref="M:Kiln.PlayerAnimStates.IdOf(System.Guid)"/>).</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimDefineResult.Status">
+            <summary>Live, Pending or Refused.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimDefineResult.Reason">
+            <summary>Null when live; "kept for the next start" when pending; the service's reason when refused.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimDefineResult.Ok">
+            <summary>True only for <see cref="F:Kiln.PlayerAnimStateStatus.Live"/>.</summary>
+        </member>
+        <member name="T:Kiln.PlayerAnimStates">
+            <summary>Mods' states in the player's animation graph (<c>kiln.playeranim</c>). Kiln merges every enabled mod's
+            <c>assets/player-states.json</c> into the player's graph once, at boot, on the server and on each client with the
+            same mods, and serves the result for the whole process; the join handshake refuses a client whose graph differs.
+            Both sides, any thread. Without the service (an older native side) <see cref="P:Kiln.PlayerAnimStates.Available"/> is false, the graph is
+            <see cref="F:Kiln.PlayerAnimGraphState.Off"/> and the lookups answer empty; asking never throws.
+            Capability: <c>anim.player_states</c>. Guide: <c>docs/kiln/services/playeranim.md</c>.</summary>
+            <remarks>Every type of this library starts with <c>PlayerAnim</c>: Kiln.Players' <c>PlayerState…</c> family
+            (<c>PlayerStates</c>, <c>PlayerState</c>, <c>PlayerStateInfo</c>, <c>PlayerStateId</c> and more: the game's player state
+            flags and the join state) means something else. These are states of the player's animation graph.</remarks>
+        </member>
+        <member name="F:Kiln.PlayerAnimStates.Capability">
+            <summary>The capability this class answers for.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimStates.NoHash">
+            <summary>What <see cref="P:Kiln.PlayerAnimStates.GraphHash"/> is for the game's own graph, and on a side without the service.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStates.Available">
+            <summary>True when the native service <c>kiln.playeranim</c> is here.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStates.Graph">
+            <summary>What the player's graph is on this side: <see cref="F:Kiln.PlayerAnimGraphState.Off"/> without the service.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStates.GraphHash">
+            <summary>Which graph this side serves: 16 hex digits (the first 8 bytes of SHA-256 over the served graph), all
+            zero when it is the game's own (untouched, off, waiting) or the service is missing. Server and client must have
+            the same to play the same states.</summary>
+        </member>
+        <member name="F:Kiln.PlayerAnimStates.VillagerCapability">
+            <summary>The capability of the villager graph's merge.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStates.VillagerGraph">
+            <summary>What the villager graph (402df515) is on this side: <see cref="F:Kiln.PlayerAnimGraphState.Merged"/> when it holds the
+            player's combat machines, <see cref="F:Kiln.PlayerAnimGraphState.Untouched"/> when no villager got a combat body in this start,
+            <see cref="F:Kiln.PlayerAnimGraphState.Off"/> when the merge cannot be proven, without the service or on an older one. Any thread.</summary>
+        </member>
+        <member name="P:Kiln.PlayerAnimStates.VillagerGraphHash">
+            <summary>Which villager graph this side serves (as <see cref="P:Kiln.PlayerAnimStates.GraphHash"/>): all zero when it is the game's own. Any thread.</summary>
+        </member>
+        <member name="M:Kiln.PlayerAnimStates.VillagerEnters(System.UInt32)">
+            <summary>Whether the served villager graph enters a state on <paramref name="stateId"/> (<see cref="M:Kiln.PlayerAnimStates.IdOf(System.Guid)"/> of the state GUID a
+            sequence names). False when the villager graph is the game's own. Any thread.</summary>
+        </member>
+        <member name="M:Kiln.PlayerAnimStates.FindGameStates(System.String)">
+            <summary>The game's own states with this name, <c>State</c> or <c>Machine/State</c>. Empty: the game's graph has
+            no such state (or it cannot be read on this build, or the service is missing). One entry: that state. Several:
+            the bare name is in several machines, one entry each, in the graph's order; name it as <c>Machine/State</c>.
+            An older service table without <c>game_state_at</c> describes only the first of several in full: there the others
+            have an empty <see cref="P:Kiln.PlayerAnimGameState.Machine"/> and no ids.</summary>
+            <exception cref="T:System.ArgumentNullException"><paramref name="name"/> is null.</exception>
+        </member>
+        <member name="M:Kiln.PlayerAnimStates.GameIds(Kiln.PlayerAnimNative.Table*,Kiln.NativeStr,System.UInt32,System.Nullable{System.UInt32})">
+            <summary>The ids of the first match (<paramref name="index"/> null: game_state_ids) or of match
+            <paramref name="index"/> (game_state_ids_at).</summary>
+        </member>
+        <member name="M:Kiln.PlayerAnimStates.Find(System.String,System.String)">
+            <summary>Mod <paramref name="mod"/>'s state <paramref name="name"/>, from its <c>assets/player-states.json</c> or
+            from code, with its status. Null: the mod defines no such state, or the service is missing.</summary>
+            <exception cref="T:System.ArgumentNullException"><paramref name="mod"/> or <paramref name="name"/> is null.</exception>
+        </member>
+        <member name="P:Kiln.PlayerAnimStates.All">
+            <summary>Every state mods define, by mod id, then name. A malformed file exposes the names read before the error as
+            Refused with the file's reason; when none can be read, one Refused entry named <c>&lt;file&gt;</c> represents the file.
+            An unreadable manifest uses its folder name as the mod identity. Empty while waiting, or without the service.</summary>
+        </member>
+        <member name="M:Kiln.PlayerAnimStates.GuidOf(System.String,System.String)">
+            <summary>The GUID of mod <paramref name="mod"/>'s state <paramref name="name"/>, by the rule alone (no lookup):
+            UUIDv5 of <c>&lt;mod&gt;:state:&lt;name&gt;</c> in Kiln's id namespace, as <c>BlockIds.Derive(mod, "state", name)</c>
+            and animcook's <c>derive</c>. Game byte order is <see cref="M:System.Guid.ToByteArray"/>.</summary>
+            <exception cref="T:System.ArgumentNullException"><paramref name="mod"/> or <paramref name="name"/> is null.</exception>
+        </member>
+        <member name="M:Kiln.PlayerAnimStates.IdOf(System.Guid)">
+            <summary>A state's id in the graph: FNV-1a-32 of its GUID's 16 bytes in the game's order
+            (<see cref="M:System.Guid.ToByteArray"/>), as <c>BlockIds.Fnv</c>.</summary>
+        </member>
+        <member name="M:Kiln.PlayerAnimStates.Define(Kiln.PlayerAnimState)">
+            <summary>Requests a player-state definition from the calling mod's code. Definitions from code are not implemented
+            in this build: when the merge is available, this returns <see cref="F:Kiln.PlayerAnimStateStatus.Refused"/> with a reason.
+            Nothing is kept for the next start, and this never changes the running graph. Write the definition in
+            <c>assets/player-states.json</c> instead: the boot merge reads that file. The game reads the player's graph once per
+            process; replacing it while a player's graph is live can end the game.</summary>
+            <remarks>Call it from the mod's own code (<c>OnLoad</c>, a tick handler): that is how the defining mod is found.</remarks>
+            <exception cref="T:System.ArgumentNullException"><paramref name="state"/> or one of its texts is null.</exception>
+            <exception cref="T:System.ArgumentException">The name is empty, longer than 64 characters or has a <c>/</c>; the clip or
+            <c>like</c> is empty; <see cref="P:Kiln.PlayerAnimState.BlendIn"/> is outside 0 to 5 or <see cref="P:Kiln.PlayerAnimState.Speed"/> is
+            not above 0.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>anim.player_states</c> is off: the service is missing, or the merge
+            is off on this game build.</exception>
+            <exception cref="T:System.InvalidOperationException">Not called from a mod's code.</exception>
+        </member>
+        <member name="M:Kiln.PlayerAnimStates.DefinitionJson(System.String,System.String,Kiln.PlayerAnimState)">
+            <summary>The table's define_json input: {"format": 1, "mod", "dir", "states": {name: {...}}}, the state as in the file.</summary>
+        </member>
+        <member name="M:Kiln.PlayerAnimStates.ReportEntry(System.String,System.String)">
+            <summary>The status and reason the service's report gives the state <paramref name="name"/>: under "states", an
+            object keyed by name or an array of objects with "name"; a bare array of such objects; or a top-level
+            "reason"/"error" for the whole call. Nulls when the report says nothing about it.</summary>
+        </member>
+    </members>
+</doc>

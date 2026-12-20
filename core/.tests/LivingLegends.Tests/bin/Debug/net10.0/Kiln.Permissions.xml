@@ -1,0 +1,325 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.Permissions</name>
+    </assembly>
+    <members>
+        <member name="T:Kiln.PermissionRule">
+            <summary>One grant or deny: <see cref="P:Kiln.PermissionRule.Pattern"/> is a node, "prefix.*" or "*".</summary>
+        </member>
+        <member name="M:Kiln.PermissionRule.#ctor(System.String,System.Boolean)">
+            <summary>One grant or deny: <see cref="P:Kiln.PermissionRule.Pattern"/> is a node, "prefix.*" or "*".</summary>
+        </member>
+        <member name="T:Kiln.ServerUserGroup">
+            <summary>A user group of enshrouded_server.json: name and rights bits (KickBan 1, AccessInventories 2, EditBase 4,
+            EditWorld 8, ExtendBase 16).</summary>
+        </member>
+        <member name="M:Kiln.ServerUserGroup.#ctor(System.String,System.UInt32)">
+            <summary>A user group of enshrouded_server.json: name and rights bits (KickBan 1, AccessInventories 2, EditBase 4,
+            EditWorld 8, ExtendBase 16).</summary>
+        </member>
+        <member name="T:Kiln.PermissionModel">
+            <summary>permissions.json in memory. Never changed after it is published (edits work on a clone).</summary>
+        </member>
+        <member name="T:Kiln.PermissionRules">
+            <summary>The decision procedure (pure: model + facts in, decision out).</summary>
+        </member>
+        <member name="M:Kiln.PermissionRules.Normalize(System.String)">
+            <summary>Lower-case node or pattern; null when invalid. Segments of [a-z0-9_-:], "*" only as the last one.</summary>
+        </member>
+        <member name="M:Kiln.PermissionRules.Match(System.String,System.String)">
+            <summary>How specific <paramref name="pattern"/> is for <paramref name="node"/>: -1 no match, 0 for "*",
+            the prefix's segment count for "prefix.*", 1000 for the node itself.</summary>
+        </member>
+        <member name="M:Kiln.PermissionRules.Best(System.Collections.Generic.IEnumerable{Kiln.PermissionRule},System.String,Kiln.PermissionLevel)">
+            <summary>The most specific matching rule (deny wins a tie); wildcards are ignored for console-level nodes.</summary>
+        </member>
+        <member name="M:Kiln.PermissionRules.UserGroup(Kiln.PermissionModel,Kiln.PlayerFacts)">
+            <summary>The server user group of a player: from userGroupIds, else the only user group with the same rights.</summary>
+        </member>
+        <member name="M:Kiln.PermissionRules.Groups(Kiln.PermissionModel,Kiln.PlayerFacts)">
+            <summary>A player's Kiln groups: their own, those of their user group, the default group, then inherited ones
+            (breadth first, each once).</summary>
+        </member>
+        <member name="T:Kiln.PermissionLevel">
+            <summary>Who has a node when no rule in permissions.json mentions it (Forge's <c>DefaultPermissionLevel</c>).</summary>
+        </member>
+        <member name="F:Kiln.PermissionLevel.Everyone">
+            <summary>Every player, the console and remote tools.</summary>
+        </member>
+        <member name="F:Kiln.PermissionLevel.Admin">
+            <summary>Admins: a player in a group with <c>"admin": true</c> or (default) whose user group may kick and ban;
+            the console; admin remote tools.</summary>
+        </member>
+        <member name="F:Kiln.PermissionLevel.Console">
+            <summary>Only the console and admin remote tools. A player needs a rule naming the node exactly: wildcards never
+            grant it.</summary>
+        </member>
+        <member name="T:Kiln.PermissionSubjectKind">
+            <summary>What kind of party a <see cref="T:Kiln.PermissionSubject"/> is.</summary>
+        </member>
+        <member name="F:Kiln.PermissionSubjectKind.Console">
+            <summary>The server console.</summary>
+        </member>
+        <member name="F:Kiln.PermissionSubjectKind.Player">
+            <summary>A player, online or not.</summary>
+        </member>
+        <member name="F:Kiln.PermissionSubjectKind.Remote">
+            <summary>A remote tool (an admin connection or dashboard).</summary>
+        </member>
+        <member name="T:Kiln.PermissionSubject">
+            <summary>Whose permission is asked. Build it with <see cref="P:Kiln.PermissionSubject.Console"/>, <see cref="M:Kiln.PermissionSubject.ForPlayer(Kiln.Player)"/>,
+            <see cref="M:Kiln.PermissionSubject.ForPlayer(Kiln.EntityId)"/>, <see cref="M:Kiln.PermissionSubject.ForSteamId(System.UInt64,System.String,System.Nullable{Kiln.PlayerPermissions},System.Nullable{System.UInt32})"/> or <see cref="M:Kiln.PermissionSubject.Remote(System.String,System.Boolean)"/> (a <c>CommandSource</c>
+            converts itself).</summary>
+        </member>
+        <member name="P:Kiln.PermissionSubject.Kind">
+            <summary>What kind of party this is.</summary>
+        </member>
+        <member name="P:Kiln.PermissionSubject.Name">
+            <summary>A name to show in logs and messages: the player's name, "console", or the remote tool's name.</summary>
+        </member>
+        <member name="P:Kiln.PermissionSubject.Entity">
+            <summary>The player entity (online players); none for offline players and non-players.</summary>
+        </member>
+        <member name="P:Kiln.PermissionSubject.SteamId">
+            <summary>SteamID64; 0 = look it up from <see cref="P:Kiln.PermissionSubject.Entity"/>.</summary>
+        </member>
+        <member name="P:Kiln.PermissionSubject.DeclaredAdmin">
+            <summary>Remote tools: whether they act as admin.</summary>
+        </member>
+        <member name="P:Kiln.PermissionSubject.AdminOverride">
+            <summary>Whether the player counts as admin for <see cref="F:Kiln.PermissionLevel.Admin"/> nodes before groups are
+            looked at (Kiln.Chat passes its admin check here); null = from the user group's rights.</summary>
+        </member>
+        <member name="P:Kiln.PermissionSubject.GameRights">
+            <summary>The user group's rights when known (else looked up from the online player).</summary>
+        </member>
+        <member name="P:Kiln.PermissionSubject.UserGroupId">
+            <summary>The game's user-group id when known.</summary>
+        </member>
+        <member name="P:Kiln.PermissionSubject.LevelCap">
+            <summary>The highest level of node the subject may have, whatever the rules grant (a command source capped by
+            Kiln.Admin's <c>command_run</c> level); null = no cap.</summary>
+        </member>
+        <member name="P:Kiln.PermissionSubject.Console">
+            <summary>The server console: it has every node.</summary>
+        </member>
+        <member name="M:Kiln.PermissionSubject.Remote(System.String,System.Boolean)">
+            <summary>A remote tool called <paramref name="name"/>. It has the nodes of
+            <see cref="F:Kiln.PermissionLevel.Everyone"/>, and those above only when <paramref name="admin"/> is true
+            (<see cref="P:Kiln.PermissionSubject.DeclaredAdmin"/>).</summary>
+        </member>
+        <member name="M:Kiln.PermissionSubject.ForPlayer(Kiln.Player)">
+            <summary>A player from its <see cref="T:Kiln.Player"/>: its name, entity and Steam id, and its user group's rights
+            when they are known.</summary>
+        </member>
+        <member name="M:Kiln.PermissionSubject.ForPlayer(Kiln.EntityId)">
+            <summary>An online player by entity (looked up through Kiln.Players when asked).</summary>
+        </member>
+        <member name="M:Kiln.PermissionSubject.ForPerson(Kiln.PlayerRef)">
+            <summary>A person by <see cref="T:Kiln.PlayerRef"/>, online or not. Asked by Steam id, so a ref of an earlier session
+            never borrows the rights of whoever has that entity slot now. A ref without a Steam id counts as its session
+            entity only while that session lasts (<see cref="P:Kiln.PlayerRef.IsOnline"/>, tick thread); after it the subject is a
+            player nobody knows, who has what every player has by default and nothing more. Since 0.2.0-dev.27.</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="player"/> is <see cref="F:Kiln.PlayerRef.None"/>.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException">The ref has no Steam id and no service can say whether its session
+            lasts (<c>identity.entities</c>).</exception>
+        </member>
+        <member name="M:Kiln.PermissionSubject.ForSteamId(System.UInt64,System.String,System.Nullable{Kiln.PlayerPermissions},System.Nullable{System.UInt32})">
+            <summary>A player by SteamID64, online or not (the dashboard, tests). Without <paramref name="gameRights"/>
+            the rights of the online player with that id are used, if any.</summary>
+        </member>
+        <member name="M:Kiln.PermissionSubject.ToString">
+            <summary>A short description for logs: the name with its Steam id or entity, or the kind with the
+            name.</summary>
+        </member>
+        <member name="T:Kiln.PermissionNode">
+            <summary>A registered node.</summary>
+            <param name="Node">The node's name, lower-case (like <c>mymod.fly</c>).</param>
+            <param name="DefaultLevel">Who has it when no rule in permissions.json mentions it.</param>
+            <param name="Description">What the node allows, in words; "" when none was given.</param>
+            <param name="Owner">The id of the mod that registered it ("kiln" outside mod code).</param>
+        </member>
+        <member name="M:Kiln.PermissionNode.#ctor(System.String,Kiln.PermissionLevel,System.String,System.String)">
+            <summary>A registered node.</summary>
+            <param name="Node">The node's name, lower-case (like <c>mymod.fly</c>).</param>
+            <param name="DefaultLevel">Who has it when no rule in permissions.json mentions it.</param>
+            <param name="Description">What the node allows, in words; "" when none was given.</param>
+            <param name="Owner">The id of the mod that registered it ("kiln" outside mod code).</param>
+        </member>
+        <member name="P:Kiln.PermissionNode.Node">
+            <summary>The node's name, lower-case (like <c>mymod.fly</c>).</summary>
+        </member>
+        <member name="P:Kiln.PermissionNode.DefaultLevel">
+            <summary>Who has it when no rule in permissions.json mentions it.</summary>
+        </member>
+        <member name="P:Kiln.PermissionNode.Description">
+            <summary>What the node allows, in words; "" when none was given.</summary>
+        </member>
+        <member name="P:Kiln.PermissionNode.Owner">
+            <summary>The id of the mod that registered it ("kiln" outside mod code).</summary>
+        </member>
+        <member name="T:Kiln.PermissionDecision">
+            <summary>The answer of <see cref="M:Kiln.Permissions.Explain(Kiln.PermissionSubject,System.String)"/>: allowed or not, and which rule decided. <c>Rule</c> is the
+            rule that matched ("kiln.*", "-mymod.fly"), null when the default level decided; <c>From</c> is "console",
+            "remote", "player", "group:&lt;name&gt;" or "default:&lt;level&gt;"; <c>Groups</c> the player's Kiln groups.</summary>
+            <param name="Allowed">True when the subject has the node.</param>
+            <param name="Node">The node that was asked.</param>
+            <param name="Level">The node's default level.</param>
+            <param name="Rule">The rule that decided (like <c>kiln.*</c> or <c>-mymod.fly</c>); null when the default level
+            decided.</param>
+            <param name="From">Who decided: <c>console</c>, <c>remote</c>, <c>player</c>, <c>group:&lt;name&gt;</c> or
+            <c>default:&lt;level&gt;</c>.</param>
+            <param name="Groups">The player's Kiln groups; empty for the console and remote tools.</param>
+        </member>
+        <member name="M:Kiln.PermissionDecision.#ctor(System.Boolean,System.String,Kiln.PermissionLevel,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>The answer of <see cref="M:Kiln.Permissions.Explain(Kiln.PermissionSubject,System.String)"/>: allowed or not, and which rule decided. <c>Rule</c> is the
+            rule that matched ("kiln.*", "-mymod.fly"), null when the default level decided; <c>From</c> is "console",
+            "remote", "player", "group:&lt;name&gt;" or "default:&lt;level&gt;"; <c>Groups</c> the player's Kiln groups.</summary>
+            <param name="Allowed">True when the subject has the node.</param>
+            <param name="Node">The node that was asked.</param>
+            <param name="Level">The node's default level.</param>
+            <param name="Rule">The rule that decided (like <c>kiln.*</c> or <c>-mymod.fly</c>); null when the default level
+            decided.</param>
+            <param name="From">Who decided: <c>console</c>, <c>remote</c>, <c>player</c>, <c>group:&lt;name&gt;</c> or
+            <c>default:&lt;level&gt;</c>.</param>
+            <param name="Groups">The player's Kiln groups; empty for the console and remote tools.</param>
+        </member>
+        <member name="P:Kiln.PermissionDecision.Allowed">
+            <summary>True when the subject has the node.</summary>
+        </member>
+        <member name="P:Kiln.PermissionDecision.Node">
+            <summary>The node that was asked.</summary>
+        </member>
+        <member name="P:Kiln.PermissionDecision.Level">
+            <summary>The node's default level.</summary>
+        </member>
+        <member name="P:Kiln.PermissionDecision.Rule">
+            <summary>The rule that decided (like <c>kiln.*</c> or <c>-mymod.fly</c>); null when the default level
+            decided.</summary>
+        </member>
+        <member name="P:Kiln.PermissionDecision.From">
+            <summary>Who decided: <c>console</c>, <c>remote</c>, <c>player</c>, <c>group:&lt;name&gt;</c> or
+            <c>default:&lt;level&gt;</c>.</summary>
+        </member>
+        <member name="P:Kiln.PermissionDecision.Groups">
+            <summary>The player's Kiln groups; empty for the console and remote tools.</summary>
+        </member>
+        <member name="M:Kiln.PermissionDecision.ToString">
+            <summary>A one-line description: allow or deny, the node, who decided and the rule that matched, if
+            any.</summary>
+        </member>
+        <member name="T:Kiln.PermissionsChangedEvent">
+            <summary>permissions.json was reloaded or edited, or a server user group changed. Tick thread.</summary>
+        </member>
+        <member name="P:Kiln.PermissionsChangedEvent.Reason">
+            <summary>"file", "api" or "userGroups".</summary>
+        </member>
+        <member name="T:Kiln.Permissions">
+            <summary>
+            Permission nodes (Forge's PermissionAPI). Mods register nodes with a default level and ask
+            <see cref="M:Kiln.Permissions.Has(Kiln.PermissionSubject,System.String)"/>; server owners grant and deny in <c>kiln/config/permissions.json</c>
+            (groups, the server's user groups mapped to groups, per-player rules by SteamID64), reloaded while the server
+            runs. Commands use it: every command has a node (<c>&lt;mod&gt;.command.&lt;name&gt;</c>).
+            </summary>
+            <remarks>Reads (<see cref="M:Kiln.Permissions.Has(Kiln.PermissionSubject,System.String)"/>, <see cref="M:Kiln.Permissions.Explain(Kiln.PermissionSubject,System.String)"/>) work from any thread; edits
+            run on the tick thread.</remarks>
+        </member>
+        <member name="F:Kiln.Permissions.FindPlayer">
+            <summary>Tests replace how online players are found.</summary>
+        </member>
+        <member name="P:Kiln.Permissions.FilePath">
+            <summary>Full path of permissions.json.</summary>
+        </member>
+        <member name="M:Kiln.Permissions.Register(System.String,Kiln.PermissionLevel,System.String)">
+            <summary>
+            Registers <paramref name="node"/> ("mymod.fly", "mymod.command.home") with the level that has it when
+            permissions.json says nothing. Owned by the calling mod (gone when it unloads). Registering a node again
+            (same owner) replaces it. Any thread.
+            </summary>
+        </member>
+        <member name="P:Kiln.Permissions.Nodes">
+            <summary>Every registered node, sorted.</summary>
+        </member>
+        <member name="M:Kiln.Permissions.Find(System.String)">
+            <summary>The registered node named <paramref name="node"/>, or null when there is none or the name is not a
+            valid node name.</summary>
+        </member>
+        <member name="M:Kiln.Permissions.Has(Kiln.PermissionSubject,System.String)">
+            <summary>Whether <paramref name="subject"/> has <paramref name="node"/>.</summary>
+        </member>
+        <member name="M:Kiln.Permissions.Has(Kiln.Player,System.String)">
+            <summary>Whether an online player has <paramref name="node"/>.</summary>
+        </member>
+        <member name="M:Kiln.Permissions.Has(Kiln.EntityId,System.String)">
+            <summary>Whether the online player with this entity has <paramref name="node"/>.</summary>
+        </member>
+        <member name="M:Kiln.Permissions.PersonHas(Kiln.PlayerRef,System.String)">
+            <summary>Whether this person has <paramref name="node"/>, online or not
+            (<see cref="M:Kiln.PermissionSubject.ForPerson(Kiln.PlayerRef)"/>: asked by Steam id, so a ref of an earlier session never
+            answers for the player who has that entity slot now). Since 0.2.0-dev.27.</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="player"/> is <see cref="F:Kiln.PlayerRef.None"/>, or the node is invalid.</exception>
+        </member>
+        <member name="M:Kiln.Permissions.Explain(Kiln.PermissionSubject,System.String)">
+            <summary>The decision with the rule that made it (for "/perm check" and the dashboard).</summary>
+        </member>
+        <member name="M:Kiln.Permissions.IsAdmin(Kiln.PermissionSubject)">
+            <summary>Whether the subject counts as admin (for <see cref="F:Kiln.PermissionLevel.Admin"/> nodes).</summary>
+        </member>
+        <member name="M:Kiln.Permissions.GroupsOf(Kiln.PermissionSubject)">
+            <summary>The Kiln groups that apply to the subject (own, from the user group, "default", inherited).</summary>
+        </member>
+        <member name="M:Kiln.Permissions.UserGroupOf(Kiln.PermissionSubject)">
+            <summary>The server user group (enshrouded_server.json "userGroups" name) Kiln maps the subject to, or null.</summary>
+        </member>
+        <member name="P:Kiln.Permissions.ServerUserGroups">
+            <summary>The server's user groups as read from enshrouded_server.json (name, rights bits).</summary>
+        </member>
+        <member name="M:Kiln.Permissions.Reload">
+            <summary>Reads permissions.json (and the server's user groups) now. Kiln does this by itself on changes.</summary>
+        </member>
+        <member name="M:Kiln.Permissions.SetPlayerNode(System.UInt64,System.String,System.Nullable{System.Boolean},System.String)">
+            <summary>Grants (true), denies (false) or clears (null) a node for one player.</summary>
+        </member>
+        <member name="M:Kiln.Permissions.AddPlayerToGroup(System.UInt64,System.String,System.String)">
+            <summary>Puts a player into a Kiln group (created when missing).</summary>
+        </member>
+        <member name="M:Kiln.Permissions.RemovePlayerFromGroup(System.UInt64,System.String)">
+            <summary>Takes a player out of a Kiln group; nothing happens when they are not in it.</summary>
+        </member>
+        <member name="M:Kiln.Permissions.SetGroupNode(System.String,System.String,System.Nullable{System.Boolean})">
+            <summary>Grants, denies or clears a node for a Kiln group (created when missing).</summary>
+        </member>
+        <member name="M:Kiln.Permissions.SetGroup(System.String,System.Nullable{System.Boolean},System.Collections.Generic.IEnumerable{System.String})">
+            <summary>Creates or changes a Kiln group: admin flag and inherited groups (null = unchanged).</summary>
+        </member>
+        <member name="M:Kiln.Permissions.RemoveGroup(System.String)">
+            <summary>Removes a Kiln group (and players' memberships of it).</summary>
+        </member>
+        <member name="M:Kiln.Permissions.MapUserGroup(System.String,System.Collections.Generic.IEnumerable{System.String})">
+            <summary>Maps a server user group (enshrouded_server.json name) to Kiln groups (empty: no mapping).</summary>
+        </member>
+        <member name="M:Kiln.Permissions.ToJson">
+            <summary>The whole configuration as JSON (groups, user-group mapping, players, server user groups, nodes).</summary>
+        </member>
+        <member name="M:Kiln.Permissions.ResetForTests">
+            <summary>Test hook.</summary>
+        </member>
+        <member name="T:Kiln.PlayerFacts">
+            <summary>What the rules look at for one subject.</summary>
+        </member>
+        <member name="M:Kiln.PlayerFacts.#ctor(Kiln.PermissionSubjectKind,System.String,Kiln.EntityId,System.UInt64,System.Nullable{Kiln.PlayerPermissions},System.Nullable{System.UInt32},System.Boolean,System.Nullable{System.Boolean})">
+            <summary>What the rules look at for one subject.</summary>
+        </member>
+        <member name="T:Kiln.PermissionStore">
+            <summary>permissions.json on disk: created with defaults, read (JSONC), written after edits, re-read when it or
+            enshrouded_server.json changes (polled once a second on the service tick).</summary>
+        </member>
+        <member name="M:Kiln.PermissionStore.Reset">
+            <summary>Test hook: start over (the next read loads the file again).</summary>
+        </member>
+        <member name="M:Kiln.PermissionStore.Edit(System.Action{Kiln.PermissionModel},System.String)">
+            <summary>Applies <paramref name="edit"/> to a copy of the model, publishes it and writes the file. Tick thread.</summary>
+        </member>
+    </members>
+</doc>
