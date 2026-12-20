@@ -74,6 +74,10 @@ public sealed partial class LivingLegendsMod
         {
             throw new ArgumentException(ex.Message, ex);
         }
+        catch (KilnUnavailableException ex)
+        {
+            throw new NotSupportedException(ex.Message, ex);
+        }
     }
 
     // Each second while the world runs, only while a recipe waits for its switch: an add-on changes its switches on
