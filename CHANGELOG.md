@@ -14,6 +14,18 @@ follow [Semantic Versioning](https://semver.org/).
 - `legends intensity` lists the shared intensity and each mod's. `legends intensity <mod> linked|gentle|normal|harsh`
   sets one mod, `legends intensity link-all` links them all, and `legends set <mod>:intensity linked` works too.
 
+Core 1.1.0, released together with Living Larder 1.3.1:
+
+- Living mods can now bring their own items and recipes through core: Lethargy's camping kit, Lanterns' fuel,
+  Lifeblood's remedies and Larder's spoiled food go this way. Each item registers whenever its mod is installed, so
+  stacks in your chests and bag are never lost. Take a mod out and its stacks wait as "[Missing: ...]" until you put
+  it back.
+- A mod's recipes show up at the hand menu or a game station while that mod's own switch is on. Turning the switch
+  off takes them away the next time you start the game.
+- The Living Legends page shows how many items the Living mods have added: "Items: 3 from 2 mods".
+- `legends items` lists every item, recipe and bed the mods added, with its id and whether it registered (and why
+  not). `legends items give <mod>:<name> [count] [player]` puts one in a bag, and a game item's name works too.
+
 ### Changed
 - The intensity at the top of the page is now "Shared intensity", and mods set to Linked follow it. A mod that has
   never picked a step starts on its own Normal; a world that already saved a step keeps it.
@@ -29,6 +41,17 @@ follow [Semantic Versioning](https://semver.org/).
   `Intensity.Off` stays in the enum.
 - For mod makers: a mod with its own intensity depends on `living-legends >=1.0.4`. `legends.module.json` gains
   `settings.intensity`, and the validator checks it, the contract it needs and the dependency version.
+
+Core 1.1.0, released together with Living Larder 1.3.1:
+
+- `legends contract` answers `contract: 1.3; items: yes`.
+- For mod makers: integration contract 1.3 (`Legends.Supports("1.3", Id)`), add-only, so mods built for 1.0 to
+  1.2 load and work unchanged. `Legends.Has("items")` is true. New: `Legends.Items.Register(modId, ...)` with
+  `ItemSpec` (a fixed GUID, a name, the game item it copies, display name, description, icon) and `RecipeSpec` (a
+  fixed GUID, `hand` or a `0x` station, inputs, outputs, an optional switch). Core refuses a GUID or a name another
+  item already has, and says why in kiln.log. Never change a released GUID.
+- For mod makers: a mod that uses items depends on `living-legends >=1.1.0`, and the validator checks it for a
+  contract 1.3 manifest.
 
 ## [1.0.3] - 2026-12-19
 

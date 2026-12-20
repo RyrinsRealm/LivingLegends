@@ -3,14 +3,14 @@ namespace LivingLegends;
 // The "What's new in Living Legends" window's text. Rewrite both with each core version: players see it once per version.
 public static class WhatsNewNotes
 {
-    public const string Version = "1.0.4";
+    public const string Version = "1.1.0";
 
     public static IReadOnlyList<string> Lines { get; } =
     [
-        "Each Living mod can now have its own Intensity on the Living Legends page (F8): Linked, Gentle, Normal or Harsh.",
-        "A mod set to Linked follows the shared intensity at the top of the page. Link every mod links them all at once.",
-        "The shared intensity is kept per world now. Each world takes your old setting the first time it opens.",
-        "Off is gone from the intensity: each mod has its own switch for that. A saved Off reads as Normal.",
-        "For mod makers: integration contract 1.2 adds Setting.Intensity, Legends.IntensityOf and Legends.IntensityChanged.",
+        "Living mods can now bring their own items and recipes through Living Legends. An item is there whenever its mod is installed, so your stacks are kept.",
+        "Take a mod out and its stacks wait as [Missing: ...] until you put it back.",
+        "A mod's recipes show while that mod's own switch is on. Turning the switch off takes them away the next time you start the game.",
+        "The Living Legends page (F8) shows how many items the Living mods added. legends items lists them.",
+        "For mod makers: integration contract 1.3 adds Legends.Items.Register with ItemSpec and RecipeSpec, and Legends.Has(\"items\").",
     ];
 }
