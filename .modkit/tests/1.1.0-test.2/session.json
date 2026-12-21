@@ -1,0 +1,550 @@
+{
+  "thread": "core-1.1-fix",
+  "build": "1.1.0-test.2",
+  "started": "2026-12-21T02:58:15.459Z",
+  "status": "ended",
+  "steps": [
+    {
+      "letter": "A",
+      "what": "Server switch. <lead> fires this on the server: `legends test items on`; then the lead restarts the dedicated server: stops its own enshrouded_server.exe (C:\\Games\\Steam\\steamapps\\common\\EnshroudedServer) and starts it again.",
+      "pass": "the answer is `items: test switch on; the stand-in items-test registers at the next start of this game or server`, and after the restart the server's kiln.log has `items: stand-in items-test registered at load (test switch on)` and the three `items-test` lines.",
+      "type": [
+        "legends test items on",
+        "items: test switch on; the stand-in items-test registers at the next start of this game or server",
+        "items: stand-in items-test registered at load (test switch on)",
+        "items-test"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "file",
+          "file": "evidence\\A-1797821970158.log",
+          "at": "2026-12-21T02:59:30.160Z"
+        },
+        {
+          "kind": "log",
+          "log": "[I 21:58:38.591] [mod:living-legends] items: stand-in items-test registered at load (test switch on)",
+          "line": 1019,
+          "written": "2026-12-21T02:58:38.591Z",
+          "copy": "evidence/kiln-1.log",
+          "source": "C:\\Games\\Steam\\steamapps\\common\\EnshroudedServer\\kiln\\logs\\kiln.log",
+          "at": "2026-12-21T02:59:34.235Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "",
+      "at": "2026-12-21T02:59:39.277Z"
+    },
+    {
+      "letter": "B",
+      "what": "Your game's switch. Join the server. <lead> fires this in your game: `legends test items on`. Then quit to the desktop, start the game and join the server again.",
+      "pass": "your game answers `items: test switch on; ...`, and after the restart your kiln.log has `items: stand-in items-test registered at load (test switch on)`.",
+      "type": [
+        "legends test items on",
+        "items: test switch on; ...",
+        "items: stand-in items-test registered at load (test switch on)"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[I 22:00:21.334] [mod:living-legends] items: test switch on; the stand-in items-test registers at the next start of this game or server",
+          "line": 1591,
+          "written": "2026-12-21T03:00:21.334Z",
+          "copy": "evidence/kiln-2.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-21T03:00:24.745Z"
+        },
+        {
+          "kind": "log",
+          "log": "[I 22:01:04.977] [mod:living-legends] items: stand-in items-test registered at load (test switch on)",
+          "line": 1252,
+          "written": "2026-12-21T03:01:04.977Z",
+          "copy": "evidence/kiln-3.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-21T03:02:19.569Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "",
+      "at": "2026-12-21T03:02:19.649Z"
+    },
+    {
+      "letter": "C",
+      "what": "The bundle on a joined game. Open the Living Legends page in the Insert menu (F8 opens it too). <lead> fires this on the server: `legends items give items-test:LegendsTest_Bundle 5 <your character>`.",
+      "pass": "the page reads `Items: 3 from 2 mods`, and 5 Test Bundle are in your bag with the Twigs picture and the name and text on hover. Take a screenshot of the slot and its hover.",
+      "type": [
+        "legends items give items-test:LegendsTest_Bundle 5 <your character>",
+        "Items: 3 from 2 mods"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "file",
+          "file": "evidence\\C-1797822234226.png",
+          "at": "2026-12-21T03:03:54.228Z",
+          "seen": {
+            "says": "Living Legends page reads Items: 3 from 2 mods",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-21T03:03:59.667Z"
+          }
+        },
+        {
+          "kind": "file",
+          "file": "evidence\\C-1797822263219.jpg",
+          "at": "2026-12-21T03:04:23.221Z",
+          "seen": {
+            "says": "Bag shows a Twigs-picture stack of 5 (row 5, slot 7), but the hover is on Skull Summoning Vessel I, not the bundle",
+            "verdict": "unclear",
+            "by": "lead",
+            "at": "2026-12-21T03:04:23.304Z"
+          }
+        },
+        {
+          "kind": "file",
+          "file": "evidence\\C-1797822284819.jpg",
+          "at": "2026-12-21T03:04:44.820Z",
+          "seen": {
+            "says": "Test Bundle x5, Materials, Twigs picture, hover text 'Twigs tied up to test Living Legends' items.'",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-21T03:04:44.898Z"
+          }
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "",
+      "at": "2026-12-21T03:04:44.973Z"
+    },
+    {
+      "letter": "D",
+      "what": "Craft it by hand. <lead> fires this on the server: `legends items give Material_T1_Twigs 4 <your character>`; then you open your crafting menu and craft one Test Bundle.",
+      "pass": "the recipe is listed, takes 2 Twigs, and you now have 6 Test Bundle.",
+      "type": [
+        "legends items give Material_T1_Twigs 4 <your character>"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[I 22:04:56.241] [service:kiln-content.dll] new content: the crafting menu lists 4 new recipe(s) (3 of 3 subcategory list(s) rewritten)",
+          "line": 1669,
+          "written": "2026-12-21T03:04:56.241Z",
+          "copy": "evidence/kiln-3.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-21T03:06:48.926Z"
+        },
+        {
+          "kind": "owner",
+          "said": "DONE (crafted one Test Bundle by hand)",
+          "at": "2026-12-21T03:06:49.007Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "",
+      "at": "2026-12-21T03:06:49.087Z"
+    },
+    {
+      "letter": "E",
+      "what": "Self-hosted stacks to keep. Quit the server and open your own world. <lead> fires this in your game: `legends items give legends-items-proof:LegendsProof_SpoiledThing 4`, then `legends items give legends-items-proof:proof-bed`; then you put 2 Proof Spoiled Thing in a chest inside your base and place the Proof Bed there.",
+      "pass": "the chest holds 2, your bag 2, and the bed stands.",
+      "type": [
+        "legends items give legends-items-proof:LegendsProof_SpoiledThing 4",
+        "legends items give legends-items-proof:proof-bed"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "file",
+          "file": "evidence\\E-1797822569457.jpg",
+          "at": "2026-12-21T03:09:29.458Z",
+          "seen": {
+            "says": "Bag holds 4 Proof Spoiled Thing (2 from an earlier test), chest Prepared Foods holds 2; bag also shows 6 Test Bundle from D. Bed not in shot.",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-21T03:09:29.543Z"
+          }
+        },
+        {
+          "kind": "owner",
+          "said": "my bag is holding 4 as I had 2 from a previous test, 2 are in chest named prepared foods",
+          "at": "2026-12-21T03:09:29.621Z"
+        },
+        {
+          "kind": "owner",
+          "said": "bed is placed   pass",
+          "at": "2026-12-21T03:09:41.581Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "",
+      "at": "2026-12-21T03:09:41.665Z"
+    },
+    {
+      "letter": "F",
+      "what": "Self-hosted without the proof mod (Kiln-limit check). Quit to the desktop, turn legends-items-proof off in the Kiln launcher, start the game and open the same world. No command: the game's start without the mod is the thing under test.",
+      "pass": "kiln.log has `missing content:` naming LegendsProof_SpoiledThing, and your bag holds 2 `[Missing: ...]`. The lead notes what the chest holds and whether the bed stands (an empty chest or an unplaced bed is the known Kiln limit, not a FAIL). Take a screenshot of the bag, the chest and the bed's spot.",
+      "type": [
+        "missing content:",
+        "[Missing: ...]"
+      ],
+      "fires": false,
+      "none": "the game's start without the mod is the thing under test",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[W 22:11:12.516] [kiln] missing content: 2 item(s) of mods that are not loaded are kept as placeholders (their saved stacks stay): legends-items-proof:LegendsProof_SpoiledThing (0x106f26bb), legends-items-proof:legends-items-proof.proof-bed (0xc8de2963)",
+          "line": 1687,
+          "written": "2026-12-21T03:11:12.516Z",
+          "copy": "evidence/kiln-4.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-21T03:12:35.804Z"
+        },
+        {
+          "kind": "file",
+          "file": "evidence\\F-1797822755883.jpg",
+          "at": "2026-12-21T03:12:35.884Z",
+          "seen": {
+            "says": "Bed's spot in the base is empty floor: the placed Proof Bed is gone (known Kiln limit)",
+            "verdict": "differs",
+            "by": "lead",
+            "at": "2026-12-21T03:12:39.727Z"
+          }
+        },
+        {
+          "kind": "file",
+          "file": "evidence\\F-1797822755963.jpg",
+          "at": "2026-12-21T03:12:35.964Z",
+          "seen": {
+            "says": "Bag slot that held 4 Proof Spoiled Thing now shows a Twigs-picture stack of 4 (no hover, name unseen); Prepared Foods chest's 2 Spoiled Thing are gone (known Kiln limit)",
+            "verdict": "unclear",
+            "by": "lead",
+            "at": "2026-12-21T03:12:39.810Z"
+          }
+        },
+        {
+          "kind": "file",
+          "file": "evidence\\F-1797823031920.png",
+          "at": "2026-12-21T03:17:11.922Z",
+          "seen": {
+            "says": "Bag stack x4 hover reads '[...-proof:LegendsProof_SpoiledThing]' (placeholder, cut off at the left), Materials, Twigs picture; chest stacks and bed lost (Kiln limit)",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-21T03:17:12.013Z"
+          }
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Bag 4 kept as placeholder named [..LegendsProof_SpoiledThing] with Twigs picture. Kiln limit seen: chest's 2 gone, placed bed gone.",
+      "at": "2026-12-21T03:17:12.101Z"
+    },
+    {
+      "letter": "G",
+      "what": "The proof mod comes back (Kiln-limit check). Quit to the desktop, turn legends-items-proof on in the Kiln launcher, start the game and open the same world. No command: the game's start with the mod back is the thing under test.",
+      "pass": "your bag holds 2 Proof Spoiled Thing with the name and purple picture back. The lead notes what the chest holds and whether the bed stands.",
+      "type": [],
+      "fires": false,
+      "none": "the game's start with the mod back is the thing under test",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[I 22:18:06.434] [host] mod legends-items-proof 0.1.0-test.1 loaded in 25.2 ms (layout check 0.0 ms, assemblies 0.7 ms, OnLoad 24.2 ms) (after living-legends)",
+          "line": 1266,
+          "written": "2026-12-21T03:18:06.434Z",
+          "copy": "evidence/kiln-5.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-21T03:19:23.432Z"
+        },
+        {
+          "kind": "file",
+          "file": "evidence\\G-1797823163516.jpg",
+          "at": "2026-12-21T03:19:23.517Z",
+          "seen": {
+            "says": "Bag row 5 slot 4 shows the purple P picture x4 again (Proof Spoiled Thing back); Prepared Foods chest still has no Spoiled Thing (Kiln limit, lost for good). Bed spot not in shot; it was gone at F.",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-21T03:19:23.609Z"
+          }
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Bag 4 back with purple picture. Kiln limit: chest's 2 did not come back; bed was gone at F.",
+      "at": "2026-12-21T03:19:23.694Z"
+    },
+    {
+      "letter": "H",
+      "what": "Switches off. <lead> fires this in your game: `legends test items off`; then on the server: `legends test items off`.",
+      "pass": "both answer `items: test switch off; the stand-in items-test is left out from the next start (its items stay registered until the game closes)`.",
+      "type": [
+        "legends test items off",
+        "legends test items off",
+        "items: test switch off; the stand-in items-test is left out from the next start (its items stay registered until the game closes)"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[I 22:19:24.059] [mod:living-legends] items: test switch off; the stand-in items-test is left out from the next start (its items stay registered until the game closes)",
+          "line": 1989,
+          "written": "2026-12-21T03:19:24.059Z",
+          "copy": "evidence/kiln-5.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-21T03:19:29.075Z"
+        },
+        {
+          "kind": "log",
+          "log": "[I 22:19:29.710] [mod:living-legends] items: test switch off; the stand-in items-test is left out from the next start (its items stay registered until the game closes)",
+          "line": 2256,
+          "written": "2026-12-21T03:19:29.710Z",
+          "copy": "evidence/kiln-1.log",
+          "source": "C:\\Games\\Steam\\steamapps\\common\\EnshroudedServer\\kiln\\logs\\kiln.log",
+          "at": "2026-12-21T03:19:30.197Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "",
+      "at": "2026-12-21T03:19:34.378Z"
+    },
+    {
+      "what": "Join the server and press F8. <lead> fires this: `legends items give items-test:LegendsTest_Bundle 5 <your character>`.",
+      "pass": "the page's core block reads `Items: 3 from 2 mods`, and 5 Test Bundle are in your bag with the Twigs picture and the name and text on hover.",
+      "type": [
+        "legends items give items-test:LegendsTest_Bundle 5 <your character>",
+        "Items: 3 from 2 mods"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "1.1.0-test.1 C",
+      "letter": "I",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "file",
+          "file": "evidence\\I-1797823185929.png",
+          "at": "2026-12-21T03:19:45.930Z",
+          "seen": {
+            "says": "Same run as C: page reads Items: 3 from 2 mods",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-21T03:19:46.118Z"
+          }
+        },
+        {
+          "kind": "file",
+          "file": "evidence\\I-1797823186020.jpg",
+          "at": "2026-12-21T03:19:46.021Z",
+          "seen": {
+            "says": "Same run as C: Test Bundle x5 with name, Twigs picture and text on a joined game",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-21T03:19:46.211Z"
+          }
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Covered by C this test",
+      "at": "2026-12-21T03:19:46.303Z"
+    },
+    {
+      "what": "Craft it by hand. <lead> fires this: `legends items give Material_T1_Twigs 4 <your character>`; then you open your crafting menu and craft one Test Bundle.",
+      "pass": "the recipe is listed, takes 2 Twigs and you now have 6 Test Bundle.",
+      "type": [
+        "legends items give Material_T1_Twigs 4 <your character>"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "1.1.0-test.1 D",
+      "letter": "J",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "file",
+          "file": "evidence\\J-1797823186391.jpg",
+          "at": "2026-12-21T03:19:46.392Z",
+          "seen": {
+            "says": "Same run as D: bag shows 6 Test Bundle after the hand craft",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-21T03:19:46.483Z"
+          }
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Covered by D this test",
+      "at": "2026-12-21T03:19:46.576Z"
+    },
+    {
+      "what": "Without the proof mod. No command: agents may not move files out of the game folder, so you quit, move `kiln\\mods\\legends-items-proof` out of the game folder to your desktop, start the game and open the world.",
+      "pass": "the chest and bag still hold 2 each, now called `[Missing: ...]`, and kiln.log has `missing content:` naming LegendsProof_SpoiledThing. The lead notes which mod the placeholder names and what the bed did.",
+      "type": [
+        "kiln\\mods\\legends-items-proof",
+        "[Missing: ...]",
+        "missing content:"
+      ],
+      "fires": false,
+      "none": "agents may not move files out of the game folder, so you quit, move `kiln\\mods\\legends-items-proof` out of the game folder to your desktop, start the game and open the world",
+      "from": "1.1.0-test.1 J",
+      "letter": "K",
+      "result": "FAIL",
+      "evidence": [],
+      "critical": false,
+      "override": null,
+      "note": "Kiln limit (spec Rule 8, known): chest's 2 Proof Spoiled Thing lost with the mod off and did not come back (F, G). Not a release blocker.",
+      "at": "2026-12-21T03:19:46.663Z"
+    },
+    {
+      "what": "The proof mod comes back. No command: you quit, move the folder back into `kiln\\mods`, start the game and open the world.",
+      "pass": "2 Proof Spoiled Thing in the chest and 2 in your bag, with the name and own picture back, and the bed still stands.",
+      "type": [
+        "kiln\\mods"
+      ],
+      "fires": false,
+      "none": "you quit, move the folder back into `kiln\\mods`, start the game and open the world",
+      "from": "1.1.0-test.1 K",
+      "letter": "L",
+      "result": "FAIL",
+      "evidence": [],
+      "critical": false,
+      "override": null,
+      "note": "Kiln limit (spec Rule 8, known): placed Proof Bed lost with the mod off (F). Not a release blocker.",
+      "at": "2026-12-21T03:19:46.749Z"
+    }
+  ],
+  "install": {
+    "skipped": "no .csproj with a KilnModId in the mod folder or its subfolders"
+  },
+  "proof": {
+    "written": "2026-12-21T03:19:52.817Z",
+    "files": {
+      "evidence/kiln-1.log": {
+        "sha256": "ef53f8c16bc673e625583aed8e6be7bfc22bd1d98638b5dc99d3896db2340989",
+        "bytes": 321305
+      },
+      "evidence/kiln-2.log": {
+        "sha256": "d603672a3260837d181aa8f6f9a8d2b461e4221fd3db2601d90a0fe93c8cec41",
+        "bytes": 244625
+      },
+      "evidence/kiln-3.log": {
+        "sha256": "b32eaa82ebd0b96184f9d4d49c260389105b6ea8c5471f4e4682555709d78d88",
+        "bytes": 264847
+      },
+      "evidence/kiln-4.log": {
+        "sha256": "b7f0f93516a9c10438fd99a060acc226e0047f98d3a126a53d524a854549eb93",
+        "bytes": 311586
+      },
+      "evidence/kiln-5.log": {
+        "sha256": "ebc98cd7b63991529290e3b712bb2f7d3f429c4009e89af563b87f66d587e687",
+        "bytes": 310581
+      },
+      "evidence/A-1797821970158.log": {
+        "sha256": "3c30dd99e1e0e6a22faf4027958f3fbb863aa236f8db61efda52afc6d4fa2700",
+        "bytes": 193555
+      },
+      "evidence/C-1797822234226.png": {
+        "sha256": "27ac8511def19981f4acece8a0cac5e418f432df0479edd9e50c29bc2b5490c5",
+        "bytes": 39490
+      },
+      "evidence/C-1797822263219.jpg": {
+        "sha256": "43c5941bf68c9890214fb474f650351f5c84858cb7623c940b4b795c24f0d943",
+        "bytes": 539206
+      },
+      "evidence/C-1797822284819.jpg": {
+        "sha256": "f24a90fd1d60b8805dd9d6791ef9da14f4706afe30a4f72116f49ecba38d9741",
+        "bytes": 511538
+      },
+      "evidence/E-1797822569457.jpg": {
+        "sha256": "14904e2451ea5e90b546772f19a11bec0a460737a0384e55f80d69d50b89a7cb",
+        "bytes": 239295
+      },
+      "evidence/F-1797822755883.jpg": {
+        "sha256": "1abd1c983e15c86441feeab2eaf9c641f84bbe5d73c0b8d5affd32532e660dc8",
+        "bytes": 249916
+      },
+      "evidence/F-1797822755963.jpg": {
+        "sha256": "2800e86573a32dd713834ad909840a27c7f7ffcecc517103e197a6ffb8c47490",
+        "bytes": 281428
+      },
+      "evidence/F-1797823031920.png": {
+        "sha256": "83c5688d8529b3592c5d8bf7bf843f93f65529dc51351f427afaa596161c43f3",
+        "bytes": 7139338
+      },
+      "evidence/G-1797823163516.jpg": {
+        "sha256": "a89ca087117440d66d185d8b1fb3498e3ea348ea0a9469a42a417da4b364a6f6",
+        "bytes": 862292
+      },
+      "evidence/I-1797823185929.png": {
+        "sha256": "27ac8511def19981f4acece8a0cac5e418f432df0479edd9e50c29bc2b5490c5",
+        "bytes": 39490
+      },
+      "evidence/I-1797823186020.jpg": {
+        "sha256": "f24a90fd1d60b8805dd9d6791ef9da14f4706afe30a4f72116f49ecba38d9741",
+        "bytes": 511538
+      },
+      "evidence/J-1797823186391.jpg": {
+        "sha256": "14904e2451ea5e90b546772f19a11bec0a460737a0384e55f80d69d50b89a7cb",
+        "bytes": 239295
+      }
+    }
+  },
+  "logs": [
+    {
+      "file": "evidence/kiln-1.log",
+      "source": "C:\\Games\\Steam\\steamapps\\common\\EnshroudedServer\\kiln\\logs\\kiln.log",
+      "copied": "2026-12-21T03:19:30.196Z"
+    },
+    {
+      "file": "evidence/kiln-2.log",
+      "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+      "copied": "2026-12-21T03:00:24.745Z"
+    },
+    {
+      "file": "evidence/kiln-3.log",
+      "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+      "copied": "2026-12-21T03:06:48.926Z"
+    },
+    {
+      "file": "evidence/kiln-4.log",
+      "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+      "copied": "2026-12-21T03:12:35.803Z"
+    },
+    {
+      "file": "evidence/kiln-5.log",
+      "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+      "copied": "2026-12-21T03:19:29.075Z"
+    }
+  ],
+  "ended": "2026-12-21T03:19:52.800Z"
+}
