@@ -1,3 +1,5 @@
+using Kiln;
+
 namespace LivingLegends.Api;
 
 // What a mod saves as its own intensity, in its own per-world settings (Setting.Intensity). Linked follows the shared step.
@@ -54,6 +56,24 @@ public sealed class IntensityLinks
         // A saved Off picked as Normal is written, but every mod already read it as Normal.
         if (step != before) SharedChanged?.Invoke(step);
         return (true, $"Shared intensity is now {step}.");
+    }
+
+    // The world's file changed outside core: on Kiln's Settings screen (Api) or by an edit of the file (File). Every
+    // linked mod hears a new step as it would from the page. before is the step core last knew; a saved Off counts as
+    // Normal. A world switch (World) or a server's values (Server) are not an edit. True when it told the mods.
+    internal bool SharedEdited(Intensity before, ConfigChangeSource source)
+    {
+        var from = source switch
+        {
+            ConfigChangeSource.Api => "Kiln's Settings",
+            ConfigChangeSource.File => "the settings file",
+            _ => null,
+        };
+        var now = Shared;
+        if (from is null || now == AsStep(before)) return false;
+        Log($"intensity: shared is now {now} (from {from})");
+        SharedChanged?.Invoke(now);
+        return true;
     }
 
     // The mod's own step, or the shared one when it is linked or has no intensity of its own (built for 1.0 or 1.1).

@@ -18,6 +18,13 @@ follow [Semantic Versioning](https://semver.org/).
   everything a bed or prop was given: its look, comfort, picture, recipe and where it can be placed.
 
 ### Changed
+- Kiln's own Settings > Living Legends screen now shows only Lines, What's new and the world's Intensity, which offers
+  Gentle, Normal or Harsh. A change made there reaches every Living mod at once, the same as on the Living Legends page.
+- The Test items switch moved off the Settings screen. `legends test items on` turns it on again; it's saved in core's
+  data folder on that PC or server and works from the next start. An "on" left from 1.1 isn't carried over.
+- A world not opened since core 1.0.3 starts at Normal, like a new world. It no longer takes the old intensity from
+  your PC. Every world opened on 1.0.4 or later keeps its own step.
+- Old settings files keep loading. Kiln marks the lines it no longer uses "Unknown key" and leaves them in the file.
 - `legends contract` answers `contract: 1.4; items: yes; props: yes`.
 - For mod makers: integration contract 1.4 (`Legends.Supports("1.4", Id)`), add-only, so mods built for 1.0 to 1.3
   load and work unchanged, and every 1.1 bed behaves as before. `Legends.Has("props")` is true. New:
@@ -31,6 +38,8 @@ follow [Semantic Versioning](https://semver.org/).
   or the placed things of a mod turned off on a world you host. That is the add-on's job.
 - For mod makers: a mod that uses props or the new bed fields depends on `living-legends >=1.2.0`, and the validator
   checks it for a contract 1.4 manifest.
+- For mod makers: the contract, `Legends.Has` and the public API are unchanged. `Legends.IntensityChanged` now also
+  fires when the shared step is changed on Kiln's Settings screen or in the world's file.
 
 ## [1.1.0] - 2026-12-20
 

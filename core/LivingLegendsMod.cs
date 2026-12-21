@@ -38,8 +38,14 @@ public sealed partial class LivingLegendsMod : Mod
     const string Idle = "Living Legends is idle; kiln.log says why.";
 
     ModConfig<LegendsConfig> config = null!;
-    // The shared intensity is per world; the PC file keeps only the value from before 1.0.4 that each world copies once.
+    // The shared intensity is per world.
     WorldConfig<LegendsWorldConfig> world = null!;
+    // What core last knew of the files, so a change from Kiln's Settings screen or the file is told once.
+    Intensity knownShared;
+    bool knownLines;
+    bool knownWhatsNew;
+    // Core's test switches, in its data folder: no Kiln screen lists them.
+    TestSwitches switches = null!;
     internal IntensityLinks Links { get; private set; } = null!;
     internal Intensity Intensity => Links.Shared;
     // The local player's welcome and What's new were looked at in this world (a host's own player; joined players get
@@ -84,11 +90,17 @@ public sealed partial class LivingLegendsMod : Mod
             Log = Log.Info,
         };
         Links.SharedChanged += OnSharedIntensityChanged;
+        knownShared = world.Value.Intensity;
+        knownLines = config.Value.Lines;
+        knownWhatsNew = config.Value.WhatsNew;
+        world.Changed += OnWorldFileChanged;
+        config.Changed += OnMainFileChanged;
         Legends.Core = this;
         ConnectItems();
         // At load like a real add-on, so a joined game has the stand-in in its own registry. The pipeline logs each of
         // its lines itself (ConnectItems).
-        if (config.Value.TestItems)
+        switches = TestSwitches.Load(Context.DataDirectory);
+        if (switches.TestItems)
         {
             Log.Info("items: stand-in items-test registered at load (test switch on)");
             RegisterStandIn(Legends.Items);
@@ -133,18 +145,6 @@ public sealed partial class LivingLegendsMod : Mod
         worldData = true;
         Legends.Counters.UseModValues(State.Counters);
         Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags");
-        CopyPcIntensity();
-    }
-
-    // The first time a world opens on 1.0.4 it takes the shared step this PC (or server) had, once (spec core-1.0.4
-    // rule 4). The world's own file is open by now: Kiln switches it before WorldLoadedEvent.
-    void CopyPcIntensity()
-    {
-        var before = Links.Shared;
-        if (!world.Value.CopyFromPc(config.Value.Intensity)) return;
-        world.Save();
-        Log.Info($"intensity: this world takes the PC's old intensity {config.Value.Intensity} as {world.Value.Intensity}");
-        if (Links.Shared != before) OnSharedIntensityChanged(Links.Shared);
     }
 
     void ReleaseWorld()
@@ -279,7 +279,50 @@ public sealed partial class LivingLegendsMod : Mod
     void SaveSharedIntensity(Intensity step)
     {
         world.Value.Intensity = step;
+        knownShared = world.Value.Intensity;
         world.Save();
+    }
+
+    // Kiln's Settings screen (Api) or an edit of the file (File) changed the world's step. A world switch (World) keeps
+    // its own handling; the step core knows follows every change, so the next one is compared with it.
+    void OnWorldFileChanged(ConfigChangedEvent e)
+    {
+        var before = knownShared;
+        knownShared = world.Value.Intensity;
+        Links.SharedEdited(before, e.Source);
+    }
+
+    // Lines or What's new switched on Kiln's Settings screen or in the file: what the page's switch does, but Kiln has
+    // saved it already. Only keys whose value differs from what core knew count, so core's own saves are not told again.
+    void OnMainFileChanged(ConfigChangedEvent e)
+    {
+        var changed = new List<string>();
+        if (e.Has("lines") && config.Value.Lines != knownLines) changed.Add("lines");
+        if (e.Has("whatsNew") && config.Value.WhatsNew != knownWhatsNew) changed.Add("whatsNew");
+        var lines = ScreenChangeLines(changed, e.Source, config.Value.Lines, config.Value.WhatsNew);
+        knownLines = config.Value.Lines;
+        knownWhatsNew = config.Value.WhatsNew;
+        if (lines.Count == 0) return;
+        if (!config.Value.Lines) ClearGreetings();
+        foreach (var line in lines) Log.Info(line);
+        ShowOptions(SavedNote());
+    }
+
+    // The log lines for a change to Lines or What's new from Kiln's Settings (Api) or the file (File), lines first. Keys
+    // are compared without regard to case; other keys, a world switch and a server's values give none.
+    internal static IReadOnlyList<string> ScreenChangeLines(IReadOnlyList<string> changed, ConfigChangeSource source, bool lines, bool whatsNew)
+    {
+        var from = source switch
+        {
+            ConfigChangeSource.Api => "Kiln's Settings",
+            ConfigChangeSource.File => "the settings file",
+            _ => null,
+        };
+        if (from is null) return [];
+        var said = new List<string>();
+        if (changed.Contains("lines", StringComparer.OrdinalIgnoreCase)) said.Add($"options: lines {OnOff(lines)} (from {from})");
+        if (changed.Contains("whatsNew", StringComparer.OrdinalIgnoreCase)) said.Add($"options: whatsnew {OnOff(whatsNew)} (from {from})");
+        return said;
     }
 
     // Every mod hears the new shared step at once, through Legends.IntensityChanged.
@@ -309,6 +352,7 @@ public sealed partial class LivingLegendsMod : Mod
     internal void SetLines(bool on)
     {
         config.Value.Lines = on;
+        knownLines = on;
         if (!on) ClearGreetings();
         config.Save();
         ShowOptions(SavedNote());
@@ -319,6 +363,7 @@ public sealed partial class LivingLegendsMod : Mod
     internal void SetWhatsNew(bool on)
     {
         config.Value.WhatsNew = on;
+        knownWhatsNew = on;
         config.Save();
         ShowOptions(SavedNote());
         Log.Info($"options: whatsnew {OnOff(on)}");
