@@ -29,6 +29,19 @@ Core 1.1.0, released together with Living Larder 1.3.1:
 - `legends items` lists every item, recipe and bed the mods added, with its id and whether it registered (and why
   not). `legends items give <mod>:<name> [count] [player]` puts one in a bag, and a game item's name works too.
 
+Core 1.2.0:
+
+- Living mods can now add beds and things you place, like a tent or a campfire, each with its own comfort and warmth,
+  its own crafting recipe and its own look and picture. Living Lethargy's camping kit will be the first to use it.
+- A mod's bed can choose not to skip the night, or not to be where you come back after dying, so a bedroll can be
+  just a place to rest.
+- A bed's or prop's recipe is listed whenever its mod is installed, even while that mod's switch is off.
+- Some beds and props can be placed outside a base. The game removes anything placed outside a base the next time
+  the world starts, so a camp outside your base will be gone after a restart.
+- If you host a world and turn off a mod, the beds and props from that mod you placed are lost.
+- `legends items` lists props too, `legends items give` gives them, and `legends items show <mod>:<name>` says
+  everything a bed or prop was given: its look, comfort, picture, recipe and where it can be placed.
+
 ### Changed
 - The intensity at the top of the page is now "Shared intensity", and mods set to Linked follow it. A mod that has
   never picked a step starts on its own Normal; a world that already saved a step keeps it.
@@ -57,6 +70,22 @@ Core 1.1.0, released together with Living Larder 1.3.1:
   item already has, and says why in kiln.log. Never change a released GUID.
 - For mod makers: a mod that uses items depends on `living-legends >=1.1.0`, and the validator checks it for a
   contract 1.3 manifest.
+
+Core 1.2.0:
+
+- `legends contract` answers `contract: 1.4; items: yes; props: yes`.
+- For mod makers: integration contract 1.4 (`Legends.Supports("1.4", Id)`), add-only, so mods built for 1.0 to 1.3
+  load and work unchanged, and every 1.1 bed behaves as before. `Legends.Has("props")` is true. New:
+  `Legends.Items.Register(modId, PropSpec)`, `ComfortSpec` (category, amount, range, warmth), `BlockRecipeSpec` (the
+  block's own recipe, listed whenever the mod is installed), `SpotSpec` (where the player lies), and on `BedSpec`
+  `Description`, `SpawnPoint`, `SkipsNight`, `Comfort`, `Recipe`, `Model`, `Icon`, `Lies` and `OutsideBase`. A model
+  of your own is a glTF in your folder with a model step in your own `assets/cook.json`, and needs `Icon` and, on a
+  bed, `Lies`. Core refuses a bad value before Kiln is asked and names the field. `legends test comfort [player]`
+  reads a player's comfort, warmth and body heat as the game holds them.
+- For mod makers: core doesn't keep or put back a prop placed outside a base (the game drops it at the next restart)
+  or the placed things of a mod turned off on a world you host. That is the add-on's job.
+- For mod makers: a mod that uses props or the new bed fields depends on `living-legends >=1.2.0`, and the validator
+  checks it for a contract 1.4 manifest.
 
 ## [1.0.3] - 2026-12-19
 
