@@ -131,7 +131,10 @@ Legends.Items.Register(Id, new RecipeSpec
 - **An item** (`ItemSpec`) is `Guid`, `Name`, `LooksLike`, `DisplayName`, `Description` and `Icon`. Core hands them to
   Kiln unchanged, `LooksLike` as the clone's base: a copy of a food or potion keeps its effect. Its Kiln id is the
   FNV-1a of the GUID, so it is the same in every save, on every PC. An item registers whenever its mod is installed,
-  switch or no switch, so saved stacks never go missing; a removed mod's stacks wait as `[Missing: ...]`.
+  switch or no switch. Warning: when a mod is taken out, Kiln keeps only bag stacks, which wait as `[Missing: ...]`
+  and come back with the mod. On a self-hosted world, its stacks in chests and its placed blocks (a bed) are lost for
+  good (a Kiln limit, reported). Tell players to keep your mod installed while its
+  things are in chests or placed.
 - **A recipe** (`RecipeSpec`) is `Guid`, `Name`, `Station` (`hand`, or `0x` and 8 hex digits for a game workshop),
   `Inputs` and `Outputs` (1 to 32 each, counts 1 to 65535) and `Switch`. It is always unlocked. One with a `Switch`
   waits until that switch of the mod is on, then goes to Kiln once; turning the switch off takes it away at the next

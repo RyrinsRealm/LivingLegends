@@ -17,9 +17,10 @@ follow [Semantic Versioning](https://semver.org/).
 Core 1.1.0, released together with Living Larder 1.3.1:
 
 - Living mods can now bring their own items and recipes through core: Lethargy's camping kit, Lanterns' fuel,
-  Lifeblood's remedies and Larder's spoiled food go this way. Each item registers whenever its mod is installed, so
-  stacks in your chests and bag are never lost. Take a mod out and its stacks wait as "[Missing: ...]" until you put
-  it back.
+  Lifeblood's remedies and Larder's spoiled food go this way. Each item registers whenever its mod is installed. Take
+  a mod out and its stacks in your bag wait as "[Missing: ...]" until you put it back.
+- On a world you host yourself, a mod you turn off loses its stacks in chests and its placed things (a bed) for good.
+  Keep a Living mod installed while its things are in chests or placed. This is a Kiln limit and has been reported.
 - A mod's recipes show up at the hand menu or a game station while that mod's own switch is on. Turning the switch
   off takes them away the next time you start the game.
 - The Living Legends page shows how many items the Living mods have added: "Items: 3 from 2 mods".
@@ -44,6 +45,8 @@ Core 1.1.0, released together with Living Larder 1.3.1:
 
 Core 1.1.0, released together with Living Larder 1.3.1:
 
+- The download is now named `LivingLegends-1.1.0.zip`. Kiln still lists the mod as living-legends, and your settings
+  and worlds are kept.
 - `legends contract` answers `contract: 1.3; items: yes`.
 - For mod makers: integration contract 1.3 (`Legends.Supports("1.3", Id)`), add-only, so mods built for 1.0 to
   1.2 load and work unchanged. `Legends.Has("items")` is true. New: `Legends.Items.Register(modId, ...)` with

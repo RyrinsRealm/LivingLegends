@@ -49,7 +49,8 @@ public sealed class LivingMod : Mod
         Legends.Walkthrough.Add(Id, "intro", "What {DisplayName} adds, and which switch turns it on.", {ComesAfter},
             ["enabled", "pace"]);
         // Items and recipes go through core, which registers them with Kiln under these GUIDs. Make your own GUIDs and
-        // never change a released one: saved stacks find their item by it.
+        // never change a released one: saved stacks find their item by it. Taking the mod out keeps only bag stacks
+        // (as [Missing: ...]); on a self-hosted world its stacks in chests and its placed blocks are lost for good.
         if (Legends.Has("items"))
         {
             Legends.Items.Register(Id, new ItemSpec

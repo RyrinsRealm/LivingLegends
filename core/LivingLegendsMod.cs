@@ -86,6 +86,13 @@ public sealed partial class LivingLegendsMod : Mod
         Links.SharedChanged += OnSharedIntensityChanged;
         Legends.Core = this;
         ConnectItems();
+        // At load like a real add-on, so a joined game has the stand-in in its own registry. The pipeline logs each of
+        // its lines itself (ConnectItems).
+        if (config.Value.TestItems)
+        {
+            Log.Info("items: stand-in items-test registered at load (test switch on)");
+            RegisterStandIn(Legends.Items);
+        }
         Legends.Walkthrough.Add(Id, "intensity", "Intensity sets how hard the Living mods push. Gentle is a good start. "
                                                  + "Each mod can also be set on its own on the Living Legends page.", null,
             ["intensity"]);

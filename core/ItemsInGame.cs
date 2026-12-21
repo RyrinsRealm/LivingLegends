@@ -161,52 +161,61 @@ public sealed partial class LivingLegendsMod
         }
     }
 
-    [Command("legends test items", Description = "Test: adds the stand-in mod items-test (a bundle, its recipe at hand and a copy that reuses the bundle's GUID) through Legends.Items, or takes it away: legends test items on|off", Permission = CommandPermission.Admin)]
-    string TestItems(CommandContext c, [Greedy] string text = "")
+    [Command("legends test items", Description = "Test: saves this PC's switch for the stand-in mod items-test (a bundle, its recipe at hand and a copy that reuses the bundle's GUID), which goes through Legends.Items at the next start of this game or server: legends test items on|off", Permission = CommandPermission.Admin)]
+    string TestItemsCommand(CommandContext c, [Greedy] string text = "")
     {
-        if (!Started) return Idle;
+        // Works in a joined game too: the switch is this PC's own and only takes effect at load.
+        var (on, answer) = TestItemsSwitch(config.Value.TestItems, text);
+        config.Value.TestItems = on;
+        config.Save();
+        if (config.LastWriteError is { } e) answer = $"items: test switch not saved: {e}";
+        Log.Info(answer);
+        return answer;
+    }
+
+    // The switch after the command, and its answer.
+    static (bool On, string Answer) TestItemsSwitch(bool on, string text)
+    {
         switch (text.Trim().ToLowerInvariant())
         {
             case "on":
-                var added = $"items: stand-in {ItemsStandIn} added";
-                Log.Info(added);
-                return string.Join("\n", [added, .. AddItemsStandIn()]);
+                if (on) return (true, "items: test switch already on");
+                return (true, $"items: test switch on; the stand-in {ItemsStandIn} registers at the next start of this game or server");
             case "off":
+                if (!on) return (false, "items: test switch already off");
                 // Kiln keeps a definition for the life of the process, so the stand-in's stacks stay valid.
-                var removed = $"items: stand-in {ItemsStandIn} removed (its items stay registered until the game closes)";
-                Log.Info(removed);
-                return removed;
+                return (false, $"items: test switch off; the stand-in {ItemsStandIn} is left out from the next start (its items stay registered until the game closes)");
             default:
-                return "legends test items on|off";
+                return (on, "legends test items on|off");
         }
     }
 
-    // In memory, nothing saved: the same calls an add-on makes in its OnLoad. The copy is refused on purpose.
-    static IEnumerable<string> AddItemsStandIn()
-    {
-        yield return Legends.Items.Register(ItemsStandIn, new ItemSpec
+    // OnLoad with the test switch on: the same calls an add-on makes in its OnLoad. The copy is refused on purpose.
+    static IReadOnlyList<string> RegisterStandIn(ItemPipeline items) =>
+    [
+        items.Register(ItemsStandIn, new ItemSpec
         {
             Guid = BundleGuid,
             Name = "LegendsTest_Bundle",
             LooksLike = "Material_T1_Twigs",
             DisplayName = "Test Bundle",
             Description = "Twigs tied up to test Living Legends' items.",
-        }).Message;
-        yield return Legends.Items.Register(ItemsStandIn, new RecipeSpec
+        }).Message,
+        items.Register(ItemsStandIn, new RecipeSpec
         {
             Guid = BundleRecipeGuid,
             Name = "LegendsTest_Bundle_Recipe",
             Station = "hand",
             Inputs = [("Material_T1_Twigs", 2)],
             Outputs = [("LegendsTest_Bundle", 1)],
-        }).Message;
-        yield return Legends.Items.Register(ItemsStandIn, new ItemSpec
+        }).Message,
+        items.Register(ItemsStandIn, new ItemSpec
         {
             Guid = BundleGuid,
             Name = "LegendsTest_Copy",
             LooksLike = "Material_T1_Twigs",
             DisplayName = "Test Copy",
             Description = "Never registered: its GUID is the Test Bundle's.",
-        }).Message;
-    }
+        }).Message,
+    ];
 }
