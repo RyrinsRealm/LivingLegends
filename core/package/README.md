@@ -32,6 +32,8 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 - Open the Living Legends page in the Insert menu (Kiln's menu; F8 opens it too).
 - It shows only the Living mods you have installed. Each mod has its own switch.
 - Changes are saved as soon as you make them.
+- Kiln's own Settings > Living Legends screen has Lines, What's new and the world's Intensity (Gentle, Normal or
+  Harsh). A change there works the same as on the page.
 
 ### 2. Intensity
 
