@@ -3,7 +3,9 @@
 All notable changes to Living Legends core. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-20
+
+Tested on Kiln 0.2.0-dev.33.22.
 
 ### Added
 - Each Living mod can have its own Intensity on the Living Legends page (F8): Linked, Gentle, Normal or Harsh. It is

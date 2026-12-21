@@ -153,8 +153,8 @@ public class Core110FixTests
     public void DocsWarnAboutChestsAndPlacedThings()
     {
         var changelog = ReadModFile("CHANGELOG.md");
-        var start = changelog.IndexOf("## [Unreleased]", StringComparison.Ordinal);
-        if (start < 0) Missing("## [Unreleased] in CHANGELOG.md");
+        var start = changelog.IndexOf("## [1.1.0]", StringComparison.Ordinal);
+        if (start < 0) Missing("## [1.1.0] in CHANGELOG.md");
         var end = changelog.IndexOf("\n## [", start + 1, StringComparison.Ordinal);
         var unreleased = end < 0 ? changelog[start..] : changelog[start..end];
         Assert.DoesNotContain("never lost", unreleased);
@@ -257,9 +257,9 @@ public class Core110FixTests
     }
 
     [Fact]
-    public void VersionIsTest2()
+    public void VersionIs110()
     {
-        Assert.Equal("1.1.0-test.2", VersionOfCore());
+        Assert.Equal("1.1.0", VersionOfCore());
         Assert.Equal("1.3", StaticValue(typeof(Legends), "Contract"));
     }
 }
