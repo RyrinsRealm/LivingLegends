@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Kiln.Sdk/0.2.0-dev.33.4">
   <!-- Living Legends core (parent mod). Chapters depend on it by id and read nothing but its exported DLL.
-         dotnet build -t:KilnPack   bin\Debug\living-legends-<version>.zip -->
+         dotnet build -t:KilnPack   bin\Debug\LivingLegends-<version>.zip -->
   <PropertyGroup>
     <KilnModId>living-legends</KilnModId>
     <KilnModName>Living Legends</KilnModName>
@@ -29,4 +29,10 @@
     <None Include="package\README.md" Link="README.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- Release zips are named in PascalCase; KilnPack names its zip after the mod id. The .kiln inside keeps the id's name. -->
+  <Target Name="RenameReleaseZip" AfterTargets="KilnPack">
+    <Copy SourceFiles="$(_KilnReleaseFile)" DestinationFiles="$(_KilnPackDir)LivingLegends-$(KilnResolvedModVersion).zip" />
+    <Delete Files="$(_KilnReleaseFile)" />
+    <Message Importance="high" Text="$(MSBuildProjectName) -> $(_KilnPackDir)LivingLegends-$(KilnResolvedModVersion).zip" />
+  </Target>
 </Project>
