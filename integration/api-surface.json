@@ -1,14 +1,43 @@
 {
-  "contract": "1.3",
+  "contract": "1.4",
   "types": [
     {
       "name": "LivingLegends.Api.BedSpec",
       "kind": "sealed class",
       "members": [
         "BedSpec()",
+        "BlockRecipeSpec Recipe { get; set; }",
+        "ComfortSpec Comfort { get; set; }",
+        "SpotSpec Lies { get; set; }",
+        "bool? OutsideBase { get; set; }",
+        "bool? SkipsNight { get; set; }",
+        "bool? SpawnPoint { get; set; }",
+        "string Description { get; set; }",
         "string DisplayName { get; set; }",
+        "string Icon { get; set; }",
         "string LooksLike { get; set; }",
+        "string Model { get; set; }",
         "string Name { get; set; }"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.BlockRecipeSpec",
+      "kind": "sealed class",
+      "members": [
+        "BlockRecipeSpec()",
+        "IReadOnlyList<(string, int)> Inputs { get; set; }",
+        "string Station { get; set; }"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.ComfortSpec",
+      "kind": "sealed class",
+      "members": [
+        "ComfortSpec()",
+        "double Range { get; set; }",
+        "int Amount { get; set; }",
+        "int Warmth { get; set; }",
+        "string Category { get; set; }"
       ]
     },
     {
@@ -62,13 +91,18 @@
       "members": [
         "(bool, string) Register(string modId, BedSpec spec)",
         "(bool, string) Register(string modId, ItemSpec spec)",
+        "(bool, string) Register(string modId, PropSpec spec)",
         "(bool, string) Register(string modId, RecipeSpec spec)",
+        "(bool, string) Show(string text)",
         "(bool, string, uint, string, int, string) ParseGive(string text)",
         "IReadOnlyList<ItemRecord> All { get; }",
         "ItemPipeline()",
         "ItemPipeline(Func<ItemDefinition, uint> sendItem, Func<RecipeDefinition, uint> sendRecipe, Func<string, BedSpec, uint> sendBed)",
+        "ItemPipeline(Func<ItemDefinition, uint> sendItem, Func<RecipeDefinition, uint> sendRecipe, Func<string, BedSpec, uint> sendBed, Func<string, PropSpec, uint> sendProp)",
         "int SendRecipes(Func<string, string, bool> switchOn)",
+        "static BedBlock ToBlock(BedSpec spec)",
         "static ItemDefinition ToKiln(ItemSpec spec)",
+        "static PropBlock ToBlock(PropSpec spec)",
         "static RecipeDefinition ToKiln(RecipeSpec spec)",
         "string List()",
         "string Summary { get; }"
@@ -111,7 +145,7 @@
       "name": "LivingLegends.Api.Legends",
       "kind": "static class",
       "members": [
-        "const string Contract = \"1.3\"",
+        "const string Contract = \"1.4\"",
         "static Intensity Intensity { get; }",
         "static Intensity IntensityOf(string modId)",
         "static ItemPipeline Items { get; }",
@@ -130,6 +164,22 @@
         "static string PlayerKey(EntityId player)",
         "static string Side { get; }",
         "static void SetFlag(string flag, bool on = true)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.PropSpec",
+      "kind": "sealed class",
+      "members": [
+        "BlockRecipeSpec Recipe { get; set; }",
+        "ComfortSpec Comfort { get; set; }",
+        "PropSpec()",
+        "bool? OutsideBase { get; set; }",
+        "string Description { get; set; }",
+        "string DisplayName { get; set; }",
+        "string Icon { get; set; }",
+        "string LooksLike { get; set; }",
+        "string Model { get; set; }",
+        "string Name { get; set; }"
       ]
     },
     {
@@ -176,6 +226,17 @@
         "void Register(string modId, string title, IReadOnlyList<Setting> settings)",
         "void Register(string modId, string title, IReadOnlyList<string> switchNames)",
         "void Register(string modId, string title, IReadOnlyList<string> switchNames, Func<string, bool> read, Action<string, bool> write)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.SpotSpec",
+      "kind": "sealed class",
+      "members": [
+        "SpotSpec()",
+        "double Facing { get; set; }",
+        "double X { get; set; }",
+        "double Y { get; set; }",
+        "double Z { get; set; }"
       ]
     },
     {

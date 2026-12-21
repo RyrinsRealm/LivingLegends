@@ -1,8 +1,9 @@
-# Living Legends integration contract 1.3
+# Living Legends integration contract 1.4
 
 What a Living mod may count on from Living Legends core, and what core asks of it in return. Core 1.0.2 is the first
 core that keeps contract 1.0, core 1.0.3 the first that keeps 1.1, core 1.0.4 the first that keeps 1.2, core 1.1.0 the
-first that keeps 1.3. Each one only adds to the one before: a mod built for 1.0 to 1.2 runs on a 1.3 core unchanged.
+first that keeps 1.3, core 1.2.0 the first that keeps 1.4. Each one only adds to the one before: a mod built for 1.0
+to 1.3 runs on a 1.4 core unchanged.
 
 ## The only door
 
@@ -16,19 +17,21 @@ core, so it is always what the DLL really has.
 The first thing a Living mod does in `OnLoad` is ask:
 
 ```csharp
-if (!Legends.Supports("1.3", "<your mod id>")) return;
+if (!Legends.Supports("1.4", "<your mod id>")) return;
 ```
 
 Ask for the lowest contract the mod needs: `"1.0"` for a mod with only switches, `"1.1"` for one that uses choices,
-numbers or text lists, `"1.2"` for one with its own intensity, `"1.3"` for one that adds items.
+numbers or text lists, `"1.2"` for one with its own intensity, `"1.3"` for one that adds items, `"1.4"` for one that
+adds props or uses the bed fields 1.4 brought.
 
 When the answer is false, the mod registers nothing (no welcome steps, no settings, no commands, no events) and stays
 off. Core tells the host once, in chat and as a warning in kiln.log:
 "`<your mod id>` needs Living Legends contract `<n>`; this core has `<core's>`, so it stays off."
 
-A core supports a contract with its own major number and a minor number no higher than its own: core with 1.3 runs a mod
+A core supports a contract with its own major number and a minor number no higher than its own: core with 1.4 runs a mod
 built for 1.0, never one built for 2.0. `Legends.Contract` is the contract this core keeps. `Legends.Has(name)` answers
-whether a capability beyond the contract is there: in 1.3 `Legends.Has("items")` is true, and every other name false.
+whether a capability beyond the contract is there: in 1.4 `Legends.Has("items")` and `Legends.Has("props")` are true,
+and every other name false. `legends contract` answers `contract: 1.4; items: yes; props: yes`.
 
 ## Settings
 
@@ -147,10 +150,80 @@ Legends.Items.Register(Id, new RecipeSpec
 - Never change a released GUID or name: the saves keep the id.
 - Core ships no items of its own: no shared cloth, rope or oil.
 - `BedSpec` (`Name` in lower case with hyphens, `LooksLike` a game bed, `DisplayName`) registers a bed that is a spawn
-  point and sleeps the night through. It is for the proof build only until the in-game test shows whose block id Kiln
-  gives it; don't ship a mod that needs it yet.
-- A PNG `Icon` of your own folder registered through core is held for the same proof; until it passes, an item may
-  show its `LooksLike` picture.
+  point and sleeps the night through, under the add-on's name in Kiln. From contract 1.4 a bed has more fields: see
+  Beds and props.
+
+## Beds and props
+
+From contract 1.4 a mod adds props (a tent, a campfire) and gives its beds and props their own comfort, recipe, model
+and picture, through the same `Legends.Items.Register`. Ask for both first:
+
+```csharp
+if (!Legends.Supports("1.4", Id) || !Legends.Has("props")) return;
+
+Legends.Items.Register(Id, new BedSpec
+{
+    Name = "camp-bedroll",                                        // fixed forever: Kiln makes the id from it
+    LooksLike = "Prop_Decoration_Comfort1_T0_Bed_CrudeMatress",   // the starter: what shows until the model is cooked
+    DisplayName = "Bedroll",
+    Description = "Sleep anywhere.",
+    Model = "models/bedroll.glb",                                 // a glTF in your folder, with a step in assets/cook.json
+    Icon = "icons/bedroll.png",                                   // needed with a Model
+    Lies = new SpotSpec { X = 0, Y = 0.15, Z = 0, Facing = 180 }, // needed with a Model
+    SkipsNight = false,                                           // left out: true, as a 1.1 bed
+    Comfort = new ComfortSpec { Category = "bed", Amount = 3 },
+    OutsideBase = true,
+    Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [("Material_T1_Twigs", 1)] },
+});
+Legends.Items.Register(Id, new PropSpec
+{
+    Name = "camp-fire",
+    LooksLike = "Prop_Decoration_Comfort2_T1_Hearth_Bonfire",
+    DisplayName = "Campfire",
+    Description = "Keeps the cold off.",
+    Comfort = new ComfortSpec { Category = "hearth", Amount = 4, Range = 8, Warmth = 3 },
+    OutsideBase = true,
+    Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [("Material_T1_Twigs", 3)] },
+});
+```
+
+- **A prop** (`new PropSpec`) is `Name`, `LooksLike` (a game item that places something), `DisplayName`,
+  `Description`, `Comfort`, `Recipe`, `Model`, `Icon` and `OutsideBase`. It has no GUID: Kiln makes its id from the
+  mod and the name, so never change a released name. It counts in `Items: N from M mods`, `legends items` lists it as
+  `prop`, and `legends items give` gives it. A block name is one bed or one prop: a prop under a name one of your beds
+  has is refused, and the other way round.
+- **A bed** (`BedSpec`) gains `Description`, `SpawnPoint` and `SkipsNight` (each true when left out, so a 1.1 bed is
+  unchanged), and the fields below.
+- **Comfort** (`ComfortSpec`): `Category`, one of the game's 17 by name in any case (hearth, bed, chair, table, bench,
+  throne, bathtub, sink, toilet, shower, carpet, illumination, flame, trophy, stool, kitchen, wellness), `Amount` (0
+  to 10), `Range` (1 to 30 metres, 5 when left out) and `Warmth` (0 to 10, 1 when left out). Null keeps the look's own
+  comfort. Only the best of a category counts near a player, as the game's rule goes. Core sets only these bounds:
+  pick your own numbers.
+- **A recipe** (`BlockRecipeSpec`): `Station` (`hand`, or `0x` and 8 hex digits) and `Inputs` (1 to 32 stacks,
+  counts 1 to 65535, game items or your own). It becomes the block's own recipe, made once at load. That means it is
+  listed whenever the mod is installed: your switch can't hold it back, unlike a `RecipeSpec`. Null: no recipe.
+- **A model of your own** (`Model`): a `.glb` or `.gltf` path in your mod's folder (`models/bedroll.glb`), relative,
+  with no `..`, no drive and no leading slash. Ship the glTF, add `models` and `assets` to `KilnModFolders`, and give
+  it a model step in your own `assets/cook.json`, since the cook doesn't read code:
+  `{ "op": "model", "gltf": "../models/bedroll.glb", "mode": "new", "materials": "gltf", "name": "models/bedroll" }`.
+  The launcher cooks it on each PC (`kiln cook` on a server). `LooksLike` is still needed: it is the starter, and
+  what shows until the model is cooked. A model means the mod is `clients: mod`.
+- **A picture** (`Icon`): a `.png` path in your folder, or `item:<name>`. Needed with a `Model`, since the item's
+  picture does not come from its model; otherwise null keeps the look's picture.
+- **Where the player lies** (`Lies`, beds only, `SpotSpec`): `X`, `Y`, `Z` in metres from the bed's origin in its own
+  axes (each -4 to 4) and `Facing` in degrees about the vertical (0 to 360, 0 is the bed's +z). Needed with a
+  `Model`: a model of your own keeps the starter's spot. Null keeps the look's.
+- **Outside a base** (`OutsideBase`): true lets it be placed outside a base too, false only inside one, null as the
+  look places.
+- Core refuses a bad value before Kiln is asked, and the refusal names the field: `Comfort.Amount`, `Recipe.Station`,
+  `Model`, `Icon`, `Lies.X`, and so on. `legends items show <mod>:<name>` answers every field core handed Kiln for a
+  bed or prop.
+
+Two things a player can lose, which core doesn't keep or put back:
+
+- The game keeps nothing placed outside a base over a restart: a prop placed outside a base is gone the next time the
+  world starts. Keeping a camp is your mod's job.
+- On a world you host, a mod turned off loses its placed things: the game drops them when it loads without the mod.
 
 ## Describe the mod
 
@@ -160,8 +233,9 @@ fields are in `module-manifest.schema.json`, all of them required:
 - `moduleId`: the mod's Kiln id, `living-<name>`.
 - `displayName`: the mod's name as players see it.
 - `version`: `<major>.<minor>.<patch>`, with an optional `-<pre>`.
-- `contract`: the lowest contract the mod needs, `"1.0"` to `"1.3"`. A mod with choices, numbers or text lists needs
-  `"1.1"`, one with its own intensity `"1.2"`, one that adds items `"1.3"`.
+- `contract`: the lowest contract the mod needs, `"1.0"` to `"1.4"`. A mod with choices, numbers or text lists needs
+  `"1.1"`, one with its own intensity `"1.2"`, one that adds items `"1.3"`, one that adds props or uses 1.4's bed
+  fields `"1.4"`.
 - `comesAfter`: the Living mod whose welcome steps come before this mod's, or `null`.
 - `welcomeSteps`: each step's `id` and `text`, as the mod passes them to `Legends.Walkthrough.Add`, and from contract
   1.1 the `settings` it shows (names from `settings`). A step's full id is `<moduleId>:<id>`.
@@ -176,16 +250,17 @@ Step ids and setting names are lower-case letters, digits and hyphens, and uniqu
 
 The mod lists `living-legends` as a required dependency: at `>=1.0.2` for contract 1.0, at `>=1.0.3` for a mod that
 uses choices, numbers or text lists, at `>=1.0.4` for one with its own intensity, at `>=1.1.0` for one that asks for
-contract 1.3 and adds items (`<KilnDependency Include="living-legends" Version=">=1.1.0" />`). On an older
-core Kiln itself refuses to load the mod, says why in kiln.log and on its Mods page, and nothing crashes. The validator
-checks the version.
+contract 1.3 and adds items, at `>=1.2.0` for one that asks for contract 1.4 and adds props
+(`<KilnDependency Include="living-legends" Version=">=1.2.0" />`). On an older core Kiln itself refuses to load the
+mod, says why in kiln.log and on its Mods page, and nothing crashes. The validator checks the version.
 
-## Not in 1.3
+## Not in 1.4
 
 No hooks, and no events but `Legends.IntensityChanged`: core calls no mod's code except the read and write callbacks a
 mod hands to `Legends.Settings.Register` and the handlers it adds to `IntensityChanged`. The manifest has no `hooks`,
 `events` or `welcomeOrder` fields, and the validator refuses them.
 
-No items with an effect of their own, no loot, drops or trader lists, and no props, stations or workshops but the
-proof's bed. No shared materials in core. Taking one recipe off its station while the game runs has no Kiln call: a
-switch turned off takes it away at the next start.
+No items with an effect of their own, no loot, drops or trader lists, and no stations or workshops: a campfire is a
+prop with comfort, and nothing cooks at it. No light or flame of a prop's own, no seats, no colliders of your own. No
+shared materials in core. Taking one recipe off its station while the game runs has no Kiln call: a switch turned off
+takes it away at the next start. A bed's or prop's recipe has no switch at all.

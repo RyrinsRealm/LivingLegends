@@ -18,7 +18,7 @@ public sealed class LivingMod : Mod
     public override void OnLoad()
     {
         // Core tells the host why when this is false; the mod stays off.
-        if (!Legends.Supports("1.3", Id)) return;
+        if (!Legends.Supports("1.4", Id)) return;
 
         config = Config.Register<LivingModSettings>();
         world = Config.RegisterWorld<LivingModWorldSettings>();
@@ -72,6 +72,22 @@ public sealed class LivingMod : Mod
                 Switch = "enabled",
             });
         }
+        // Props and the 1.4 bed fields. No GUID: Kiln makes the id from the mod and the name, so never change a
+        // released name. The recipe is listed whenever the mod is installed; a switch can't hold it back.
+        if (Legends.Has("props"))
+        {
+            Legends.Items.Register(Id, new PropSpec
+            {
+                Name = "living-mod-tent",
+                LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
+                DisplayName = "Tent",
+                Description = "What it is for, in a line.",
+                Comfort = new ComfortSpec { Category = "carpet", Amount = 2 },
+                Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [("Material_T1_Twigs", 2)] },
+                // The game drops anything placed outside a base at the next restart; keeping it is this mod's job.
+                OutsideBase = null,
+            });
+        }
         // A linked mod follows the shared step the moment it changes.
         Legends.IntensityChanged += _ => ApplyIntensity();
         ApplyIntensity();
@@ -113,7 +129,7 @@ public sealed class LivingModSettings
 <KilnModId>{ModuleId}</KilnModId>
 ...
 <ItemGroup>
-  <KilnDependency Include="living-legends" Version=">=1.1.0" />
+  <KilnDependency Include="living-legends" Version=">=1.2.0" />
 </ItemGroup>
 ```
 
@@ -126,7 +142,7 @@ Beside the project file, never in the zip.
   "moduleId": "{ModuleId}",
   "displayName": "{DisplayName}",
   "version": "1.0.0",
-  "contract": "1.3",
+  "contract": "1.4",
   "comesAfter": {ComesAfter},
   "welcomeSteps": [
     { "id": "intro", "text": "What {DisplayName} adds, and which switch turns it on.", "settings": ["enabled", "pace"] }
