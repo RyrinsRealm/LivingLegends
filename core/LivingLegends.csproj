@@ -7,8 +7,8 @@
     <!-- The mod id above is what saves and chapters depend on; never change it. -->
     <AssemblyName>LivingLegends</AssemblyName>
     <RootNamespace>LivingLegends</RootNamespace>
-    <Version>1.1.0-test.1</Version>
-    <Description>The core every Living mod needs: the Living Legends page in Kiln's menu (F8), a shared intensity with each mod's own beside it, story flags, a first-join welcome, one shared way for Living mods to add items and recipes, and the integration contract Living mods build against. Everything starts off.</Description>
+    <Version>1.2.0-test.1</Version>
+    <Description>The core every Living mod needs: the Living Legends page in Kiln's menu (F8), a shared intensity with each mod's own beside it, story flags, a first-join welcome, one shared way for Living mods to add items, recipes, beds and props, and the integration contract Living mods build against. Everything starts off.</Description>
     <KilnSide>both</KilnSide>
     <KilnClients>mod</KilnClients>
     <KilnServices>Creatures;Stations;Gameplay;Chat;Saves;Players;Quests;ModValues;Client;Blocks;Abilities;Items;World;Queries;Terrain;Spawn;Combat;Ui;Time;Network;Content</KilnServices>

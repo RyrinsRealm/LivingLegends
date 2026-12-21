@@ -936,7 +936,7 @@ public sealed partial class LivingLegendsMod : Mod
     [Command("legends contract", Description = "The integration contract this core keeps, and its capabilities", Permission = CommandPermission.Everyone)]
     string ContractCommand(CommandContext c)
     {
-        var line = $"contract: {Legends.Contract}; items: {(Legends.Has("items") ? "yes" : "no")}";
+        var line = $"contract: {Legends.Contract}; items: {(Legends.Has("items") ? "yes" : "no")}; props: {(Legends.Has("props") ? "yes" : "no")}";
         Log.Info(line);
         return line;
     }
@@ -1061,6 +1061,26 @@ public sealed partial class LivingLegendsMod : Mod
             return $"Time not set: {ex.Message}";
         }
     }
+
+    // Comfort and warmth as the game holds them for the player, so a bed's or prop's Comfort has a log line. Core works
+    // nothing out itself: a value the snapshot can't read is "?".
+    [Command("legends test comfort", Description = "Test: a player's comfort, warm and cold states and body heat as the game holds them: legends test comfort [player name]", Permission = CommandPermission.Admin)]
+    string TestComfort(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Ready) return Idle;
+        if (PlayerNamed(c, text) is not { } p) return NoSuchPlayer(text);
+        PlayerSnapshot? read;
+        try { read = p.Snapshot(); }
+        catch (KilnUnavailableException ex) { return $"Comfort not read: {ex.Message}"; }
+        var line = $"comfort: {p.Name} comfort {Known(read?.Comfort)}, warm {YesNo(read?.Check(PlayerStateId.Warm))}, "
+                   + $"cold {YesNo(read?.Check(PlayerStateId.Cold))}, body heat {Known(read?.BodyHeat)}/{Known(read?.BodyHeatMax)}";
+        Log.Info(line);
+        return line;
+    }
+
+    static string Known(int? n) => n?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?";
+
+    static string YesNo(bool? on) => on switch { true => "yes", false => "no", null => "?" };
 
     // Rested by default (0xcdbe9c80): ApplyBuffById takes the game's buff id, so the test needs no GUID and no buff of
     // our own.

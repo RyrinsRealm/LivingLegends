@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using System.Text.RegularExpressions;
 using Kiln;
 
@@ -31,28 +32,93 @@ public sealed class RecipeSpec
     public string? Switch { get; init; }
 }
 
-// A bed a Living mod adds: a copy of the game bed LooksLike that is also a spawn point and sleeps the night through.
+// A bed a Living mod adds: a copy of the game bed LooksLike. Left out (null), SpawnPoint and SkipsNight are both on, as
+// every 1.1 bed is. Every other field left out keeps the look's own.
 public sealed class BedSpec
 {
-    // 3 to 64 lower-case letters, digits and hyphens ("camp-bed").
+    // 3 to 64 lower-case letters, digits and hyphens ("camp-bed"). Kiln makes the block's id from the mod and this
+    // name, so a released one never changes.
+    public string Name { get; init; } = "";
+    // The starter: a game bed. With a Model of your own it is what shows until the model is cooked.
+    public string LooksLike { get; init; } = "";
+    public string DisplayName { get; init; } = "";
+    public string Description { get; init; } = "";
+    public bool? SpawnPoint { get; init; }
+    public bool? SkipsNight { get; init; }
+    public ComfortSpec? Comfort { get; init; }
+    public BlockRecipeSpec? Recipe { get; init; }
+    // A glTF in the mod's own folder ("models/bedroll.glb"), cooked by the mod's assets/cook.json. Needs Icon and Lies.
+    public string? Model { get; init; }
+    // A PNG in the mod's own folder ("icons/bedroll.png"), or "item:<name>" for a game item's picture.
+    public string? Icon { get; init; }
+    // Where the player lies. A model of your own keeps the starter's spot, so it needs one of its own.
+    public SpotSpec? Lies { get; init; }
+    // True: it places outside a base too. False: only inside one. Null: as the look places.
+    public bool? OutsideBase { get; init; }
+}
+
+// Something placed that stands there (a tent, a campfire): a copy of the game prop LooksLike, with no GUID of its own.
+public sealed class PropSpec
+{
+    // As a bed's: 3 to 64 lower-case letters, digits and hyphens, and never the name of one of the mod's beds.
     public string Name { get; init; } = "";
     public string LooksLike { get; init; } = "";
     public string DisplayName { get; init; } = "";
+    public string Description { get; init; } = "";
+    public ComfortSpec? Comfort { get; init; }
+    public BlockRecipeSpec? Recipe { get; init; }
+    public string? Model { get; init; }
+    public string? Icon { get; init; }
+    public bool? OutsideBase { get; init; }
 }
 
-// One thing a mod handed the pipeline. Kind is "item", "recipe" or "bed"; State "waiting", "registered" or "refused",
-// with Problem saying why when it isn't registered. Guid is empty for a bed, whose id Kiln makes from its name.
+// The comfort a bed or prop counts for whoever rests within Range. Category is one of the game's 17 by name, any case
+// ("hearth", "bed", "carpet"). Only the best of a category counts near a player, as the game's rule goes.
+public sealed class ComfortSpec
+{
+    public string Category { get; init; } = "";
+    // 0 to 10.
+    public int Amount { get; init; }
+    // Metres, 1 to 30.
+    public double Range { get; init; } = 5;
+    // Resistance to the cold near it, 0 to 10.
+    public int Warmth { get; init; } = 1;
+}
+
+// A spot on a bed, in its own axes: metres from its origin (each -4 to 4), and which way the player faces in degrees
+// about the vertical (0 to 360, 0 is the bed's +z).
+public sealed class SpotSpec
+{
+    public double X { get; init; }
+    public double Y { get; init; }
+    public double Z { get; init; }
+    public double Facing { get; init; }
+}
+
+// How the item that places a bed or prop is crafted: at "hand" or a game workshop ("0x" and 8 hex digits). It is part
+// of the block, made once at load, so it is listed whenever the mod is installed: a switch can't hold it back.
+public sealed class BlockRecipeSpec
+{
+    public string Station { get; init; } = "hand";
+    public IReadOnlyList<(string Item, int Count)> Inputs { get; init; } = [];
+}
+
+// One thing a mod handed the pipeline. Kind is "item", "recipe", "bed" or "prop"; State "waiting", "registered" or
+// "refused", with Problem saying why when it isn't registered. Guid is empty for a bed or prop, whose id Kiln makes
+// from its name.
 public sealed record ItemRecord(string ModId, string Kind, string Name, Guid Guid, string State, uint Id, string Problem);
 
-// Core's one road for the Living mods' items, recipes and beds: it checks each description, hands it to Kiln under the
-// GUID the mod wrote and keeps a record of what became of it. Core registers everything as its own, so two mods never
-// both define one item. Any thread; a mod calls Register in its OnLoad.
+// Core's one road for the Living mods' items, recipes, beds and props: it checks each description, hands it to Kiln
+// under the GUID the mod wrote and keeps a record of what became of it. Core registers items and recipes as its own, so
+// two mods never both define one item; a bed or prop is defined during the add-on's OnLoad, so Kiln names its block
+// after the add-on. Any thread; a mod calls Register in its OnLoad.
 public sealed partial class ItemPipeline
 {
     const int MaxStacks = 32;
     const int MaxCount = 65535;
     const int MaxGive = 999;
     const string NoKiln = "core is not connected to Kiln yet";
+    const double MaxSpot = 4;
 
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9_]{2,63}$")]
     private static partial Regex ItemName();
@@ -70,6 +136,7 @@ public sealed partial class ItemPipeline
     Func<ItemDefinition, uint>? sendItem;
     Func<RecipeDefinition, uint>? sendRecipe;
     Func<string, BedSpec, uint>? sendBed;
+    Func<string, PropSpec, uint>? sendProp;
     // Each record with the description it was made from, to send it once Kiln is there (or its recipe's switch is on).
     readonly List<(ItemRecord Record, object Spec)> entries = [];
     readonly Lock gate = new();
@@ -85,17 +152,27 @@ public sealed partial class ItemPipeline
         this.sendBed = sendBed;
     }
 
+    // With props too. On the constructor above a prop waits, as anything does before Kiln is connected.
+    public ItemPipeline(Func<ItemDefinition, uint> sendItem, Func<RecipeDefinition, uint> sendRecipe, Func<string, BedSpec, uint> sendBed,
+        Func<string, PropSpec, uint> sendProp)
+        : this(sendItem, sendRecipe, sendBed)
+    {
+        this.sendProp = sendProp;
+    }
+
     // Each registration's line, for core's log.
     internal Action<string>? Log { get; set; }
 
     // Core in its OnLoad, before the add-ons' OnLoad: what waited for Kiln goes now, except recipes waiting for a switch.
-    internal void Connect(Func<ItemDefinition, uint> items, Func<RecipeDefinition, uint> recipes, Func<string, BedSpec, uint> beds)
+    internal void Connect(Func<ItemDefinition, uint> items, Func<RecipeDefinition, uint> recipes, Func<string, BedSpec, uint> beds,
+        Func<string, PropSpec, uint> props)
     {
         lock (gate)
         {
             sendItem = items;
             sendRecipe = recipes;
             sendBed = beds;
+            sendProp = props;
             foreach (var (record, spec) in entries.Where(e => e.Record.State == "waiting" && e.Record.Problem == NoKiln).ToList())
                 Tell(Send(record, spec, switchOn: false));
         }
@@ -121,6 +198,62 @@ public sealed partial class ItemPipeline
         Unlock = RecipeUnlock.Always,
     };
 
+    // The block Kiln gets for a bed. Left out, SpawnPoint and SkipsNight are on, as a 1.1 bed's.
+    public static BedBlock ToBlock(BedSpec spec) => new()
+    {
+        Name = spec.DisplayName,
+        Description = TextOrNull(spec.Description),
+        Visual = Visual(spec.LooksLike, spec.Model, spec.Icon),
+        Comfort = Comfort(spec.Comfort),
+        Lies = spec.Lies is { } spot ? new SpotBlock { At = new Vector3((float)spot.X, (float)spot.Y, (float)spot.Z), Facing = spot.Facing } : null,
+        Recipe = Recipe(spec.Recipe),
+        Placement = Placement(spec.OutsideBase),
+        SpawnPoint = spec.SpawnPoint ?? true,
+        SkipsNight = spec.SkipsNight ?? true,
+    };
+
+    public static PropBlock ToBlock(PropSpec spec) => new()
+    {
+        Name = spec.DisplayName,
+        Description = TextOrNull(spec.Description),
+        Visual = Visual(spec.LooksLike, spec.Model, spec.Icon),
+        Comfort = Comfort(spec.Comfort),
+        Recipe = Recipe(spec.Recipe),
+        Placement = Placement(spec.OutsideBase),
+    };
+
+    // A blank description keeps the look's own, as a 1.1 bed did.
+    static string? TextOrNull(string text) => string.IsNullOrEmpty(text) ? null : text;
+
+    static VisualBlock Visual(string looksLike, string? model, string? icon) => new() { Like = looksLike, Model = model, Icon = icon };
+
+    static PartRef<ComfortBlock>? Comfort(ComfortSpec? comfort)
+    {
+        if (comfort is null) return null;
+        return new ComfortBlock
+        {
+            Category = CategoryOf(comfort.Category) ?? throw new ArgumentException($"Comfort.Category '{comfort.Category}' is not one of Kiln's", nameof(comfort)),
+            Amount = comfort.Amount,
+            Range = comfort.Range,
+            Warmth = comfort.Warmth,
+        };
+    }
+
+    static RecipeBlock? Recipe(BlockRecipeSpec? recipe)
+    {
+        if (recipe is null) return null;
+        var needs = new Dictionary<ItemRef, int>();
+        foreach (var (item, count) in recipe.Inputs) needs[item] = count;
+        return new RecipeBlock { Station = recipe.Station, Needs = needs };
+    }
+
+    // InBase is Kiln's "only inside a base"; OutsideBase says the other way round.
+    static PartRef<PlacementBlock>? Placement(bool? outsideBase)
+    {
+        if (outsideBase is not { } outside) return null;
+        return new PlacementBlock { InBase = !outside };
+    }
+
     public (bool Ok, string Message) Register(string modId, ItemSpec spec)
     {
         var why = CheckMod(modId) ?? CheckGuid(spec.Guid) ?? CheckName(spec.Name)
@@ -138,10 +271,18 @@ public sealed partial class ItemPipeline
 
     public (bool Ok, string Message) Register(string modId, BedSpec spec)
     {
-        var why = CheckMod(modId)
-                  ?? (spec.Name is { } n && BedName().IsMatch(n) ? null : $"Name '{spec.Name}' is not 3 to 64 lower-case letters, digits and hyphens")
-                  ?? Blank(spec.LooksLike, "LooksLike") ?? Blank(spec.DisplayName, "DisplayName");
+        var why = CheckMod(modId) ?? CheckBlockName(spec.Name) ?? Blank(spec.LooksLike, "LooksLike") ?? Blank(spec.DisplayName, "DisplayName")
+                  ?? CheckComfort(spec.Comfort) ?? CheckRecipe(spec.Recipe) ?? CheckModel(spec.Model) ?? CheckIcon(spec.Icon, spec.Model)
+                  ?? (spec.Model is not null && spec.Lies is null ? "Lies is needed with a Model: a model of your own keeps the starter's spot" : null)
+                  ?? CheckSpot(spec.Lies);
         return Register(modId, "bed", spec.Name, Guid.Empty, spec, why);
+    }
+
+    public (bool Ok, string Message) Register(string modId, PropSpec spec)
+    {
+        var why = CheckMod(modId) ?? CheckBlockName(spec.Name) ?? Blank(spec.LooksLike, "LooksLike") ?? Blank(spec.DisplayName, "DisplayName")
+                  ?? CheckComfort(spec.Comfort) ?? CheckRecipe(spec.Recipe) ?? CheckModel(spec.Model) ?? CheckIcon(spec.Icon, spec.Model);
+        return Register(modId, "prop", spec.Name, Guid.Empty, spec, why);
     }
 
     (bool Ok, string Message) Register(string modId, string kind, string name, Guid guid, object spec, string? why)
@@ -175,7 +316,8 @@ public sealed partial class ItemPipeline
 
     static string Line(ItemRecord r, string what) => $"items: {r.ModId}:{r.Name} {what}";
 
-    // A GUID is one thing of one mod under one name; a name is one item (or one recipe, or one bed) of one mod.
+    // A GUID is one thing of one mod under one name; a name is one item (or one recipe) of one mod. A block name is one
+    // bed or one prop: Kiln makes both blocks' ids from the name.
     string? Conflict(string modId, string kind, string name, Guid guid)
     {
         var live = entries.Select(e => e.Record).Where(r => r.State != "refused").ToList();
@@ -183,25 +325,32 @@ public sealed partial class ItemPipeline
             return owner.ModId == modId
                 ? $"GUID {guid} is already this mod's {owner.Kind} {owner.Name}"
                 : $"GUID {guid} is already {owner.ModId}'s {owner.Kind} {owner.Name}";
-        if (live.FirstOrDefault(r => r.Kind == kind && r.Name == name) is { } named)
-            return $"the name {name} is already {named.ModId}'s {kind}";
+        if (live.FirstOrDefault(r => SameKind(r.Kind, kind) && r.Name == name) is { } named)
+            return $"the name {name} is already {named.ModId}'s {named.Kind}";
         return null;
     }
+
+    static bool IsBlock(string kind) => kind is "bed" or "prop";
+
+    static bool SameKind(string a, string b) => a == b || (IsBlock(a) && IsBlock(b));
 
     // Under the lock. Kiln refusing is the mod's problem to fix, never a reason to stop the next registration.
     (bool Ok, string Message) Send(ItemRecord record, object spec, bool switchOn)
     {
         if (spec is RecipeSpec { Switch: { } switchName } && !switchOn)
             return Wait(record with { State = "waiting", Problem = SwitchOff(record.ModId, switchName) }, spec);
-        if (sendItem is null || sendRecipe is null || sendBed is null) return Wait(record with { State = "waiting", Problem = NoKiln }, spec);
+        Func<uint>? send = spec switch
+        {
+            ItemSpec item when sendItem is { } items => () => items(ToKiln(item)),
+            RecipeSpec recipe when sendRecipe is { } recipes => () => recipes(ToKiln(recipe)),
+            BedSpec bed when sendBed is { } beds => () => beds(record.ModId, bed),
+            PropSpec prop when sendProp is { } props => () => props(record.ModId, prop),
+            _ => null,
+        };
+        if (send is null) return Wait(record with { State = "waiting", Problem = NoKiln }, spec);
         try
         {
-            var id = spec switch
-            {
-                ItemSpec item => sendItem(ToKiln(item)),
-                RecipeSpec recipe => sendRecipe(ToKiln(recipe)),
-                _ => sendBed(record.ModId, (BedSpec)spec),
-            };
+            var id = send();
             var registered = record with { State = "registered", Id = id, Problem = "" };
             Keep(registered, spec);
             return (true, Line(registered, $"registered 0x{id:x8}"));
@@ -263,7 +412,7 @@ public sealed partial class ItemPipeline
         }
     }
 
-    // "Items: N from M mods": the registered items and beds, and the mods they come from.
+    // "Items: N from M mods": the registered items, beds and props, and the mods they come from.
     public string Summary
     {
         get
@@ -287,7 +436,7 @@ public sealed partial class ItemPipeline
     }
 
     // `legends items give <mod>:<name> [count] [player name]`, or a game item's name in place of <mod>:<name>. Id is the
-    // pipeline item's or bed's, 0 for a game item (given by name); Player is "" for whoever ran the command.
+    // pipeline item's, bed's or prop's, 0 for a game item (given by name); Player is "" for whoever ran the command.
     public (bool Ok, string Message, uint Id, string Name, int Count, string Player) ParseGive(string text)
     {
         const string Usage = "legends items give <mod>:<name> [count] [player name]";
@@ -308,12 +457,74 @@ public sealed partial class ItemPipeline
         var (modId, name) = (target[..cut], target[(cut + 1)..]);
         var found = All.Where(r => r.ModId == modId && r.Name == name).ToList();
         if (found.Count == 0) return Refuse($"{target} is not an item core has. legends items lists them.");
-        if (found.FirstOrDefault(r => r.Kind != "recipe") is not { } thing) return Refuse($"{target} is a recipe, not an item.");
+        // A refused prop may share its name with the bed that made it a clash: the registered one is the one to give.
+        if (found.Where(r => r.Kind != "recipe").OrderBy(r => r.State != "registered").FirstOrDefault() is not { } thing)
+            return Refuse($"{target} is a recipe, not an item.");
         if (thing.State != "registered") return Refuse($"{target} is not registered ({thing.State}: {thing.Problem}).");
         return (true, "", thing.Id, name, count, player);
     }
 
     static (bool, string, uint, string, int, string) Refuse(string why) => (false, why, 0, "", 0, "");
+
+    // `legends items show <mod>:<name>`: every field core handed Kiln for a bed or prop, fields joined by "; ".
+    public (bool Ok, string Message) Show(string text)
+    {
+        const string Usage = "legends items show <mod>:<name>";
+        var target = text.Trim();
+        var cut = target.IndexOf(':');
+        if (cut <= 0) return (false, $"'{target}' is not <mod>:<name>. {Usage}");
+        var (modId, name) = (target[..cut], target[(cut + 1)..]);
+
+        (ItemRecord Record, object Spec)? found;
+        lock (gate)
+            found = entries.Where(e => e.Record.ModId == modId && e.Record.Name == name)
+                .OrderBy(e => !IsBlock(e.Record.Kind)).ThenBy(e => e.Record.State != "registered").Cast<(ItemRecord, object)?>().FirstOrDefault();
+        if (found is not { } entry) return (false, $"{target} is not something core has. legends items lists them.");
+        var (record, spec) = entry;
+        if (!IsBlock(record.Kind)) return (false, $"{target} is {(record.Kind == "item" ? "an item" : "a recipe")}, not a bed or prop.");
+
+        var state = record.State == "registered"
+            ? $"{record.Kind} 0x{record.Id:x8} registered"
+            : $"{record.Kind} {record.State}: {record.Problem}";
+        var fields = new List<string> { Line(record, state) };
+        if (spec is BedSpec bed)
+        {
+            fields.Add($"looks like {bed.LooksLike}");
+            fields.Add($"spawn {YesNo(bed.SpawnPoint ?? true)}");
+            fields.Add($"skips night {YesNo(bed.SkipsNight ?? true)}");
+            fields.Add(ShowComfort(bed.Comfort));
+            fields.Add($"model {bed.Model ?? "look"}");
+            fields.Add($"icon {bed.Icon ?? "look"}");
+            fields.Add(bed.Lies is { } spot ? $"lies {Number(spot.X)},{Number(spot.Y)},{Number(spot.Z)} facing {Number(spot.Facing)}" : "lies look");
+            fields.Add(ShowRecipe(bed.Recipe));
+            fields.Add(ShowOutside(bed.OutsideBase));
+        }
+        else if (spec is PropSpec prop)
+        {
+            fields.Add($"looks like {prop.LooksLike}");
+            fields.Add(ShowComfort(prop.Comfort));
+            fields.Add($"model {prop.Model ?? "look"}");
+            fields.Add($"icon {prop.Icon ?? "look"}");
+            fields.Add(ShowRecipe(prop.Recipe));
+            fields.Add(ShowOutside(prop.OutsideBase));
+        }
+        return (true, string.Join("; ", fields));
+    }
+
+    static string YesNo(bool on) => on ? "yes" : "no";
+
+    // Invariant and shortest: 5, 0.1.
+    static string Number(double n) => n.ToString(CultureInfo.InvariantCulture);
+
+    static string ShowComfort(ComfortSpec? comfort) => comfort is null
+        ? "comfort look"
+        : $"comfort {comfort.Category.Trim().ToLowerInvariant()} {comfort.Amount} range {Number(comfort.Range)} warmth {comfort.Warmth}";
+
+    static string ShowRecipe(BlockRecipeSpec? recipe) => recipe is null
+        ? "recipe none"
+        : $"recipe {recipe.Station} {string.Join(", ", recipe.Inputs.Select(s => $"{s.Count} {s.Item}"))}";
+
+    static string ShowOutside(bool? outsideBase) => outsideBase is { } outside ? $"outside base {YesNo(outside)}" : "outside base look";
 
     static string? CheckMod(string modId) => string.IsNullOrWhiteSpace(modId) ? "no mod id" : null;
 
@@ -324,8 +535,61 @@ public sealed partial class ItemPipeline
 
     static string? Blank(string text, string field) => string.IsNullOrWhiteSpace(text) ? $"{field} is blank" : null;
 
-    static string? CheckStation(string station) =>
-        station == "hand" || (station is not null && Workshop().IsMatch(station)) ? null : $"Station '{station}' is not hand or 0x and 8 hex digits";
+    static string? CheckStation(string station, string field = "Station") =>
+        station == "hand" || (station is not null && Workshop().IsMatch(station)) ? null : $"{field} '{station}' is not hand or 0x and 8 hex digits";
+
+    static string? CheckBlockName(string name) =>
+        name is not null && BedName().IsMatch(name) ? null : $"Name '{name}' is not 3 to 64 lower-case letters, digits and hyphens";
+
+    // Kiln's ComfortCategory by name, any case; null for anything else, a number included.
+    static ComfortCategory? CategoryOf(string? name)
+    {
+        var trimmed = name?.Trim() ?? "";
+        var match = Enum.GetNames<ComfortCategory>().FirstOrDefault(n => string.Equals(n, trimmed, StringComparison.OrdinalIgnoreCase));
+        return match is null ? null : Enum.Parse<ComfortCategory>(match);
+    }
+
+    // Bounds inclusive. Written as !(in range) so NaN is refused too.
+    static string? CheckComfort(ComfortSpec? comfort)
+    {
+        if (comfort is null) return null;
+        if (CategoryOf(comfort.Category) is null)
+            return $"Comfort.Category '{comfort.Category}' is not one of {string.Join(", ", Enum.GetNames<ComfortCategory>().Select(n => n.ToLowerInvariant()))}";
+        if (comfort.Amount is < 0 or > 10) return $"Comfort.Amount is {comfort.Amount}, not 0 to 10";
+        if (!(comfort.Range >= 1 && comfort.Range <= 30)) return $"Comfort.Range is {Number(comfort.Range)}, not 1 to 30 metres";
+        if (comfort.Warmth is < 0 or > 10) return $"Comfort.Warmth is {comfort.Warmth}, not 0 to 10";
+        return null;
+    }
+
+    static string? CheckRecipe(BlockRecipeSpec? recipe) =>
+        recipe is null ? null : CheckStation(recipe.Station, "Recipe.Station") ?? CheckStacks(recipe.Inputs, "Recipe.Inputs");
+
+    // A path in the mod's own folder: relative, no drive, no leading slash and no ".." part, either slash.
+    static bool InModFolder(string path, params string[] endings)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.Contains(':') || path[0] is '/' or '\\') return false;
+        if (path.Split('/', '\\').Any(part => part.Length == 0 || part == "..")) return false;
+        return endings.Any(e => path.EndsWith(e, StringComparison.OrdinalIgnoreCase) && path.Length > e.Length);
+    }
+
+    static string? CheckModel(string? model) =>
+        model is null || InModFolder(model, ".glb", ".gltf") ? null : $"Model '{model}' is not a .glb or .gltf path in the mod's own folder";
+
+    static string? CheckIcon(string? icon, string? model)
+    {
+        if (icon is null) return model is null ? null : "Icon is needed with a Model: the item's picture does not come from its model";
+        if (icon.StartsWith("item:", StringComparison.Ordinal) && GameItemName().IsMatch(icon[5..])) return null;
+        return InModFolder(icon, ".png") ? null : $"Icon '{icon}' is not a .png path in the mod's own folder or item:<name>";
+    }
+
+    static string? CheckSpot(SpotSpec? spot)
+    {
+        if (spot is null) return null;
+        foreach (var (field, n) in new[] { ("Lies.X", spot.X), ("Lies.Y", spot.Y), ("Lies.Z", spot.Z) })
+            if (!(n >= -MaxSpot && n <= MaxSpot)) return $"{field} is {Number(n)}, not -4 to 4 metres";
+        if (!(spot.Facing >= 0 && spot.Facing <= 360)) return $"Lies.Facing is {Number(spot.Facing)}, not 0 to 360 degrees";
+        return null;
+    }
 
     static string? CheckStacks(IReadOnlyList<(string Item, int Count)>? stacks, string field)
     {
