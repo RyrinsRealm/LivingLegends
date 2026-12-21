@@ -13,14 +13,15 @@ public static class Legends
 
     // The integration contract this core keeps (integration\CONTRACT.md). A Living mod asks Supports first in its OnLoad
     // and registers nothing when the answer is no. 1.1 adds the choice, number and text-list settings to 1.0; 1.2 adds
-    // each mod's own intensity (Setting.Intensity, IntensityOf, IntensityChanged); 1.3 adds the item pipeline (Items).
-    // Mods built for 1.0 to 1.2 run unchanged.
-    public const string Contract = "1.3";
+    // each mod's own intensity (Setting.Intensity, IntensityOf, IntensityChanged); 1.3 adds the item pipeline (Items);
+    // 1.4 adds beds and props of a mod's own (PropSpec, ComfortSpec, SpotSpec, BlockRecipeSpec, BedSpec's new fields).
+    // Mods built for 1.0 to 1.3 run unchanged.
+    public const string Contract = "1.4";
 
     internal static readonly ContractCheck Contracts = new(Contract);
 
-    // Capabilities beyond the contract, by name: "items" is the item pipeline.
-    public static bool Has(string capability) => capability == "items";
+    // Capabilities beyond the contract, by name: "items" is the item pipeline, "props" its beds and props.
+    public static bool Has(string capability) => capability is "items" or "props";
 
     public static bool Supports(string contract) => Contracts.Supports(contract, "A Living mod");
 
@@ -58,8 +59,9 @@ public static class Legends
     // Add-ons register their welcome steps here, in their OnLoad.
     public static Walkthrough Walkthrough { get; } = new();
 
-    // Add-ons register their items, recipes and beds here, in their OnLoad, after Supports("1.3", Id) and Has("items").
-    // Core sends them to Kiln as its own, under each mod's fixed GUIDs.
+    // Add-ons register their items, recipes and beds here, in their OnLoad, after Supports("1.3", Id) and Has("items"),
+    // and their props and the 1.4 bed fields after Supports("1.4", Id) and Has("props"). Core sends items and recipes
+    // to Kiln as its own, under each mod's fixed GUIDs.
     public static ItemPipeline Items { get; } = new();
 
     public static StoryFlags Flags { get; } = new(Counters);

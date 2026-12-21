@@ -28,7 +28,7 @@ public sealed partial class LivingLegendsMod
     void ConnectItems()
     {
         Legends.Items.Log = Log.Info;
-        Legends.Items.Connect(SendItem, SendRecipe, SendBed);
+        Legends.Items.Connect(SendItem, SendRecipe, SendBed, SendProp);
     }
 
     // Kiln makes each definition the calling mod's, so core registers them all as its own. One Kiln already has from a
@@ -62,18 +62,30 @@ public sealed partial class LivingLegendsMod
         }
     }
 
-    // A spawn point that sleeps the night through, as the game's beds don't on their own.
+    // Called from the add-on's Register in its OnLoad, so Kiln names the block after the add-on. Which mod's folder Kiln
+    // reads Visual.Model and Visual.Icon from for a block defined this way hasn't been seen in a game yet. A spawn point
+    // that sleeps the night through unless the bed says not.
     static uint SendBed(string modId, BedSpec bed)
     {
         try
         {
-            return Blocks.Define(bed.Name, new BedBlock
-            {
-                Name = bed.DisplayName,
-                Visual = new VisualBlock { Like = bed.LooksLike },
-                SpawnPoint = true,
-                SkipsNight = true,
-            }).Id;
+            return Blocks.Define(bed.Name, ItemPipeline.ToBlock(bed)).Id;
+        }
+        catch (BlockError ex)
+        {
+            throw new ArgumentException(ex.Message, ex);
+        }
+        catch (KilnUnavailableException ex)
+        {
+            throw new NotSupportedException(ex.Message, ex);
+        }
+    }
+
+    static uint SendProp(string modId, PropSpec prop)
+    {
+        try
+        {
+            return Blocks.Define(prop.Name, ItemPipeline.ToBlock(prop)).Id;
         }
         catch (BlockError ex)
         {
@@ -126,10 +138,18 @@ public sealed partial class LivingLegendsMod
         hostItems = message.Summary;
     }
 
-    [Command("legends items", Description = "Every item, recipe and bed the Living mods added through core: its id, or why it waits or was refused", Permission = CommandPermission.Everyone)]
+    [Command("legends items", Description = "Every item, recipe, bed and prop the Living mods added through core: its id, or why it waits or was refused", Permission = CommandPermission.Everyone)]
     string ItemsCommand(CommandContext c) => Legends.Items.List();
 
-    [Command("legends items give", Description = "Puts an item or bed of a Living mod, or a game item, in a player's bag (yours with no name): legends items give <mod>:<name> [count] [player name]", Permission = CommandPermission.Admin)]
+    [Command("legends items show", Description = "Every field core handed Kiln for a bed or prop of a Living mod: legends items show <mod>:<name>", Permission = CommandPermission.Everyone)]
+    string ItemsShow(CommandContext c, [Greedy] string text = "")
+    {
+        var (ok, message) = Legends.Items.Show(text);
+        Log.Info(ok ? message : $"items: show '{text.Trim()}' refused: {message}");
+        return message;
+    }
+
+    [Command("legends items give", Description = "Puts an item, bed or prop of a Living mod, or a game item, in a player's bag (yours with no name): legends items give <mod>:<name> [count] [player name]", Permission = CommandPermission.Admin)]
     string ItemsGive(CommandContext c, [Greedy] string text = "")
     {
         if (!Ready) return Idle;

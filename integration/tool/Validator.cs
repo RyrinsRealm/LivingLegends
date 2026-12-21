@@ -21,7 +21,8 @@ sealed record Verdict(IReadOnlyList<string> Failures, Manifest? Manifest);
 // Checks a Living mod's folder against the contract: its legends.module.json field by field as
 // module-manifest.schema.json describes it, repeated ids and names, the Kiln id and the living-legends dependency, the
 // contract it asks for and its comesAfter. Choices, numbers and text lists need contract 1.1 and core 1.0.3; the mod's
-// own intensity needs contract 1.2 and core 1.0.4; a mod that asks for contract 1.3, the item pipeline, needs core 1.1.0.
+// own intensity needs contract 1.2 and core 1.0.4; a mod that asks for contract 1.3, the item pipeline, needs core 1.1.0,
+// and one that asks for 1.4, beds and props, core 1.2.0.
 static partial class Validator
 {
     const string ManifestFile = "legends.module.json";
@@ -32,6 +33,8 @@ static partial class Validator
     static readonly Version CoreFor12 = new(1, 0, 4);
     // The first core that keeps contract 1.3, which brought the item pipeline (Legends.Items).
     static readonly Version CoreFor13 = new(1, 1, 0);
+    // The first core that keeps contract 1.4, which brought beds and props (PropSpec, ComfortSpec).
+    static readonly Version CoreFor14 = new(1, 2, 0);
     static readonly string[] Fields = ["moduleId", "displayName", "version", "contract", "comesAfter", "welcomeSteps", "settings"];
 
     [GeneratedRegex("^living-[a-z0-9-]+$")]
@@ -95,7 +98,10 @@ static partial class Validator
             manifest.Fail("contract", "1.1 or newer (the mod has choices, numbers, text lists or settings in a welcome step)", contract!);
 
         var needs = CheckKilnMod(folder, moduleId, failures);
-        if (asked is { } a13 && a13.CompareTo((1, 3)) >= 0 && needs is not null && (needs.Version is null || needs.Version < CoreFor13))
+        if (asked is { } a14 && a14.CompareTo((1, 4)) >= 0 && needs is not null && (needs.Version is null || needs.Version < CoreFor14))
+            failures.Add($"{needs.File}: dependencies: expected {LivingLegendsMod.Id} at >={CoreFor14} (contract 1.4, beds and "
+                         + $"props came with it), found {needs.Text}");
+        else if (asked is { } a13 && a13.CompareTo((1, 3)) >= 0 && needs is not null && (needs.Version is null || needs.Version < CoreFor13))
             failures.Add($"{needs.File}: dependencies: expected {LivingLegendsMod.Id} at >={CoreFor13} (contract 1.3 and the item "
                          + $"pipeline came with it), found {needs.Text}");
         else if (ownIntensity && needs is not null && (needs.Version is null || needs.Version < CoreFor12))
