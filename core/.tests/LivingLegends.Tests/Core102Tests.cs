@@ -174,10 +174,10 @@ public class Core102Tests
     public void ValidatorRefusesANewerContract()
     {
         var manifest = GoodManifest();
-        manifest["contract"] = "1.4";
+        manifest["contract"] = "1.5";
         var (code, output) = RunTool("validate", SampleMod(manifest));
         Assert.Equal(1, code);
-        Assert.Contains(FailuresFor(output, Manifest, "contract"), l => l.EndsWith(", found 1.4", StringComparison.Ordinal));
+        Assert.Contains(FailuresFor(output, Manifest, "contract"), l => l.EndsWith(", found 1.5", StringComparison.Ordinal));
     }
 
     [Fact]
