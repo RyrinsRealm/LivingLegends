@@ -1,0 +1,23 @@
+{
+  "thread": "core-1.2-settings-cleanup",
+  "approved": "2026-12-21T05:03:51.973Z",
+  "approvedBy": "Marshall",
+  "card": "cmsg_01EAd3pWUrccBpbVD9TKXAxY3h8cMjEm3TPAmbvZomzCL4",
+  "answer": "Approve and build",
+  "files": {
+    ".modkit/specs/core-1.2-settings-cleanup/SPEC.md": "d12ff25c463f9f70d277614ded8c93d5434eed07431a515c3861448b3c345fa0",
+    "core/.tests/LivingLegends.Tests/Core101Tests.cs": "61060fe8cf375e91dcbafd875785711b3d1808992c4203dd9c20635fbcb6c9ff",
+    "core/.tests/LivingLegends.Tests/Core102Tests.cs": "4b6ff3463644ce6a23f408c259e67a042d28d0313f8c4554443895e332149d2c",
+    "core/.tests/LivingLegends.Tests/Core103Tests.cs": "a58e95d04c9eac3b749f9fa393ba2144826d61e7c004e13696094da7ed681277",
+    "core/.tests/LivingLegends.Tests/Core104Tests.cs": "4734692e87af685b156a8b23a04ffe7834543c4e51df2331f417806719664861",
+    "core/.tests/LivingLegends.Tests/Core110FixTests.cs": "6bb4bb18a3fee99460c2aa0fceaf540594b02f9f20af9f5c94a8accb8c00a4cb",
+    "core/.tests/LivingLegends.Tests/Core110Tests.cs": "ec3af2e1574bb7678c742895885c8e8ffac4c9e7440ecb3ef085f1dac4baaa68",
+    "core/.tests/LivingLegends.Tests/Core120SettingsTests.cs": "378dcd4edf7c5190ca4be12a1bd97a65ec3cf67749e8b409b4b7e5e3fee00090",
+    "core/.tests/LivingLegends.Tests/Core120Tests.cs": "0255b680da96f902bef0b3ff36d1b589c8ebc6d2ebf4aebc9d3b38b2173ab16f",
+    "core/.tests/LivingLegends.Tests/CoreShape.cs": "ed5bb5b1c84d851ccd6e4761ee668a088a520f6ef44d7d651466fa355458a4d6",
+    "core/.tests/LivingLegends.Tests/CoreShape101.cs": "32ac6be21b7a21eef5c29d8f519c87f5e8e416eefb2958c5ad25154209f2223a",
+    "core/.tests/LivingLegends.Tests/CoreShape102.cs": "bf1f3966e9fcbbe3761f2d7d9f9bccb4e0d52164e2bdb76a7ceb9c00cd9473c0",
+    "core/.tests/LivingLegends.Tests/CoreTests.cs": "53228f84b4c572f3d94f2f982611aa98cce592ddc87d1ec135997face0bc9472",
+    "core/.tests/LivingLegends.Tests/LivingLegends.Tests.csproj": "19aeb358f21211c073213dbdf1b0f974bb03176ae6b9c3db30f48718f0b2fcbb"
+  }
+}
