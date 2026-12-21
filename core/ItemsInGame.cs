@@ -181,14 +181,14 @@ public sealed partial class LivingLegendsMod
         }
     }
 
-    [Command("legends test items", Description = "Test: saves this PC's switch for the stand-in mod items-test (a bundle, its recipe at hand and a copy that reuses the bundle's GUID), which goes through Legends.Items at the next start of this game or server: legends test items on|off", Permission = CommandPermission.Admin)]
+    [Command("legends test items", Description = "Test: saves this PC's switch (test-switches.json in core's data folder) for the stand-in mod items-test (a bundle, its recipe at hand and a copy that reuses the bundle's GUID), which goes through Legends.Items at the next start of this game or server: legends test items on|off", Permission = CommandPermission.Admin)]
     string TestItemsCommand(CommandContext c, [Greedy] string text = "")
     {
-        // Works in a joined game too: the switch is this PC's own and only takes effect at load.
-        var (on, answer) = TestItemsSwitch(config.Value.TestItems, text);
-        config.Value.TestItems = on;
-        config.Save();
-        if (config.LastWriteError is { } e) answer = $"items: test switch not saved: {e}";
+        // Works in a joined game too: the switch is this PC's own, in core's data folder, and only takes effect at load.
+        var (on, answer) = TestItemsSwitch(switches.TestItems, text);
+        switches.TestItems = on;
+        switches.Save();
+        if (switches.LastWriteError is { } e) answer = $"items: test switch not saved: {e}";
         Log.Info(answer);
         return answer;
     }
