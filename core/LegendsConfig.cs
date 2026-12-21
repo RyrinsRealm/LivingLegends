@@ -20,6 +20,11 @@ public sealed class LegendsConfig
     [Synced]
     [Comment("After a core update, each player sees a short What's new window once.")]
     public bool WhatsNew { get; set; }
+
+    // Not synced: a joined game builds its item registry at load, before anything from the server could reach it, so
+    // each PC keeps its own.
+    [Comment("Test only: registers the stand-in mod items-test at the next start of this game or server.")]
+    public bool TestItems { get; set; }
 }
 
 // The shared intensity, kept per world (Config.RegisterWorld): kiln/data/worlds/<world id>/config/living-legends-world.json.

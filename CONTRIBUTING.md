@@ -15,7 +15,7 @@ Thanks for helping. This page is everything you need to build the mod and add a 
 
 ```
 cd core
-dotnet build -t:KilnPack          # bin\Debug\living-legends-<version>.zip
+dotnet build -t:KilnPack          # bin\Debug\LivingLegends-<version>.zip
 cd ..\chapters\<name>
 dotnet build -t:KilnPack          # a chapter with C#; a data-only chapter is zipped as-is
 ```
