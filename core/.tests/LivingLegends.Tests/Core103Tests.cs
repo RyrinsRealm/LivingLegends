@@ -265,21 +265,22 @@ public class Core103Tests
     [Fact]
     public void ContractIs11AndAcceptsOldMods()
     {
-        Assert.Equal("1.3", StaticValue(typeof(Legends), "Contract"));
+        Assert.Equal("1.4", StaticValue(typeof(Legends), "Contract"));
         Assert.True(Legends.Supports("1.0", "living-old"));
         Assert.True(Legends.Supports("1.1", "living-new"));
         Assert.True(Legends.Supports("1.2", "living-newer"));
         Assert.True(Legends.Supports("1.3", "living-items"));
-        Assert.False(Legends.Supports("1.4", "living-future"));
+        Assert.True(Legends.Supports("1.4", "living-props"));
+        Assert.False(Legends.Supports("1.5", "living-future"));
         Assert.False(Legends.Supports("2.0", "living-later"));
-        Assert.StartsWith("1.1.0", VersionOfCore());
+        Assert.StartsWith("1.2.0", VersionOfCore());
     }
 
     [Fact]
     public void ApiSurfaceListsNewTypes()
     {
         var surface = ReadModFile("integration", "api-surface.json");
-        Assert.Contains("\"contract\": \"1.3\"", surface);
+        Assert.Contains("\"contract\": \"1.4\"", surface);
         Assert.Contains("LivingLegends.Api.Setting", surface);
         foreach (var factory in new[] { "Switch", "Choice", "Number", "TextList" })
             Assert.Contains($"static Setting {factory}(", surface);

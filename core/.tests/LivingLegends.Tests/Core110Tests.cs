@@ -428,11 +428,11 @@ public class Core110Tests
     [Fact]
     public void ContractIs13WithItems()
     {
-        Assert.Equal("1.3", StaticValue(typeof(Legends), "Contract"));
-        foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3" }) Assert.True(Legends.Supports(old, "living-old"));
-        Assert.False(Legends.Supports("1.4", "living-future"));
+        Assert.Equal("1.4", StaticValue(typeof(Legends), "Contract"));
+        foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3", "1.4" }) Assert.True(Legends.Supports(old, "living-old"));
+        Assert.False(Legends.Supports("1.5", "living-future"));
         Assert.False(Legends.Supports("2.0", "living-later"));
-        Assert.StartsWith("1.1.0", VersionOfCore());
+        Assert.StartsWith("1.2.0", VersionOfCore());
 
         Assert.True(Legends.Has("items"));
         Assert.False(Legends.Has("loot"));
@@ -441,14 +441,14 @@ public class Core110Tests
         var items = typeof(Legends).GetProperty("Items", BindingFlags.Public | BindingFlags.Static);
         if (items is null || items.PropertyType != PipelineType) Missing("static ItemPipeline Legends.Items { get; }");
         Assert.NotNull(items.GetValue(null));
-        Assert.Equal("1.1.0", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
+        Assert.Equal("1.2.0", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
     }
 
     [Fact]
     public void ApiSurfaceListsItemTypes()
     {
         var surface = ReadModFile("integration", "api-surface.json");
-        Assert.Contains("\"contract\": \"1.3\"", surface);
+        Assert.Contains("\"contract\": \"1.4\"", surface);
         foreach (var type in new[] { "ItemPipeline", "ItemSpec", "RecipeSpec", "BedSpec", "ItemRecord" })
             Assert.Contains($"\"LivingLegends.Api.{type}\"", surface);
         Assert.Contains("static ItemPipeline Items { get; }", surface);
@@ -458,22 +458,28 @@ public class Core110Tests
     public void DocsDescribeItems()
     {
         var contract = ReadModFile("integration", "CONTRACT.md");
-        Assert.StartsWith("# Living Legends integration contract 1.3", contract);
+        Assert.StartsWith("# Living Legends integration contract 1.4", contract);
         Assert.Contains("Legends.Items.Register", contract);
         Assert.Contains("Legends.Has(\"items\")", contract);
         Assert.Contains(">=1.1.0", contract);
 
         var template = ReadModFile("integration", "module-template.md");
-        Assert.Contains("Legends.Supports(\"1.3\", Id)", template);
+        Assert.Contains("Legends.Supports(\"1.4\", Id)", template);
         Assert.Contains("Legends.Has(\"items\")", template);
         Assert.Contains("new ItemSpec", template);
 
-        var commands = Path.GetFullPath(Path.Combine(ModFolder(), "..", "_toolchain", "KILN-COMMANDS.md"));
-        if (!File.Exists(commands)) Missing(commands);
+        // From the mod folder up, as Core120Tests.KilnCommands: in a worktree ..\_toolchain isn't there.
+        var commands = "";
+        for (var dir = new DirectoryInfo(ModFolder()); dir is not null && commands.Length == 0; dir = dir.Parent)
+        {
+            var path = Path.Combine(dir.FullName, "_toolchain", "KILN-COMMANDS.md");
+            if (File.Exists(path)) commands = path;
+        }
+        if (commands.Length == 0) Missing("_toolchain/KILN-COMMANDS.md above the mod folder");
         var text = File.ReadAllText(commands);
         Assert.Contains("legends items give", text);
         Assert.Contains("legends test items", text);
-        Assert.Contains("contract: 1.3; items: yes", text);
+        Assert.Contains("contract: 1.4; items: yes", text);
     }
 
     [Fact]
