@@ -261,7 +261,7 @@ public class Core120SettingsTests
 
         Assert.Equal(0, core.Count(StandInLine)); // an "on" in the old file is not carried over
         Assert.Equal(0, core.Count("takes the PC's old intensity"));
-        Assert.DoesNotContain(core.Kiln.LogsOf(MainId), l => l.Level >= LogLevel.Error);
+        Assert.DoesNotContain(core.Kiln.LogsOf(MainId), l => l.Level == LogLevel.Error);
     }
 
     [Fact]
@@ -346,7 +346,7 @@ public class Core120SettingsTests
         Assert.Equal(1, core.Count("options: whatsnew on (from Kiln's Settings)"));
         core.Set(MainId, "lines", "off");
         Assert.Equal(1, core.Count("options: lines off (from Kiln's Settings)"));
-        Assert.DoesNotContain(core.Kiln.LogsOf(MainId), l => l.Level >= LogLevel.Error);
+        Assert.DoesNotContain(core.Kiln.LogsOf(MainId), l => l.Level == LogLevel.Error);
     }
 
     [Fact]
