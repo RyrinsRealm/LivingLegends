@@ -295,11 +295,11 @@ public class Core104Tests
     [Fact]
     public void ContractIs12AndAcceptsOldMods()
     {
-        Assert.Equal("1.3", StaticValue(typeof(Legends), "Contract"));
-        foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3" }) Assert.True(Legends.Supports(old, "living-old"));
-        Assert.False(Legends.Supports("1.4", "living-future"));
+        Assert.Equal("1.4", StaticValue(typeof(Legends), "Contract"));
+        foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3", "1.4" }) Assert.True(Legends.Supports(old, "living-old"));
+        Assert.False(Legends.Supports("1.5", "living-future"));
         Assert.False(Legends.Supports("2.0", "living-later"));
-        Assert.StartsWith("1.1.0", VersionOfCore());
+        Assert.StartsWith("1.2.0", VersionOfCore());
 
         if (typeof(Legends).GetMethod("IntensityOf", [typeof(string)]) is not { } of || of.ReturnType != typeof(Intensity))
             Missing("static Intensity Legends.IntensityOf(string modId)");
@@ -312,7 +312,7 @@ public class Core104Tests
     public void ApiSurfaceListsIntensityTypes()
     {
         var surface = ReadModFile("integration", "api-surface.json");
-        Assert.Contains("\"contract\": \"1.3\"", surface);
+        Assert.Contains("\"contract\": \"1.4\"", surface);
         Assert.Contains("LivingLegends.Api.IntensityChoice", surface);
         Assert.Contains("LivingLegends.Api.IntensityLinks", surface);
         Assert.Contains("static Setting Intensity(", surface);
@@ -324,16 +324,22 @@ public class Core104Tests
     public void DocsDescribeLinked()
     {
         var contract = ReadModFile("integration", "CONTRACT.md");
-        Assert.StartsWith("# Living Legends integration contract 1.3", contract);
+        Assert.StartsWith("# Living Legends integration contract 1.4", contract);
         Assert.Contains("Linked", contract);
         Assert.Contains("IntensityChanged", contract);
 
         var template = ReadModFile("integration", "module-template.md");
-        Assert.Contains("Legends.Supports(\"1.3\", Id)", template);
+        Assert.Contains("Legends.Supports(\"1.4\", Id)", template);
         Assert.Contains("Setting.Intensity(", template);
 
-        var commands = Path.GetFullPath(Path.Combine(ModFolder(), "..", "_toolchain", "KILN-COMMANDS.md"));
-        if (!File.Exists(commands)) Missing(commands);
+        // From the mod folder up, as Core120Tests.KilnCommands: in a worktree ..\_toolchain isn't there.
+        var commands = "";
+        for (var dir = new DirectoryInfo(ModFolder()); dir is not null && commands.Length == 0; dir = dir.Parent)
+        {
+            var path = Path.Combine(dir.FullName, "_toolchain", "KILN-COMMANDS.md");
+            if (File.Exists(path)) commands = path;
+        }
+        if (commands.Length == 0) Missing("_toolchain/KILN-COMMANDS.md above the mod folder");
         var text = File.ReadAllText(commands);
         Assert.Contains("legends intensity link-all", text);
         Assert.Contains("legends test intensity", text);

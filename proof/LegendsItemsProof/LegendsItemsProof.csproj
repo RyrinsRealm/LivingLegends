@@ -1,24 +1,26 @@
 <Project Sdk="Kiln.Sdk/0.2.0-dev.33.4">
   <!-- Test only, never released and never in core's zip: the one way to show core registering a second mod's item with
-       that mod's own picture, a bed through core, and what a save does when that mod is taken out.
+       that mod's own picture, beds and props through core (one with a model of its own), and what a save does when that
+       mod is taken out.
          dotnet build -t:KilnPack   bin\Debug\legends-items-proof-<version>.zip -->
   <PropertyGroup>
     <KilnModId>legends-items-proof</KilnModId>
     <KilnModName>Living Legends items proof</KilnModName>
     <AssemblyName>LegendsItemsProof</AssemblyName>
     <RootNamespace>LegendsItemsProof</RootNamespace>
-    <Version>0.1.0-test.1</Version>
-    <Description>Test only: one Larder-shaped item with its own picture and one bed, both registered through Living Legends core's item pipeline.</Description>
+    <Version>0.2.0-test.1</Version>
+    <Description>Test only: a Larder-shaped item with its own picture, a 1.1 bed, a bedroll with its own model and picture, a tent and a campfire, all registered through Living Legends core's item pipeline.</Description>
     <KilnSide>both</KilnSide>
-    <!-- Its PNG never travels to players: each game reads it from its own copy of the mod. -->
+    <!-- Its PNGs and the bedroll's model never travel to players: each game reads them from its own copy of the mod, and
+         the launcher cooks the model from assets/cook.json on each PC (kiln cook on a server). -->
     <KilnClients>mod</KilnClients>
-    <KilnModFolders>icons</KilnModFolders>
+    <KilnModFolders>icons;models;assets</KilnModFolders>
     <KilnBake>false</KilnBake>
     <KilnGameIds>false</KilnGameIds>
     <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))=/legends-items-proof/</PathMap>
   </PropertyGroup>
   <ItemGroup>
-    <KilnDependency Include="living-legends" Version="&gt;=1.1.0-test.1" />
+    <KilnDependency Include="living-legends" Version="&gt;=1.2.0-test.1" />
   </ItemGroup>
   <!-- Compile-only: Kiln hands the mod the loaded core's LivingLegends.dll. -->
   <ItemGroup>

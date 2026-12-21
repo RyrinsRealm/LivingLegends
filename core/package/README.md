@@ -1,8 +1,8 @@
-# Living Legends 1.1.0
+# Living Legends 1.2.0
 
 The core mod for the Living series of Enshrouded mods. Every Living mod (Living Larder, Living Lethargy and the
 rest) needs it. On its own it adds no villagers, items or jobs. It holds the settings every Living mod shares, and
-the Living mods add their items and recipes through it.
+the Living mods add their items, recipes, beds and props through it.
 
 Everything starts off, on new worlds and old ones. Nothing changes in your world until you turn it on.
 
@@ -16,6 +16,8 @@ Everything starts off, on new worlds and old ones. Nothing changes in your world
   its stacks in your bag wait as "[Missing: ...]" until you put it back. On a world you host yourself, a mod you turn
   off loses its stacks in chests and its placed things (a bed) for good, so keep a Living mod installed while its
   things are in chests or placed. This is a Kiln limit and has been reported.
+- The beds and props the Living mods add, like a bedroll, a tent or a campfire, each with its own comfort and warmth,
+  recipe and look. Their recipes are listed whenever the mod is installed, even while its switch is off.
 - A short welcome the first time you join a world, and What's new after core updates (off unless you turn it on).
 
 ## Player guide
@@ -46,12 +48,20 @@ and the items the Living mods add. Every switch starts off. Install it alongside
   for good. Keep the mod installed while its things are in chests or placed. This is a Kiln limit and has been
   reported.
 
-### 4. Welcome and What's new
+### 4. Beds and props (1.2.0)
+
+- Living mods can add beds and things to place, like a tent or a campfire, with their own comfort, warmth, recipe and look.
+- Their recipes are listed whenever the mod is installed, even while the mod's switch is off. The page counts them with the items.
+- Anything placed outside a base is gone the next time the world starts. That is the game's own rule, so a camp outside
+  your base won't survive a restart.
+- If you host a world and turn off a Living mod, the beds and props from that mod you placed are lost.
+
+### 5. Welcome and What's new
 
 - The first time you join a world, a short welcome walks you through the settings.
 - What's new shows a few lines once after Living Legends updates. It is off until you turn it on.
 
-### 5. Commands
+### 6. Commands
 
 - `legends items` lists every item, recipe and bed the Living mods added, and whether it is in the game.
 - `legends set`, `legends intensity`, `legends switch` and `legends page` are listed under Commands below.
@@ -64,7 +74,7 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 ## Installation
 
 1. Open the Kiln launcher.
-2. Drag `LivingLegends-1.1.0.zip` into it.
+2. Drag `LivingLegends-1.2.0.zip` into it.
 3. Start the game.
 
 Upgrading: drag the new zip in the same way. Your settings are kept.
@@ -80,7 +90,9 @@ Remove Living Legends in the Kiln launcher. Remove every Living mod that needs i
   shared one, `legends intensity <mod> linked|gentle|normal|harsh` one mod, `legends intensity link-all` links them all.
 - `legends switch <name> on|off`
 - `legends page` opens the Living Legends page.
-- `legends items` lists every item, recipe and bed the Living mods added, and whether it registered.
+- `legends items` lists every item, recipe, bed and prop the Living mods added, and whether it registered.
+- `legends items show <mod>:<name>` says everything a bed or prop was given: its look, comfort, picture, recipe and
+  where it can be placed.
 
 ## License
 
