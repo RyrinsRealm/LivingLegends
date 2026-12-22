@@ -3,6 +3,7 @@
   "tool": "modelcook",
   "out": "cooked",
   "steps": [
-    { "op": "model", "gltf": "../models/proof-bedroll.glb", "mode": "new", "materials": "gltf", "name": "models/proof-bedroll", "stem": "proof-bedroll" }
+    { "op": "model", "gltf": "../models/proof-bedroll.glb", "mode": "new", "materials": "gltf", "name": "models/proof-bedroll", "stem": "proof-bedroll" },
+    { "op": "model", "gltf": "../models/proof-tent.glb", "mode": "new", "materials": "gltf", "name": "models/proof-tent", "stem": "proof-tent" }
   ]
 }

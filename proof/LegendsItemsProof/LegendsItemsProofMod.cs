@@ -38,8 +38,9 @@ public sealed class LegendsItemsProofMod : Mod
             LooksLike = "Prop_Decoration_Comfort1_T0_Bed_Cot",
             DisplayName = "Proof Bed",
         });
-        // The camp probe's bedroll. The roll runs along its z axis, 2 m long and 0.15 m high, with the pillow at -z: the
-        // player lies on top of it, along it, head on the pillow. The mattress it starts from would put them across it.
+        // Living Lethargy's sleeping bag (CC BY 4.0, see LivingLethargy\art\source\CREDITS.md). It runs along its z axis,
+        // 2 m long and 0.17 m high, with the rolled head end at -z (0.27 m): the player lies on top of it, along it, head
+        // at -z. The mattress it starts from would put them across it.
         Legends.Items.Register(Id, new BedSpec
         {
             Name = "proof-bedroll",
@@ -61,6 +62,9 @@ public sealed class LegendsItemsProofMod : Mod
             LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
             DisplayName = "Proof Tent",
             Description = "A test tent from legends-items-proof. It stands where a banner would.",
+            // Living Lethargy's tent (CC BY 4.0): 1.33 m wide, 2.98 m long, 1.65 m high.
+            Model = "models/proof-tent.glb",
+            Icon = "icons/proof-tent.png",
             Comfort = new ComfortSpec { Category = "carpet", Amount = 2 },
             Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 2)] },
         });
