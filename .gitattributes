@@ -1,0 +1,2 @@
+# The cook writes these with LF; a package must ship them byte for byte as the cook writes them.
+*.materials.json text eol=lf
