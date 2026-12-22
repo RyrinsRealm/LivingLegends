@@ -8,7 +8,7 @@
     <KilnModName>Living Legends items proof</KilnModName>
     <AssemblyName>LegendsItemsProof</AssemblyName>
     <RootNamespace>LegendsItemsProof</RootNamespace>
-    <Version>0.2.0-test.4</Version>
+    <Version>0.2.0-test.5</Version>
     <Description>Test only: a Larder-shaped item with its own picture, a 1.1 bed, a bedroll with its own model and picture, a tent and a campfire, all registered through Living Legends core's item pipeline.</Description>
     <KilnSide>both</KilnSide>
     <!-- Its PNGs and the bedroll's model never travel to players: each game reads them from its own copy of the mod, and

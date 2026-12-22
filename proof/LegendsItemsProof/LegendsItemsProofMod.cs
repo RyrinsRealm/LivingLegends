@@ -62,7 +62,7 @@ public sealed class LegendsItemsProofMod : Mod
             LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
             DisplayName = "Proof Tent",
             Description = "A test tent from legends-items-proof. It stands where a banner would.",
-            // The Sketchfab tent from Lethargy's camp_kit.blend: 3.4 m across its poles, 2.3 m deep, 1.83 m high. Its
+            // The Sketchfab tent from Lethargy's camp_kit.blend: 3 m by 2.85 m of fabric, 4.2 m across its poles, 2.06 m high, so a player walks in. Its
             // picture is still the TIENDA tent's. Not cleared to ship: its licence isn't in CREDITS.md yet.
             Model = "models/proof-tent.glb",
             Icon = "icons/proof-tent.png",
