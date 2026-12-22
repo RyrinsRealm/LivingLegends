@@ -1,0 +1,24 @@
+{
+  "thread": "core-1.2-fix",
+  "approved": "2026-12-22T04:50:32.733Z",
+  "approvedBy": "Marshall",
+  "card": "cmsg_01EAd3pWUrccBpbVD9TKXAxY7D5bm1TGm9Pu6AZzuDbxYp",
+  "answer": "Approve and build",
+  "files": {
+    ".modkit/specs/core-1.2-fix/SPEC.md": "e7e72f568887b6a0a2d148a94870e0392b6ab43cf6f5608fcdef7992440df1af",
+    "core/.tests/LivingLegends.Tests/Core101Tests.cs": "61060fe8cf375e91dcbafd875785711b3d1808992c4203dd9c20635fbcb6c9ff",
+    "core/.tests/LivingLegends.Tests/Core102Tests.cs": "4b6ff3463644ce6a23f408c259e67a042d28d0313f8c4554443895e332149d2c",
+    "core/.tests/LivingLegends.Tests/Core103Tests.cs": "a58e95d04c9eac3b749f9fa393ba2144826d61e7c004e13696094da7ed681277",
+    "core/.tests/LivingLegends.Tests/Core104Tests.cs": "4734692e87af685b156a8b23a04ffe7834543c4e51df2331f417806719664861",
+    "core/.tests/LivingLegends.Tests/Core110FixTests.cs": "6bb4bb18a3fee99460c2aa0fceaf540594b02f9f20af9f5c94a8accb8c00a4cb",
+    "core/.tests/LivingLegends.Tests/Core110Tests.cs": "ec3af2e1574bb7678c742895885c8e8ffac4c9e7440ecb3ef085f1dac4baaa68",
+    "core/.tests/LivingLegends.Tests/Core120FixTests.cs": "46c0ec65898d4eb02efd5d2a635226fc5d759db0c0f68a6601e6c8aa46e9f687",
+    "core/.tests/LivingLegends.Tests/Core120SettingsTests.cs": "bca6ad225247d4c63c197dae8eb857c7442069b91e050362d881d4a099d0c762",
+    "core/.tests/LivingLegends.Tests/Core120Tests.cs": "404d935417c62996d16e4e01b4dadef3af6f8ec828db6b2874be1985e2a29f57",
+    "core/.tests/LivingLegends.Tests/CoreShape.cs": "ed5bb5b1c84d851ccd6e4761ee668a088a520f6ef44d7d651466fa355458a4d6",
+    "core/.tests/LivingLegends.Tests/CoreShape101.cs": "32ac6be21b7a21eef5c29d8f519c87f5e8e416eefb2958c5ad25154209f2223a",
+    "core/.tests/LivingLegends.Tests/CoreShape102.cs": "bf1f3966e9fcbbe3761f2d7d9f9bccb4e0d52164e2bdb76a7ceb9c00cd9473c0",
+    "core/.tests/LivingLegends.Tests/CoreTests.cs": "53228f84b4c572f3d94f2f982611aa98cce592ddc87d1ec135997face0bc9472",
+    "core/.tests/LivingLegends.Tests/LivingLegends.Tests.csproj": "19aeb358f21211c073213dbdf1b0f974bb03176ae6b9c3db30f48718f0b2fcbb"
+  }
+}

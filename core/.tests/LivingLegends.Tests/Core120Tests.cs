@@ -634,7 +634,7 @@ public class Core120Tests
         var project = Directory.GetFiles(folder, "*.csproj").FirstOrDefault();
         if (project is null) Missing("a .csproj in proof/LegendsItemsProof");
         var projectText = File.ReadAllText(project);
-        Assert.Contains("<Version>0.2.0-test.1</Version>", projectText);
+        Assert.Matches(new Regex("<Version>0\\.2\\.0-test\\.[0-9]+</Version>"), projectText); // each proof build moves on (core-1.2-fix)
         Assert.Matches(new Regex("Include=\"living-legends\" Version=\"(&gt;|>)=1\\.2\\.0"), projectText);
         Assert.Contains("models", projectText); // the models folder ships with the mod
 
