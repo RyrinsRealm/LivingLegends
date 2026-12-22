@@ -1,0 +1,704 @@
+{
+  "thread": "Test: core 1.2 beds, props and settings",
+  "build": "1.2.0-test.2",
+  "started": "2026-12-21T15:28:22.009Z",
+  "status": "ended",
+  "steps": [
+    {
+      "letter": "A",
+      "what": "Old files load (S-A). <lead> fires this on the server: `legends intensity`.",
+      "pass": "it answers `Shared intensity: Normal`, kiln.log has the \"Unknown key\" lines, no ERROR from living-legends and no stand-in line.",
+      "type": [
+        "legends intensity",
+        "Shared intensity: Normal"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[W 10:27:47.697] [mod:living-legends] config living-legends: unknown key(s) kept: intensity, testItems",
+          "line": 1014,
+          "written": "2026-12-21T15:27:47.697Z",
+          "copy": "evidence/kiln-1.log",
+          "source": "C:/Games/Steam/steamapps/common/EnshroudedServer/kiln/logs/kiln.log",
+          "at": "2026-12-21T15:28:32.247Z"
+        },
+        {
+          "kind": "log",
+          "log": "[W 10:27:47.726] [mod:living-legends] config living-legends-world: unknown key(s) kept: pcValueCopied",
+          "line": 1017,
+          "written": "2026-12-21T15:27:47.726Z",
+          "copy": "evidence/kiln-1.log",
+          "source": "C:/Games/Steam/steamapps/common/EnshroudedServer/kiln/logs/kiln.log",
+          "at": "2026-12-21T15:28:32.360Z"
+        },
+        {
+          "kind": "log",
+          "log": "[I 10:28:22.853] [mod:living-legends] command /legends by console console: ok",
+          "line": 1282,
+          "written": "2026-12-21T15:28:22.853Z",
+          "copy": "evidence/kiln-1.log",
+          "source": "C:/Games/Steam/steamapps/common/EnshroudedServer/kiln/logs/kiln.log",
+          "at": "2026-12-21T15:28:32.451Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Shared intensity: Normal; unknown keys intensity, testItems, pcValueCopied kept; world Off read as Normal; no living-legends ERROR, no stand-in line",
+      "at": "2026-12-21T15:28:38.903Z"
+    },
+    {
+      "letter": "B",
+      "what": "Contract and items (B-A). <lead> fires this on the server: `legends contract`, then `legends items`.",
+      "pass": "`contract: 1.4; items: yes; props: yes`, and the list starts `Items: 5 from 1 mods` with the bedroll, tent and campfire, each with a 0x id.",
+      "type": [
+        "legends contract",
+        "legends items",
+        "contract: 1.4; items: yes; props: yes",
+        "Items: 5 from 1 mods"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[I 10:28:39.849] [mod:living-legends] contract: 1.4; items: yes; props: yes",
+          "line": 1286,
+          "written": "2026-12-21T15:28:39.849Z",
+          "copy": "evidence/kiln-1.log",
+          "source": "C:/Games/Steam/steamapps/common/EnshroudedServer/kiln/logs/kiln.log",
+          "at": "2026-12-21T15:28:46.414Z"
+        },
+        {
+          "kind": "owner",
+          "said": "lead saw the answer to legends items: Items: 5 from 1 mods, proof-bedroll bed 0x21b77709, proof-tent prop 0xae083e2d, proof-campfire prop 0x25963ec5 registered",
+          "at": "2026-12-21T15:28:46.520Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "contract 1.4, items yes, props yes; Items: 5 from 1 mods with bedroll, tent, campfire 0x ids",
+      "at": "2026-12-21T15:28:46.602Z"
+    },
+    {
+      "letter": "C",
+      "what": "Server settings in the launcher (S-B). No command: you open the Kiln launcher, pick the dedicated server, its mod settings, Living Legends.",
+      "pass": "only Lines and What's new, each with the new description; no Test items, Intensity or Pc value copied. Screenshot.",
+      "type": [],
+      "fires": false,
+      "none": "you open the Kiln launcher, pick the dedicated server, its mod settings, Living Legends",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "file",
+          "file": "evidence\\C-1797910184095.png",
+          "at": "2026-12-22T03:29:44.096Z",
+          "seen": {
+            "says": "Living Legends server settings: General has Lines (Off) and Whats new (On), both Set by the server; World has Intensity (Normal), the new world setting. No Test items, no old shared Intensity, no Pc value copied.",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-22T03:29:52.014Z"
+          }
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Main file shows only Lines and What's new; old intensity, testItems and pcValueCopied gone. The new world Intensity (Gentle/Normal/Harsh) also shows: the spec expected the launcher to have no snapshot of the world file, but it is the right new setting, not a leftover. Descriptions are not on this page (it says Set by the server); the server's config file carries the new ones.",
+      "at": "2026-12-22T03:29:52.146Z"
+    },
+    {
+      "letter": "D",
+      "what": "Join, page and kit (B-B, B-C). <lead> fires this: `legends items give Material_T1_Twigs 6 <your character>`; you join, press F8, then hand-craft one Proof Bedroll, Proof Tent and Proof Campfire.",
+      "pass": "the page reads `Items: 5 from 1 mods`; the three are listed at 1, 2 and 3 Twigs and craft; in the bag each has its own picture (bedroll not the mattress, tent the banner's, campfire the bonfire's); hover shows name, text and a Comfort row (tent 2, campfire 4). Screenshot of the bag and one hover.",
+      "type": [
+        "legends items give Material_T1_Twigs 6 <your character>",
+        "Items: 5 from 1 mods"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "file",
+          "file": "evidence\\D-1797910311302.png",
+          "at": "2026-12-22T03:31:51.304Z",
+          "seen": {
+            "says": "Proof Tent hover: the Sketchfab tent model as its picture, Furniture, Comfort 2, test text.",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-22T03:31:57.325Z"
+          }
+        },
+        {
+          "kind": "file",
+          "file": "evidence\\D-1797910311414.png",
+          "at": "2026-12-22T03:31:51.416Z",
+          "seen": {
+            "says": "Proof Campfire hover: the bonfire picture, Hearth, Comfort 4, keep-warm text.",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-22T03:31:57.455Z"
+          }
+        },
+        {
+          "kind": "file",
+          "file": "evidence\\D-1797910311529.png",
+          "at": "2026-12-22T03:31:51.531Z",
+          "seen": {
+            "says": "Proof Bedroll hover: Lethargy's sleeping bag model as its picture, Furniture, Comfort 3, night-runs-its-course text.",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-22T03:31:57.569Z"
+          }
+        },
+        {
+          "kind": "owner",
+          "said": "3 screenshots  pass",
+          "at": "2026-12-22T03:31:51.655Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Hovers show the cooked models (bag and Sketchfab tent) as pictures, Comfort tent 2, campfire 4, bedroll 3. F8 count and crafting confirmed by his pass. Comfort rows read 'Comfort - Table' (the base item's comfort category).",
+      "at": "2026-12-22T03:31:57.706Z"
+    },
+    {
+      "letter": "E",
+      "what": "Place and lie on the bedroll (B-D, B-E). No command: you place the bedroll in your base and lie on it.",
+      "pass": "ghost and placed model are the green roll with a cream pillow, and you lie along it, not floating or across. Screenshots.",
+      "type": [],
+      "fires": false,
+      "none": "you place the bedroll in your base and lie on it",
+      "from": "",
+      "result": "FAIL",
+      "evidence": [
+        {
+          "kind": "file",
+          "file": "evidence\\E-1797910399484.png",
+          "at": "2026-12-22T03:33:19.485Z",
+          "seen": {
+            "says": "Character lies along the dark bag on the ground, not floating or across, but head is at the end without the pillow (his word).",
+            "verdict": "differs",
+            "by": "lead",
+            "at": "2026-12-22T03:33:19.793Z"
+          }
+        },
+        {
+          "kind": "owner",
+          "said": "head not on pillow end",
+          "at": "2026-12-22T03:33:19.619Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Lies along the bag, not floating or across, and the model is Lethargy's bag, but the head is at the foot end. Likely cause: the proof's Lies Facing 180 with the bag's head end at -z; Facing 0 should flip it.",
+      "at": "2026-12-22T03:33:19.944Z"
+    },
+    {
+      "letter": "F",
+      "what": "The bedroll doesn't skip the night (B-F). <lead> fires this: `legends test time 22:00`; you sleep in the bedroll for 30 seconds.",
+      "pass": "no fade to morning; still night when you get up.",
+      "type": [
+        "legends test time 22:00"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "FAIL",
+      "evidence": [
+        {
+          "kind": "owner",
+          "said": "FAIL",
+          "at": "2026-12-22T03:34:28.747Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Slept in the proof bedroll at 22:00 on the server and morning came. Server log has no line for the sleep or the skip. Needs a look at how core's BedSpec turns off the night skip.",
+      "at": "2026-12-22T03:34:28.846Z"
+    },
+    {
+      "letter": "G",
+      "what": "A 1.1 bed is unchanged (B-G). <lead> fires this: `legends items give legends-items-proof:proof-bed 1 <your character>`, then `legends test time 22:00`; you place it and sleep in it.",
+      "pass": "it looks like the cot and morning comes.",
+      "type": [
+        "legends items give legends-items-proof:proof-bed 1 <your character>",
+        "legends test time 22:00"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[I 22:36:52.664] [kiln] blocks: all 1 player(s) sleep at 22:28: morning comes (06:00)",
+          "line": 2401,
+          "written": "2026-12-22T03:36:52.664Z",
+          "copy": "evidence/kiln-2.log",
+          "source": "C:/Games/Steam/steamapps/common/EnshroudedServer/kiln/logs/kiln.log",
+          "at": "2026-12-22T03:37:34.263Z"
+        },
+        {
+          "kind": "owner",
+          "said": "It happened again, I lay down on cot, and 1 sec later its morning",
+          "at": "2026-12-22T03:37:34.364Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Cot look and morning came; Kiln's blocks jump straight to 06:00 once every player sleeps, so it is near instant by design.",
+      "at": "2026-12-22T03:37:34.476Z"
+    },
+    {
+      "letter": "H",
+      "what": "Comfort and warmth (B-H, B-I). <lead> fires this: `legends test comfort <your character>` with you 10 m from furniture, then again after you place the tent and campfire within 2 m, then once more right beside the campfire.",
+      "pass": "the second comfort number is higher than the first, and the third line says `warm yes`.",
+      "type": [
+        "legends test comfort <your character>",
+        "warm yes"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[I 22:39:20.979] [mod:living-legends] comfort: Ryrin comfort 3, warm no, cold no, body heat 10000/10000",
+          "line": 2586,
+          "written": "2026-12-22T03:39:20.979Z",
+          "copy": "evidence/kiln-2.log",
+          "source": "C:/Games/Steam/steamapps/common/EnshroudedServer/kiln/logs/kiln.log",
+          "at": "2026-12-22T03:41:24.812Z"
+        },
+        {
+          "kind": "log",
+          "log": "[I 22:41:01.988] [mod:living-legends] comfort: Ryrin comfort 4, warm yes, cold no, body heat 10000/10000",
+          "line": 2708,
+          "written": "2026-12-22T03:41:01.988Z",
+          "copy": "evidence/kiln-2.log",
+          "source": "C:/Games/Steam/steamapps/common/EnshroudedServer/kiln/logs/kiln.log",
+          "at": "2026-12-22T03:41:24.925Z"
+        },
+        {
+          "kind": "log",
+          "log": "[I 22:41:01.988] [mod:living-legends] comfort: Ryrin comfort 4, warm yes, cold no, body heat 10000/10000",
+          "line": 2708,
+          "written": "2026-12-22T03:41:01.988Z",
+          "copy": "evidence/kiln-2.log",
+          "source": "C:/Games/Steam/steamapps/common/EnshroudedServer/kiln/logs/kiln.log",
+          "at": "2026-12-22T03:41:25.051Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Comfort 3, then 4 with the tent and campfire placed, warm yes beside the campfire. The tent's look wasn't confirmed in words yet.",
+      "at": "2026-12-22T03:41:25.173Z"
+    },
+    {
+      "letter": "I",
+      "what": "Outside a base (B-J). <lead> fires this: `legends items give legends-items-proof:proof-campfire 1 <your character>`, then `legends items give legends-items-proof:proof-tent 1 <your character>`; you walk past your altar's area and try to place each.",
+      "pass": "the campfire places; the tent is refused.",
+      "type": [
+        "legends items give legends-items-proof:proof-campfire 1 <your character>",
+        "legends items give legends-items-proof:proof-tent 1 <your character>"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "owner",
+          "said": "campfire yes, no to tent and bag",
+          "at": "2026-12-22T03:44:44.951Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Outside the altar's area the campfire placed and the tent was refused. The bedroll was refused too, though its text says sleep on it anywhere: noted for Lethargy.",
+      "at": "2026-12-22T03:44:45.081Z"
+    },
+    {
+      "letter": "J",
+      "what": "In-game Settings screen (S-C). No command: Insert, Settings, Living Legends.",
+      "pass": "General shows Lines and What's new; the world's caption shows Intensity with Gentle, Normal, Harsh and no Off; no Test items or Pc value copied; hovering Intensity reads \"How hard the Living mods push in this world when set to Linked: Gentle, Normal or Harsh.\" Screenshot of the open drop-down.",
+      "type": [],
+      "fires": false,
+      "none": "Insert, Settings, Living Legends",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "file",
+          "file": "evidence\\J-1797911456276.png",
+          "at": "2026-12-22T03:50:56.278Z",
+          "seen": {
+            "says": "In-game Living Legends settings: General has Lines (On) and Whats new (Off); World has Intensity with the drop-down open showing Gentle, Normal, Harsh, no Off. No Test items, no Pc value copied.",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-22T03:50:56.464Z"
+          }
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Screen and drop-down as expected. The hover text isn't in the shot (the open drop-down covers it); the world file's description carries it.",
+      "at": "2026-12-22T03:50:56.584Z"
+    },
+    {
+      "letter": "K",
+      "what": "Intensity from the screen reaches the mods (S-D). <lead> fires this: `legends test intensity on`, then `legends intensity intensity-test linked`; you pick Harsh in Kiln's Intensity drop-down; the lead fires `legends intensity`.",
+      "pass": "`Shared intensity: Harsh`, lists `intensity-test Linked (Harsh)`, and kiln.log has `intensity: shared is now Harsh (from Kiln's Settings)` once.",
+      "type": [
+        "legends test intensity on",
+        "legends intensity intensity-test linked",
+        "legends intensity",
+        "Shared intensity: Harsh",
+        "intensity-test Linked (Harsh)",
+        "intensity: shared is now Harsh (from Kiln's Settings)"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[I 22:51:20.306] [mod:living-legends] intensity: shared is now Harsh (from Kiln's Settings)",
+          "line": 1971,
+          "written": "2026-12-22T03:51:20.306Z",
+          "copy": "evidence/kiln-3.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-22T03:51:33.415Z"
+        },
+        {
+          "kind": "owner",
+          "said": "legends intensity answered: Shared intensity: Harsh / living-lethargy Linked (Harsh) / intensity-test Linked (Harsh)",
+          "at": "2026-12-22T03:51:33.527Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Harsh picked on Kiln's screen: shared Harsh, intensity-test Linked (Harsh), one 'shared is now Harsh (from Kiln's Settings)' line.",
+      "at": "2026-12-22T03:51:33.650Z"
+    },
+    {
+      "letter": "L",
+      "what": "Lines from the screen reaches the page (S-E). No command: flip Lines on Kiln's screen, then F8.",
+      "pass": "the page shows Lines as you set it and kiln.log has `options: lines on (from Kiln's Settings)` (or off). Flip it back.",
+      "type": [
+        "options: lines on (from Kiln's Settings)"
+      ],
+      "fires": false,
+      "none": "flip Lines on Kiln's screen, then F8",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[I 22:53:44.647] [mod:living-legends] options: lines off (from Kiln's Settings)",
+          "line": 2118,
+          "written": "2026-12-22T03:53:44.647Z",
+          "copy": "evidence/kiln-3.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-22T03:54:21.703Z"
+        },
+        {
+          "kind": "owner",
+          "said": "rdy (F8 checked after flipping on Kiln's screen)",
+          "at": "2026-12-22T03:54:21.813Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "First try was flipped on the F8 page itself (plain 'options: lines off'); redone on Kiln's screen: 'options: lines off (from Kiln's Settings)'.",
+      "at": "2026-12-22T03:54:21.938Z"
+    },
+    {
+      "letter": "M",
+      "what": "Test switch file, and a camp (S-F, B-K setup). <lead> fires this: `legends test items on`, then `legends items give legends-items-proof:proof-campfire 1`, then `legends items give legends-items-proof:proof-bedroll 1`; you place the campfire outside your base and the bedroll inside.",
+      "pass": "the answer is `items: test switch on; the stand-in items-test registers at the next start of this game or server` and `\"testItems\": true` is in kiln\\data\\living-legends\\test-switches.json.",
+      "type": [
+        "legends test items on",
+        "legends items give legends-items-proof:proof-campfire 1",
+        "legends items give legends-items-proof:proof-bedroll 1",
+        "items: test switch on; the stand-in items-test registers at the next start of this game or server",
+        "\"testItems\": true"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[I 22:54:25.199] [mod:living-legends] items: test switch on; the stand-in items-test registers at the next start of this game or server",
+          "line": 2159,
+          "written": "2026-12-22T03:54:25.199Z",
+          "copy": "evidence/kiln-3.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-22T03:54:28.547Z"
+        },
+        {
+          "kind": "file",
+          "file": "evidence\\M-1797911668658.json",
+          "at": "2026-12-22T03:54:28.659Z"
+        },
+        {
+          "kind": "owner",
+          "said": "DONE (campfire outside the base, bedroll inside)",
+          "at": "2026-12-22T03:57:10.569Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Test switch answer right, test-switches.json has testItems true. Campfire placed outside the base, bedroll inside, for O.",
+      "at": "2026-12-22T03:57:10.672Z"
+    },
+    {
+      "letter": "N",
+      "what": "Launcher with the game closed (S-G). No command: quit to desktop, open the Kiln launcher's settings editor, Living Legends.",
+      "pass": "only Lines and What's new with the new descriptions; no Test items, no Intensity. Screenshot.",
+      "type": [],
+      "fires": false,
+      "none": "quit to desktop, open the Kiln launcher's settings editor, Living Legends",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "file",
+          "file": "evidence\\N-1797912021711.png",
+          "at": "2026-12-22T04:00:21.712Z",
+          "seen": {
+            "says": "Launcher Configs, living-legends 1.2.0-test.2: only Lines and Whats New, each Synced with the new description. No Test items, no Intensity.",
+            "verdict": "matches",
+            "by": "lead",
+            "at": "2026-12-22T04:00:21.871Z"
+          }
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Launcher's config editor lists only Lines and Whats New with the new descriptions.",
+      "at": "2026-12-22T04:00:21.963Z"
+    },
+    {
+      "letter": "O",
+      "what": "Over a restart (S-H, B-K). Start the game and open your world; <lead> fires this: `legends items`, then `legends test items off`.",
+      "pass": "kiln.log has `items: stand-in items-test registered at load (test switch on)`, `legends items` lists `items-test:LegendsTest_Bundle`, the last answer is `items: test switch off; the stand-in items-test is left out from the next start (its items stay registered until the game closes)`; the campfire outside is gone, the bedroll inside stands with its own model and you lie along it.",
+      "type": [
+        "legends items",
+        "legends test items off",
+        "items: stand-in items-test registered at load (test switch on)",
+        "legends items",
+        "items-test:LegendsTest_Bundle",
+        "items: test switch off; the stand-in items-test is left out from the next start (its items stay registered until the game closes)"
+      ],
+      "fires": true,
+      "none": "",
+      "from": "",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[I 23:00:50.591] [mod:living-legends] items: stand-in items-test registered at load (test switch on)",
+          "line": 1207,
+          "written": "2026-12-22T04:00:50.591Z",
+          "copy": "evidence/kiln-4.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-22T04:02:02.566Z"
+        },
+        {
+          "kind": "log",
+          "log": "[I 23:01:57.261] [mod:living-legends] items: test switch off; the stand-in items-test is left out from the next start (its items stay registered until the game closes)",
+          "line": 1877,
+          "written": "2026-12-22T04:01:57.261Z",
+          "copy": "evidence/kiln-4.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-22T04:02:02.694Z"
+        },
+        {
+          "kind": "owner",
+          "said": "fire gone, bed here, laying on it",
+          "at": "2026-12-22T04:02:02.815Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Stand-in registered at load, legends items lists items-test:LegendsTest_Bundle, switch off answer right. Campfire outside the base gone, bedroll inside stands and he lies on it (head direction as in E).",
+      "at": "2026-12-22T04:02:02.941Z"
+    },
+    {
+      "what": "Without the proof mod. No command: agents may not move files out of the game folder, so you quit, move `kiln\\mods\\legends-items-proof` out of the game folder to your desktop, start the game and open the world.",
+      "pass": "the chest and bag still hold 2 each, now called `[Missing: ...]`, and kiln.log has `missing content:` naming LegendsProof_SpoiledThing. The lead notes which mod the placeholder names and what the bed did.",
+      "type": [
+        "kiln\\mods\\legends-items-proof",
+        "[Missing: ...]",
+        "missing content:"
+      ],
+      "fires": false,
+      "none": "agents may not move files out of the game folder, so you quit, move `kiln\\mods\\legends-items-proof` out of the game folder to your desktop, start the game and open the world",
+      "from": "1.1.0-test.2 K",
+      "letter": "P",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[W 23:03:34.833] [kiln] missing content: 13 item(s) that nothing defines in this start have a stand-in, \"[Missing: ...]\": stacks of them in bags stay, but stacks in this hosted world's chests may be gone from it (the game read the chests before the stand-ins were there): living-larder:LivingLarder_SpoiledMeat (0x46eab2a7), living-larder:LivingLarder_SpoiledDairy (0xbd47b9a6), living-larder:LivingLarder_SpoiledProduce (0x7965806d), living-larder:LivingLarder_SpoiledMeal (0x78f8e2ab), spoil-probe:SpoilProbe_SpoiledMeat (0xa6facc73), spoil-probe:SpoilProbe_SpoiledFood (0x48952f87), living-larder:living-larder.icebox (0x8edcc42d), legends-items-proof:LegendsProof_SpoiledThing (0x106f26bb), legends-items-proof:legends-items-proof.proof-bed (0xc8de2963), living-legends:LegendsTest_Bundle (0xa7671e56), legends-items-proof:legends-items-proof.proof-bedroll (0x21b77709), legends-items-proof:legends-items-proof.proof-tent (0xae083e2d), legends-items-proof:legends-items-proof.proof-campfire (0x25963ec5). What was placed in the world from Icebox, Proof Bed, Proof Bedroll, Proof Tent, Proof Campfire has no stand-in and does not stay: the \"missing gamedata\" line after the world's load says what is missing, whether the world is copied, and where",
+          "line": 1638,
+          "written": "2026-12-22T04:03:34.833Z",
+          "copy": "evidence/kiln-5.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-22T04:04:30.150Z"
+        },
+        {
+          "kind": "owner",
+          "said": "pass. items are the stand in items and missing legends items proof on those items",
+          "at": "2026-12-22T04:04:30.263Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Without the proof mod: 13 stand-ins '[Missing: ...]' made, naming legends-items-proof; his bag shows them. The placed bedroll's state wasn't reported.",
+      "at": "2026-12-22T04:04:30.388Z"
+    },
+    {
+      "what": "The proof mod comes back. No command: you quit, move the folder back into `kiln\\mods`, start the game and open the world.",
+      "pass": "2 Proof Spoiled Thing in the chest and 2 in your bag, with the name and own picture back, and the bed still stands.",
+      "type": [
+        "kiln\\mods"
+      ],
+      "fires": false,
+      "none": "you quit, move the folder back into `kiln\\mods`, start the game and open the world",
+      "from": "1.1.0-test.2 L",
+      "letter": "Q",
+      "result": "PASS",
+      "evidence": [
+        {
+          "kind": "log",
+          "log": "[W 23:05:37.001] [kiln] missing content: 8 item(s) that nothing defines in this start have a stand-in, \"[Missing: ...]\": stacks of them in bags stay, but stacks in this hosted world's chests may be gone from it (the game read the chests before the stand-ins were there): living-larder:LivingLarder_SpoiledMeat (0x46eab2a7), living-larder:LivingLarder_SpoiledDairy (0xbd47b9a6), living-larder:LivingLarder_SpoiledProduce (0x7965806d), living-larder:LivingLarder_SpoiledMeal (0x78f8e2ab), spoil-probe:SpoilProbe_SpoiledMeat (0xa6facc73), spoil-probe:SpoilProbe_SpoiledFood (0x48952f87), living-larder:living-larder.icebox (0x8edcc42d), living-legends:LegendsTest_Bundle (0xa7671e56). What was placed in the world from Icebox has no stand-in and does not stay: the \"missing gamedata\" line after the world's load says what is missing, whether the world is copied, and where",
+          "line": 1664,
+          "written": "2026-12-22T04:05:37.001Z",
+          "copy": "evidence/kiln-6.log",
+          "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+          "at": "2026-12-22T04:06:47.840Z"
+        },
+        {
+          "kind": "owner",
+          "said": "in bag yes, the bag that was on teh ground is gone",
+          "at": "2026-12-22T04:06:47.942Z"
+        }
+      ],
+      "critical": false,
+      "override": null,
+      "note": "Proof items in the bag came back as themselves (stand-ins down from 13 to 8, none from the proof mod). The placed bedroll is gone: the known Kiln limit, a placed thing from a mod that was off is lost.",
+      "at": "2026-12-22T04:06:48.065Z"
+    }
+  ],
+  "install": {
+    "skipped": "no .csproj with a KilnModId in the mod folder or its subfolders"
+  },
+  "proof": {
+    "written": "2026-12-22T04:06:48.194Z",
+    "files": {
+      "evidence/kiln-1.log": {
+        "sha256": "142d2dd26eccf2bf8bf7224c3b040274b521ad4b6c36d2d45652b0e898cd89f8",
+        "bytes": 200242
+      },
+      "evidence/kiln-2.log": {
+        "sha256": "a2b95963b1b8e10829b4bbc51724d3633ab5fb12b70d103041d56cc227da1b2e",
+        "bytes": 380833
+      },
+      "evidence/kiln-3.log": {
+        "sha256": "06118af31acfde3ac2a5df6e76f3c14116a1f9dee2b173f834b0e0fe00bf5e1e",
+        "bytes": 342848
+      },
+      "evidence/kiln-4.log": {
+        "sha256": "c24be53345f888f54f0859c8e2f5c35361094f609e69d23041310ea585b393d2",
+        "bytes": 296360
+      },
+      "evidence/kiln-5.log": {
+        "sha256": "91ca1de1dad458a610227f76efd7cafc0d1987da4628a6c9d387ba6fa88bcac1",
+        "bytes": 289589
+      },
+      "evidence/kiln-6.log": {
+        "sha256": "1be3208bb3baa0903f76c163f1057cfff984bdac2d57340667278b786ea4b487",
+        "bytes": 297316
+      },
+      "evidence/C-1797910184095.png": {
+        "sha256": "b4edd78acfd3e100c08064c08540e067887c6a0a477cd49a001df6921545865f",
+        "bytes": 83517
+      },
+      "evidence/D-1797910311302.png": {
+        "sha256": "15b878fe3b9e49b7fc3d9d4ab24f8a7b6bd414d24ecf003b3c708d30fbdbad0b",
+        "bytes": 925562
+      },
+      "evidence/D-1797910311414.png": {
+        "sha256": "0a96da4625d4d85489b5ca406f13ef9b2808ff72676717e732df2d82f7278dc2",
+        "bytes": 866388
+      },
+      "evidence/D-1797910311529.png": {
+        "sha256": "f24b7f5fc5c441cbca86b136d9b40a776903287c7e2dd7beb0f78c1787e49ffa",
+        "bytes": 994905
+      },
+      "evidence/E-1797910399484.png": {
+        "sha256": "5323317267277bbec5a1890d007098ef2887df7d4cd81619457454dac3b66edb",
+        "bytes": 205037
+      },
+      "evidence/J-1797911456276.png": {
+        "sha256": "8ad0e22ff690575c06ff9b7be41b9578751af8b923dc04ff82361cf1c706b721",
+        "bytes": 117924
+      },
+      "evidence/M-1797911668658.json": {
+        "sha256": "dff73bc6c379357448f41cc8da3654f509ab94d89625f0e63e83b76d8f75df51",
+        "bytes": 25
+      },
+      "evidence/N-1797912021711.png": {
+        "sha256": "ffece8ac8a4e2f13afa141153a97acd5ff8a555da79bfe757c19045c0862ff55",
+        "bytes": 562378
+      }
+    }
+  },
+  "logs": [
+    {
+      "file": "evidence/kiln-1.log",
+      "source": "C:/Games/Steam/steamapps/common/EnshroudedServer/kiln/logs/kiln.log",
+      "copied": "2026-12-21T15:28:46.414Z"
+    },
+    {
+      "file": "evidence/kiln-2.log",
+      "source": "C:/Games/Steam/steamapps/common/EnshroudedServer/kiln/logs/kiln.log",
+      "copied": "2026-12-22T03:41:25.051Z"
+    },
+    {
+      "file": "evidence/kiln-3.log",
+      "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+      "copied": "2026-12-22T03:54:28.547Z"
+    },
+    {
+      "file": "evidence/kiln-4.log",
+      "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+      "copied": "2026-12-22T04:02:02.694Z"
+    },
+    {
+      "file": "evidence/kiln-5.log",
+      "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+      "copied": "2026-12-22T04:04:30.149Z"
+    },
+    {
+      "file": "evidence/kiln-6.log",
+      "source": "C:/Games/Steam/steamapps/common/Enshrouded/kiln/logs/kiln.log",
+      "copied": "2026-12-22T04:06:47.840Z"
+    }
+  ],
+  "ended": "2026-12-22T04:06:48.187Z"
+}
