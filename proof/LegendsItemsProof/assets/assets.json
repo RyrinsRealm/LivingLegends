@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "entries": [
+    {
+      "kind": "blob",
+      "file": "cooked/proof-bedroll.blob"
+    },
+    {
+      "kind": "resource",
+      "guid": "7480e40a-2611-51f9-a431-2d112912aecc",
+      "type": "keen::RenderModel",
+      "part": 0,
+      "file": "cooked/proof-bedroll.bin",
+      "mode": "new",
+      "patch": [
+        {
+          "offset": 272,
+          "blob": "cooked/proof-bedroll.blob"
+        }
+      ]
+    },
+    {
+      "kind": "blob",
+      "file": "cooked/proof-tent.blob"
+    },
+    {
+      "kind": "resource",
+      "guid": "6ffecb85-74d0-53da-952f-fffac693b378",
+      "type": "keen::RenderModel",
+      "part": 0,
+      "file": "cooked/proof-tent.bin",
+      "mode": "new",
+      "patch": [
+        {
+          "offset": 272,
+          "blob": "cooked/proof-tent.blob"
+        }
+      ]
+    }
+  ]
+}

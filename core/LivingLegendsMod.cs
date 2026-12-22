@@ -196,6 +196,7 @@ public sealed partial class LivingLegendsMod : Mod
         AppDomain.CurrentDomain.SetData(OwnerKey, instanceId);
         DropMirroredStandIn();
         hostItems = null;
+        StartNightKeeper();
         started = true;
         // A dedicated server's data is open from the start; a hosted world's comes with WorldLoadedEvent.
         if (Saves.WorldDataReady) LoadState();
@@ -527,6 +528,7 @@ public sealed partial class LivingLegendsMod : Mod
             SendOwedWelcomes();
             SendSwitchedRecipes();
             SendItemsCount();
+            HoldTheNight();
             // Add-ons change their switches on their own too (their settings file, a command): look again only while
             // someone is looking. Opening the page asks for a fresh view (RefreshOptions).
             if (options is { IsOpen: true }) ShowOptions(SavedNote());

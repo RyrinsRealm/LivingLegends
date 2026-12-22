@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "comment": "Made by tools/modelcook from proof-tent.glb. Change the glTF and cook again, or copy a block to a file of your own and name it in the recipe.",
+  "materials": {
+    "proof-tent.Ropes": {
+      "albedo": "assets/cooked/materials/proof-tent/Image_2_001.png",
+      "roughness": 0.8211145401000977,
+      "metallic": 0,
+      "normal": "assets/cooked/materials/proof-tent/Image_3.png",
+      "doubleSided": true
+    },
+    "proof-tent.Stick": {
+      "albedo": "assets/cooked/materials/proof-tent/Image_0_003.png",
+      "roughness": 0.8211145401000977,
+      "metallic": 0,
+      "normal": "assets/cooked/materials/proof-tent/Image_1.001.png",
+      "doubleSided": true
+    },
+    "proof-tent.Tent.001": {
+      "albedo": "assets/cooked/materials/proof-tent/Image_4.png",
+      "metallicRoughness": "assets/cooked/materials/proof-tent/Image_5.png",
+      "metallic": 0,
+      "normal": "assets/cooked/materials/proof-tent/Image_6.png",
+      "doubleSided": true
+    }
+  }
+}

@@ -412,6 +412,17 @@ public sealed partial class ItemPipeline
         }
     }
 
+    // Every registered bed by its Kiln id (the id a placed prop gives back), with whether it skips the night. Core's
+    // night keeper uses it to tell a Living mod's bed under a sleeper.
+    internal IReadOnlyDictionary<uint, (string Bed, bool SkipsNight)> BedsById()
+    {
+        lock (gate)
+        {
+            return entries.Where(e => e.Record.State == "registered" && e.Spec is BedSpec)
+                .ToDictionary(e => e.Record.Id, e => ($"{e.Record.ModId}:{e.Record.Name}", ((BedSpec)e.Spec).SkipsNight ?? true));
+        }
+    }
+
     // "Items: N from M mods": the registered items, beds and props, and the mods they come from.
     public string Summary
     {

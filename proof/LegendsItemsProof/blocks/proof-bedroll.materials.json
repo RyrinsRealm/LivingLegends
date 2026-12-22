@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "comment": "Made by tools/modelcook from proof-bedroll.glb. Change the glTF and cook again, or copy a block to a file of your own and name it in the recipe.",
+  "materials": {
+    "proof-bedroll.Material_0.001": {
+      "albedo": "assets/cooked/materials/proof-bedroll/Image_0.002.png",
+      "roughness": 1,
+      "metallic": 1,
+      "kind": "metal"
+    }
+  }
+}
