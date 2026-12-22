@@ -8,13 +8,15 @@
     <KilnModName>Living Legends items proof</KilnModName>
     <AssemblyName>LegendsItemsProof</AssemblyName>
     <RootNamespace>LegendsItemsProof</RootNamespace>
-    <Version>0.2.0-test.5</Version>
+    <Version>0.2.0-test.6</Version>
     <Description>Test only: a Larder-shaped item with its own picture, a 1.1 bed, a bedroll with its own model and picture, a tent and a campfire, all registered through Living Legends core's item pipeline.</Description>
     <KilnSide>both</KilnSide>
     <!-- Its PNGs and the bedroll's model never travel to players: each game reads them from its own copy of the mod, and
-         the launcher cooks the model from assets/cook.json on each PC (kiln cook on a server). -->
+         the launcher cooks the model from assets/cook.json on each PC (kiln cook on a server).
+         The cook also writes assets/assets.json and blocks/*.materials.json, and a .kiln is read-only, so they ship
+         as the cook wrote them: run kiln cook on an unpacked copy and copy them back after any model change. -->
     <KilnClients>mod</KilnClients>
-    <KilnModFolders>icons;models;assets</KilnModFolders>
+    <KilnModFolders>icons;models;assets;blocks</KilnModFolders>
     <KilnBake>false</KilnBake>
     <KilnGameIds>false</KilnGameIds>
     <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))=/legends-items-proof/</PathMap>
