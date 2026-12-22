@@ -208,9 +208,10 @@ Legends.Items.Register(Id, new PropSpec
 - **A model of your own** (`Model`): a `.glb` or `.gltf` path in your mod's folder (`models/bedroll.glb`), relative,
   with no `..`, no drive and no leading slash. Ship the glTF, add `models` and `assets` to `KilnModFolders`, and give
   it a model step in your own `assets/cook.json`, since the cook doesn't read code:
-  `{ "op": "model", "gltf": "../models/bedroll.glb", "mode": "new", "materials": "gltf", "name": "models/bedroll" }`.
-  The launcher cooks it on each PC (`kiln cook` on a server). `LooksLike` is still needed: it is the starter, and
-  what shows until the model is cooked. A model means the mod is `clients: mod`.
+  `{ "op": "model", "gltf": "../models/bedroll.glb", "mode": "new", "materials": "gltf", "name": "models/bedroll", "stem": "bedroll" }`.
+  `name` is the path without its extension, since the model's GUID follows from it; `stem` names the cooked files and
+  can't hold a `/`, so the cook refuses the step without it. The launcher cooks it on each PC (`kiln cook` on a
+  server). `LooksLike` is still needed: it is the starter, and what shows until the model is cooked. A model means the mod is `clients: mod`.
 - **A picture** (`Icon`): a `.png` path in your folder, or `item:<name>`. Needed with a `Model`, since the item's
   picture does not come from its model; otherwise null keeps the look's picture.
 - **Where the player lies** (`Lies`, beds only, `SpotSpec`): `X`, `Y`, `Z` in metres from the bed's origin in its own
