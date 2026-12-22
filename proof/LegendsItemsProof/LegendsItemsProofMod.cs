@@ -40,7 +40,8 @@ public sealed class LegendsItemsProofMod : Mod
         });
         // Living Lethargy's sleeping bag from camp_kit.blend (CC BY 4.0, see LivingLethargy\art\source\CREDITS.md). It
         // runs along its z axis, 2 m long and 0.155 m high, with the head end raised to 0.25 m at -z: the player lies on
-        // top of it, along it, head at -z. The mattress it starts from would put them across it.
+        // top of it, along it, head at -z. Facing 180 put the head at the foot in core 1.2.0-test.2, so it faces 0.
+        // The mattress it starts from would put them across it.
         Legends.Items.Register(Id, new BedSpec
         {
             Name = "proof-bedroll",
@@ -49,7 +50,7 @@ public sealed class LegendsItemsProofMod : Mod
             Description = "A test bedroll from legends-items-proof. Sleep on it anywhere; the night still runs its course.",
             Model = "models/proof-bedroll.glb",
             Icon = "icons/proof-bedroll.png",
-            Lies = new SpotSpec { X = 0, Y = 0.15, Z = 0, Facing = 180 },
+            Lies = new SpotSpec { X = 0, Y = 0.15, Z = 0, Facing = 0 },
             SkipsNight = false,
             Comfort = new ComfortSpec { Category = "bed", Amount = 3 },
             OutsideBase = true,
