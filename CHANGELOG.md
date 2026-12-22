@@ -10,6 +10,10 @@ follow [Semantic Versioning](https://semver.org/).
   its own crafting recipe and its own look and picture. Living Lethargy's camping kit will be the first to use it.
 - A mod's bed can choose not to skip the night, or not to be where you come back after dying, so a bedroll can be
   just a place to rest.
+- A bed that doesn't skip the night, like a bedroll, now keeps the night going at its normal speed while you sleep on
+  it. Before, the game still sped the night up. While anyone sleeps on one, the night runs at normal speed for
+  everyone in the world.
+- `legends test clock` shows the clock's time, its speed, who holds it, and who sleeps on which bed.
 - A bed's or prop's recipe is listed whenever its mod is installed, even while that mod's switch is off.
 - Some beds and props can be placed outside a base. The game removes anything placed outside a base the next time
   the world starts, so a camp outside your base will be gone after a restart.
