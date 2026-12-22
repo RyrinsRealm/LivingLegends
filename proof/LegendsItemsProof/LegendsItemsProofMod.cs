@@ -38,9 +38,9 @@ public sealed class LegendsItemsProofMod : Mod
             LooksLike = "Prop_Decoration_Comfort1_T0_Bed_Cot",
             DisplayName = "Proof Bed",
         });
-        // Living Lethargy's sleeping bag (CC BY 4.0, see LivingLethargy\art\source\CREDITS.md). It runs along its z axis,
-        // 2 m long and 0.17 m high, with the rolled head end at -z (0.27 m): the player lies on top of it, along it, head
-        // at -z. The mattress it starts from would put them across it.
+        // Living Lethargy's sleeping bag from camp_kit.blend (CC BY 4.0, see LivingLethargy\art\source\CREDITS.md). It
+        // runs along its z axis, 2 m long and 0.155 m high, with the head end raised to 0.25 m at -z: the player lies on
+        // top of it, along it, head at -z. The mattress it starts from would put them across it.
         Legends.Items.Register(Id, new BedSpec
         {
             Name = "proof-bedroll",
@@ -62,7 +62,8 @@ public sealed class LegendsItemsProofMod : Mod
             LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
             DisplayName = "Proof Tent",
             Description = "A test tent from legends-items-proof. It stands where a banner would.",
-            // Living Lethargy's tent (CC BY 4.0): 1.33 m wide, 2.98 m long, 1.65 m high.
+            // The Sketchfab tent from Lethargy's camp_kit.blend: 3.4 m across its poles, 2.3 m deep, 1.83 m high. Its
+            // picture is still the TIENDA tent's. Not cleared to ship: its licence isn't in CREDITS.md yet.
             Model = "models/proof-tent.glb",
             Icon = "icons/proof-tent.png",
             Comfort = new ComfortSpec { Category = "carpet", Amount = 2 },
