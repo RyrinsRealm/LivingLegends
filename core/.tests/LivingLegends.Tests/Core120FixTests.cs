@@ -389,7 +389,7 @@ public class Core120FixTests
         var folder = Path.Combine(ModFolder(), "proof", "LegendsItemsProof");
         var project = Path.Combine(folder, "LegendsItemsProof.csproj");
         if (!File.Exists(project)) Missing("proof/LegendsItemsProof/LegendsItemsProof.csproj");
-        Assert.Contains("<Version>0.2.0-test.7</Version>", File.ReadAllText(project));
+        Assert.Contains("<Version>0.2.0-test.8</Version>", File.ReadAllText(project));
 
         var code = File.ReadAllText(Path.Combine(folder, "LegendsItemsProofMod.cs"));
         var at = code.IndexOf("Name = \"proof-bedroll\"", StringComparison.Ordinal);
@@ -400,17 +400,17 @@ public class Core120FixTests
     }
 
     [Fact]
-    public void Test3VersionAndDocsSayWhatChanged()
+    public void VersionAndDocsSayWhatChanged()
     {
-        Assert.Equal("1.2.0-test.3", VersionOfCore());
+        Assert.Equal("1.2.0", VersionOfCore());
         Assert.Equal("1.4", StaticValue(typeof(Legends), "Contract"));
         var surface = ReadModFile("integration", "api-surface.json");
         foreach (var name in new[] { "NightKeeper", "ClockAction", "BedsById", "HoldTheNight" })
             Assert.DoesNotContain(name, surface);
 
         var changelog = ReadModFile("CHANGELOG.md");
-        var start = changelog.IndexOf("## [Unreleased]", StringComparison.Ordinal);
-        if (start < 0) Missing("## [Unreleased] in CHANGELOG.md");
+        var start = changelog.IndexOf("## [1.2.0]", StringComparison.Ordinal);
+        if (start < 0) Missing("## [1.2.0] in CHANGELOG.md");
         var end = changelog.IndexOf("\n## [", start + 1, StringComparison.Ordinal);
         var unreleased = end < 0 ? changelog[start..] : changelog[start..end];
         foreach (var text in new[] { "speed", "legends test clock" })
