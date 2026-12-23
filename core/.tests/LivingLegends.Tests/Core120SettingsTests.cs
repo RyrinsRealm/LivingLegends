@@ -393,7 +393,7 @@ public class Core120SettingsTests
     [Fact]
     public void VersionAndDocsSayWhatChanged()
     {
-        Assert.StartsWith("1.2.0", VersionOfCore());
+        Assert.StartsWith("1.2.1", VersionOfCore());
 
         var changelog = ReadModFile("CHANGELOG.md");
         var start = changelog.IndexOf("## [1.2.0]", StringComparison.Ordinal);

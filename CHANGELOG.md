@@ -3,7 +3,9 @@
 All notable changes to Living Legends core. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.1] - 2026-12-23
+
+Offline tests pass (131 of 131). Not tested in game; 1.2.0 was tested on Kiln 0.2.0-dev.33.27.
 
 ### Fixed
 - Core no longer gets switched off by Kiln when one of its once-a-second jobs keeps failing. That job is skipped for

@@ -541,13 +541,13 @@ public class Core120Tests
         foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3", "1.4" }) Assert.True(Legends.Supports(old, "living-old"));
         Assert.False(Legends.Supports("1.5", "living-future"));
         Assert.False(Legends.Supports("2.0", "living-later"));
-        Assert.StartsWith("1.2.0", VersionOfCore());
+        Assert.StartsWith("1.2.1", VersionOfCore());
 
         Assert.True(Legends.Has("items"));
         Assert.True(Legends.Has("props"));
         Assert.False(Legends.Has("stations"));
         Assert.False(Legends.Has(""));
-        Assert.Equal("1.2.0", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
+        Assert.Equal("1.2.1", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
     }
 
     [Fact]

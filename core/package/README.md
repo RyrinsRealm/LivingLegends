@@ -1,4 +1,4 @@
-# Living Legends 1.2.0
+# Living Legends 1.2.1
 
 The core mod for the Living series of Enshrouded mods. Every Living mod (Living Larder, Living Lethargy and the
 rest) needs it. On its own it adds no villagers, items or jobs. It holds the settings every Living mod shares, and
@@ -78,7 +78,7 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 ## Installation
 
 1. Open the Kiln launcher.
-2. Drag `LivingLegends-1.2.0.zip` into it.
+2. Drag `LivingLegends-1.2.1.zip` into it.
 3. Start the game.
 
 Upgrading: drag the new zip in the same way. Your settings are kept.

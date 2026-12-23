@@ -273,7 +273,7 @@ public class Core103Tests
         Assert.True(Legends.Supports("1.4", "living-props"));
         Assert.False(Legends.Supports("1.5", "living-future"));
         Assert.False(Legends.Supports("2.0", "living-later"));
-        Assert.StartsWith("1.2.0", VersionOfCore());
+        Assert.StartsWith("1.2.1", VersionOfCore());
     }
 
     [Fact]
