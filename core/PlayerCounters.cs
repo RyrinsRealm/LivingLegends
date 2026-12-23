@@ -18,24 +18,34 @@ sealed partial class PlayerCounters
     // The world's list of every id it has used (LegendState.Counters); new ones are added as they are defined.
     HashSet<string> worldIds = new();
     bool saved;
+    // A world runs but Kiln's stats.own row is off: values still go to memory for this session, but every write says it
+    // won't last, so a flag or a seen mark isn't reported as kept when a restart drops it.
+    bool unsaved;
 
     public static bool IsValidId(string id) => ValueId().IsMatch(id);
 
     // Called by core on the tick thread when a world's data is open, with every id the world has used: a value Kiln
     // has not been told about this load reads as undefined, so they are defined again before anything reads them.
     // Kiln takes 128 definitions per mod.
-    public void UseModValues(HashSet<string> ids)
+    // False when Kiln's stats.own row is off: the world's values then live in memory only.
+    public bool UseModValues(HashSet<string> ids)
     {
-        if (!Capabilities.Is("stats.own")) return;
+        if (!Capabilities.Is("stats.own"))
+        {
+            unsaved = true;
+            return false;
+        }
         saved = true;
         defined.Clear();
         worldIds = ids;
         foreach (var id in ids.ToList()) Define(id);
+        return true;
     }
 
     public void UseMemory()
     {
         saved = false;
+        unsaved = false;
         defined.Clear();
         memory.Clear();
         worldIds = new();
@@ -60,7 +70,7 @@ sealed partial class PlayerCounters
         if (!saved)
         {
             memory[(playerKey, id)] = value;
-            return (true, null);
+            return unsaved ? (false, "kept until the world closes only: Kiln's stats.own row is off") : (true, null);
         }
         if (!CharacterKey.TryParse(playerKey, out var character)) return (false, $"'{playerKey}' is not a character key");
         if (!Capabilities.Is("stats.own")) return (false, "Kiln's stats.own row is off");

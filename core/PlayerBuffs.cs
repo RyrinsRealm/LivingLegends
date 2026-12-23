@@ -132,7 +132,8 @@ internal sealed class PlayerBuffs
         h.Busy = true;
         BuffGrant g;
         try { g = await Abilities.GrantBuff(k.Player, k.Buff, GrantTime, k.Player); }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException or SpawnException)
+        // Whatever it throws: a fault in a task nobody awaits still counts toward Kiln's 5 in 60 s (faults.md).
+        catch (Exception ex)
         {
             h.Busy = false;
             // A removal still running is over a step or two later.
@@ -166,7 +167,7 @@ internal sealed class PlayerBuffs
             h.Due = core.Step + Second;
         }
         // Still on for the rest of its time: tried again at the next second.
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException or SpawnException)
+        catch (Exception ex)
         {
             h.Due = core.Step + Second;
             if (!h.Warned) Log.Warn($"buffs: 0x{k.Buff:x8} ({k.By}) not renewed on player {k.Player}: {ex.Message}");
@@ -188,7 +189,7 @@ internal sealed class PlayerBuffs
             var r = await g.Remove();
             if (!r.Ok) Log.Info($"buffs: 0x{k.Buff:x8} ({k.By}) not removed from player {k.Player}: {r.Reason}");
         }
-        catch (InvalidOperationException ex) { Log.Warn($"buffs: 0x{k.Buff:x8} ({k.By}) not removed from player {k.Player}: {ex.Message}"); }
+        catch (Exception ex) { Log.Warn($"buffs: 0x{k.Buff:x8} ({k.By}) not removed from player {k.Player}: {ex.Message}"); }
         finally { h.Busy = false; }
         if (!held.TryGetValue(k, out var current) || current != h) return;
         // Wanted again meanwhile (and the same session): granted again at the next second.

@@ -26,7 +26,7 @@ A chapter's `legends/` folder holds one or more JSON files. Comments (`//`) and 
 ```
 
 `{player}` in a line becomes the player's name. A condition in `when` is one of: `side:light`, `side:shadow`,
-`side:none`, `flag:<name>` (a flag a quest or the core set), `!flag:<name>`.
+`side:none`, `flag:<name>` (a world flag, set with `Legends.SetFlag(name)`; a player's own story flags are not read here), `!flag:<name>`.
 
 Older chapter files with `job`, `role`, `sidekick` or `vanguard` keys still load: core skips those keys, which now belong
 to the add-ons (Labor for jobs, Liegemen for Sidekicks, Lookout for Vanguards).

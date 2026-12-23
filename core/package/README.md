@@ -57,6 +57,8 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 - Anything placed outside a base is gone the next time the world starts. That is the game's own rule, so a camp outside
   your base won't survive a restart.
 - If you host a world and turn off a Living mod, the beds and props from that mod you placed are lost.
+- A bed that doesn't skip the night, like a bedroll, keeps the night at its normal speed while you sleep on it. While
+  anyone sleeps on one, the night runs at normal speed for everyone in the world.
 
 ### 5. Welcome and What's new
 
