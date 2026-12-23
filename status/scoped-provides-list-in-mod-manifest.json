@@ -2,8 +2,8 @@
   "project": "Living Legends",
   "thread": "Scoped: \"provides\" list in mod manifest",
   "step": "Scoped",
-  "state": "working",
-  "line": "Drafting the spec for the provides field.",
+  "state": "waiting",
+  "line": "Waiting on Marshall: question 1 of 5, when the provides list ships.",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYU4h5NgerdEUN6TSwoHYGK2",
-  "updated": "2026-12-23T03:55:22.830Z"
+  "updated": "2026-12-23T03:57:30.739Z"
 }
