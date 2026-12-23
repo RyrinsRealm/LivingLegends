@@ -2,8 +2,8 @@
   "project": "Living Legends",
   "thread": "Scoped: \"provides\" list in mod manifest",
   "step": "Scoped",
-  "state": "working",
-  "line": "All 5 questions answered; writing the spec and its failing tests.",
+  "state": "waiting",
+  "line": "Waiting on Marshall: approve the finished spec for the provides list.",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYU4h5NgerdEUN6TSwoHYGK2",
-  "updated": "2026-12-23T04:18:52.035Z"
+  "updated": "2026-12-23T04:23:11.556Z"
 }
