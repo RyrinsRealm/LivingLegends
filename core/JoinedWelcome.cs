@@ -113,6 +113,8 @@ public sealed partial class LivingLegendsMod
     {
         if (!Ready || context.Player == EntityId.None) return;
         var key = Legends.PlayerKey(context.Player);
+        // Nothing to write, and no log line: a game can send this as often as it likes, and nothing limits it.
+        if (Legends.Welcome.HasSeen(key) && !Legends.WhatsNew.ShouldShow(key, Version, true)) return;
         var (ok, why) = Legends.Welcome.MarkSeen(key);
         if (ok) Log.Info($"welcome: seen by {NameOf(context.Player)}");
         else Log.Warn($"welcome: seen by {NameOf(context.Player)}, but not marked: {why}");
@@ -123,7 +125,9 @@ public sealed partial class LivingLegendsMod
     void OnWhatsNewSeenMessage(WhatsNewSeenMessage message, NetContext context)
     {
         if (!Ready || context.Player == EntityId.None) return;
-        var (ok, why) = Legends.WhatsNew.MarkSeen(Legends.PlayerKey(context.Player), Version);
+        var key = Legends.PlayerKey(context.Player);
+        if (!Legends.WhatsNew.ShouldShow(key, Version, true)) return;
+        var (ok, why) = Legends.WhatsNew.MarkSeen(key, Version);
         if (ok) Log.Info($"whatsnew: seen by {NameOf(context.Player)} ({Version})");
         else Log.Warn($"whatsnew: seen by {NameOf(context.Player)}, but not marked: {why}");
     }
