@@ -3,7 +3,7 @@
   "thread": "Scoped: \"provides\" list in mod manifest",
   "step": "Scoped",
   "state": "waiting",
-  "line": "Waiting on Marshall: question 1 of 5, when the provides list ships.",
+  "line": "Waiting on Marshall: question 2 of 5, whether listing needs core 1.3.0.",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYU4h5NgerdEUN6TSwoHYGK2",
-  "updated": "2026-12-23T03:57:30.739Z"
+  "updated": "2026-12-23T04:11:47.635Z"
 }
