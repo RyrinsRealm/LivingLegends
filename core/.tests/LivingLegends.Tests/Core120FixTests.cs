@@ -402,7 +402,7 @@ public class Core120FixTests
     [Fact]
     public void VersionAndDocsSayWhatChanged()
     {
-        Assert.Equal("1.2.0", VersionOfCore());
+        Assert.Equal("1.2.1", VersionOfCore());
         Assert.Equal("1.4", StaticValue(typeof(Legends), "Contract"));
         var surface = ReadModFile("integration", "api-surface.json");
         foreach (var name in new[] { "NightKeeper", "ClockAction", "BedsById", "HoldTheNight" })
