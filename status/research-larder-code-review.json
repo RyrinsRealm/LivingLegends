@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Research: Larder code review",
   "step": "Research",
-  "state": "waiting",
-  "line": "Larder review done: 1 Blocker, 10 Should-Fix; waiting on Marshall",
+  "state": "done",
+  "line": "Larder review done; Larder set per Marshall",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYCBnpidzoKoX4EhHDGyhEfq",
-  "updated": "2026-12-23T15:20:56.842Z"
+  "updated": "2026-12-23T22:47:16.274Z"
 }
