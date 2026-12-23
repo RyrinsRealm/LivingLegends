@@ -393,11 +393,11 @@ public class Core120SettingsTests
     [Fact]
     public void VersionAndDocsSayWhatChanged()
     {
-        Assert.StartsWith("1.2.0", VersionOfCore()); // 1.2.0-test.3 moved on (core-1.2-fix)
+        Assert.StartsWith("1.2.0", VersionOfCore());
 
         var changelog = ReadModFile("CHANGELOG.md");
-        var start = changelog.IndexOf("## [Unreleased]", StringComparison.Ordinal);
-        if (start < 0) Missing("## [Unreleased] in CHANGELOG.md");
+        var start = changelog.IndexOf("## [1.2.0]", StringComparison.Ordinal);
+        if (start < 0) Missing("## [1.2.0] in CHANGELOG.md");
         var end = changelog.IndexOf("\n## [", start + 1, StringComparison.Ordinal);
         var unreleased = end < 0 ? changelog[start..] : changelog[start..end];
         foreach (var text in new[] { "Settings", "Test items", "legends test items on", "1.0.3", "Normal" })
