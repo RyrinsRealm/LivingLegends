@@ -537,17 +537,17 @@ public class Core120Tests
     [Fact]
     public void ContractIs14WithProps()
     {
-        Assert.Equal("1.4", StaticValue(typeof(Legends), "Contract"));
-        foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3", "1.4" }) Assert.True(Legends.Supports(old, "living-old"));
-        Assert.False(Legends.Supports("1.5", "living-future"));
+        Assert.Equal("1.5", StaticValue(typeof(Legends), "Contract"));
+        foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5" }) Assert.True(Legends.Supports(old, "living-old"));
+        Assert.False(Legends.Supports("1.6", "living-future"));
         Assert.False(Legends.Supports("2.0", "living-later"));
-        Assert.StartsWith("1.2.1", VersionOfCore());
+        Assert.StartsWith("1.3.0", VersionOfCore());
 
         Assert.True(Legends.Has("items"));
         Assert.True(Legends.Has("props"));
         Assert.False(Legends.Has("stations"));
         Assert.False(Legends.Has(""));
-        Assert.Equal("1.2.1", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
+        Assert.Equal("1.3.0", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
     }
 
     [Fact]
@@ -573,7 +573,7 @@ public class Core120Tests
     public void ApiSurfaceListsPropTypes()
     {
         var surface = ReadModFile("integration", "api-surface.json");
-        Assert.Contains("\"contract\": \"1.4\"", surface);
+        Assert.Contains("\"contract\": \"1.5\"", surface);
         foreach (var type in new[] { "PropSpec", "ComfortSpec", "SpotSpec", "BlockRecipeSpec", "BedSpec" })
             Assert.Contains($"\"LivingLegends.Api.{type}\"", surface);
         Assert.Contains("ToBlock(", surface);
@@ -584,7 +584,7 @@ public class Core120Tests
     public void DocsDescribeProps()
     {
         var contract = ReadModFile("integration", "CONTRACT.md");
-        Assert.StartsWith("# Living Legends integration contract 1.4", contract);
+        Assert.StartsWith("# Living Legends integration contract 1.5", contract);
         foreach (var text in new[] { "new PropSpec", "ComfortSpec", "Legends.Has(\"props\")", ">=1.2.0", "assets/cook.json" })
             Assert.Contains(text, contract);
         // The three things a player can lose or can't hold back, said plainly (Q4, Q9).
@@ -600,7 +600,7 @@ public class Core120Tests
         var commands = KilnCommands();
         Assert.Contains("legends items show", commands);
         Assert.Contains("legends test comfort", commands);
-        Assert.Contains("contract: 1.4; items: yes; props: yes", commands);
+        Assert.Contains("contract: 1.5; items: yes; props: yes", commands);
     }
 
     [Fact]
@@ -635,7 +635,7 @@ public class Core120Tests
         if (project is null) Missing("a .csproj in proof/LegendsItemsProof");
         var projectText = File.ReadAllText(project);
         Assert.Matches(new Regex("<Version>0\\.2\\.0-test\\.[0-9]+</Version>"), projectText); // each proof build moves on (core-1.2-fix)
-        Assert.Matches(new Regex("Include=\"living-legends\" Version=\"(&gt;|>)=1\\.2\\.0"), projectText);
+        Assert.Matches(new Regex("Include=\"living-legends\" Version=\"(&gt;|>)=1\\.3\\.0"), projectText);
         Assert.Contains("models", projectText); // the models folder ships with the mod
 
         foreach (var file in new[] { "models/proof-bedroll.glb", "icons/proof-bedroll.png", "icons/proof-spoiled.png" })
