@@ -1,0 +1,30 @@
+{
+  "thread": "core-1.3-parts",
+  "approved": "2026-12-24T05:42:52.029Z",
+  "approvedBy": "Marshall",
+  "card": "cmsg_01EAd3pWUrccBpbVD9TKXAxYKiBoajiZZYE7MRQ8LdYTwp",
+  "answer": "Approve, build later",
+  "files": {
+    ".modkit/specs/core-1.3-parts/SPEC.md": "de1dab3f09e9aa3e5b8def47d318a501acd7b5e005fa30f2894f7b41f79061ab",
+    "core/.tests/LivingLegends.Tests/Core101Tests.cs": "61060fe8cf375e91dcbafd875785711b3d1808992c4203dd9c20635fbcb6c9ff",
+    "core/.tests/LivingLegends.Tests/Core102Tests.cs": "d47a80bda243330990d1a896babfbd295a19ae2b827c28498d3459b3614c8160",
+    "core/.tests/LivingLegends.Tests/Core103Tests.cs": "ee720ba907402bbbdf909e62e03d2954991062e9094e632173a71f7ddd548c49",
+    "core/.tests/LivingLegends.Tests/Core104Tests.cs": "7c25fa48dd3c9b0d0caed71e8f865dc88167abf9449be3dcdfd3cf820cdc7962",
+    "core/.tests/LivingLegends.Tests/Core110FixTests.cs": "cb96c527d7d7961c2f4c8ed20fa27fddb90abc37998940d44747fd50a4a6ac5e",
+    "core/.tests/LivingLegends.Tests/Core110Tests.cs": "803d35b9b547151e16d0f84cc6e67562bfa592cb1ba0f49906f4eba95b278a7f",
+    "core/.tests/LivingLegends.Tests/Core120FixTests.cs": "a4a236382b1b4dba83fafe341d98e3585936e3d21a526b039b7eb369742ce84d",
+    "core/.tests/LivingLegends.Tests/Core120SettingsTests.cs": "9633df07f5c35421ccdd270bc0ea58033e5e7d80e20a60decf1060417c42ff72",
+    "core/.tests/LivingLegends.Tests/Core120Tests.cs": "bd8f5f75440bc9a0047527a405eae8b53609642d47eeec84d8079a74c5d750cb",
+    "core/.tests/LivingLegends.Tests/Core130DocsTests.cs": "534724c260747070e6bb76c35284576ae46f2c6f29b270662395ad7ebfef5760",
+    "core/.tests/LivingLegends.Tests/Core130LinksTests.cs": "e4cbab27b2fda554d34c950242426fff0a4f5938f9e2bfc07766ea0486d8a94d",
+    "core/.tests/LivingLegends.Tests/Core130ModelsTests.cs": "8e372e7cf9178ba5c3ca3c1247b470f5703b1756f22794bc04d4db039d04ad7c",
+    "core/.tests/LivingLegends.Tests/Core130PacksTests.cs": "9801767883193400b7765e5c90e090a733740f3aa3ed3a0747a7eb4a31ee0af0",
+    "core/.tests/LivingLegends.Tests/Core130ProvidesTests.cs": "1b00f6aa8b9519a05964bb3244c8b33b62b9e98f5a8776df1963aeb5ba2c0268",
+    "core/.tests/LivingLegends.Tests/CoreShape.cs": "ed5bb5b1c84d851ccd6e4761ee668a088a520f6ef44d7d651466fa355458a4d6",
+    "core/.tests/LivingLegends.Tests/CoreShape101.cs": "32ac6be21b7a21eef5c29d8f519c87f5e8e416eefb2958c5ad25154209f2223a",
+    "core/.tests/LivingLegends.Tests/CoreShape102.cs": "bf1f3966e9fcbbe3761f2d7d9f9bccb4e0d52164e2bdb76a7ceb9c00cd9473c0",
+    "core/.tests/LivingLegends.Tests/CoreShape130.cs": "3089e540d89a52e8d92a8c21cfa0422f02f679f555cb8ff0024e0ff04f720fec",
+    "core/.tests/LivingLegends.Tests/CoreTests.cs": "53228f84b4c572f3d94f2f982611aa98cce592ddc87d1ec135997face0bc9472",
+    "core/.tests/LivingLegends.Tests/LivingLegends.Tests.csproj": "19aeb358f21211c073213dbdf1b0f974bb03176ae6b9c3db30f48718f0b2fcbb"
+  }
+}

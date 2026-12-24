@@ -428,11 +428,11 @@ public class Core110Tests
     [Fact]
     public void ContractIs13WithItems()
     {
-        Assert.Equal("1.4", StaticValue(typeof(Legends), "Contract"));
-        foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3", "1.4" }) Assert.True(Legends.Supports(old, "living-old"));
-        Assert.False(Legends.Supports("1.5", "living-future"));
+        Assert.Equal("1.5", StaticValue(typeof(Legends), "Contract"));
+        foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5" }) Assert.True(Legends.Supports(old, "living-old"));
+        Assert.False(Legends.Supports("1.6", "living-future"));
         Assert.False(Legends.Supports("2.0", "living-later"));
-        Assert.StartsWith("1.2.1", VersionOfCore());
+        Assert.StartsWith("1.3.0", VersionOfCore());
 
         Assert.True(Legends.Has("items"));
         Assert.False(Legends.Has("loot"));
@@ -441,14 +441,14 @@ public class Core110Tests
         var items = typeof(Legends).GetProperty("Items", BindingFlags.Public | BindingFlags.Static);
         if (items is null || items.PropertyType != PipelineType) Missing("static ItemPipeline Legends.Items { get; }");
         Assert.NotNull(items.GetValue(null));
-        Assert.Equal("1.2.1", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
+        Assert.Equal("1.3.0", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
     }
 
     [Fact]
     public void ApiSurfaceListsItemTypes()
     {
         var surface = ReadModFile("integration", "api-surface.json");
-        Assert.Contains("\"contract\": \"1.4\"", surface);
+        Assert.Contains("\"contract\": \"1.5\"", surface);
         foreach (var type in new[] { "ItemPipeline", "ItemSpec", "RecipeSpec", "BedSpec", "ItemRecord" })
             Assert.Contains($"\"LivingLegends.Api.{type}\"", surface);
         Assert.Contains("static ItemPipeline Items { get; }", surface);
@@ -458,7 +458,7 @@ public class Core110Tests
     public void DocsDescribeItems()
     {
         var contract = ReadModFile("integration", "CONTRACT.md");
-        Assert.StartsWith("# Living Legends integration contract 1.4", contract);
+        Assert.StartsWith("# Living Legends integration contract 1.5", contract);
         Assert.Contains("Legends.Items.Register", contract);
         Assert.Contains("Legends.Has(\"items\")", contract);
         Assert.Contains(">=1.1.0", contract);
@@ -479,7 +479,7 @@ public class Core110Tests
         var text = File.ReadAllText(commands);
         Assert.Contains("legends items give", text);
         Assert.Contains("legends test items", text);
-        Assert.Contains("contract: 1.4; items: yes", text);
+        Assert.Contains("contract: 1.5; items: yes", text);
     }
 
     [Fact]
