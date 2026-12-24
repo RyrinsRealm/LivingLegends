@@ -1,0 +1,2152 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.World</name>
+    </assembly>
+    <members>
+        <member name="T:Kiln.ClientComponentWrittenEvent">
+            <summary>A mod's client or prediction program (<see cref="M:Kiln.EcsPrograms.TryBind(System.String,Kiln.EcsProgramCallback,Kiln.WorldKind)"/>)
+            changed a component of an entity of this player's client world (or prediction storage) through
+            <see cref="M:Kiln.EcsProgramContext.TryWrite``1(System.String,``0)"/>. Such a write is not marked for the game's save or replication
+            (TryWrite marks only in the server world; TryWriteOther is not available there): it is this player's local
+            presentation state, and the server world's <see cref="T:Kiln.ComponentWrittenEvent"/> is not raised for it. Queued by the
+            program's thread (a game worker or the main thread) and raised on the game's main thread in the client world's next
+            Pre (on a host too, never on the server's tick), where a handler may touch the client world; an event of a client
+            world that ended before that Pre is not raised. Built only while the event has subscribers; one event per write.
+            Only Kiln raises it. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="P:Kiln.ClientComponentWrittenEvent.Entity">
+            <summary>The entity (an id of that client world: the same number may name another entity in the server world).</summary>
+        </member>
+        <member name="P:Kiln.ClientComponentWrittenEvent.Component">
+            <summary>The component's short name, as the program wrote it.</summary>
+        </member>
+        <member name="P:Kiln.ClientComponentWrittenEvent.Before">
+            <summary>The component's bytes before the write.</summary>
+        </member>
+        <member name="P:Kiln.ClientComponentWrittenEvent.After">
+            <summary>The bytes written.</summary>
+        </member>
+        <member name="P:Kiln.ClientComponentWrittenEvent.Writer">
+            <summary>Who wrote: <c>"&lt;modid&gt;/program:&lt;key&gt;"</c> (the program's key in the mod's kiln.programs.json).</summary>
+        </member>
+        <member name="P:Kiln.ClientComponentWrittenEvent.World">
+            <summary><see cref="F:Kiln.WorldKind.Client"/>, or <see cref="F:Kiln.WorldKind.Prediction"/> for a prediction program.</summary>
+        </member>
+        <member name="M:Kiln.ClientComponentWrittenEvent.Involves(Kiln.EntityId)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.ObservedComponents">
+            <summary>The components a <see cref="T:Kiln.ComponentWatchRequest"/> can name (a set). Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="F:Kiln.ObservedComponents.None">
+            <summary>None (not a valid request).</summary>
+        </member>
+        <member name="F:Kiln.ObservedComponents.Health">
+            <summary>keen::ecs::Health (an attribute: current, maximum ...).</summary>
+        </member>
+        <member name="F:Kiln.ObservedComponents.Stamina">
+            <summary>keen::ecs::Stamina.</summary>
+        </member>
+        <member name="F:Kiln.ObservedComponents.Mana">
+            <summary>keen::ecs::Mana.</summary>
+        </member>
+        <member name="F:Kiln.ObservedComponents.Fuel">
+            <summary>keen::ecs::Fuel (torches, lamps: units, 64 per charge).</summary>
+        </member>
+        <member name="F:Kiln.ObservedComponents.Inventory">
+            <summary>keen::ecs::Inventory (an 8-slot inventory's item, count and item-entity triples).</summary>
+        </member>
+        <member name="F:Kiln.ObservedComponents.SlotSelection">
+            <summary>keen::ecs::SlotSelection.</summary>
+        </member>
+        <member name="F:Kiln.ObservedComponents.All">
+            <summary>All six.</summary>
+        </member>
+        <member name="T:Kiln.ComponentWatchScope">
+            <summary>What a watch follows. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="F:Kiln.ComponentWatchScope.Entities">
+            <summary>The listed entities (1 to 128), as the lives they are when the watch is made.</summary>
+        </member>
+        <member name="F:Kiln.ComponentWatchScope.Players">
+            <summary>Every player in the game, as they join and leave (the list must be empty).</summary>
+        </member>
+        <member name="T:Kiln.ComponentWatchExpansion">
+            <summary>Whether a watch reaches past its roots. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="F:Kiln.ComponentWatchExpansion.None">
+            <summary>The roots' own components only.</summary>
+        </member>
+        <member name="F:Kiln.ComponentWatchExpansion.PlayerInventoryAndItems">
+            <summary>Also Inventory on every 8-slot inventory linked from a root's InventorySetup (nested links followed: depth
+            3, at most 32 inventories and 64 setups) and Fuel on the item entities in them, followed again every step.
+            Health, Stamina, Mana and SlotSelection stay on the root.</summary>
+        </member>
+        <member name="T:Kiln.ComponentWatchState">
+            <summary>A watch's state (<see cref="P:Kiln.ComponentWatch.State"/>, <see cref="T:Kiln.ComponentWatchStateChangedEvent"/>). Since
+            0.2.0-dev.29.</summary>
+        </member>
+        <member name="F:Kiln.ComponentWatchState.Ready">
+            <summary>Watching: every net change of its pairs is reported.</summary>
+        </member>
+        <member name="F:Kiln.ComponentWatchState.SuspendedBudget">
+            <summary>Stopped whole because it no longer fits a budget (4096 pairs, 128 roots a pair) or its changes were not read
+            in time. Nothing of it is reported until <see cref="M:Kiln.ComponentChanges.Resume(Kiln.ComponentWatch)"/>.</summary>
+        </member>
+        <member name="F:Kiln.ComponentWatchState.SuspendedMetadata">
+            <summary>Stopped whole because a root cannot be followed (gone, its id now another entity, an inventory tree Kiln
+            cannot walk whole). Nothing of it is reported until <see cref="M:Kiln.ComponentChanges.Resume(Kiln.ComponentWatch)"/>.</summary>
+        </member>
+        <member name="F:Kiln.ComponentWatchState.Disposed">
+            <summary>Ended: disposed, its mod unloaded, or its server world stopped. It cannot be resumed.</summary>
+        </member>
+        <member name="T:Kiln.ChangeOrigin">
+            <summary>Who changed a component (<see cref="P:Kiln.ComponentValueChangedEvent.Origin"/>). Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="F:Kiln.ChangeOrigin.Unknown">
+            <summary>Kiln cannot say: no Kiln writer reported the change. It may be the game, another loader's mod, or a raw
+            write. A change without a report is never called the game's.</summary>
+        </member>
+        <member name="F:Kiln.ChangeOrigin.Game">
+            <summary>Reserved: not reported in this version.</summary>
+        </member>
+        <member name="F:Kiln.ChangeOrigin.Kiln">
+            <summary>One source (a mod's id, or a Kiln service such as <c>kiln.combat</c>) reported writes whose chain leads
+            from the bytes before to the bytes after. This is net attribution: it does not prove nothing else wrote in between
+            and put the same bytes back.</summary>
+        </member>
+        <member name="F:Kiln.ChangeOrigin.Mixed">
+            <summary>Kiln writers reported writes, but more than one source did, or their chain does not lead to the bytes
+            after (something else wrote too), or reports were lost or too many to keep.</summary>
+        </member>
+        <member name="T:Kiln.ObservedAttribute">
+            <summary>An attribute whose typed values <see cref="T:Kiln.AttributeValueChangedEvent"/> carries. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="F:Kiln.ObservedAttribute.Health">
+            <summary>Health: current and maximum.</summary>
+        </member>
+        <member name="F:Kiln.ObservedAttribute.Stamina">
+            <summary>Stamina: current and maximum.</summary>
+        </member>
+        <member name="F:Kiln.ObservedAttribute.Mana">
+            <summary>Mana: current and maximum.</summary>
+        </member>
+        <member name="F:Kiln.ObservedAttribute.Fuel">
+            <summary>Fuel: current and maximum, in the game's units (64 per charge).</summary>
+        </member>
+        <member name="T:Kiln.ComponentWatchRequest">
+            <summary>What to watch (<see cref="M:Kiln.ComponentChanges.Watch(Kiln.ComponentWatchRequest)"/>). Since 0.2.0-dev.29.</summary>
+            <param name="Scope">The listed entities, or every player in the game.</param>
+            <param name="Entities">The roots for <see cref="F:Kiln.ComponentWatchScope.Entities"/>: 1 to 128 distinct entities; empty for
+            <see cref="F:Kiln.ComponentWatchScope.Players"/>. An entity filter of an event handler is not a watch: name them here.</param>
+            <param name="Components">A nonempty set of the six.</param>
+            <param name="Expansion">Whether linked inventories and their item entities are watched too.</param>
+        </member>
+        <member name="M:Kiln.ComponentWatchRequest.#ctor(Kiln.ComponentWatchScope,System.Collections.Generic.IReadOnlyList{Kiln.EntityId},Kiln.ObservedComponents,Kiln.ComponentWatchExpansion)">
+            <summary>What to watch (<see cref="M:Kiln.ComponentChanges.Watch(Kiln.ComponentWatchRequest)"/>). Since 0.2.0-dev.29.</summary>
+            <param name="Scope">The listed entities, or every player in the game.</param>
+            <param name="Entities">The roots for <see cref="F:Kiln.ComponentWatchScope.Entities"/>: 1 to 128 distinct entities; empty for
+            <see cref="F:Kiln.ComponentWatchScope.Players"/>. An entity filter of an event handler is not a watch: name them here.</param>
+            <param name="Components">A nonempty set of the six.</param>
+            <param name="Expansion">Whether linked inventories and their item entities are watched too.</param>
+        </member>
+        <member name="P:Kiln.ComponentWatchRequest.Scope">
+            <summary>The listed entities, or every player in the game.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatchRequest.Entities">
+            <summary>The roots for <see cref="F:Kiln.ComponentWatchScope.Entities"/>: 1 to 128 distinct entities; empty for
+            <see cref="F:Kiln.ComponentWatchScope.Players"/>. An entity filter of an event handler is not a watch: name them here.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatchRequest.Components">
+            <summary>A nonempty set of the six.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatchRequest.Expansion">
+            <summary>Whether linked inventories and their item entities are watched too.</summary>
+        </member>
+        <member name="T:Kiln.ComponentWatchResult">
+            <summary>The answer of <see cref="M:Kiln.ComponentChanges.Watch(Kiln.ComponentWatchRequest)"/> and <see cref="M:Kiln.ComponentChanges.Resume(Kiln.ComponentWatch)"/>. Since 0.2.0-dev.29.</summary>
+            <param name="Ok">True: the watch is ready.</param>
+            <param name="Reason">Why not (a budget, a root that cannot be followed, no server world); null when <paramref name="Ok"/>.</param>
+            <param name="Watch">The watch (for Watch: null when it was not made; for Resume: the same object).</param>
+            <param name="Pairs">The present (entity, component) pairs it covers, or would have needed.</param>
+        </member>
+        <member name="M:Kiln.ComponentWatchResult.#ctor(System.Boolean,System.String,Kiln.ComponentWatch,System.Int32)">
+            <summary>The answer of <see cref="M:Kiln.ComponentChanges.Watch(Kiln.ComponentWatchRequest)"/> and <see cref="M:Kiln.ComponentChanges.Resume(Kiln.ComponentWatch)"/>. Since 0.2.0-dev.29.</summary>
+            <param name="Ok">True: the watch is ready.</param>
+            <param name="Reason">Why not (a budget, a root that cannot be followed, no server world); null when <paramref name="Ok"/>.</param>
+            <param name="Watch">The watch (for Watch: null when it was not made; for Resume: the same object).</param>
+            <param name="Pairs">The present (entity, component) pairs it covers, or would have needed.</param>
+        </member>
+        <member name="P:Kiln.ComponentWatchResult.Ok">
+            <summary>True: the watch is ready.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatchResult.Reason">
+            <summary>Why not (a budget, a root that cannot be followed, no server world); null when <paramref name="Ok"/>.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatchResult.Watch">
+            <summary>The watch (for Watch: null when it was not made; for Resume: the same object).</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatchResult.Pairs">
+            <summary>The present (entity, component) pairs it covers, or would have needed.</summary>
+        </member>
+        <member name="T:Kiln.ComponentWatch">
+            <summary>One watch (<see cref="M:Kiln.ComponentChanges.Watch(Kiln.ComponentWatchRequest)"/>). Dispose it to stop; it ends by itself when its mod unloads or
+            its server world stops. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatch.Id">
+            <summary>The service's id of the watch (on <see cref="P:Kiln.ComponentValueChangedEvent.WatchIds"/>).</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatch.World">
+            <summary>The world it watches: always <see cref="F:Kiln.WorldKind.Server"/> in this version.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatch.Request">
+            <summary>What it was made for.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatch.State">
+            <summary>Its state as of this step's Pre (a change raises <see cref="T:Kiln.ComponentWatchStateChangedEvent"/>).</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatch.Reason">
+            <summary>Why it is suspended or ended; null while ready.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatch.LastCompleteStep">
+            <summary>The last step whose changes it reported completely.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatch.Pairs">
+            <summary>The present (entity, component) pairs it covered at its last refresh.</summary>
+        </member>
+        <member name="M:Kiln.ComponentWatch.Dispose">
+            <summary>Stops the watch: no change of it is reported from the next step on. Any thread; again is a no-op.</summary>
+        </member>
+        <member name="T:Kiln.ComponentValueChangedEvent">
+            <summary>A watched component changed (<see cref="M:Kiln.ComponentChanges.Watch(Kiln.ComponentWatchRequest)"/>): its bytes before and after the step's
+            interval (from one compare to the next: the simulation and the Post and Pre around it), posted in the next Pre.
+            A net change: a value that changed and came back inside one interval raises nothing. One event per entity and
+            component per compare interval, whatever number of watches cover it. Adding an overlapping watch can split a step
+            into two intervals with different baselines and watch ids. Handlers only ever see pairs some watch covers; subscribing alone
+            watches nothing. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="M:Kiln.ComponentValueChangedEvent.#ctor(Kiln.EventEntityKey,System.String,System.Byte[],System.Byte[],System.UInt64,Kiln.ChangeOrigin,System.String,System.Collections.Generic.IEnumerable{System.UInt64},System.Collections.Generic.IEnumerable{Kiln.EntityId},System.Collections.Generic.IEnumerable{System.UInt64})">
+            <summary>Makes the event (Kiln posts it; a mod or a test may make one to test its handler).</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.Key">
+            <summary>Which life of the entity: a root's is kiln.decisions' key (its spawn time or player session); an entity
+            reached through a root's links has no spawn time and a serial of its own.</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.Entity">
+            <summary>The entity whose component changed.</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.World">
+            <summary>The world: always <see cref="F:Kiln.WorldKind.Server"/> in this version.</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.Component">
+            <summary>The component's short name: Health, Stamina, Mana, Fuel, Inventory or SlotSelection.</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.Before">
+            <summary>The bytes before (a copy); empty when the component was absent or larger than 256 bytes.</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.After">
+            <summary>The bytes after (a copy); empty when the component is absent now or larger than 256 bytes.</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.Step">
+            <summary>The step whose compare saw it.</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.Origin">
+            <summary>Who changed it, as far as Kiln knows (<see cref="T:Kiln.ChangeOrigin"/>).</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.SourceMod">
+            <summary>The reporting sources (a mod's id, or a Kiln service such as <c>kiln.combat</c>), several joined by
+            <c>", "</c>; the native list may be truncated to 127 bytes; null when none reported.</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.OperationTokens">
+            <summary>The operation tokens of the writes Kiln's writers reported in the interval (at most 32).</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.RootEntities">
+            <summary>The watched roots this entity belongs to (itself, or the players whose inventory holds it).</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.WatchIds">
+            <summary>The watches that cover the pair.</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.WasPresent">
+            <summary>True when the component was there before.</summary>
+        </member>
+        <member name="P:Kiln.ComponentValueChangedEvent.IsPresent">
+            <summary>True when the component is there now.</summary>
+        </member>
+        <member name="M:Kiln.ComponentValueChangedEvent.Involves(Kiln.EntityId)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.AttributeValueChangedEvent">
+            <summary>The typed face of a <see cref="T:Kiln.ComponentValueChangedEvent"/> of Health, Stamina, Mana or Fuel whose current or
+            maximum value changed: the values as the game's attribute code reads them, read at the compares (no live read when
+            it is posted). Not raised where Kiln cannot read the typed values on this build (kiln.combat's attributes for Health,
+            Stamina and Mana, kiln.items' fuel for Fuel); the raw event is raised either way. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="M:Kiln.AttributeValueChangedEvent.#ctor(Kiln.ComponentValueChangedEvent,Kiln.ObservedAttribute,System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>The typed face of a <see cref="T:Kiln.ComponentValueChangedEvent"/> of Health, Stamina, Mana or Fuel whose current or
+            maximum value changed: the values as the game's attribute code reads them, read at the compares (no live read when
+            it is posted). Not raised where Kiln cannot read the typed values on this build (kiln.combat's attributes for Health,
+            Stamina and Mana, kiln.items' fuel for Fuel); the raw event is raised either way. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="P:Kiln.AttributeValueChangedEvent.Change">
+            <summary>The raw change it is about.</summary>
+        </member>
+        <member name="P:Kiln.AttributeValueChangedEvent.Attribute">
+            <summary>Which attribute.</summary>
+        </member>
+        <member name="P:Kiln.AttributeValueChangedEvent.Before">
+            <summary>The current value before (the game's signed integer; Fuel in units).</summary>
+        </member>
+        <member name="P:Kiln.AttributeValueChangedEvent.After">
+            <summary>The current value after.</summary>
+        </member>
+        <member name="P:Kiln.AttributeValueChangedEvent.MaximumBefore">
+            <summary>The maximum before.</summary>
+        </member>
+        <member name="P:Kiln.AttributeValueChangedEvent.MaximumAfter">
+            <summary>The maximum after.</summary>
+        </member>
+        <member name="M:Kiln.AttributeValueChangedEvent.Involves(Kiln.EntityId)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.ComponentWatchStateChangedEvent">
+            <summary>A watch was suspended or ended by Kiln (a budget, a root that cannot be followed, a queue that was not read,
+            the world's end, its mod's unload). Posted in the Pre after it happened. Not raised for the mod's own
+            <see cref="M:Kiln.ComponentWatch.Dispose"/> or <see cref="M:Kiln.ComponentChanges.Resume(Kiln.ComponentWatch)"/>, whose results say it. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="M:Kiln.ComponentWatchStateChangedEvent.#ctor(System.UInt64,Kiln.ComponentWatchState,System.String,System.UInt64)">
+            <summary>A watch was suspended or ended by Kiln (a budget, a root that cannot be followed, a queue that was not read,
+            the world's end, its mod's unload). Posted in the Pre after it happened. Not raised for the mod's own
+            <see cref="M:Kiln.ComponentWatch.Dispose"/> or <see cref="M:Kiln.ComponentChanges.Resume(Kiln.ComponentWatch)"/>, whose results say it. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatchStateChangedEvent.WatchId">
+            <summary>The watch.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatchStateChangedEvent.State">
+            <summary>Its new state.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatchStateChangedEvent.Reason">
+            <summary>Why.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWatchStateChangedEvent.LastCompleteStep">
+            <summary>The last step whose changes it reported completely.</summary>
+        </member>
+        <member name="T:Kiln.ComponentChanges">
+            <summary>Named component watches. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="F:Kiln.ComponentChanges.Capability">
+            <summary>The capability row: <c>events.component_net</c>.</summary>
+        </member>
+        <member name="M:Kiln.ComponentChanges.Watch(Kiln.ComponentWatchRequest)">
+            <summary>Starts a watch. The answer is <see cref="P:Kiln.ComponentWatchResult.Ok"/> false, with the reason and no watch, when
+            it would exceed a budget (32 watches; 4096 present (entity, component) pairs over all watches; 128 roots for any
+            pair), when a root cannot be followed (it does not exist, or it has no identity Kiln can tell from a later entity
+            of its id: no spawn time and not a player in the game), or when no server world runs (a client that joined a game).
+            The budgets are the process's, shared by every mod: no mod has a share or a reservation, the first watches made get
+            them (and keep them when watches grow), and <see cref="P:Kiln.ComponentWatch.State"/> and the service's status row show
+            what is held. The first changes are reported from the step after the next one (a baseline is read at the next
+            step's start). Pre or Post on the tick thread.</summary>
+            <exception cref="T:System.ArgumentNullException"><paramref name="request"/> is null.</exception>
+            <exception cref="T:System.ArgumentException">An empty, too long (over 128) or repeating list for
+            <see cref="F:Kiln.ComponentWatchScope.Entities"/>, a list for <see cref="F:Kiln.ComponentWatchScope.Players"/>, an entity that is
+            none, no component or one outside the six, an unknown expansion.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>events.component_net</c> is off.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread, or inside a world program's update.</exception>
+        </member>
+        <member name="M:Kiln.ComponentChanges.Resume(Kiln.ComponentWatch)">
+            <summary>Resumes a suspended watch from scratch: its roots must still be the same lives, and it must fit the
+            budgets again. A fresh baseline is read at the next step's start; nothing that changed while it was suspended is
+            reported. A ready watch answers Ok at once; an ended one answers false. Pre or Post on the tick thread.</summary>
+            <exception cref="T:System.ArgumentNullException"><paramref name="watch"/> is null.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>events.component_net</c> is off.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread, or inside a world program's update.</exception>
+        </member>
+        <member name="M:Kiln.ComponentChanges.Ensure">
+            <summary>The event types need <see cref="F:Kiln.ComponentChanges.Capability"/> (subscribing where it is off throws, naming it). Once.</summary>
+        </member>
+        <member name="M:Kiln.ComponentChanges.Pump(System.UInt64)">
+            <summary>One Pre: the watches' states, then the changes of the steps since the last Pre. Tick thread. Nothing
+            while no watch exists.</summary>
+        </member>
+        <member name="M:Kiln.ComponentChanges.ToEvent(Kiln.ComponentChangesNative.Change*)">
+            <summary>The event of one record (a pinned record: its fixed buffers are read through the pointer).</summary>
+        </member>
+        <member name="P:Kiln.ComponentChanges.Watching">
+            <summary>Whether any managed watch exists in this process (any thread, lock free): Kiln's managed writers keep the bytes
+            a watch needs only then.</summary>
+        </member>
+        <member name="M:Kiln.ComponentChanges.WatchedIndex(System.UInt32,System.String)">
+            <summary>The watched component index (1..6) of a game component name when a managed watch exists and the
+            service's filter may watch it on <paramref name="entity"/> now, else 0: a managed writer keeps the bytes before a
+            write only then. Any thread, lock free, no allocation.</summary>
+        </member>
+        <member name="M:Kiln.ComponentChanges.NoteWrapWrite(System.UInt32,System.String,System.ReadOnlySpan{System.Byte},System.ReadOnlySpan{System.Byte},System.String)">
+            <summary>A program wrap's stage changed a component through an entity view (Kiln.Systems): the whole component
+            before and after, the wrap's mod. Any thread (slice threads, workers too); cheap when nothing is watched.</summary>
+        </member>
+        <member name="M:Kiln.ComponentChanges.LabHoldDelivery(System.Int32)">
+            <summary>Lab only (mods/tests/component-watch-test, WATCH-QUEUE and WATCH-FROZEN): in the next
+            <paramref name="steps"/> Pre steps the changes that arrived are frozen into a batch that is neither read nor
+            acknowledged (the watch states still are polled), so the two-frame queue fills and overflows as when a consumer
+            falls behind (every ready watch in the process is suspended), and a watch can end while its records wait in a
+            frozen batch. 0 lets go at the next Pre. Only when <c>kiln/control/watches.lab</c> exists; false otherwise or off
+            the tick thread; every accepted call warns in kiln.log. <see cref="M:Kiln.ComponentChanges.LabCounters"/> names the frozen batch. Not for
+            mods.</summary>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="steps"/> is not 0..10.</exception>
+        </member>
+        <member name="M:Kiln.ComponentChanges.LabCounters">
+            <summary>Lab only (mods/tests/component-watch-test): the service's counters as one line of <c>name=value</c>
+            pairs (watches, pairs, present pairs, queued frames, overflows, tokens, the window calls' p50, p99 and maximum in
+            nanoseconds over the last 1024 windows with pairs), or null without the service. Not for mods.</summary>
+        </member>
+        <member name="M:Kiln.ComponentChanges.ReadCounters">
+            <summary>The service's counters (kiln_component_changes.h counters()), null without the table or the member.
+            Labs and tests (the observer's cost: window_begin and window_end p50 and p99).</summary>
+        </member>
+        <member name="M:Kiln.ComponentChanges.Reset">
+            <summary>Test hook: forget the table, the owner and every watch (a harness ends).</summary>
+        </member>
+        <member name="T:Kiln.ComponentChangesNative">
+            <summary>Mirrors of <c>kiln_component_changes.h</c> (v1 with its appended members). The sizes are the header's,
+            pinned by a test.</summary>
+        </member>
+        <member name="T:Kiln.EcsReadsTable">
+            <summary>kiln.world's table as far as the ECS reads (kiln_world.h v4, 584 bytes): the v3 part, which holds
+            <c>capabilities</c>, the rest of v4 up to offset 528, then the seven read members.</summary>
+        </member>
+        <member name="T:Kiln.EcsWritesTable">
+            <summary>kiln.world's table as far as the compare-exchange writes (kiln_world.h v4, 616 bytes): the reads' part, then
+            the four write members at 584..608.</summary>
+        </member>
+        <member name="T:Kiln.EntitySet">
+            <summary>The entities of the server world that have every component of <see cref="P:Kiln.EntitySet.With"/> and none of
+            <see cref="P:Kiln.EntitySet.Without"/>, as of the last <see cref="M:Kiln.EntitySet.Refresh"/>. A set is a snapshot: entities come and go with every
+            step, so refresh it when you need it current (it costs one pass over the world's entities for the rarest of the
+            <see cref="P:Kiln.EntitySet.With"/> components, then a lookup per candidate and other component). Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="F:Kiln.EntitySet.Capability">
+            <summary>The capability entity sets need: <c>world.find</c> (kiln.world's pass over the entity map).</summary>
+        </member>
+        <member name="P:Kiln.EntitySet.With">
+            <summary>The components every entity of the set has (short names).</summary>
+        </member>
+        <member name="P:Kiln.EntitySet.Without">
+            <summary>The components no entity of the set has.</summary>
+        </member>
+        <member name="P:Kiln.EntitySet.Entities">
+            <summary>The entities, in no particular order.</summary>
+        </member>
+        <member name="P:Kiln.EntitySet.Count">
+            <inheritdoc/>
+        </member>
+        <member name="M:Kiln.EntitySet.Contains(Kiln.EntityId)">
+            <summary>Whether <paramref name="entity"/> was in the set at the last <see cref="M:Kiln.EntitySet.Refresh"/>.</summary>
+        </member>
+        <member name="M:Kiln.EntitySet.Refresh">
+            <summary>Reads the set again from the world. Tick thread.</summary>
+            <returns>This set.</returns>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>world.find</c> is off: kiln.world is not loaded, or it cannot walk the
+            entity map on this game build.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread.</exception>
+        </member>
+        <member name="M:Kiln.EntitySet.GetEnumerator">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.World">
+            <summary>
+            The server world's entities (kiln.world). Every call that reads game state must run on the tick thread (mod
+            callbacks, <c>Scheduler.Post</c>, after <c>await NextTick()</c>); data comes straight from the engine at call time.
+            </summary>
+            <remarks>Component names are the engine's short names without <c>keen::ecs::</c> ("CurrentTransform",
+            "TeleportCount", "PlayerInput"). Entity ids are not stable across server restarts.</remarks>
+        </member>
+        <member name="M:Kiln.World.Query(System.String[])">
+            <summary>The entities that have every one of <paramref name="with"/> (component short names), read now. Keep the
+            set and call <see cref="M:Kiln.EntitySet.Refresh"/> to read it again. Since 0.2.0-dev.27.</summary>
+            <exception cref="T:System.ArgumentException">No component, or an empty name.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>world.find</c> is off (kiln.world is not loaded, or cannot walk the
+            entity map on this game build).</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread.</exception>
+        </member>
+        <member name="M:Kiln.World.Query(System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String})">
+            <summary>The entities that have every one of <paramref name="with"/> and none of <paramref name="without"/>, read
+            now. Since 0.2.0-dev.27.</summary>
+            <exception cref="T:System.ArgumentNullException"><paramref name="with"/> is null.</exception>
+            <exception cref="T:System.ArgumentException">No component in <paramref name="with"/>, or an empty name in either list.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>world.find</c> is off (kiln.world is not loaded, or cannot walk the
+            entity map on this game build).</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread.</exception>
+        </member>
+        <member name="M:Kiln.World.Query``1">
+            <summary>The entities that have component <typeparamref name="T"/>, read now.</summary>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>world.find</c> is off.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread.</exception>
+        </member>
+        <member name="M:Kiln.World.Query``2">
+            <summary>The entities that have both <typeparamref name="T1"/> and <typeparamref name="T2"/>, read now.</summary>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>world.find</c> is off.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread.</exception>
+        </member>
+        <member name="M:Kiln.World.GetProgramBudget(Kiln.CapacityWorldKind)">
+            <summary>
+            The room for world programs, for the live world of <paramref name="kind"/>: Kiln's own 64 program slots (process
+            wide: Kiln's services, compat loaders and mods together) and that world's program table of 896 entries (the
+            game's, Kiln's and another loader's), as one answer with one revision, plus the limits of a declaration file and of
+            one program's access lists. A cached answer: kiln.world counts what it already keeps (its slot ledger and its
+            directory of the world's table, read in the world's own step), never the game's memory, and nothing runs for it
+            while nobody asks. <c>NoWorld</c> when there is no world of that kind (a client world on a dedicated server),
+            <c>NotReady</c> while a world's table is not read yet; then both budgets are 0 and promise nothing. Works on both
+            sides (the class is otherwise server-side). Any thread. Registration itself still happens at a world's start only,
+            and is checked against the live table then: a budget read earlier is not a promise.
+            </summary>
+            <param name="kind">The server world (default) or the client world.</param>
+            <exception cref="T:System.ArgumentException"><paramref name="kind"/> is not Server or Client.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>world.program_budget</c>: kiln.world.budget is not here (kiln.world
+            is missing or older than 0.2.0-dev.29). Programs off on this build return <c>NotReady</c>.</exception>
+        </member>
+        <member name="M:Kiln.World.GetWaitingTransformScales">
+            <summary>Kept scales waiting for the calling mod (all mods in service context), on the tick thread. Use the
+            template and position to find the intended entity and SetTransformScale to explicitly choose it. Equal absent
+            SpawnTime values permit replay only with a current unique positional match; this is positional identity, not
+            proof. Ambiguity remains waiting until explicit reapplication or normal missed-session expiry.</summary>
+        </member>
+        <member name="F:Kiln.World.TransformScaleCapability">
+            <summary>The capability of <see cref="M:Kiln.World.SetTransformScale(Kiln.EntityId,Kiln.Scale3)"/>: <c>world.transform_scale</c>.</summary>
+        </member>
+        <member name="M:Kiln.World.SetTransformScale(Kiln.EntityId,Kiln.Scale3)">
+            <summary>
+            Sets the three scale factors of <paramref name="entity"/>'s <c>CurrentTransform</c> through the game's write
+            tracking: one tracked write of 12 bytes (<see cref="M:Kiln.World.WriteAt``1(Kiln.EntityId,System.String,System.Int32,``0)"/>) at the place the game's type table gives, so
+            the position and orientation stay as they are and the save and replication learn of it as of the game's own
+            writes (where the game tracks the type: see the result). The same thing ShroudForge's scale setter does; not a
+            physics resize: colliders, attachments and <c>ScaleComponent</c> are not changed (a creature's uniform scale:
+            <c>CreatureRef.Scale</c>). The mod must list <c>CurrentTransform</c> under <c>"writes"</c> in its kiln.mod.json
+            when the server starts: Kiln.Sdk adds it from this call at build time. Since 0.2.0-dev.28.
+            </summary>
+            <returns>The answer, one step after the call (two when the game writes the type too); <see cref="P:Kiln.EntityScaleResult.Ok"/>
+            false with the reason when the game did not take it (no such entity, not listed, the entity went).</returns>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is none, or a factor is not finite or not above 0.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>world.transform_scale</c> is off (this build's transform has no scale of
+            an accepted shape or kiln.types is not running), or <c>world.tracked_writes</c> is off. Writes require a server
+            world, including a hosted world's server; a joined client cannot submit a server write.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread, or inside a world program's update.</exception>
+        </member>
+        <member name="P:Kiln.World.Available">
+            <summary>True when kiln.world is loaded on this server build.</summary>
+        </member>
+        <member name="P:Kiln.World.Status">
+            <summary>What works now (programs, a live server world, teleport, find).</summary>
+        </member>
+        <member name="M:Kiln.World.ComponentHash(System.String)">
+            <summary>FNV-1a-32 of <c>"keen::ecs::" + name</c> (the name as given when it already contains "::"): the
+            engine's component hash (types.json qualifiedHash). Works without the native service.</summary>
+        </member>
+        <member name="M:Kiln.World.Exists(Kiln.EntityId)">
+            <summary>True if the entity exists (has a world transform).</summary>
+        </member>
+        <member name="M:Kiln.World.Position(Kiln.EntityId)">
+            <summary>The entity's position in metres, or null when it does not exist or has no transform.</summary>
+        </member>
+        <member name="M:Kiln.World.TryGetPosition(Kiln.EntityId,Kiln.WorldPosition@)">
+            <summary>Reads the entity's position like <see cref="M:Kiln.World.Position(Kiln.EntityId)"/>: false (and <paramref name="position"/> is
+            <c>default</c>) when it does not exist or has no transform.</summary>
+        </member>
+        <member name="M:Kiln.World.Transform(Kiln.EntityId)">
+            <summary>The entity's CurrentTransform, or null.</summary>
+        </member>
+        <member name="M:Kiln.World.Has(Kiln.EntityId,System.String)">
+            <summary>True if the entity has the per-entity component <paramref name="component"/>.</summary>
+        </member>
+        <member name="M:Kiln.World.ComponentSize(Kiln.EntityId,System.String)">
+            <summary>Size in bytes of the entity's component, or 0 when it has none.</summary>
+        </member>
+        <member name="M:Kiln.World.TryRead``1(Kiln.EntityId,System.String,``0@)">
+            <summary>Copies the first <c>sizeof(T)</c> bytes of the entity's component into <paramref name="value"/>.
+            False when the entity has no such component or it is smaller than T. Layouts depend on the game build.</summary>
+        </member>
+        <member name="M:Kiln.World.TryWrite``1(Kiln.EntityId,System.String,System.Int32,``0)">
+            <summary>Copies <paramref name="value"/> into the entity's component at <paramref name="offset"/>, as a raw store:
+            the game is not told. False when the entity has no such component or it doesn't fit. It keeps working as before;
+            what replaces it depends on what the value is: see <see cref="M:Kiln.World.WriteRaw``1(Kiln.EntityId,System.String,System.Int32,``0)"/>.</summary>
+        </member>
+        <member name="M:Kiln.World.WriteRaw``1(Kiln.EntityId,System.String,System.Int32,``0)">
+            <summary>Copies <paramref name="value"/> into the entity's component at <paramref name="offset"/> at once, as a raw
+            store: the game's write tracking is not told, so the save skips the change on an entity it has already written
+            and players may never be sent it. Right only for a value the game reads in the coming step and neither saves nor
+            sends (an input such as <c>PlayerInput</c> or <c>ActorInput</c> set before the step); for everything else use
+            <see cref="M:Kiln.World.Write``1(Kiln.EntityId,``0)"/>, <see cref="M:Kiln.World.Update``1(Kiln.EntityId,Kiln.WorldChange{``0})"/>, <see cref="M:Kiln.World.WriteField(Kiln.EntityId,System.String,System.String,System.Object)"/> or <see cref="M:Kiln.World.WriteAt``1(Kiln.EntityId,System.String,System.Int32,``0)"/>. False when
+            the entity has no such component or the value doesn't fit. Layouts depend on the game build. Since 0.2.0-dev.27
+            (the same store as <c>TryWrite</c> before it).</summary>
+        </member>
+        <member name="M:Kiln.World.ReadBytes(Kiln.EntityId,System.String)">
+            <summary>A copy of the entity's component bytes, or null.</summary>
+        </member>
+        <member name="M:Kiln.World.Find(System.String)">
+            <summary>Every entity that has the per-entity component <paramref name="component"/> (one pass over the entity
+            map). Empty when the component type does not exist in this world.</summary>
+        </member>
+        <member name="M:Kiln.World.FindCore(Kiln.WorldNative.Table*,System.String,System.Boolean)">
+            <summary>World.Find's pass, shared with the entity sets: with <paramref name="sets"/> a find the native side
+            cannot do on this build throws <see cref="T:Kiln.KilnUnavailableException"/> for <c>world.find</c> (the sets' contract);
+            without it, the InvalidOperationException World.Find has always thrown.</summary>
+        </member>
+        <member name="P:Kiln.World.EntityCount">
+            <summary>Entities in the server world.</summary>
+        </member>
+        <member name="F:Kiln.World.TrackedWritesCapability">
+            <summary>The capability of tracked writes: <c>world.tracked_writes</c>.</summary>
+        </member>
+        <member name="P:Kiln.World.SupportsTrackedWrites">
+            <summary>True when tracked writes work in this process right now (<see cref="M:Kiln.Capabilities.Why(System.String)"/> of
+            <see cref="F:Kiln.World.TrackedWritesCapability"/> says why not). A component still has to be listed: <see cref="M:Kiln.World.WriteInfo(System.String)"/>.</summary>
+        </member>
+        <member name="M:Kiln.World.Write``1(Kiln.EntityId,``0)">
+            <summary>Sets component <typeparamref name="T"/> of <paramref name="entity"/> to <paramref name="value"/> through
+            the game's write tracking, so the game's save and its replication learn of the change as they do of the game's
+            own (where the game tracks that component type: see the result). The write happens in the next sim step, after the game's own programs of that
+            step; the task completes on the tick thread one step later, two when the game writes the type too.
+            The type must be listed under <c>"writes"</c> in the mod's kiln.mod.json when the server starts: Kiln.Sdk adds it
+            from this call at build time. An attribute (Health, Stamina, Fuel) takes its header from the game: use
+            <see cref="M:Kiln.World.Update``1(Kiln.EntityId,Kiln.WorldChange{``0})"/> to change its values. The write goes to the entity the id names at the call: its
+            generation (its SpawnTime) is compared right before the write, and a write for an entity without one (loaded
+            from the save, an item entity, maybe a player) is not kept waiting behind a full step (it answers
+            <see cref="F:Kiln.WorldWriteStatus.Dropped"/> then). Since 0.2.0-dev.27.</summary>
+            <returns>The answer; <see cref="P:Kiln.WorldWriteResult.Ok"/> false with the reason when the game did not take it
+            (no such entity, not listed, another layout on this build).</returns>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is none.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>world.tracked_writes</c> is off.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread, or inside a world program's update.</exception>
+        </member>
+        <member name="M:Kiln.World.Update``1(Kiln.EntityId,Kiln.WorldChange{``0})">
+            <summary>Changes component <typeparamref name="T"/> of <paramref name="entity"/>: <paramref name="change"/> gets
+            the value the entity holds after the game's own programs of the step and edits it in place; the result is written
+            through the game's write tracking (see <see cref="M:Kiln.World.Write``1(Kiln.EntityId,``0)"/>). The way to change part of a component, and the
+            only way to change an attribute's values. <paramref name="change"/> runs inside the game's step, on the tick
+            thread on a dedicated server and maybe on a game worker thread in a hosted game: it may touch only the value, no
+            Kiln or game API. When it throws, nothing is written (<see cref="F:Kiln.WorldWriteStatus.Faulted"/>). The type must be
+            listed under <c>"writes"</c>, as for <see cref="M:Kiln.World.Write``1(Kiln.EntityId,``0)"/>. Since 0.2.0-dev.27.</summary>
+            <exception cref="T:System.ArgumentNullException"><paramref name="change"/> is null.</exception>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is none.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>world.tracked_writes</c> is off.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread, or inside a world program's update.</exception>
+        </member>
+        <member name="M:Kiln.World.WriteField(Kiln.EntityId,System.String,System.String,System.Object)">
+            <summary>Sets one field of a component by its path in the game's own type (<c>"dataStorage[0]"</c>,
+            <c>"scale"</c>), checked against the game's reflected layout like <see cref="T:Kiln.ReflectedValue"/>'s setter, and
+            written through the game's write tracking (see <see cref="M:Kiln.World.Write``1(Kiln.EntityId,``0)"/>). Needs kiln.types. The component must be
+            listed under <c>"writes"</c> in the mod's kiln.mod.json by hand: the build cannot see a name in a string.
+            Since 0.2.0-dev.27.</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is none, the component type or the field is unknown,
+            the field is not a scalar, or the value does not fit it.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>world.tracked_writes</c> is off, or kiln.types is not running.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread, or inside a world program's update.</exception>
+        </member>
+        <member name="M:Kiln.World.WriteAt``1(Kiln.EntityId,System.String,System.Int32,``0)">
+            <summary>Stores <paramref name="value"/> at <paramref name="offset"/> of a component through the game's write
+            tracking (see <see cref="M:Kiln.World.Write``1(Kiln.EntityId,``0)"/>): the tracked form of a store by offset, for a field no generated type or
+            reflected path names. The layout is the caller's to know and differs between game builds. The component must be
+            listed under <c>"writes"</c> in the mod's kiln.mod.json by hand. Since 0.2.0-dev.27.</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is none, <paramref name="component"/> is empty, or
+            <paramref name="offset"/> is negative.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>world.tracked_writes</c> is off.</exception>
+            <exception cref="T:System.InvalidOperationException">Not on the tick thread, or inside a world program's update.</exception>
+        </member>
+        <member name="M:Kiln.World.WriteInfo(System.String)">
+            <summary>What kiln.world knows about writing component <paramref name="component"/> from the calling mod: whether
+            it is listed, which of the game's programs write it too, whether the save tracks it. Any thread.</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="component"/> is null or empty.</exception>
+        </member>
+        <member name="M:Kiln.World.WriteInfo``1">
+            <summary><see cref="M:Kiln.World.WriteInfo(System.String)"/> for a generated component type.</summary>
+        </member>
+        <member name="M:Kiln.WorldNative.LookAgain">
+            <summary>Forgets a remembered miss, so the next use looks for the table again (ServiceCaps.WhenFound: the refresh
+            found it after all).</summary>
+        </member>
+        <member name="P:Kiln.WorldNative.T">
+            <summary>The table, or null when kiln.world is unavailable on this build.</summary>
+        </member>
+        <member name="M:Kiln.WorldNative.Reset">
+            <summary>Tests and the test kit: ask for the table again (a first ask can come before a fake table is published).</summary>
+        </member>
+        <member name="T:Kiln.Nearby">
+            <summary>Entities near a point or another entity. Tick thread, as <see cref="T:Kiln.World"/>.</summary>
+        </member>
+        <member name="M:Kiln.Nearby.Entities(Kiln.EntityId,System.Double,System.String)">
+            <summary>Entities with the per-entity component <paramref name="component"/> within <paramref name="radius"/>
+            metres of <paramref name="center"/>, nearest first; <paramref name="center"/> itself is left out. Empty when
+            the center has no position. shroudlink: <c>World::entities_near(entity, radius, type)</c>.</summary>
+        </member>
+        <member name="M:Kiln.Nearby.Entities(Kiln.WorldPosition,System.Double,System.String)">
+            <summary>Entities with <paramref name="component"/> within <paramref name="radius"/> metres of a point,
+            nearest first.</summary>
+        </member>
+        <member name="M:Kiln.Nearby.Within(System.Collections.Generic.IEnumerable{Kiln.EntityId},Kiln.EntityId,System.Double)">
+            <summary>The entities of <paramref name="candidates"/> within <paramref name="radius"/> metres of
+            <paramref name="center"/>, nearest first (center left out). Inventories near a player, as shroudlink's
+            <c>World::inventories_near(player, 40.0)</c>: <c>Nearby.Within(Items.FindInventories(), player, 40)</c>.</summary>
+        </member>
+        <member name="M:Kiln.Nearby.Within(System.Collections.Generic.IEnumerable{Kiln.EntityId},Kiln.WorldPosition,System.Double)">
+            <summary>The entities of <paramref name="candidates"/> within <paramref name="radius"/> metres of a point,
+            nearest first.</summary>
+        </member>
+        <member name="T:Kiln.ProgramAccessLimits">
+            <summary>The engine's limits on one program's access lists, as kiln.world checks them when a program is registered.
+            They do not grow with Kiln's program quota.</summary>
+            <param name="Templates">Template lists (<c>tpl</c> and <c>tplOptional</c> together).</param>
+            <param name="ReadWrite">Read and write lists, with their optional ones, together.</param>
+            <param name="SingletonReads">Singletons read.</param>
+            <param name="SingletonWrites">Singletons written.</param>
+            <param name="OtherTemplates">Other-entity template lists.</param>
+            <param name="OtherAccessors">Other-entity reads and writes together.</param>
+            <param name="EventsInOut">Event inputs and outputs together.</param>
+            <param name="IteratorBytes">The largest iterator.</param>
+        </member>
+        <member name="M:Kiln.ProgramAccessLimits.#ctor(System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.UInt32,System.UInt32)">
+            <summary>The engine's limits on one program's access lists, as kiln.world checks them when a program is registered.
+            They do not grow with Kiln's program quota.</summary>
+            <param name="Templates">Template lists (<c>tpl</c> and <c>tplOptional</c> together).</param>
+            <param name="ReadWrite">Read and write lists, with their optional ones, together.</param>
+            <param name="SingletonReads">Singletons read.</param>
+            <param name="SingletonWrites">Singletons written.</param>
+            <param name="OtherTemplates">Other-entity template lists.</param>
+            <param name="OtherAccessors">Other-entity reads and writes together.</param>
+            <param name="EventsInOut">Event inputs and outputs together.</param>
+            <param name="IteratorBytes">The largest iterator.</param>
+        </member>
+        <member name="P:Kiln.ProgramAccessLimits.Templates">
+            <summary>Template lists (<c>tpl</c> and <c>tplOptional</c> together).</summary>
+        </member>
+        <member name="P:Kiln.ProgramAccessLimits.ReadWrite">
+            <summary>Read and write lists, with their optional ones, together.</summary>
+        </member>
+        <member name="P:Kiln.ProgramAccessLimits.SingletonReads">
+            <summary>Singletons read.</summary>
+        </member>
+        <member name="P:Kiln.ProgramAccessLimits.SingletonWrites">
+            <summary>Singletons written.</summary>
+        </member>
+        <member name="P:Kiln.ProgramAccessLimits.OtherTemplates">
+            <summary>Other-entity template lists.</summary>
+        </member>
+        <member name="P:Kiln.ProgramAccessLimits.OtherAccessors">
+            <summary>Other-entity reads and writes together.</summary>
+        </member>
+        <member name="P:Kiln.ProgramAccessLimits.EventsInOut">
+            <summary>Event inputs and outputs together.</summary>
+        </member>
+        <member name="P:Kiln.ProgramAccessLimits.IteratorBytes">
+            <summary>The largest iterator.</summary>
+        </member>
+        <member name="T:Kiln.ProgramBudgetResult">
+            <summary>The answer of <see cref="M:Kiln.World.GetProgramBudget(Kiln.CapacityWorldKind)"/>: two budgets for the same world, read together.</summary>
+            <param name="Ok">True when both budgets are ready for a live world.</param>
+            <param name="Reason">Null when <paramref name="Ok"/>; else the readiness name (<c>NoWorld</c>, <c>NotReady</c>,
+            <c>AccountingMismatch</c>).</param>
+            <param name="World">The world the answer is for while it lives (also when it is not ready yet); null when there is no
+            world of that kind. A receipt for this process only: never save or send it.</param>
+            <param name="KilnSlots">Kiln's own quota, for the process: 64 programs for Kiln's services, compat loaders and mods
+            together. <see cref="P:Kiln.CapacityInfo.KilnUsed"/> the programs that run or wait for a world, <see cref="P:Kiln.CapacityInfo.Reserved"/>
+            the slots of programs that cannot run (refused, faulted, a declaration no loaded mod bound): a slot is never freed in
+            a process. Its counts are 0 whenever <paramref name="Ok"/> is false.</param>
+            <param name="EngineSlots">The world's own program table (896 entries): <see cref="P:Kiln.CapacityInfo.GameUsed"/> the game's
+            programs, <see cref="P:Kiln.CapacityInfo.KilnUsed"/> those Kiln registered there, <see cref="P:Kiln.CapacityInfo.Reserved"/> another
+            loader's direct registrations. Its counts are 0 whenever <paramref name="Ok"/> is false.</param>
+            <param name="PerFileMax">Declarations a mod's <c>kiln.programs.json</c> may hold (32).</param>
+            <param name="AccessLimits">Each program's access limits (always filled).</param>
+        </member>
+        <member name="M:Kiln.ProgramBudgetResult.#ctor(System.Boolean,System.String,System.Nullable{Kiln.CapacityWorldToken},Kiln.CapacityInfo,Kiln.CapacityInfo,System.UInt32,Kiln.ProgramAccessLimits)">
+            <summary>The answer of <see cref="M:Kiln.World.GetProgramBudget(Kiln.CapacityWorldKind)"/>: two budgets for the same world, read together.</summary>
+            <param name="Ok">True when both budgets are ready for a live world.</param>
+            <param name="Reason">Null when <paramref name="Ok"/>; else the readiness name (<c>NoWorld</c>, <c>NotReady</c>,
+            <c>AccountingMismatch</c>).</param>
+            <param name="World">The world the answer is for while it lives (also when it is not ready yet); null when there is no
+            world of that kind. A receipt for this process only: never save or send it.</param>
+            <param name="KilnSlots">Kiln's own quota, for the process: 64 programs for Kiln's services, compat loaders and mods
+            together. <see cref="P:Kiln.CapacityInfo.KilnUsed"/> the programs that run or wait for a world, <see cref="P:Kiln.CapacityInfo.Reserved"/>
+            the slots of programs that cannot run (refused, faulted, a declaration no loaded mod bound): a slot is never freed in
+            a process. Its counts are 0 whenever <paramref name="Ok"/> is false.</param>
+            <param name="EngineSlots">The world's own program table (896 entries): <see cref="P:Kiln.CapacityInfo.GameUsed"/> the game's
+            programs, <see cref="P:Kiln.CapacityInfo.KilnUsed"/> those Kiln registered there, <see cref="P:Kiln.CapacityInfo.Reserved"/> another
+            loader's direct registrations. Its counts are 0 whenever <paramref name="Ok"/> is false.</param>
+            <param name="PerFileMax">Declarations a mod's <c>kiln.programs.json</c> may hold (32).</param>
+            <param name="AccessLimits">Each program's access limits (always filled).</param>
+        </member>
+        <member name="P:Kiln.ProgramBudgetResult.Ok">
+            <summary>True when both budgets are ready for a live world.</summary>
+        </member>
+        <member name="P:Kiln.ProgramBudgetResult.Reason">
+            <summary>Null when <paramref name="Ok"/>; else the readiness name (<c>NoWorld</c>, <c>NotReady</c>,
+            <c>AccountingMismatch</c>).</summary>
+        </member>
+        <member name="P:Kiln.ProgramBudgetResult.World">
+            <summary>The world the answer is for while it lives (also when it is not ready yet); null when there is no
+            world of that kind. A receipt for this process only: never save or send it.</summary>
+        </member>
+        <member name="P:Kiln.ProgramBudgetResult.KilnSlots">
+            <summary>Kiln's own quota, for the process: 64 programs for Kiln's services, compat loaders and mods
+            together. <see cref="P:Kiln.CapacityInfo.KilnUsed"/> the programs that run or wait for a world, <see cref="P:Kiln.CapacityInfo.Reserved"/>
+            the slots of programs that cannot run (refused, faulted, a declaration no loaded mod bound): a slot is never freed in
+            a process. Its counts are 0 whenever <paramref name="Ok"/> is false.</summary>
+        </member>
+        <member name="P:Kiln.ProgramBudgetResult.EngineSlots">
+            <summary>The world's own program table (896 entries): <see cref="P:Kiln.CapacityInfo.GameUsed"/> the game's
+            programs, <see cref="P:Kiln.CapacityInfo.KilnUsed"/> those Kiln registered there, <see cref="P:Kiln.CapacityInfo.Reserved"/> another
+            loader's direct registrations. Its counts are 0 whenever <paramref name="Ok"/> is false.</summary>
+        </member>
+        <member name="P:Kiln.ProgramBudgetResult.PerFileMax">
+            <summary>Declarations a mod's <c>kiln.programs.json</c> may hold (32).</summary>
+        </member>
+        <member name="P:Kiln.ProgramBudgetResult.AccessLimits">
+            <summary>Each program's access limits (always filled).</summary>
+        </member>
+        <member name="M:Kiln.ProgramBudgetNative.Reset">
+            <summary>Tests: ask for the table again.</summary>
+        </member>
+        <member name="M:Kiln.ProgramBudgetNative.ToResult(Kiln.ProgramBudgetNative.Reply@)">
+            <summary>The managed result of a structurally valid reply. Ok needs both budgets ready and the world named; a
+            reply that breaks that is a mismatch, never room.</summary>
+        </member>
+        <member name="T:Kiln.ProgramBudgetWatch">
+            <summary>The program budget's <see cref="T:Kiln.CapacityChangedEvent"/> (<c>Quota</c> <c>world.program_budget</c>, the
+            each world's engine slots and Kiln's slots): measured separately every 25 steps while something listens.</summary>
+        </member>
+        <member name="T:Kiln.TeleportOptions">
+            <summary>Options for <see cref="T:Kiln.Teleport"/>.</summary>
+        </member>
+        <member name="F:Kiln.TeleportOptions.Default">
+            <summary>The defaults: no ground search, the orientation is kept, no replication checkpoint.</summary>
+        </member>
+        <member name="P:Kiln.TeleportOptions.FindGround">
+            <summary>The game's ground search: the nearest walkable spot within about 10 m (up or down) of the target.
+            When none is found the entity lands exactly on the target (<see cref="F:Kiln.TeleportFlags.RawTarget"/>).</summary>
+        </member>
+        <member name="P:Kiln.TeleportOptions.YawDegrees">
+            <summary>Face this heading (degrees about +Y) on arrival; null keeps the current orientation.</summary>
+        </member>
+        <member name="P:Kiln.TeleportOptions.Checkpoint">
+            <summary>Players: also set a replication checkpoint, as the game's fast travel does (for long moves).</summary>
+        </member>
+        <member name="T:Kiln.TeleportStatus">
+            <summary>How a teleport ended.</summary>
+        </member>
+        <member name="F:Kiln.TeleportStatus.Failed">
+            <summary>Not moved: refused when checked, or given up (see <see cref="P:Kiln.TeleportResult.Reason"/>).</summary>
+        </member>
+        <member name="F:Kiln.TeleportStatus.Moved">
+            <summary>Moved: <see cref="P:Kiln.TeleportResult.Position"/> is where the entity is now.</summary>
+        </member>
+        <member name="T:Kiln.TeleportFlags">
+            <summary>What was different about how a teleport ended; combine with the bitwise or.</summary>
+        </member>
+        <member name="F:Kiln.TeleportFlags.None">
+            <summary>Nothing out of the ordinary.</summary>
+        </member>
+        <member name="F:Kiln.TeleportFlags.OffTarget">
+            <summary>Ended more than 1 m from the target (25 m when aiming at a spawn point).</summary>
+        </member>
+        <member name="F:Kiln.TeleportFlags.RawTarget">
+            <summary>FindGround found no walkable spot: the entity stands exactly at the target.</summary>
+        </member>
+        <member name="F:Kiln.TeleportFlags.TimedOut">
+            <summary>Failed after 10 s without a move; the stuck Teleport component was removed.</summary>
+        </member>
+        <member name="T:Kiln.TeleportResult">
+            <summary>Outcome of one teleport.</summary>
+            <param name="Status">Whether the entity was moved.</param>
+            <param name="Entity">The entity that was asked to move.</param>
+            <param name="Position">Where the entity is now (when <see cref="F:Kiln.TeleportStatus.Failed"/>: its last known position,
+            or 0).</param>
+            <param name="Target">The position that was asked for.</param>
+            <param name="Distance">Metres between <paramref name="Position"/> and <paramref name="Target"/>.</param>
+            <param name="Flags">What was different about how it ended.</param>
+            <param name="Steps">Simulation steps from the request to this result.</param>
+            <param name="Reason">When <see cref="F:Kiln.TeleportStatus.Failed"/>: why, in words; otherwise "".</param>
+        </member>
+        <member name="M:Kiln.TeleportResult.#ctor(Kiln.TeleportStatus,Kiln.EntityId,Kiln.WorldPosition,Kiln.WorldPosition,System.Double,Kiln.TeleportFlags,System.Int32,System.String)">
+            <summary>Outcome of one teleport.</summary>
+            <param name="Status">Whether the entity was moved.</param>
+            <param name="Entity">The entity that was asked to move.</param>
+            <param name="Position">Where the entity is now (when <see cref="F:Kiln.TeleportStatus.Failed"/>: its last known position,
+            or 0).</param>
+            <param name="Target">The position that was asked for.</param>
+            <param name="Distance">Metres between <paramref name="Position"/> and <paramref name="Target"/>.</param>
+            <param name="Flags">What was different about how it ended.</param>
+            <param name="Steps">Simulation steps from the request to this result.</param>
+            <param name="Reason">When <see cref="F:Kiln.TeleportStatus.Failed"/>: why, in words; otherwise "".</param>
+        </member>
+        <member name="P:Kiln.TeleportResult.Status">
+            <summary>Whether the entity was moved.</summary>
+        </member>
+        <member name="P:Kiln.TeleportResult.Entity">
+            <summary>The entity that was asked to move.</summary>
+        </member>
+        <member name="P:Kiln.TeleportResult.Position">
+            <summary>Where the entity is now (when <see cref="F:Kiln.TeleportStatus.Failed"/>: its last known position,
+            or 0).</summary>
+        </member>
+        <member name="P:Kiln.TeleportResult.Target">
+            <summary>The position that was asked for.</summary>
+        </member>
+        <member name="P:Kiln.TeleportResult.Distance">
+            <summary>Metres between <paramref name="Position"/> and <paramref name="Target"/>.</summary>
+        </member>
+        <member name="P:Kiln.TeleportResult.Flags">
+            <summary>What was different about how it ended.</summary>
+        </member>
+        <member name="P:Kiln.TeleportResult.Steps">
+            <summary>Simulation steps from the request to this result.</summary>
+        </member>
+        <member name="P:Kiln.TeleportResult.Reason">
+            <summary>When <see cref="F:Kiln.TeleportStatus.Failed"/>: why, in words; otherwise "".</summary>
+        </member>
+        <member name="P:Kiln.TeleportResult.Moved">
+            <summary>True when the entity was moved (<see cref="P:Kiln.TeleportResult.Status"/> is <see cref="F:Kiln.TeleportStatus.Moved"/>).</summary>
+        </member>
+        <member name="P:Kiln.TeleportResult.Ok">
+            <summary>The entity was moved: <see cref="P:Kiln.TeleportResult.Moved"/> (the contract's name for it).</summary>
+        </member>
+        <member name="M:Kiln.TeleportResult.ToString">
+            <summary>A one-line description: where the entity was moved to and how close it got, or why it was not
+            moved.</summary>
+        </member>
+        <member name="T:Kiln.Teleport">
+            <summary>
+            Moves entities the way the game's own fast travel does (the engine's Teleport component): players, villagers,
+            animals and creatures. The move happens 2-3 server steps after the call (longer while FindGround waits for the
+            destination to load); the task completes on the tick thread.
+            </summary>
+            <remarks>Refused (a Failed result, no exception): props/chests/altars (no TeleportCount), dead entities, an entity
+            with a teleport already in flight. Enemies moved far from every player are removed by the game shortly after.</remarks>
+        </member>
+        <member name="P:Kiln.Teleport.Available">
+            <summary>True when teleport works on this build and the server world is running.</summary>
+        </member>
+        <member name="M:Kiln.Teleport.To(Kiln.EntityId,Kiln.WorldPosition,Kiln.TeleportOptions)">
+            <summary>Teleports <paramref name="entity"/> to <paramref name="target"/> (metres).</summary>
+        </member>
+        <member name="M:Kiln.Teleport.ToSpawnPoint(Kiln.EntityId,Kiln.EntityId,Kiln.TeleportOptions)">
+            <summary>Teleports <paramref name="entity"/> onto a landing pad of a spawn point (an entity with
+            PlayerSpawnPoint: flame altar, spire), as when respawning there.</summary>
+        </member>
+        <member name="M:Kiln.Teleport.ToEntity(Kiln.EntityId,Kiln.EntityId,System.Double,Kiln.TeleportOptions)">
+            <summary>Teleports <paramref name="entity"/> next to <paramref name="target"/> (e.g. a player to another player):
+            <paramref name="offset"/> metres beside it along +X, with the ground search on unless options say otherwise.</summary>
+        </member>
+        <member name="T:Kiln.Scale3">
+            <summary>The three scale factors of a transform (<c>keen::float3</c>): X, Y, Z, 12 bytes, sequential. JSON:
+            <c>schema/scale3.schema.json</c> (<c>{"x":1.25,"y":0.75,"z":1.5}</c>).</summary>
+            <param name="X">The factor along the entity's X axis.</param>
+            <param name="Y">Along Y (up).</param>
+            <param name="Z">Along Z.</param>
+        </member>
+        <member name="M:Kiln.Scale3.#ctor(System.Single,System.Single,System.Single)">
+            <summary>The three scale factors of a transform (<c>keen::float3</c>): X, Y, Z, 12 bytes, sequential. JSON:
+            <c>schema/scale3.schema.json</c> (<c>{"x":1.25,"y":0.75,"z":1.5}</c>).</summary>
+            <param name="X">The factor along the entity's X axis.</param>
+            <param name="Y">Along Y (up).</param>
+            <param name="Z">Along Z.</param>
+        </member>
+        <member name="P:Kiln.Scale3.X">
+            <summary>The factor along the entity's X axis.</summary>
+        </member>
+        <member name="P:Kiln.Scale3.Y">
+            <summary>Along Y (up).</summary>
+        </member>
+        <member name="P:Kiln.Scale3.Z">
+            <summary>Along Z.</summary>
+        </member>
+        <member name="P:Kiln.Scale3.One">
+            <summary>1, 1, 1: the size the game gave.</summary>
+        </member>
+        <member name="M:Kiln.Scale3.Uniform(System.Single)">
+            <summary>The same factor on every axis.</summary>
+        </member>
+        <member name="P:Kiln.Scale3.IsValid">
+            <summary>Every factor is finite and above zero (what <see cref="M:Kiln.World.SetTransformScale(Kiln.EntityId,Kiln.Scale3)"/> takes).</summary>
+        </member>
+        <member name="M:Kiln.Scale3.ToString">
+            <summary><c>(1.25, 0.75, 1.5)</c>, invariant culture.</summary>
+        </member>
+        <member name="T:Kiln.EntityScaleResult">
+            <summary>The answer to <see cref="M:Kiln.World.SetTransformScale(Kiln.EntityId,Kiln.Scale3)"/>: the tracked write's, with the scale before and after
+            decoded. <see cref="P:Kiln.EntityScaleResult.Ok"/> false with a <see cref="P:Kiln.EntityScaleResult.Reason"/> when the game did not take it. Since 0.2.0-dev.28.</summary>
+            <param name="Entity">The entity.</param>
+            <param name="Before">The scale the entity had right before the write, in the step the write ran; null when nothing
+            was read (refused before it ran).</param>
+            <param name="Requested">The scale asked for.</param>
+            <param name="Now">The scale right after the write; null when nothing was read.</param>
+            <param name="Kept">For a component the game writes too: whether the scale was still there one step later (as
+            <see cref="P:Kiln.WorldWriteResult.Kept"/>); null when not checked. It is the tracked readback, not a promise that the save
+            or a player's game keeps it.</param>
+            <param name="WorldWriteStatus">What became of the tracked write.</param>
+            <param name="Reason">Why it did not happen; null when <see cref="P:Kiln.EntityScaleResult.Ok"/>.</param>
+            <param name="SaveTracked">Whether the game's write tracking records CurrentTransform for the save (the write's own
+            answer, <see cref="P:Kiln.WorldWriteResult.SaveTracked"/>); null when this build does not tell.</param>
+            <param name="ReplicationTracked">Whether it records it for replication (<see cref="P:Kiln.WorldWriteResult.ReplicationTracked"/>);
+            null when this build does not tell. What a player sees is proven only in a real game.</param>
+        </member>
+        <member name="M:Kiln.EntityScaleResult.#ctor(Kiln.EntityId,System.Nullable{Kiln.Scale3},Kiln.Scale3,System.Nullable{Kiln.Scale3},System.Nullable{System.Boolean},Kiln.WorldWriteStatus,System.String,System.Nullable{System.Boolean},System.Nullable{System.Boolean})">
+            <summary>The answer to <see cref="M:Kiln.World.SetTransformScale(Kiln.EntityId,Kiln.Scale3)"/>: the tracked write's, with the scale before and after
+            decoded. <see cref="P:Kiln.EntityScaleResult.Ok"/> false with a <see cref="P:Kiln.EntityScaleResult.Reason"/> when the game did not take it. Since 0.2.0-dev.28.</summary>
+            <param name="Entity">The entity.</param>
+            <param name="Before">The scale the entity had right before the write, in the step the write ran; null when nothing
+            was read (refused before it ran).</param>
+            <param name="Requested">The scale asked for.</param>
+            <param name="Now">The scale right after the write; null when nothing was read.</param>
+            <param name="Kept">For a component the game writes too: whether the scale was still there one step later (as
+            <see cref="P:Kiln.WorldWriteResult.Kept"/>); null when not checked. It is the tracked readback, not a promise that the save
+            or a player's game keeps it.</param>
+            <param name="WorldWriteStatus">What became of the tracked write.</param>
+            <param name="Reason">Why it did not happen; null when <see cref="P:Kiln.EntityScaleResult.Ok"/>.</param>
+            <param name="SaveTracked">Whether the game's write tracking records CurrentTransform for the save (the write's own
+            answer, <see cref="P:Kiln.WorldWriteResult.SaveTracked"/>); null when this build does not tell.</param>
+            <param name="ReplicationTracked">Whether it records it for replication (<see cref="P:Kiln.WorldWriteResult.ReplicationTracked"/>);
+            null when this build does not tell. What a player sees is proven only in a real game.</param>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.Entity">
+            <summary>The entity.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.Before">
+            <summary>The scale the entity had right before the write, in the step the write ran; null when nothing
+            was read (refused before it ran).</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.Requested">
+            <summary>The scale asked for.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.Now">
+            <summary>The scale right after the write; null when nothing was read.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.Kept">
+            <summary>For a component the game writes too: whether the scale was still there one step later (as
+            <see cref="P:Kiln.WorldWriteResult.Kept"/>); null when not checked. It is the tracked readback, not a promise that the save
+            or a player's game keeps it.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.WorldWriteStatus">
+            <summary>What became of the tracked write.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.Reason">
+            <summary>Why it did not happen; null when <see cref="P:Kiln.EntityScaleResult.Ok"/>.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.SaveTracked">
+            <summary>Whether the game's write tracking records CurrentTransform for the save (the write's own
+            answer, <see cref="P:Kiln.WorldWriteResult.SaveTracked"/>); null when this build does not tell.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.ReplicationTracked">
+            <summary>Whether it records it for replication (<see cref="P:Kiln.WorldWriteResult.ReplicationTracked"/>);
+            null when this build does not tell. What a player sees is proven only in a real game.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.Ok">
+            <summary>True when the entity's transform holds the scale now: written, or it held it already.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.Changed">
+            <summary>True when the scale changed (<see cref="F:Kiln.WorldWriteStatus.Written"/> and another value than before).</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleResult.Persisted">
+            <summary>Whether Kiln recorded this scale for replay after a save and restart. The tested placed prop's game save
+            omits transform scale; other entity families' serializers are not established by that test. Kiln keeps it beside
+            the save (kiln.saves' entity attachments) and sets it again, in the
+            setting mod's name, after a unique positional match and equal optional SpawnTime values (loaded entities have none).
+            When both are absent, use rechecks positional uniqueness; this is positional identity, not proof. Ambiguity stays
+            waiting until explicit reapplication or ordinary missed-session expiry; use World.GetWaitingTransformScales to
+            inspect it and SetTransformScale to explicitly choose the entity. True: kept (or the game's own scale, which the game brings
+            back itself); false: this session only (an entity the save does not keep, such as most enemies, or kiln.saves is
+            off); null when nothing was set (<see cref="P:Kiln.EntityScaleResult.Ok"/> false). Matching uses template and position, not a durable
+            game entity identity. Unloading the mod does not restore an already written scale in the running world;
+            restore <see cref="P:Kiln.EntityScaleResult.Before"/> explicitly before unloading. Since 0.2.0-dev.28.</summary>
+        </member>
+        <member name="T:Kiln.EntityScaleChangedEvent">
+            <summary>An entity's transform scale changed through <see cref="M:Kiln.World.SetTransformScale(Kiln.EntityId,Kiln.Scale3)"/>: posted for a write that
+            was committed and changed the vector (none for <see cref="F:Kiln.WorldWriteStatus.Unchanged"/> or a refusal), at the start of
+            the step after its answer, after that write's <see cref="T:Kiln.ComponentWrittenEvent"/>. Only built while the event has
+            subscribers. Not cancelable. Since 0.2.0-dev.28.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleChangedEvent.Entity">
+            <summary>The entity.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleChangedEvent.Before">
+            <summary>The scale before.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleChangedEvent.Now">
+            <summary>The scale now.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleChangedEvent.ModId">
+            <summary>The id of the mod that set it; null for Kiln's own tools.</summary>
+        </member>
+        <member name="P:Kiln.EntityScaleChangedEvent.Result">
+            <summary>The whole answer.</summary>
+        </member>
+        <member name="M:Kiln.EntityScaleChangedEvent.Involves(Kiln.EntityId)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Kiln.EntityScaleChangedEvent.ToString">
+            <summary>The change in one line, for a log.</summary>
+        </member>
+        <member name="T:Kiln.WaitingTransformScale">
+            <summary>A kept transform scale currently waiting for positional identity. Loaded entities have no SpawnTime;
+            unique template/position matching is a heuristic, not proof of an incarnation. Ambiguity remains waiting until
+            explicit reapplication or the normal three missed-session expiry.</summary>
+            <param name="Mod">The mod that last set the scale.</param>
+            <param name="Template">The recorded entity template, if known.</param>
+            <param name="Position">The recorded place used for matching.</param>
+            <param name="Scale">The scale kept for replay.</param>
+            <param name="Reason">Why this record is waiting.</param>
+        </member>
+        <member name="M:Kiln.WaitingTransformScale.#ctor(System.String,System.Nullable{System.Guid},Kiln.WorldPosition,Kiln.Scale3,System.String)">
+            <summary>A kept transform scale currently waiting for positional identity. Loaded entities have no SpawnTime;
+            unique template/position matching is a heuristic, not proof of an incarnation. Ambiguity remains waiting until
+            explicit reapplication or the normal three missed-session expiry.</summary>
+            <param name="Mod">The mod that last set the scale.</param>
+            <param name="Template">The recorded entity template, if known.</param>
+            <param name="Position">The recorded place used for matching.</param>
+            <param name="Scale">The scale kept for replay.</param>
+            <param name="Reason">Why this record is waiting.</param>
+        </member>
+        <member name="P:Kiln.WaitingTransformScale.Mod">
+            <summary>The mod that last set the scale.</summary>
+        </member>
+        <member name="P:Kiln.WaitingTransformScale.Template">
+            <summary>The recorded entity template, if known.</summary>
+        </member>
+        <member name="P:Kiln.WaitingTransformScale.Position">
+            <summary>The recorded place used for matching.</summary>
+        </member>
+        <member name="P:Kiln.WaitingTransformScale.Scale">
+            <summary>The scale kept for replay.</summary>
+        </member>
+        <member name="P:Kiln.WaitingTransformScale.Reason">
+            <summary>Why this record is waiting.</summary>
+        </member>
+        <member name="T:Kiln.TransformScale">
+            <summary>Where CurrentTransform keeps its scale on this build, the row, and the answer.</summary>
+        </member>
+        <member name="T:Kiln.TransformScale.Layout">
+            <summary>The scale's place: its offset in CurrentTransform and which accepted shape it has.</summary>
+        </member>
+        <member name="M:Kiln.TransformScale.Layout.#ctor(System.Int32,System.String)">
+            <summary>The scale's place: its offset in CurrentTransform and which accepted shape it has.</summary>
+        </member>
+        <member name="T:Kiln.TransformScale.Node">
+            <summary>A reflected type as the resolver sees it (a pure description, so every branch is tested without a game).</summary>
+        </member>
+        <member name="M:Kiln.TransformScale.Node.#ctor(System.String,Kiln.GameTypeKind,System.Int32,System.Collections.Generic.IReadOnlyList{System.ValueTuple{System.String,System.Int32,Kiln.TransformScale.Node}},Kiln.TransformScale.Node,System.Int32)">
+            <summary>A reflected type as the resolver sees it (a pure description, so every branch is tested without a game).</summary>
+        </member>
+        <member name="P:Kiln.TransformScale.CurrentLayout">
+            <summary>The layout found for this build; null while the row is off or not decided.</summary>
+        </member>
+        <member name="M:Kiln.TransformScale.Require">
+            <summary>The layout, or the exception the call throws: the row is off.</summary>
+        </member>
+        <member name="M:Kiln.TransformScale.Resolve(Kiln.TransformScale.Node)">
+            <summary>Where CurrentTransform keeps a scale of an accepted shape: <c>transform</c> (a struct), then <c>scale</c>:
+            three contiguous float32 (a struct of three float32 fields at 0, 4, 8, or a static array of three float32), 12
+            bytes, typedefs followed, 4-aligned, inside the component. Anything else: null and the shape that was found.</summary>
+        </member>
+        <member name="M:Kiln.TransformScale.NodeOf(Kiln.GameType,System.Int32)">
+            <summary>A reflected type as a <see cref="T:Kiln.TransformScale.Node"/> (every field, base classes first), bounded.</summary>
+        </member>
+        <member name="M:Kiln.TransformScale.Finish(Kiln.EntityId,Kiln.Scale3,System.Threading.Tasks.Task{Kiln.WorldWriteResult},System.String)">
+            <summary>The tracked write's answer as the scale's: the 12 bytes before and after decoded, the event posted for a
+            committed change.</summary>
+        </member>
+        <member name="T:Kiln.TransformScaleKeeper">
+            <summary>Keeps scales beside the save. Automatic replay requires one candidate in the saved radius and an unchanged
+            optional SpawnTime since attachment (including absent == absent). Loaded entities have none: use checks positional
+            uniqueness again, which is positional identity, not proof. Ambiguity stays waiting until explicit SetTransformScale
+            or normal missed-session expiry; destroyed/replaced records are dropped. Other scopes keep their default policy.</summary>
+        </member>
+        <member name="T:Kiln.TransformScaleKeeper.Saved">
+            <summary>One entity's kept scale: the mod that set it, the scale, and the game's own scale before Kiln's first write.</summary>
+        </member>
+        <member name="M:Kiln.TransformScaleKeeper.Saved.#ctor(System.String,Kiln.Scale3,Kiln.Scale3)">
+            <summary>One entity's kept scale: the mod that set it, the scale, and the game's own scale before Kiln's first write.</summary>
+        </member>
+        <member name="M:Kiln.TransformScaleKeeper.Start">
+            <summary>Kiln.World's start (first service tick): watches for the moment kiln.saves is needed. Kiln.Saves is
+            started only when a scale could be set at all (the row is on and a loaded mod lists CurrentTransform), so a server
+            that never scales anything does not get a sidecar for it.</summary>
+        </member>
+        <member name="M:Kiln.TransformScaleKeeper.Record(Kiln.EntityId,System.Nullable{Kiln.Scale3},Kiln.Scale3,System.String)">
+            <summary>After a committed <see cref="M:Kiln.World.SetTransformScale(Kiln.EntityId,Kiln.Scale3)"/> (tick thread, the mod's context): records the scale
+            for the next start, or forgets it when it is the game's own. True when replay was recorded or the original scale restored,
+            without guaranteeing future identity or size; false when it is for this session only (Kiln's own tools, an entity the save
+            does not keep, kiln.saves off).</summary>
+        </member>
+        <member name="P:Kiln.TransformScaleKeeper.Counts">
+            <summary>Tests: kept scales waiting to be set again, and scales written this session.</summary>
+        </member>
+        <member name="M:Kiln.TransformScaleKeeper.WaitingScales(System.String,System.Boolean)">
+            <summary>Waiting identity diagnostics, including unresolved records with no live entity. Not a write result.</summary>
+        </member>
+        <member name="T:Kiln.EntityTransform">
+            <summary>An entity's world transform: position in metres, rotation, scale.</summary>
+            <param name="Position">Where the entity is, in metres.</param>
+            <param name="Rotation">Its orientation.</param>
+            <param name="Scale">Its scale on each axis.</param>
+        </member>
+        <member name="M:Kiln.EntityTransform.#ctor(Kiln.WorldPosition,System.Numerics.Quaternion,System.Numerics.Vector3)">
+            <summary>An entity's world transform: position in metres, rotation, scale.</summary>
+            <param name="Position">Where the entity is, in metres.</param>
+            <param name="Rotation">Its orientation.</param>
+            <param name="Scale">Its scale on each axis.</param>
+        </member>
+        <member name="P:Kiln.EntityTransform.Position">
+            <summary>Where the entity is, in metres.</summary>
+        </member>
+        <member name="P:Kiln.EntityTransform.Rotation">
+            <summary>Its orientation.</summary>
+        </member>
+        <member name="P:Kiln.EntityTransform.Scale">
+            <summary>Its scale on each axis.</summary>
+        </member>
+        <member name="P:Kiln.EntityTransform.YawDegrees">
+            <summary>Heading about +Y (up) in degrees, 0..360.</summary>
+        </member>
+        <member name="T:Kiln.WorldStatus">
+            <summary>What kiln.world can do on this server build right now.</summary>
+            <param name="Programs">True when registering programs works on this build.</param>
+            <param name="WorldLive">True when a server world exists and its programs ran in the last step.</param>
+            <param name="Teleport">True when <see cref="T:Kiln.Teleport"/> works on this build.</param>
+            <param name="Find">True when entity search and <see cref="P:Kiln.World.EntityCount"/> work on this build.</param>
+            <param name="KilnPrograms">How many programs are registered through kiln.world (its own included).</param>
+            <param name="EnginePrograms">How many programs are in the server world's table.</param>
+            <param name="EngineMax">The table's capacity.</param>
+            <param name="TeleportsPending">How many teleports are still waiting for their result.</param>
+            <param name="WorldSteps">How many server-world steps kiln.world's own program ran in.</param>
+        </member>
+        <member name="M:Kiln.WorldStatus.#ctor(System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Int32,System.Int32,System.Int32,System.Int32,System.UInt64)">
+            <summary>What kiln.world can do on this server build right now.</summary>
+            <param name="Programs">True when registering programs works on this build.</param>
+            <param name="WorldLive">True when a server world exists and its programs ran in the last step.</param>
+            <param name="Teleport">True when <see cref="T:Kiln.Teleport"/> works on this build.</param>
+            <param name="Find">True when entity search and <see cref="P:Kiln.World.EntityCount"/> work on this build.</param>
+            <param name="KilnPrograms">How many programs are registered through kiln.world (its own included).</param>
+            <param name="EnginePrograms">How many programs are in the server world's table.</param>
+            <param name="EngineMax">The table's capacity.</param>
+            <param name="TeleportsPending">How many teleports are still waiting for their result.</param>
+            <param name="WorldSteps">How many server-world steps kiln.world's own program ran in.</param>
+        </member>
+        <member name="P:Kiln.WorldStatus.Programs">
+            <summary>True when registering programs works on this build.</summary>
+        </member>
+        <member name="P:Kiln.WorldStatus.WorldLive">
+            <summary>True when a server world exists and its programs ran in the last step.</summary>
+        </member>
+        <member name="P:Kiln.WorldStatus.Teleport">
+            <summary>True when <see cref="T:Kiln.Teleport"/> works on this build.</summary>
+        </member>
+        <member name="P:Kiln.WorldStatus.Find">
+            <summary>True when entity search and <see cref="P:Kiln.World.EntityCount"/> work on this build.</summary>
+        </member>
+        <member name="P:Kiln.WorldStatus.KilnPrograms">
+            <summary>How many programs are registered through kiln.world (its own included).</summary>
+        </member>
+        <member name="P:Kiln.WorldStatus.EnginePrograms">
+            <summary>How many programs are in the server world's table.</summary>
+        </member>
+        <member name="P:Kiln.WorldStatus.EngineMax">
+            <summary>The table's capacity.</summary>
+        </member>
+        <member name="P:Kiln.WorldStatus.TeleportsPending">
+            <summary>How many teleports are still waiting for their result.</summary>
+        </member>
+        <member name="P:Kiln.WorldStatus.WorldSteps">
+            <summary>How many server-world steps kiln.world's own program ran in.</summary>
+        </member>
+        <member name="M:Kiln.WorldCapabilities.Is(System.String)">
+            <summary>The row's state; the first call reports it and starts following the session.</summary>
+        </member>
+        <member name="M:Kiln.WorldCapabilities.Reset">
+            <summary>Tests and the test kit: report again from the table that is there now.</summary>
+        </member>
+        <member name="M:Kiln.WorldCapabilities.Decide(System.UInt32,System.Boolean,System.Boolean,Kiln.WriteStatusNative,System.String)">
+            <summary>What <c>world.tracked_writes</c> becomes from what kiln.world has. Pure, so every branch is tested
+            without the native table.</summary>
+        </member>
+        <member name="T:Kiln.ReadMode">
+            <summary>How a <see cref="T:Kiln.WorldConcurrent"/> read copies component bytes.</summary>
+        </member>
+        <member name="F:Kiln.ReadMode.Stable">
+            <summary>The default: a verified copy at any time. Kiln copies the bytes twice between identity checks and refuses
+            a value that changed during the read (<see cref="F:Kiln.ReadStatus.Unreadable"/>). Its limit: a game writer descheduled
+            half way through storing a value leaves a half-written value that stays put, and no read without an engine lock
+            can tell it from a whole one.</summary>
+        </member>
+        <member name="F:Kiln.ReadMode.FrameQuiet">
+            <summary>The copy runs only while no server frame runs (the server world only). A frame that ran during the read
+            gives <see cref="F:Kiln.ReadStatus.Busy"/> (retry after <c>await ctx.NextGateWindow()</c>); a client or prediction world
+            gives <see cref="F:Kiln.ReadStatus.Unsupported"/>, never a stable copy instead. On the server tick (a tick handler or a
+            task's tick hop) the frame is running, so a server-world read is always <see cref="F:Kiln.ReadStatus.Busy"/> there.</summary>
+        </member>
+        <member name="T:Kiln.ReadStatus">
+            <summary>The outcome of a <see cref="T:Kiln.WorldConcurrent"/> read. 0 to 6 are kiln.world's own statuses.</summary>
+        </member>
+        <member name="F:Kiln.ReadStatus.Ok">
+            <summary>A complete, verified result.</summary>
+        </member>
+        <member name="F:Kiln.ReadStatus.Absent">
+            <summary>No such entity, or the entity has no such component (or names no template).</summary>
+        </member>
+        <member name="F:Kiln.ReadStatus.Stale">
+            <summary>The ref's id names another entity now (same id, new generation), or its world session, its component
+            layout or the mod's load changed since it was opened. Open the entity again.</summary>
+        </member>
+        <member name="F:Kiln.ReadStatus.Unreadable">
+            <summary>The copy faulted, or the value changed while it was read. Nothing was returned; try again.</summary>
+        </member>
+        <member name="F:Kiln.ReadStatus.Unavailable">
+            <summary>The reads do not work here: no exact engine profile for this game build, an older Kiln, or no such world
+            right now (<see cref="P:Kiln.WorldConcurrent.IsAvailable"/>, <see cref="M:Kiln.WorldConcurrent.IsPresent(Kiln.WorldKind)"/>).</summary>
+        </member>
+        <member name="F:Kiln.ReadStatus.Busy">
+            <summary><see cref="F:Kiln.ReadMode.FrameQuiet"/> only: a server frame ran during the read; nothing was copied. Retry after
+            <c>await ctx.NextGateWindow()</c>.</summary>
+        </member>
+        <member name="F:Kiln.ReadStatus.Unsupported">
+            <summary><see cref="F:Kiln.ReadMode.FrameQuiet"/> only: the world is a client or prediction world, which has no
+            frame-quiet window.</summary>
+        </member>
+        <member name="F:Kiln.ReadStatus.Changed">
+            <summary>A query's membership changed while it ran; nothing was copied. Try again.</summary>
+        </member>
+        <member name="F:Kiln.ReadStatus.TooSmall">
+            <summary>The caller's buffer is too small: <c>Required</c> says how big it must be, and nothing was copied.</summary>
+        </member>
+        <member name="F:Kiln.ReadStatus.SizeMismatch">
+            <summary><see cref="M:Kiln.WorldConcurrent.Read``1(Kiln.ConcurrentEntity,System.String,Kiln.ReadMode)"/> or <see cref="M:Kiln.ConcurrentSnapshot.TryGet``1(System.Int32,``0@)"/>: the component is
+            smaller than <c>T</c> (another layout on this game build).</summary>
+        </member>
+        <member name="T:Kiln.ConcurrentEntity">
+            <summary>An entity as <see cref="M:Kiln.WorldConcurrent.Open(Kiln.EntityId,Kiln.WorldKind)"/> found it: its id, generation, world and session. A value, not
+            a handle: nothing is pinned, every read checks it again, and a read of an entity that is gone or replaced says
+            <see cref="F:Kiln.ReadStatus.Stale"/> or <see cref="F:Kiln.ReadStatus.Absent"/>. Refs opened before the mod reloads are stale after
+            it.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentEntity.Id">
+            <summary>The entity's id.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentEntity.World">
+            <summary>The world it belongs to.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentEntity.Generation">
+            <summary>The id's generation when it was opened.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentEntity.Session">
+            <summary>The world's session when it was opened (a new world, a new session).</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentEntity.IsNone">
+            <summary>True for <c>default</c>: no entity.</summary>
+        </member>
+        <member name="M:Kiln.ConcurrentEntity.Equals(Kiln.ConcurrentEntity)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Kiln.ConcurrentEntity.Equals(System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Kiln.ConcurrentEntity.GetHashCode">
+            <inheritdoc/>
+        </member>
+        <member name="M:Kiln.ConcurrentEntity.op_Equality(Kiln.ConcurrentEntity,Kiln.ConcurrentEntity)">
+            <summary>Same entity, generation, world, session, layout and load.</summary>
+        </member>
+        <member name="M:Kiln.ConcurrentEntity.op_Inequality(Kiln.ConcurrentEntity,Kiln.ConcurrentEntity)">
+            <summary>Not the same ref.</summary>
+        </member>
+        <member name="M:Kiln.ConcurrentEntity.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.ConcurrentRead`1">
+            <summary>A value read by <see cref="T:Kiln.WorldConcurrent"/>, with its status. <see cref="P:Kiln.ConcurrentRead`1.Value"/> is <c>default</c> unless
+            <see cref="P:Kiln.ConcurrentRead`1.Status"/> is <see cref="F:Kiln.ReadStatus.Ok"/>.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentRead`1.Status">
+            <summary>What happened.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentRead`1.Value">
+            <summary>The value when <see cref="P:Kiln.ConcurrentRead`1.Status"/> is <see cref="F:Kiln.ReadStatus.Ok"/>, else <c>default</c>.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentRead`1.IsOk">
+            <summary><see cref="P:Kiln.ConcurrentRead`1.Status"/> is <see cref="F:Kiln.ReadStatus.Ok"/>.</summary>
+        </member>
+        <member name="M:Kiln.ConcurrentRead`1.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.ConcurrentCopy">
+            <summary>The outcome of <see cref="M:Kiln.WorldConcurrent.ReadBytes(Kiln.ConcurrentEntity,System.String,System.Span{System.Byte},Kiln.ReadMode)"/>.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentCopy.Status">
+            <summary>What happened.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentCopy.Written">
+            <summary>Bytes copied into the buffer: the whole component on <see cref="F:Kiln.ReadStatus.Ok"/>, else 0.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentCopy.Required">
+            <summary>The component's size, when it is known (<see cref="F:Kiln.ReadStatus.Ok"/> and <see cref="F:Kiln.ReadStatus.TooSmall"/>);
+            else 0.</summary>
+        </member>
+        <member name="T:Kiln.ConcurrentQueryResult">
+            <summary>The outcome of <see cref="M:Kiln.WorldConcurrent.Query(Kiln.EntityQuery@,System.Span{Kiln.ConcurrentEntity})"/>.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentQueryResult.Status">
+            <summary>What happened.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentQueryResult.Count">
+            <summary>Refs written to the start of the buffer (<see cref="F:Kiln.ReadStatus.Ok"/>), else 0.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentQueryResult.Required">
+            <summary>The number of matches (<see cref="F:Kiln.ReadStatus.Ok"/> and <see cref="F:Kiln.ReadStatus.TooSmall"/>); else 0.</summary>
+        </member>
+        <member name="T:Kiln.EntityQuery">
+            <summary>A query for <see cref="M:Kiln.WorldConcurrent.Query(Kiln.EntityQuery@,System.Span{Kiln.ConcurrentEntity})"/>: the entities of one world that have every listed component,
+            optionally within <see cref="P:Kiln.EntityQuery.Radius"/> metres of <see cref="P:Kiln.EntityQuery.Center"/>.</summary>
+        </member>
+        <member name="M:Kiln.EntityQuery.#ctor(Kiln.WorldKind,System.String[])">
+            <summary>The entities of <paramref name="world"/> that have all of <paramref name="components"/> (the engine's
+            short names, as <see cref="M:Kiln.World.ComponentHash(System.String)"/> takes them).</summary>
+            <exception cref="T:System.ArgumentException">No component, or an empty name.</exception>
+        </member>
+        <member name="P:Kiln.EntityQuery.World">
+            <summary>The world queried.</summary>
+        </member>
+        <member name="P:Kiln.EntityQuery.Components">
+            <summary>The components every match has.</summary>
+        </member>
+        <member name="P:Kiln.EntityQuery.Center">
+            <summary>With a value, only entities with a position within <see cref="P:Kiln.EntityQuery.Radius"/> of it match (an entity with no
+            position never does).</summary>
+        </member>
+        <member name="P:Kiln.EntityQuery.Radius">
+            <summary>Metres, finite and above 0, when <see cref="P:Kiln.EntityQuery.Center"/> is set.</summary>
+        </member>
+        <member name="P:Kiln.EntityQuery.Mode">
+            <summary><see cref="F:Kiln.ReadMode.FrameQuiet"/> runs the query's walks only while no server frame runs.</summary>
+        </member>
+        <member name="T:Kiln.ComponentSet">
+            <summary>The components one <see cref="M:Kiln.WorldConcurrent.ReadMany(Kiln.ConcurrentEntity,Kiln.ComponentSet,Kiln.ReadMode)"/> reads, in order. Make it once and keep it.</summary>
+        </member>
+        <member name="M:Kiln.ComponentSet.#ctor(System.String[])">
+            <summary>The components, by the engine's short names.</summary>
+            <exception cref="T:System.ArgumentException">No component, or an empty name.</exception>
+        </member>
+        <member name="P:Kiln.ComponentSet.Count">
+            <summary>How many components.</summary>
+        </member>
+        <member name="P:Kiln.ComponentSet.Item(System.Int32)">
+            <summary>The name at <paramref name="index"/>.</summary>
+        </member>
+        <member name="T:Kiln.ConcurrentSnapshot">
+            <summary>Several components of one entity, from <see cref="M:Kiln.WorldConcurrent.ReadMany(Kiln.ConcurrentEntity,Kiln.ComponentSet,Kiln.ReadMode)"/>. Each component is verified on
+            its own; the set is not one atomic read across components.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentSnapshot.Status">
+            <summary>The call's outcome: <see cref="F:Kiln.ReadStatus.Ok"/> when the entity was read (each component then has its own
+            status, <see cref="F:Kiln.ReadStatus.Absent"/> for one it does not have); otherwise every component has this status.</summary>
+        </member>
+        <member name="P:Kiln.ConcurrentSnapshot.Count">
+            <summary>How many components were asked for.</summary>
+        </member>
+        <member name="M:Kiln.ConcurrentSnapshot.StatusOf(System.Int32)">
+            <summary>The status of the component at <paramref name="index"/> of the set.</summary>
+        </member>
+        <member name="M:Kiln.ConcurrentSnapshot.Bytes(System.Int32)">
+            <summary>The component's bytes when its status is <see cref="F:Kiln.ReadStatus.Ok"/>, else empty.</summary>
+        </member>
+        <member name="M:Kiln.ConcurrentSnapshot.TryGet``1(System.Int32,``0@)">
+            <summary>The first <c>sizeof(T)</c> bytes of the component at <paramref name="index"/>; false when its status is not
+            <see cref="F:Kiln.ReadStatus.Ok"/> or it is smaller than <c>T</c>.</summary>
+        </member>
+        <member name="T:Kiln.WorldConcurrent">
+            <summary>
+            Entity and component reads from Kiln tasks (kiln.world's verified copies). Every read copies the bytes and checks
+            the entity again around the copy, so it returns a complete value or says why not (<see cref="T:Kiln.ReadStatus"/>); an
+            ordinary miss never throws. Since 0.2.0-dev.30.7, mod API 0.2.16 (no longer experimental).
+            </summary>
+            <remarks>
+            <para><b>Where.</b> Inside a Kiln task (its work on a worker, or after <c>await ctx.ToTick()</c>) and on the tick.
+            Anywhere else (a <c>new Thread</c>, <c>Task.Run</c>, code after <c>ConfigureAwait(false)</c>) a call throws
+            <see cref="T:System.InvalidOperationException"/>: Kiln reads for a task it can attribute to a mod, and that code left it.</para>
+            <para><b>When.</b> On the game builds Kiln has an exact engine profile for (<see cref="P:Kiln.WorldConcurrent.IsAvailable"/>); everywhere else
+            every read is <see cref="F:Kiln.ReadStatus.Unavailable"/>. <see cref="M:Kiln.WorldConcurrent.OrOnTick``1(Kiln.KilnTaskContext,System.Func{``0},System.Func{``0})"/> keeps the tick path one line.</para>
+            <para><b>Which world.</b> A dedicated server has the server world; a client has its client world, and the server world
+            too while it hosts. The prediction world is never readable.</para>
+            </remarks>
+        </member>
+        <member name="F:Kiln.WorldConcurrent.Capability">
+            <summary>The capability row kiln.world reports for these reads; its text says why they are off.</summary>
+        </member>
+        <member name="P:Kiln.WorldConcurrent.IsAvailable">
+            <summary>True when the reads work on this game build: kiln.world has them and Kiln has an exact engine profile
+            that checks out against the running game. Any thread.</summary>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.IsPresent(Kiln.WorldKind)">
+            <summary>True when a world of <paramref name="world"/> exists right now. Any thread.</summary>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.Open(Kiln.EntityId,Kiln.WorldKind)">
+            <summary>The entity <paramref name="id"/> of <paramref name="world"/> as a ref for the other reads.
+            <see cref="F:Kiln.ReadStatus.Absent"/> when there is no such entity.</summary>
+            <exception cref="T:System.InvalidOperationException">Not inside a Kiln task or on the tick.</exception>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.Validate(Kiln.ConcurrentEntity)">
+            <summary>Checks <paramref name="entity"/> again: <see cref="F:Kiln.ReadStatus.Ok"/> while it is the same entity in the same
+            world, session, layout and mod load.</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is <c>default</c>.</exception>
+            <exception cref="T:System.InvalidOperationException">Not inside a Kiln task or on the tick.</exception>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.Read``1(Kiln.ConcurrentEntity,System.String,Kiln.ReadMode)">
+            <summary>The first <c>sizeof(T)</c> bytes of the entity's <paramref name="component"/> (the whole component is
+            copied and verified). <see cref="F:Kiln.ReadStatus.SizeMismatch"/> when the component is smaller than <c>T</c>.</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is <c>default</c>, or no component name.</exception>
+            <exception cref="T:System.InvalidOperationException">Not inside a Kiln task or on the tick.</exception>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.ReadBytes(Kiln.ConcurrentEntity,System.String,System.Span{System.Byte},Kiln.ReadMode)">
+            <summary>The whole <paramref name="component"/> into <paramref name="into"/>. A buffer that is too small gives
+            <see cref="F:Kiln.ReadStatus.TooSmall"/> with the size in <see cref="P:Kiln.ConcurrentCopy.Required"/>, and copies nothing.</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is <c>default</c>, or no component name.</exception>
+            <exception cref="T:System.InvalidOperationException">Not inside a Kiln task or on the tick.</exception>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.ReadMany(Kiln.ConcurrentEntity,Kiln.ComponentSet,Kiln.ReadMode)">
+            <summary>Several components of one entity in one call (one frame-quiet window for all of them with
+            <see cref="F:Kiln.ReadMode.FrameQuiet"/>).</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is <c>default</c>.</exception>
+            <exception cref="T:System.InvalidOperationException">Not inside a Kiln task or on the tick.</exception>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.Query(Kiln.EntityQuery@,System.Span{Kiln.ConcurrentEntity})">
+            <summary>The entities that match <paramref name="query"/>, as refs in ascending id, into <paramref name="into"/>.
+            Complete or nothing: a buffer that is too small gives <see cref="F:Kiln.ReadStatus.TooSmall"/> with the match count in
+            <see cref="P:Kiln.ConcurrentQueryResult.Required"/>, and a membership change during the walk gives
+            <see cref="F:Kiln.ReadStatus.Changed"/>.</summary>
+            <exception cref="T:System.ArgumentException">A <c>default</c> query, or a <see cref="P:Kiln.EntityQuery.Center"/> that is not finite
+            or has no finite radius above 0.</exception>
+            <exception cref="T:System.InvalidOperationException">Not inside a Kiln task or on the tick.</exception>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.Template(Kiln.ConcurrentEntity)">
+            <summary>The template the entity was spawned from. <see cref="F:Kiln.ReadStatus.Absent"/> when it names none.</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is <c>default</c>.</exception>
+            <exception cref="T:System.InvalidOperationException">Not inside a Kiln task or on the tick.</exception>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.OrOnTick``1(Kiln.KilnTaskContext,System.Func{``0},System.Func{``0})">
+            <summary>The fallback in one line: when the reads work here (<see cref="P:Kiln.WorldConcurrent.IsAvailable"/>) <paramref name="offTick"/>
+            runs at once, in the task; otherwise <paramref name="onTick"/> runs through
+            <see cref="M:Kiln.KilnTaskContext.OnTick``1(System.Func{``0})"/>, on the task's tick world (<see cref="P:Kiln.KilnTaskContext.TickWorld"/>:
+            the server tick for a task started in server code, the client world's step for one started on the game's main
+            thread). Either way the result (or the exception) comes back through the Task.
+            <c>var n = await WorldConcurrent.OrOnTick(ctx, () =&gt; CountFromTask(), () =&gt; CountOnTick());</c></summary>
+            <exception cref="T:System.ArgumentNullException">An argument is null.</exception>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.Reset">
+            <summary>Tests: look for the table and its capability again.</summary>
+        </member>
+        <member name="F:Kiln.WorldConcurrent.WriteCapability">
+            <summary>The capability row kiln.world reports for the writes; its text says why they are off.</summary>
+        </member>
+        <member name="P:Kiln.WorldConcurrent.CanWrite">
+            <summary>True when the writes work on this game build: kiln.world has them and says so. Any thread.</summary>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.WritePolicy(System.String,Kiln.WorldKind)">
+            <summary>Whether a task may write <paramref name="component"/> of <paramref name="world"/>, and why not. Any
+            thread; the answer holds for the world's session (the tracking bits are read again at every write).</summary>
+            <exception cref="T:System.ArgumentException">No component name.</exception>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.TryCompareExchange``1(Kiln.ConcurrentEntity,System.String,``0@,``0@)">
+            <summary>Compares the entity's whole <paramref name="component"/> with <paramref name="expected"/> and, only when they
+            are equal, writes <paramref name="desired"/>, under the engine's write gate, between server frames. <c>T</c> must be
+            the whole component (<c>sizeof(T)</c> its registered size: else <see cref="F:Kiln.ExchangeStatus.NotWritable"/> with
+            <see cref="F:Kiln.WriteReason.Size"/>). Every byte of <c>T</c> is compared and written, padding too, so give it a field for
+            every byte (or use <see cref="M:Kiln.WorldConcurrent.TryCompareExchangeBytes(Kiln.ConcurrentEntity,System.String,System.ReadOnlySpan{System.Byte},System.ReadOnlySpan{System.Byte},System.ReadOnlySpan{System.Byte},System.Span{System.Byte})"/>). Never waits: a gate that is taken answers <see cref="F:Kiln.ExchangeStatus.Busy"/>.
+            <c>var r = WorldConcurrent.TryCompareExchange(e, "Foo", old, old with { X = 1 });</c></summary>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is <c>default</c>, or no component name.</exception>
+            <exception cref="T:System.InvalidOperationException">Not inside a Kiln task or on the tick.</exception>
+        </member>
+        <member name="M:Kiln.WorldConcurrent.TryCompareExchangeBytes(Kiln.ConcurrentEntity,System.String,System.ReadOnlySpan{System.Byte},System.ReadOnlySpan{System.Byte},System.ReadOnlySpan{System.Byte},System.Span{System.Byte})">
+            <summary>The same with bytes: <paramref name="desired"/> merged under <paramref name="mask"/> (a nonzero mask byte
+            takes the byte from <paramref name="desired"/>; an empty mask takes every byte). <paramref name="current"/>, when
+            given, gets the bytes the write saw (<see cref="F:Kiln.ExchangeFlags.Confirmed"/>). All buffers are the whole component.</summary>
+            <exception cref="T:System.ArgumentException"><paramref name="entity"/> is <c>default</c>, no component name, an empty value, or
+            buffers of different lengths.</exception>
+            <exception cref="T:System.InvalidOperationException">Not inside a Kiln task or on the tick.</exception>
+        </member>
+        <member name="T:Kiln.ExchangeStatus">
+            <summary>The outcome of a <see cref="T:Kiln.WorldConcurrent"/> compare-exchange, and the status of a
+            <see cref="T:Kiln.ComponentWritePolicy"/>. The values are kiln.world's own statuses.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeStatus.Ok">
+            <summary>Written and read back (<see cref="F:Kiln.ExchangeFlags.Written"/>), or nothing to change
+            (<see cref="F:Kiln.ExchangeFlags.NoOp"/>). For a policy: writable.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeStatus.Absent">
+            <summary>The entity is gone, or has no such component.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeStatus.Stale">
+            <summary>The ref's id names another entity now, its world session, component layout or the mod's load changed, or
+            the ref is another mod's. Nothing was written; open the entity again.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeStatus.Unreadable">
+            <summary>A read faulted before any write, or a write that did not read back was undone and the undo proven
+            (<see cref="F:Kiln.ExchangeFlags.RolledBack"/>): the bytes are as they were. Try again.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeStatus.Unavailable">
+            <summary>The writes do not work here: no exact engine profile or write gate on this game build, an older Kiln, not
+            the server world, no server world, or it is stopping. Use the tick (<c>World.Write</c>).</summary>
+        </member>
+        <member name="F:Kiln.ExchangeStatus.Busy">
+            <summary>The engine's gate is taken (a server frame runs, or another writer holds it), the mod already met a busy
+            gate in this server step, the call came from the server tick, or the event queue is full. Nothing was written.
+            Retry after <c>await ctx.NextGateWindow()</c>.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeStatus.Conflict">
+            <summary>The component's bytes are not the expected ones; <c>Current</c> holds them. Nothing was written. Retry from
+            the new value.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeStatus.NotWritable">
+            <summary>A task may not write this component (<see cref="T:Kiln.WriteReason"/> says why: tracked, not plain bytes, the
+            wrong size ...). Write it on the tick.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeStatus.Uncertain">
+            <summary>A write was attempted and neither its readback nor an undo could prove the bytes; or an earlier one to this
+            target was (<see cref="F:Kiln.ExchangeFlags.TargetLatched"/>). The target answers this for the rest of the world's session.
+            Do not retry.</summary>
+        </member>
+        <member name="T:Kiln.ExchangeFlags">
+            <summary>What else a compare-exchange reports (kiln.world's KILN_MUTATION_* flags).</summary>
+        </member>
+        <member name="F:Kiln.ExchangeFlags.None">
+            <summary>Nothing.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeFlags.Written">
+            <summary>The bytes were written and read back.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeFlags.NoOp">
+            <summary>The new value equals the current one: nothing was written, no event.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeFlags.Confirmed">
+            <summary><c>Current</c> holds the component's bytes as the write saw them (the written ones on
+            <see cref="F:Kiln.ExchangeStatus.Ok"/>, the current ones on <see cref="F:Kiln.ExchangeStatus.Conflict"/>).</summary>
+        </member>
+        <member name="F:Kiln.ExchangeFlags.RolledBack">
+            <summary>A write that did not read back was undone and the undo read back.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeFlags.TargetLatched">
+            <summary>The target is latched uncertain for the world's session.</summary>
+        </member>
+        <member name="F:Kiln.ExchangeFlags.EventQueued">
+            <summary>A <see cref="T:Kiln.ComponentExchangedEvent"/> follows on the tick.</summary>
+        </member>
+        <member name="T:Kiln.WriteReason">
+            <summary>The first rule that decided a compare-exchange or a policy (kiln.world's KILN_ECS_WRITE_WHY_* codes).</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.None">
+            <summary>Nothing refused.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.NotServerWorld">
+            <summary>Only the server world is written from tasks.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.NoProfile">
+            <summary>No exact engine profile for this build, its write gate is off, or kiln.types (the policy's reflection) is
+            not here.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.NoWorld">
+            <summary>No server world runs now.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.Unregistered">
+            <summary>No component is registered under the name.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.Tracked">
+            <summary>The game tracks changes to this component (for the save or replication): write it on the tick.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.TrackingUnknown">
+            <summary>The component's tracking bits could not be read.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.NotPlain">
+            <summary>The component's type holds more than plain values (arrays, strings, references ...), or Kiln cannot
+            describe it.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.Size">
+            <summary>The value's size is not the component's.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.OverBudget">
+            <summary>The component is larger than the engine's write budget.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.InFrame">
+            <summary>Called on the server tick: the frame holds the gate there.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.Gate">
+            <summary>The engine's gate refused or stopped validating.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.EventsFull">
+            <summary>The event queue is full for now.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.TargetLatched">
+            <summary>An earlier write to this target was uncertain in this session.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.OwnerRetired">
+            <summary>The mod is unloading or unloaded.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.Ref">
+            <summary>The ref no longer names the entity.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.Compare">
+            <summary>The current bytes are not the expected ones.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.Fault">
+            <summary>A guarded read or write faulted.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.Readback">
+            <summary>The bytes read back were not the bytes written.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.NotOwnersRef">
+            <summary>The ref was opened by another mod.</summary>
+        </member>
+        <member name="F:Kiln.WriteReason.RetireRace">
+            <summary>A mod unloaded during the write; nothing was written. Try again.</summary>
+        </member>
+        <member name="T:Kiln.ExchangeResult`1">
+            <summary>The outcome of <see cref="M:Kiln.WorldConcurrent.TryCompareExchange``1(Kiln.ConcurrentEntity,System.String,``0@,``0@)"/>.</summary>
+        </member>
+        <member name="P:Kiln.ExchangeResult`1.Status">
+            <summary>What happened.</summary>
+        </member>
+        <member name="P:Kiln.ExchangeResult`1.Flags">
+            <summary>The details.</summary>
+        </member>
+        <member name="P:Kiln.ExchangeResult`1.Reason">
+            <summary>Why, when it was refused.</summary>
+        </member>
+        <member name="P:Kiln.ExchangeResult`1.Current">
+            <summary>The value the write saw (<see cref="F:Kiln.ExchangeFlags.Confirmed"/>): the written one on
+            <see cref="F:Kiln.ExchangeStatus.Ok"/>, the current one on <see cref="F:Kiln.ExchangeStatus.Conflict"/>; else <c>default</c>.</summary>
+        </member>
+        <member name="P:Kiln.ExchangeResult`1.HoldTime">
+            <summary>How long Kiln held the engine's Scene word exclusively, from taking it to releasing it, before the rest
+            of the gate's release such as the thread's priority restore (zero when it never took it).</summary>
+        </member>
+        <member name="P:Kiln.ExchangeResult`1.IsOk">
+            <summary><see cref="P:Kiln.ExchangeResult`1.Status"/> is <see cref="F:Kiln.ExchangeStatus.Ok"/>.</summary>
+        </member>
+        <member name="P:Kiln.ExchangeResult`1.Written">
+            <summary>The bytes were written (not a no-op).</summary>
+        </member>
+        <member name="M:Kiln.ExchangeResult`1.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.ExchangeBytesResult">
+            <summary>The outcome of <see cref="M:Kiln.WorldConcurrent.TryCompareExchangeBytes(Kiln.ConcurrentEntity,System.String,System.ReadOnlySpan{System.Byte},System.ReadOnlySpan{System.Byte},System.ReadOnlySpan{System.Byte},System.Span{System.Byte})"/>.</summary>
+        </member>
+        <member name="P:Kiln.ExchangeBytesResult.Status">
+            <summary>What happened.</summary>
+        </member>
+        <member name="P:Kiln.ExchangeBytesResult.Flags">
+            <summary>The details (<see cref="F:Kiln.ExchangeFlags.Confirmed"/>: the caller's <c>current</c> buffer was filled).</summary>
+        </member>
+        <member name="P:Kiln.ExchangeBytesResult.Reason">
+            <summary>Why, when it was refused.</summary>
+        </member>
+        <member name="P:Kiln.ExchangeBytesResult.HoldTime">
+            <summary>How long Kiln held the engine's Scene word exclusively, from taking it to releasing it, before the rest
+            of the gate's release such as the thread's priority restore (zero when it never took it).</summary>
+        </member>
+        <member name="P:Kiln.ExchangeBytesResult.IsOk">
+            <summary><see cref="P:Kiln.ExchangeBytesResult.Status"/> is <see cref="F:Kiln.ExchangeStatus.Ok"/>.</summary>
+        </member>
+        <member name="P:Kiln.ExchangeBytesResult.Written">
+            <summary>The bytes were written (not a no-op).</summary>
+        </member>
+        <member name="M:Kiln.ExchangeBytesResult.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.ComponentWritePolicy">
+            <summary>Whether a task may write a component, and why not (<see cref="M:Kiln.WorldConcurrent.WritePolicy(System.String,Kiln.WorldKind)"/>).</summary>
+        </member>
+        <member name="P:Kiln.ComponentWritePolicy.Component">
+            <summary>The component asked about.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWritePolicy.Status">
+            <summary><see cref="F:Kiln.ExchangeStatus.Ok"/> (writable), <see cref="F:Kiln.ExchangeStatus.NotWritable"/>,
+            <see cref="F:Kiln.ExchangeStatus.Unavailable"/> or <see cref="F:Kiln.ExchangeStatus.Unreadable"/> (ask again).</summary>
+        </member>
+        <member name="P:Kiln.ComponentWritePolicy.Reason">
+            <summary>The first rule that refused it (<see cref="F:Kiln.WriteReason.None"/> when writable).</summary>
+        </member>
+        <member name="P:Kiln.ComponentWritePolicy.IsWritable">
+            <summary>A task may write it with <see cref="M:Kiln.WorldConcurrent.TryCompareExchange``1(Kiln.ConcurrentEntity,System.String,``0@,``0@)"/>.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWritePolicy.Size">
+            <summary>The component's registered size: the only size a value may have (0 when unknown).</summary>
+        </member>
+        <member name="P:Kiln.ComponentWritePolicy.Budget">
+            <summary>The engine's per-component write budget in bytes (0 without a gate).</summary>
+        </member>
+        <member name="P:Kiln.ComponentWritePolicy.TrackingKnown">
+            <summary>The engine's change-tracking bits were read.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWritePolicy.IsTracked">
+            <summary>The engine tracks changes to it (either category).</summary>
+        </member>
+        <member name="P:Kiln.ComponentWritePolicy.IsPlain">
+            <summary>Its type holds plain values only.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWritePolicy.Text">
+            <summary>The same in words ("" when writable).</summary>
+        </member>
+        <member name="M:Kiln.ComponentWritePolicy.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.ComponentExchangedEvent">
+            <summary>A task changed a component by compare-exchange (<see cref="M:Kiln.WorldConcurrent.TryCompareExchange``1(Kiln.ConcurrentEntity,System.String,``0@,``0@)"/>, or a
+            native service's). Posted on the server tick after the write's gate was released, once per committed write, in the
+            order of the writes. The bytes are not in the event: read the component if you need them.</summary>
+        </member>
+        <member name="M:Kiln.ComponentExchangedEvent.#ctor(Kiln.EntityId,System.UInt32,System.UInt32,System.UInt64,System.UInt64,System.String)">
+            <summary>Makes the event (Kiln posts it; a mod or a test may make one to test its handler).</summary>
+        </member>
+        <member name="P:Kiln.ComponentExchangedEvent.Entity">
+            <summary>The entity whose component was written.</summary>
+        </member>
+        <member name="P:Kiln.ComponentExchangedEvent.Generation">
+            <summary>Its generation at the write.</summary>
+        </member>
+        <member name="P:Kiln.ComponentExchangedEvent.ComponentHash">
+            <summary>The component's hash (compare with <see cref="M:Kiln.World.ComponentHash(System.String)"/>).</summary>
+        </member>
+        <member name="P:Kiln.ComponentExchangedEvent.World">
+            <summary>The world: always <see cref="F:Kiln.WorldKind.Server"/>.</summary>
+        </member>
+        <member name="P:Kiln.ComponentExchangedEvent.Session">
+            <summary>The server world's session.</summary>
+        </member>
+        <member name="P:Kiln.ComponentExchangedEvent.Step">
+            <summary>The server step the write was made after.</summary>
+        </member>
+        <member name="P:Kiln.ComponentExchangedEvent.Mod">
+            <summary>The id of the mod that wrote it, or null when it was not a mod (a native service).</summary>
+        </member>
+        <member name="M:Kiln.ComponentExchangedEvent.Is(System.String)">
+            <summary>The component is <paramref name="component"/> (a short or qualified name).</summary>
+        </member>
+        <member name="M:Kiln.ComponentExchangedEvent.Involves(Kiln.EntityId)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.WorldExchanges">
+            <summary>kiln.world's committed-write events as <see cref="T:Kiln.ComponentExchangedEvent"/>: one native subscription per
+            process, made when the event type is first used; the native callback (the server tick, kiln.world's Pre) only queues
+            a copy, and a service tick posts the events.</summary>
+        </member>
+        <member name="F:Kiln.WorldExchanges.MaxQueued">
+            <summary>Events waiting for the service tick at most: kiln.world's queue holds 4,096 a step, so this is 16 full
+            steps without a service tick. Beyond it an event is dropped and counted (the next service tick logs how many), so
+            a service tick that stopped can't make the queue grow without end.</summary>
+        </member>
+        <member name="M:Kiln.WorldExchanges.Deliver(Kiln.EcsWriteEventNative)">
+            <summary>Tests: what the native callback does with one event.</summary>
+        </member>
+        <member name="P:Kiln.WorldExchanges.Queued">
+            <summary>Tests: the events waiting for the service tick.</summary>
+        </member>
+        <member name="F:Kiln.WorldRows.Service">
+            <summary>kiln.world's table is here (the core's row).</summary>
+        </member>
+        <member name="F:Kiln.WorldRows.Features">
+            <summary>The sigdb features kiln.world serves.</summary>
+        </member>
+        <member name="T:Kiln.WorldStartup">
+            <summary>Started by Kiln (ServiceTick.AutoStart) at its first service tick (0.2.0-dev.28): <c>world.tracked_writes</c>,
+            <c>world.transform_scale</c> and kiln.world's sigdb features have their rows before a mod first uses Kiln.World, so
+            <c>Capabilities.Is</c> answers from the start (as World's static constructor does at the first use otherwise).</summary>
+        </member>
+        <member name="T:Kiln.WorldWriteStatus">
+            <summary>What became of a tracked write (<see cref="P:Kiln.WorldWriteResult.Status"/>).</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteStatus.Written">
+            <summary>Written through the game's tracked path: marked for the save and for replication.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteStatus.Unchanged">
+            <summary>The component already held the value: nothing was written or marked.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteStatus.NoComponent">
+            <summary>The entity does not exist or has no such component.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteStatus.OutOfRange">
+            <summary>The bytes do not fit the entity's component (its size differs on this game build).</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteStatus.NotDeclared">
+            <summary>The component is not in the write list for this mod: no <c>"writes"</c> entry in its kiln.mod.json when
+            the server started, an unknown component name, or the list was full. The reason says what to add.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteStatus.Refused">
+            <summary>The write was turned down: an attribute's header would have changed.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteStatus.Faulted">
+            <summary>The change callback threw, or the game's write faulted. The component is as it was.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteStatus.Dropped">
+            <summary>It never ran: no server world, or the write program is off.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteStatus.LayoutMismatch">
+            <summary>The generated type's layout is not the running game build's: nothing was sent to the game.</summary>
+        </member>
+        <member name="T:Kiln.WorldWriteState">
+            <summary>Whether a component type can be written right now (<see cref="P:Kiln.WorldWriteInfo.State"/>).</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteState.Ready">
+            <summary>Yes.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteState.Pending">
+            <summary>Listed, and the write program waits for a server world.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteState.NotDeclared">
+            <summary>No loaded mod listed it under <c>"writes"</c> when the server started.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteState.NotListed">
+            <summary>Another mod listed it; the asking mod did not.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteState.UnknownComponent">
+            <summary>Listed, but this game build has no component type of that name.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteState.OverLimit">
+            <summary>Listed after the write program's 91 component types were taken.</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteState.Off">
+            <summary>Tracked writes do not work here (<see cref="M:Kiln.Capabilities.Why(System.String)"/> of <c>world.tracked_writes</c> says why).</summary>
+        </member>
+        <member name="F:Kiln.WorldWriteState.ListRefused">
+            <summary>The mod's <c>"writes"</c> in kiln.mod.json could not be read when the server started (not a list, a name
+            that is not a component's, more than 64 entries): the mod loaded, none of its tracked writes is taken, and kiln.log
+            and each write's answer say what is wrong with the list.</summary>
+        </member>
+        <member name="T:Kiln.WorldChange`1">
+            <summary>A change to a component, made on the value the entity holds at that moment (<see cref="M:Kiln.World.Update``1(Kiln.EntityId,Kiln.WorldChange{``0})"/>).</summary>
+            <typeparam name="T">The component type.</typeparam>
+            <param name="value">The component's value after the game's own programs of the step: change it in place.</param>
+        </member>
+        <member name="T:Kiln.WorldWriteResult">
+            <summary>The answer to a tracked write (<see cref="M:Kiln.World.Write``1(Kiln.EntityId,``0)"/>, <see cref="M:Kiln.World.Update``1(Kiln.EntityId,Kiln.WorldChange{``0})"/>,
+            <see cref="M:Kiln.World.WriteField(Kiln.EntityId,System.String,System.String,System.Object)"/>, <see cref="M:Kiln.World.WriteAt``1(Kiln.EntityId,System.String,System.Int32,``0)"/>). <see cref="P:Kiln.WorldWriteResult.Ok"/> false with a <see cref="P:Kiln.WorldWriteResult.Reason"/>
+            when the game did not take it. Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.Status">
+            <summary>What became of the write.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.Ok">
+            <summary>True when the component holds the value now: written, or it held it already.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.Reason">
+            <summary>Why it did not happen, as a sentence; null when <see cref="P:Kiln.WorldWriteResult.Ok"/>.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.Entity">
+            <summary>The entity.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.Component">
+            <summary>The component's short name.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.Changed">
+            <summary>True when bytes changed (<see cref="F:Kiln.WorldWriteStatus.Written"/>).</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.GameWriterCount">
+            <summary>How many of the game's own programs write this component type on the server. 0: Kiln's write is the only
+            one and the value stays until a mod changes it. Otherwise Kiln's write lands after theirs in the same step, and
+            from the next step on they see it and may change it again (<see cref="P:Kiln.WorldWriteResult.Kept"/>).</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.GameWriters">
+            <summary>The names of the first of those programs (<c>fuel_setup</c>, <c>actor_interaction</c>).</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.Kept">
+            <summary>For a component the game writes too: whether the written bytes were still there one step later, after the
+            game's programs ran once more. False: something wrote over it in that step. <see cref="P:Kiln.WorldWriteResult.WrittenOverBy"/> names it
+            when it is a policy of Kiln's (a water refill); otherwise it was one of <see cref="P:Kiln.WorldWriteResult.GameWriters"/> (a value the
+            game derives every step cannot be set this way) or a program of another mod or plugin. Null: not checked (no
+            game writer, nothing written, or the world closed).</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.WrittenOverBy">
+            <summary>For a write that was not <see cref="P:Kiln.WorldWriteResult.Kept"/>: the policy of Kiln's that wrote over it in the step the write
+            was checked (its own report of that step shows it changing the written value into what the check found), as a
+            phrase that names it (<c>"kiln.items' water refill 1 (keep full) of the inventories of 1, set by kiln"</c>). Such a policy
+            writes the component again every step, after the game's programs: a water refill (<c>Items.Fuel.Refill</c>,
+            <c>Items.Fuel.KeepFull</c>, or a player's <c>Water</c> rule; the Creative menu's rule set has one) keeps every
+            container it covers at its level, so a tracked write of their <c>Fuel</c> lasts one step. End that policy (or
+            narrow it to other items) before the write, or change the water through it. Null when the write was kept, was
+            not checked, or Kiln cannot show that one of its policies wrote over it (then one of the game's programs most
+            likely did); never the name of a policy that did not write. Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.SaveTracked">
+            <summary>Whether the game's write tracking records a change of this component type for the save (the game's own
+            per-type bit); null when this build does not tell. True: the write marked the entity, and the next save writes
+            it. False: no write of this type marks anything, the game's own included, so on an entity a save has already
+            written the value is gone after a restart, tracked or not.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.ReplicationTracked">
+            <summary>Whether the game's write tracking records a change of this component type for replication (the game's
+            own per-type bit); null when this build does not tell. False does not mean players never see the value: the game
+            sends many values through another component it derives from this one (Fuel through NetworkFuel), or by other
+            means than this tracking. What a player's screen shows is proven only in a real game.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.Attribute">
+            <summary>True for an attribute (Health, Stamina, Fuel): the game's formulas ran after the write, so
+            <see cref="P:Kiln.WorldWriteResult.After"/> may differ from what was asked (a clamp to the maximum).</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.Offset">
+            <summary>The first byte written, within the component.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.ComponentSize">
+            <summary>The size of the entity's component in bytes; 0 when it was not found.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.Steps">
+            <summary>Sim steps from the call to this answer.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.Before">
+            <summary>The bytes the write named, as the component held them before; empty when nothing was read.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteResult.After">
+            <summary>The same bytes afterwards.</summary>
+        </member>
+        <member name="M:Kiln.WorldWriteResult.ToString">
+            <summary><c>"Written: Fuel of 1042 (9 game writers, kept, marked for the save)"</c>, <c>"NotDeclared: Fuel of 1042: ..."</c>,
+            <c>"Written: Fuel of 1042 (9 game writers, written over one step later by kiln.items' water refill 1 (keep full) of
+            the inventories of 1, set by kiln, marked for the save)"</c>.</summary>
+        </member>
+        <member name="T:Kiln.WorldWriteInfo">
+            <summary>What kiln.world knows about writing one component type (<see cref="M:Kiln.World.WriteInfo(System.String)"/>). Since 0.2.0-dev.27.</summary>
+            <param name="Component">The component's short name.</param>
+            <param name="State">Whether the calling mod can write it right now.</param>
+            <param name="Reason">Why not, as a sentence that says what to do; null when <see cref="P:Kiln.WorldWriteInfo.CanWrite"/>.</param>
+            <param name="GameWriterCount">The game's own programs that write it on the server, every step they run.</param>
+            <param name="GameWriters">The names of the first of them.</param>
+            <param name="InitWriterCount">The game's programs that write it only when an entity is created.</param>
+            <param name="SaveTracked">Whether the game's write tracking records changes of the type for the save; null when this
+            build does not tell (<see cref="P:Kiln.WorldWriteResult.SaveTracked"/>).</param>
+            <param name="ReplicationTracked">Whether it records them for replication; null when this build does not tell
+            (<see cref="P:Kiln.WorldWriteResult.ReplicationTracked"/>).</param>
+            <param name="Attribute">An attribute (Health, Stamina, Fuel): the game's formulas run after a write.</param>
+            <param name="ComponentSize">The type's size in bytes on this build; 0 when not known.</param>
+        </member>
+        <member name="M:Kiln.WorldWriteInfo.#ctor(System.String,Kiln.WorldWriteState,System.String,System.Int32,System.Collections.Generic.IReadOnlyList{System.String},System.Int32,System.Nullable{System.Boolean},System.Nullable{System.Boolean},System.Boolean,System.Int32)">
+            <summary>What kiln.world knows about writing one component type (<see cref="M:Kiln.World.WriteInfo(System.String)"/>). Since 0.2.0-dev.27.</summary>
+            <param name="Component">The component's short name.</param>
+            <param name="State">Whether the calling mod can write it right now.</param>
+            <param name="Reason">Why not, as a sentence that says what to do; null when <see cref="P:Kiln.WorldWriteInfo.CanWrite"/>.</param>
+            <param name="GameWriterCount">The game's own programs that write it on the server, every step they run.</param>
+            <param name="GameWriters">The names of the first of them.</param>
+            <param name="InitWriterCount">The game's programs that write it only when an entity is created.</param>
+            <param name="SaveTracked">Whether the game's write tracking records changes of the type for the save; null when this
+            build does not tell (<see cref="P:Kiln.WorldWriteResult.SaveTracked"/>).</param>
+            <param name="ReplicationTracked">Whether it records them for replication; null when this build does not tell
+            (<see cref="P:Kiln.WorldWriteResult.ReplicationTracked"/>).</param>
+            <param name="Attribute">An attribute (Health, Stamina, Fuel): the game's formulas run after a write.</param>
+            <param name="ComponentSize">The type's size in bytes on this build; 0 when not known.</param>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.Component">
+            <summary>The component's short name.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.State">
+            <summary>Whether the calling mod can write it right now.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.Reason">
+            <summary>Why not, as a sentence that says what to do; null when <see cref="P:Kiln.WorldWriteInfo.CanWrite"/>.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.GameWriterCount">
+            <summary>The game's own programs that write it on the server, every step they run.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.GameWriters">
+            <summary>The names of the first of them.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.InitWriterCount">
+            <summary>The game's programs that write it only when an entity is created.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.SaveTracked">
+            <summary>Whether the game's write tracking records changes of the type for the save; null when this
+            build does not tell (<see cref="P:Kiln.WorldWriteResult.SaveTracked"/>).</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.ReplicationTracked">
+            <summary>Whether it records them for replication; null when this build does not tell
+            (<see cref="P:Kiln.WorldWriteResult.ReplicationTracked"/>).</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.Attribute">
+            <summary>An attribute (Health, Stamina, Fuel): the game's formulas run after a write.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.ComponentSize">
+            <summary>The type's size in bytes on this build; 0 when not known.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.CanWrite">
+            <summary><see cref="P:Kiln.WorldWriteInfo.State"/> is <see cref="F:Kiln.WorldWriteState.Ready"/>.</summary>
+        </member>
+        <member name="P:Kiln.WorldWriteInfo.FactsKnown">
+            <summary>False while the running server world has not published what it knows of the type (no world runs yet, or
+            a new one is being set up): the counts are 0 and the tracked flags null, not the previous world's. Ask again after
+            a step. <see cref="P:Kiln.WorldWriteInfo.State"/> is known either way.</summary>
+        </member>
+        <member name="T:Kiln.ComponentWrittenEvent">
+            <summary>A mod changed a component: posted on the tick thread when a tracked write's answer arrives, one step after
+            the call (two when the game writes the type too), for every write a mod made through <see cref="T:Kiln.World"/> that changed
+            bytes; and since 0.2.0-dev.29, once per step per entity and component that a program wrap's stages (Kiln.Systems)
+            changed through an entity view, in the next step's start (<see cref="P:Kiln.ComponentWrittenEvent.Writer"/> <c>"&lt;modid&gt;/wrap:&lt;program&gt;"</c>).
+            Only built while the event has subscribers. Not cancelable (it already happened). A write the game makes itself
+            raises nothing. Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWrittenEvent.Entity">
+            <summary>The entity whose component changed.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWrittenEvent.Component">
+            <summary>The component's short name.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWrittenEvent.ModId">
+            <summary>The id of the mod that wrote; null for Kiln's own tools. For a program wrap, the first writer's mod.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWrittenEvent.Writer">
+            <summary>Who wrote: the mod's id for a tracked write through <see cref="T:Kiln.World"/> (null for Kiln's own tools), or
+            <c>"&lt;modid&gt;/wrap:&lt;program&gt;"</c> for a program wrap's stage (<c>"my-mod/wrap:fuel_setup"</c>); when several
+            wraps wrote the component in that step, the first of them. Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWrittenEvent.Writers">
+            <summary>Every writer of the component in that step, <see cref="P:Kiln.ComponentWrittenEvent.Writer"/> first, each once (one entry for a tracked
+            write; empty for Kiln's own tools). Since 0.2.0-dev.29.</summary>
+        </member>
+        <member name="P:Kiln.ComponentWrittenEvent.Result">
+            <summary>The write's answer: the bytes before and after, who else writes the type, whether the save tracks it.</summary>
+        </member>
+        <member name="M:Kiln.ComponentWrittenEvent.Involves(Kiln.EntityId)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.WorldWrites">
+            <summary>The managed side of kiln.world's write queue: requests, their answers on the tick thread, the event.</summary>
+        </member>
+        <member name="F:Kiln.WorldWrites.LayoutWhyNot">
+            <summary>Kiln.Game's first-use check of a generated type against the running game (EcsLayoutCheck.cs): null when
+            the type can be used, else the difference. Set by Kiln.Game's module initializer, which runs before any member of
+            a generated type does.</summary>
+        </member>
+        <member name="M:Kiln.WorldWrites.LookAgain">
+            <summary>Forgets a remembered miss, so the next use looks for the table again (ServiceCaps.WhenFound: the refresh
+            found it after all).</summary>
+        </member>
+        <member name="P:Kiln.WorldWrites.T">
+            <summary>The v3 table, or null when kiln.world is missing or older.</summary>
+        </member>
+        <member name="M:Kiln.WorldWrites.Reset">
+            <summary>Tests and the test kit: forget the table (a new backend may publish another).</summary>
+        </member>
+        <member name="M:Kiln.WorldWrites.Use(System.String,Kiln.EntityId)">
+            <summary>The checks every write starts with: the argument, the thread, the capability.</summary>
+        </member>
+        <member name="M:Kiln.WorldWrites.LayoutProblem(System.Type,System.String,System.String,System.Int32,System.Int32,Kiln.EntityId)">
+            <summary>A result for a generated type whose layout is not the running build's; null when it can be written.</summary>
+        </member>
+        <member name="M:Kiln.WorldWrites.Submit(Kiln.WorldWritesTable*,Kiln.EntityId,System.String,System.Int32,System.ReadOnlySpan{System.Byte},System.Boolean,Kiln.WorldWrites.Change,System.String)">
+            <param name="who">Since 0.2.0-dev.31.33: a Kiln service that writes under its own declared name (a native
+            service's <c>write_declare</c>, e.g. kiln.creatures for Villager.SetHome) instead of the calling mod's; null: the
+            mod's, as always.</param>
+        </member>
+        <member name="M:Kiln.WorldWrites.RefusalText(Kiln.WorldWriteState,System.String,System.String)">
+            <summary>Why a component cannot be written, as a sentence that says what to do (the native service's own words
+            for the same states: write_queue.h write_refusal).</summary>
+        </member>
+        <member name="M:Kiln.WorldWrites.WrittenOver(Kiln.WorldWriteResult)">
+            <summary>A write that was not kept, with the policy of Kiln's that wrote over it when its service can show that it
+            did (kiln.items' water refills: ComponentKeepers). Tick thread, in the Pre the answer arrives in.</summary>
+        </member>
+        <member name="T:Kiln.WorldWritesAbi">
+            <summary>The numbers of kiln_world.h's tracked-write section.</summary>
+        </member>
+        <member name="T:Kiln.WorldWritesTable">
+            <summary>kiln.world's whole table as of v3 (kiln_world.h): the v1 part, the v2 program entries, the tracked writes.</summary>
+        </member>
+    </members>
+</doc>

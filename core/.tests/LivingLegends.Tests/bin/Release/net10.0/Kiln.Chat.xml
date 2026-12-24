@@ -1,0 +1,1323 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.Chat</name>
+    </assembly>
+    <members>
+        <member name="M:Kiln.AdminCommands.ParseDuration(System.String)">
+            <summary>"30m", "12h", "7d" (a positive whole number); null when the word is not a duration.</summary>
+        </member>
+        <member name="T:Kiln.ChatPermissions">
+            <summary>Rights of the user group a player joined with (the password in <c>enshrouded_server.json</c>).</summary>
+        </member>
+        <member name="F:Kiln.ChatPermissions.None">
+            <summary>No rights.</summary>
+        </member>
+        <member name="F:Kiln.ChatPermissions.KickBan">
+            <summary>May kick and ban players (the game's CanKickBan right).</summary>
+        </member>
+        <member name="F:Kiln.ChatPermissions.AccessInventories">
+            <summary>May access inventories (the game's CanAccessInventories right).</summary>
+        </member>
+        <member name="F:Kiln.ChatPermissions.EditBase">
+            <summary>May edit bases (the game's CanEditBase right).</summary>
+        </member>
+        <member name="F:Kiln.ChatPermissions.EditWorld">
+            <summary>May edit the world (the game's CanEditWorld right).</summary>
+        </member>
+        <member name="F:Kiln.ChatPermissions.ExtendBase">
+            <summary>May extend bases (the game's CanExtendBase right).</summary>
+        </member>
+        <member name="F:Kiln.ChatPermissions.ReceiveExp">
+            <summary>Receives experience (the game's CanReceiveEXP right).</summary>
+        </member>
+        <member name="T:Kiln.ChatPlayer">
+            <summary>A connected player as the chat sees them.</summary>
+            <param name="Entity">Player entity; <see cref="F:Kiln.EntityId.None"/> while not spawned.</param>
+            <param name="Name">The platform name the chat shows as speaker.</param>
+            <param name="Connection">The game's connection handle (chat lines carry it).</param>
+            <param name="Reader">The player's chat reader slot.</param>
+            <param name="Account">The game's account id hash.</param>
+            <param name="Permissions">User-group rights.</param>
+        </member>
+        <member name="M:Kiln.ChatPlayer.#ctor(Kiln.EntityId,System.String,System.UInt32,System.UInt32,System.UInt64,Kiln.ChatPermissions)">
+            <summary>A connected player as the chat sees them.</summary>
+            <param name="Entity">Player entity; <see cref="F:Kiln.EntityId.None"/> while not spawned.</param>
+            <param name="Name">The platform name the chat shows as speaker.</param>
+            <param name="Connection">The game's connection handle (chat lines carry it).</param>
+            <param name="Reader">The player's chat reader slot.</param>
+            <param name="Account">The game's account id hash.</param>
+            <param name="Permissions">User-group rights.</param>
+        </member>
+        <member name="P:Kiln.ChatPlayer.Entity">
+            <summary>Player entity; <see cref="F:Kiln.EntityId.None"/> while not spawned.</summary>
+        </member>
+        <member name="P:Kiln.ChatPlayer.Name">
+            <summary>The platform name the chat shows as speaker.</summary>
+        </member>
+        <member name="P:Kiln.ChatPlayer.Connection">
+            <summary>The game's connection handle (chat lines carry it).</summary>
+        </member>
+        <member name="P:Kiln.ChatPlayer.Reader">
+            <summary>The player's chat reader slot.</summary>
+        </member>
+        <member name="P:Kiln.ChatPlayer.Account">
+            <summary>The game's account id hash.</summary>
+        </member>
+        <member name="P:Kiln.ChatPlayer.Permissions">
+            <summary>User-group rights.</summary>
+        </member>
+        <member name="P:Kiln.ChatPlayer.CanKickBan">
+            <summary>The user group may kick and ban (Kiln's default meaning of "admin").</summary>
+        </member>
+        <member name="M:Kiln.ChatPlayer.op_Explicit(Kiln.ChatPlayer)~Kiln.PlayerRef">
+            <summary>This chat player as a <see cref="T:Kiln.PlayerRef"/>: the person in game with <see cref="P:Kiln.ChatPlayer.Entity"/> now
+            (<see cref="M:Kiln.PlayerRef.Of(Kiln.EntityId)"/>). <see cref="F:Kiln.PlayerRef.None"/> while the player is still loading (no entity) and
+            when nobody is in game there any more. Tick thread. Since 0.2.0-dev.27.</summary>
+            <exception cref="T:System.ArgumentNullException"><paramref name="player"/> is null.</exception>
+            <exception cref="T:Kiln.KilnUnavailableException">No service supplies players (<c>identity.players</c>).</exception>
+        </member>
+        <member name="T:Kiln.ChatMessage">
+            <summary>A line a player typed. Raised on the tick thread before anyone sees it.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessage.Id">
+            <summary>Running number since the server started.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessage.Player">
+            <summary>The sender, or null when their connection record was not found.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessage.Sender">
+            <summary>The sender's player entity; <see cref="F:Kiln.EntityId.None"/> when the sender is not known.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessage.SenderName">
+            <summary>The sender's platform name; empty when the sender is not known.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessage.Connection">
+            <summary>The sender's connection handle.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessage.Text">
+            <summary>The text as typed (UTF-8 from the client).</summary>
+        </member>
+        <member name="P:Kiln.ChatMessage.IsCommand">
+            <summary>The text starts with <see cref="P:Kiln.Commands.Prefix"/>: after the handlers it goes to the command
+            registry (and is not broadcast) unless a handler cancels it. A line naming no Kiln command goes on to the game
+            untouched (<see cref="P:Kiln.Commands.UnknownCommands"/>).</summary>
+        </member>
+        <member name="P:Kiln.ChatMessage.Cancel">
+            <summary>Set to true to drop the line: nobody sees it, not even the sender, and no command runs.</summary>
+        </member>
+        <member name="M:Kiln.ChatMessage.ToString">
+            <summary>The line as <c>#id sender: text</c>, for logs.</summary>
+        </member>
+        <member name="T:Kiln.ChatMessageHandler">
+            <summary>Handles a line a player typed (see <see cref="E:Kiln.Chat.Received"/>). Set <see cref="P:Kiln.ChatMessage.Cancel"/> to drop it.</summary>
+            <param name="message">The line.</param>
+        </member>
+        <member name="T:Kiln.ChatStatus">
+            <summary>Counters of the native service.</summary>
+            <param name="ReceiveHooked">Players' lines can be observed and consumed.</param>
+            <param name="SendReady">The game server and its chat system have been seen, so server lines can be sent.</param>
+            <param name="Players">Connected players (records with a connection).</param>
+            <param name="Subscribers">Subscribers to players' lines.</param>
+            <param name="Received">Lines typed by players that were received.</param>
+            <param name="Consumed">Of those, lines a subscriber consumed.</param>
+            <param name="Sent">Server lines added, one per recipient.</param>
+            <param name="InboxCount">Lines held in the chat system's inbox right now.</param>
+        </member>
+        <member name="M:Kiln.ChatStatus.#ctor(System.Boolean,System.Boolean,System.Int32,System.Int32,System.UInt64,System.UInt64,System.UInt64,System.UInt64)">
+            <summary>Counters of the native service.</summary>
+            <param name="ReceiveHooked">Players' lines can be observed and consumed.</param>
+            <param name="SendReady">The game server and its chat system have been seen, so server lines can be sent.</param>
+            <param name="Players">Connected players (records with a connection).</param>
+            <param name="Subscribers">Subscribers to players' lines.</param>
+            <param name="Received">Lines typed by players that were received.</param>
+            <param name="Consumed">Of those, lines a subscriber consumed.</param>
+            <param name="Sent">Server lines added, one per recipient.</param>
+            <param name="InboxCount">Lines held in the chat system's inbox right now.</param>
+        </member>
+        <member name="P:Kiln.ChatStatus.ReceiveHooked">
+            <summary>Players' lines can be observed and consumed.</summary>
+        </member>
+        <member name="P:Kiln.ChatStatus.SendReady">
+            <summary>The game server and its chat system have been seen, so server lines can be sent.</summary>
+        </member>
+        <member name="P:Kiln.ChatStatus.Players">
+            <summary>Connected players (records with a connection).</summary>
+        </member>
+        <member name="P:Kiln.ChatStatus.Subscribers">
+            <summary>Subscribers to players' lines.</summary>
+        </member>
+        <member name="P:Kiln.ChatStatus.Received">
+            <summary>Lines typed by players that were received.</summary>
+        </member>
+        <member name="P:Kiln.ChatStatus.Consumed">
+            <summary>Of those, lines a subscriber consumed.</summary>
+        </member>
+        <member name="P:Kiln.ChatStatus.Sent">
+            <summary>Server lines added, one per recipient.</summary>
+        </member>
+        <member name="P:Kiln.ChatStatus.InboxCount">
+            <summary>Lines held in the chat system's inbox right now.</summary>
+        </member>
+        <member name="T:Kiln.ServerLineStyle">
+            <summary>How a server line looks in players' chat.</summary>
+        </member>
+        <member name="F:Kiln.ServerLineStyle.Notice">
+            <summary>A notice: the text alone, as the game's "Player X joined." lines.</summary>
+        </member>
+        <member name="F:Kiln.ServerLineStyle.Spoken">
+            <summary>A line spoken by the recipient, sent to them alone: "&lt;their name&gt;: [Server] text".</summary>
+        </member>
+        <member name="T:Kiln.ChatLine">
+            <summary>The newest line in the server's chat inbox (diagnostics).</summary>
+            <param name="Type">The game's type number of the line.</param>
+            <param name="Connection">The speaker's connection handle.</param>
+            <param name="Account">The speaker's account id hash.</param>
+            <param name="ReaderMask">Bit r set: reader r will not be sent this line (done with it, or it was not addressed to that reader).</param>
+            <param name="Text">The line's text.</param>
+        </member>
+        <member name="M:Kiln.ChatLine.#ctor(System.UInt32,System.UInt32,System.UInt64,System.UInt32,System.String)">
+            <summary>The newest line in the server's chat inbox (diagnostics).</summary>
+            <param name="Type">The game's type number of the line.</param>
+            <param name="Connection">The speaker's connection handle.</param>
+            <param name="Account">The speaker's account id hash.</param>
+            <param name="ReaderMask">Bit r set: reader r will not be sent this line (done with it, or it was not addressed to that reader).</param>
+            <param name="Text">The line's text.</param>
+        </member>
+        <member name="P:Kiln.ChatLine.Type">
+            <summary>The game's type number of the line.</summary>
+        </member>
+        <member name="P:Kiln.ChatLine.Connection">
+            <summary>The speaker's connection handle.</summary>
+        </member>
+        <member name="P:Kiln.ChatLine.Account">
+            <summary>The speaker's account id hash.</summary>
+        </member>
+        <member name="P:Kiln.ChatLine.ReaderMask">
+            <summary>Bit r set: reader r will not be sent this line (done with it, or it was not addressed to that reader).</summary>
+        </member>
+        <member name="P:Kiln.ChatLine.Text">
+            <summary>The line's text.</summary>
+        </member>
+        <member name="T:Kiln.Chat">
+            <summary>
+            The server's text chat (service <c>kiln.chat</c>): see players' lines (and drop them), send server lines.
+            </summary>
+            <remarks>
+            A server line (<see cref="M:Kiln.Chat.Broadcast(System.String)"/>, <see cref="M:Kiln.Chat.Tell(Kiln.EntityId,System.String)"/>, command replies) shows as a notice: its text alone, in
+            the style of the game's own "Player X joined." lines, with no name in front. (The client only takes lines with a
+            known speaker, so each recipient's copy is stored with them as speaker and sent to them alone; a notice doesn't
+            show the speaker.) <see cref="P:Kiln.Chat.ServerPrefix"/> marks it; <see cref="P:Kiln.Chat.ServerLines"/> = <see cref="F:Kiln.ServerLineStyle.Spoken"/>
+            gives the older look, "&lt;their name&gt;: [Server] text". Text chat must be on (<c>"enableTextChat": true</c>).
+            <para>Server side only. Capabilities (<see cref="T:Kiln.Capabilities"/>): <c>kiln.chat</c> (the service is here) and the
+            sigdb features <c>chat.send</c>, <c>chat.receive</c> and <c>chat.players</c>. A member that needs the service
+            throws <see cref="T:Kiln.KilnUnavailableException"/> naming <c>kiln.chat</c> when it is off (a
+            <see cref="T:System.NotSupportedException"/>, as before). A send before the game server was seen still throws
+            <see cref="T:System.InvalidOperationException"/>, as it always did.</para>
+            </remarks>
+        </member>
+        <member name="P:Kiln.Chat.Available">
+            <summary>True when the native service is loaded on this game build (capability <c>kiln.chat</c>).</summary>
+        </member>
+        <member name="P:Kiln.Chat.ServerPrefix">
+            <summary>Text put in front of every server line (<see cref="M:Kiln.Chat.Broadcast(System.String)"/>, <see cref="M:Kiln.Chat.Tell(Kiln.EntityId,System.String)"/>, command replies).</summary>
+        </member>
+        <member name="P:Kiln.Chat.ServerLines">
+            <summary>How server lines look in players' chat. Default: <see cref="F:Kiln.ServerLineStyle.Notice"/>.</summary>
+        </member>
+        <member name="E:Kiln.Chat.Received">
+            <summary>Every line a player types, on the tick thread, before it is shown to anyone. Set
+            <see cref="P:Kiln.ChatMessage.Cancel"/> to drop it. Handlers are removed when the mod that added them unloads.</summary>
+        </member>
+        <member name="M:Kiln.Chat.Broadcast(System.String)">
+            <summary>Sends a server line to every connected player. Returns how many were addressed. Tick thread only.</summary>
+        </member>
+        <member name="M:Kiln.Chat.Tell(Kiln.EntityId,System.String)">
+            <summary>Sends a server line to one player. Returns false when they are not connected. Tick thread only.</summary>
+        </member>
+        <member name="M:Kiln.Chat.TellIfOnline(Kiln.PlayerRef,System.String)">
+            <summary>Sends a server line to this person, if they are still in the session the ref was captured in
+            (<see cref="P:Kiln.PlayerRef.IsOnline"/>): a ref kept across an <c>await</c> or a timer never reaches whoever has that
+            entity slot now. Returns false when they left, or the ref has no stamped session entity (call
+            <see cref="M:Kiln.PlayerRef.Resolve"/> first to find the person's current session). Tick thread only.
+            Since 0.2.0-dev.27.</summary>
+            <exception cref="T:Kiln.KilnUnavailableException"><c>kiln.chat</c> is off, or no service supplies entity serials
+            (<c>identity.entities</c>).</exception>
+        </member>
+        <member name="M:Kiln.Chat.Say(Kiln.EntityId,System.String,Kiln.EntityId)">
+            <summary>Adds a line spoken by <paramref name="speaker"/> (as if they typed it, no prefix), shown to everyone
+            or only to <paramref name="to"/>. Returns false when a player is not connected. Tick thread only.</summary>
+        </member>
+        <member name="P:Kiln.Chat.Players">
+            <summary>Connected players (including ones still loading, whose <see cref="P:Kiln.ChatPlayer.Entity"/> is none).</summary>
+        </member>
+        <member name="M:Kiln.Chat.FindPlayer(Kiln.EntityId)">
+            <summary>A connected player by entity id; null when the entity is none, not a connected player, or kiln.chat is not loaded.</summary>
+        </member>
+        <member name="M:Kiln.Chat.FindPlayer(System.String)">
+            <summary>A connected player by name: exact match (ignoring case) first, else a unique prefix.</summary>
+        </member>
+        <member name="P:Kiln.Chat.Status">
+            <summary>The native chat service's counters; all zero or false when kiln.chat is not loaded.</summary>
+        </member>
+        <member name="T:Kiln.Chat.Diagnostics">
+            <summary>Tools for tests: inject lines as if a player sent them, read the newest inbox line.</summary>
+        </member>
+        <member name="M:Kiln.Chat.Diagnostics.Inject(System.UInt32,System.String)">
+            <summary>Queues <paramref name="text"/> as if the player with connection handle
+            <paramref name="connection"/> (0 = nobody) typed it. It reaches <see cref="E:Kiln.Chat.Received"/> and the command
+            registry at the next step and, unless consumed, the chat. Any thread.</summary>
+        </member>
+        <member name="M:Kiln.Chat.Diagnostics.LastLine">
+            <summary>The newest line in the server's chat inbox, or null when it is empty. Tick thread only.</summary>
+        </member>
+        <member name="M:Kiln.Chat.Dispatch(Kiln.ChatMessage)">
+            <summary>Handlers, then commands. Returns true when the line must not reach the chat.</summary>
+        </member>
+        <member name="M:Kiln.Chat.DispatchEvent(Kiln.ChatMessage)">
+            <summary>The bus part of <see cref="M:Kiln.Chat.Dispatch(Kiln.ChatMessage)"/>: <see cref="T:Kiln.ChatMessageEvent"/>, then cancel / rewrite.</summary>
+        </member>
+        <member name="M:Kiln.Chat.Lines(System.String,System.String)">
+            <summary>One chat line per text line, prefixed, cut to the chat's byte limit.</summary>
+        </member>
+        <member name="M:Kiln.Chat.Clip(System.String,System.Int32)">
+            <summary>Cuts text to at most <paramref name="maxBytes"/> UTF-8 bytes without splitting a character.</summary>
+        </member>
+        <member name="T:Kiln.Chat.Caps">
+            <summary>The capability names Kiln.Chat answers for.</summary>
+        </member>
+        <member name="F:Kiln.Chat.Caps.Service">
+            <summary>The native table is here (the core's row).</summary>
+        </member>
+        <member name="F:Kiln.Chat.Caps.Features">
+            <summary>The sigdb features kiln.chat serves.</summary>
+        </member>
+        <member name="T:Kiln.ChatCompletionRules">
+            <summary>Pure bounded rules: never take user identity from a request message.</summary>
+        </member>
+        <member name="T:Kiln.ChatCompletionNetwork">
+            <summary>
+            Kiln-owned optional channel; one request at a time from the active native
+            chat editor. Server commands are completed, NEVER executed. The server
+            derives its source from NetContext.Player (or the actual hosted player).
+            </summary>
+        </member>
+        <member name="M:Kiln.ChatCompletionNetwork.EnqueueLocal(Kiln.EntityId,Kiln.ChatCompletionRequest)">
+            <summary>A hosting client's own request: answered by the server tick (<see cref="M:Kiln.ChatCompletionNetwork.DrainLocal"/>), like a remote one.</summary>
+        </member>
+        <member name="M:Kiln.ChatCompletionNetwork.Complete(Kiln.EntityId,Kiln.ChatCompletionRequest,System.UInt32,System.Int64)">
+            <summary>The reply to one request from <paramref name="player"/> (whose own permissions decide), or null when it
+            is dropped: no player, a bad line, or more than 10 a second from <paramref name="key"/> (the peer).</summary>
+        </member>
+        <member name="T:Kiln.ChatConfig">
+            <summary><c>chat.json</c> in the config folder (<c>kiln/config</c>, or the active profile's configDir). Unknown keys
+            are ignored; a missing file, or a key it does not set, leaves the code's value. Read when first needed and again
+            whenever the file changes, so an edit applies without a restart.</summary>
+        </member>
+        <member name="P:Kiln.ChatConfig.UnknownCommands">
+            <summary>The file's <c>"unknownCommands"</c>: <c>"reply"</c> or <c>"passThrough"</c>; null when it doesn't say.</summary>
+        </member>
+        <member name="M:Kiln.ChatConfig.Parse(System.Text.Json.JsonElement,System.String@)">
+            <summary>The <c>unknownCommands</c> key of a chat.json root; null (and no error) when absent.</summary>
+        </member>
+        <member name="M:Kiln.ChatConfig.ResetForTests">
+            <summary>Test hook: read the file again at the next use.</summary>
+        </member>
+        <member name="T:Kiln.ChatMessageEvent">
+            <summary>
+            A player typed a chat line (or a tool injected one). Posted on the tick thread in Pre of the step after the line
+            arrived, before anyone sees it, after the <see cref="E:Kiln.Chat.Received"/> handlers (it starts canceled if one of them
+            set <see cref="P:Kiln.ChatMessage.Cancel"/>).
+            </summary>
+            <remarks>
+            <para>Cancel: nobody sees the line, not even the sender, and no command runs.</para>
+            <para><see cref="P:Kiln.ChatMessageEvent.Text"/> may be changed. The game's chat hook can only pass a line on unchanged or drop it, so a
+            changed line is dropped and said again by the sender (<see cref="M:Kiln.Chat.Say(Kiln.EntityId,System.String,Kiln.EntityId)"/>): everyone sees "&lt;sender&gt;: new
+            text". That needs the sender's entity; without one (a line from a player still loading) the original line is passed
+            on and a warning is logged. If the original was a command line, the changed text runs as the command instead.</para>
+            </remarks>
+        </member>
+        <member name="P:Kiln.ChatMessageEvent.Message">
+            <summary>The line as received.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessageEvent.Player">
+            <summary>The sender; null when their connection record was not found.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessageEvent.Sender">
+            <summary>The sender's player entity; <see cref="F:Kiln.EntityId.None"/> when the sender is not known.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessageEvent.SenderName">
+            <summary>The sender's platform name; empty when the sender is not known.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessageEvent.Text">
+            <summary>The line as typed; handlers may replace it.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessageEvent.IsCommand">
+            <summary>The original line starts with the command prefix.</summary>
+        </member>
+        <member name="P:Kiln.ChatMessageEvent.TextChanged">
+            <summary>True when a handler changed <see cref="P:Kiln.ChatMessageEvent.Text"/> from the line as typed.</summary>
+        </member>
+        <member name="T:Kiln.CommandExecutingEvent">
+            <summary>
+            A command is about to run: found, the source may use it. Posted on the tick thread before the arguments are
+            parsed. Cancel: the command does not run and the source gets <see cref="P:Kiln.CommandExecutingEvent.CancelMessage"/> as the error.
+            </summary>
+        </member>
+        <member name="P:Kiln.CommandExecutingEvent.Source">
+            <summary>Who runs the command.</summary>
+        </member>
+        <member name="P:Kiln.CommandExecutingEvent.Command">
+            <summary>The command that is about to run.</summary>
+        </member>
+        <member name="P:Kiln.CommandExecutingEvent.Label">
+            <summary>The name as typed (may be an alias).</summary>
+        </member>
+        <member name="P:Kiln.CommandExecutingEvent.Line">
+            <summary>The whole line without the prefix.</summary>
+        </member>
+        <member name="P:Kiln.CommandExecutingEvent.Args">
+            <summary>The arguments after the name.</summary>
+        </member>
+        <member name="P:Kiln.CommandExecutingEvent.CancelMessage">
+            <summary>What the source is told when the run is canceled.</summary>
+        </member>
+        <member name="T:Kiln.CommandExecutedEvent">
+            <summary>A command finished (ran, failed to parse, failed or was canceled). Posted on the tick thread after the
+            handler; read-only.</summary>
+        </member>
+        <member name="P:Kiln.CommandExecutedEvent.Source">
+            <summary>Who ran the command.</summary>
+        </member>
+        <member name="P:Kiln.CommandExecutedEvent.Command">
+            <summary>The command.</summary>
+        </member>
+        <member name="P:Kiln.CommandExecutedEvent.Line">
+            <summary>The whole line without the prefix.</summary>
+        </member>
+        <member name="P:Kiln.CommandExecutedEvent.Result">
+            <summary>How it ended: output, error and whether it ran.</summary>
+        </member>
+        <member name="P:Kiln.CommandExecutedEvent.ElapsedMs">
+            <summary>Time spent in the handler (and parsing).</summary>
+        </member>
+        <member name="T:Kiln.ArgReader">
+            <summary>Reads arguments from the tokens of a command line.</summary>
+        </member>
+        <member name="M:Kiln.ArgReader.#ctor(Kiln.CommandSource,System.String,System.Collections.Generic.IReadOnlyList{Kiln.CommandLine.Token},System.Int32)">
+            <summary>Reads arguments from the tokens of a command line.</summary>
+        </member>
+        <member name="M:Kiln.ArgReader.Rest">
+            <summary>The raw text from the current token to the end of the line, as typed.</summary>
+        </member>
+        <member name="T:Kiln.ArgumentType">
+            <summary>The type of a command argument: how text becomes a value, what it suggests while typing. Use the
+            factories of <see cref="T:Kiln.Arg"/>.</summary>
+        </member>
+        <member name="P:Kiln.ArgumentType.Name">
+            <summary>Short type name: "int", "double", "bool", "word", "string", "greedy", "enum", "player", "players",
+            "entity", "entities", "position", "item", "duration", "time".</summary>
+        </member>
+        <member name="P:Kiln.ArgumentType.ValueType">
+            <summary>The CLR type of the parsed value (what <see cref="M:Kiln.CommandContext.Get``1(System.String)"/> returns).</summary>
+        </member>
+        <member name="M:Kiln.ArgumentType.Describe">
+            <summary>For help: "whole number 1..1000".</summary>
+        </member>
+        <member name="P:Kiln.ArgumentType.Tokens">
+            <summary>How many tokens it reads (0 = everything that is left).</summary>
+        </member>
+        <member name="M:Kiln.ArgumentType.ToString">
+            <summary>The type's short name.</summary>
+        </member>
+        <member name="T:Kiln.Arg">
+            <summary>Factories for <see cref="T:Kiln.ArgumentType"/>s.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Int(System.Int32,System.Int32)">
+            <summary>A whole number in <paramref name="min"/>..<paramref name="max"/>.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Double(System.Double,System.Double)">
+            <summary>A number (invariant culture, "1.5") in <paramref name="min"/>..<paramref name="max"/>.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Bool">
+            <summary>true/false, on/off, yes/no, 1/0.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Word">
+            <summary>One word (no spaces).</summary>
+        </member>
+        <member name="M:Kiln.Arg.String">
+            <summary>One word, or "a quoted text".</summary>
+        </member>
+        <member name="M:Kiln.Arg.Greedy">
+            <summary>Everything to the end of the line, as typed.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Enum``1">
+            <summary>A name of <typeparamref name="T"/> (any case).</summary>
+        </member>
+        <member name="M:Kiln.Arg.Enum(System.Type)">
+            <summary>A name of the enum <paramref name="enumType"/> (any case).</summary>
+            <param name="enumType">An enum type.</param>
+            <exception cref="T:System.ArgumentException"><paramref name="enumType"/> is not an enum.</exception>
+        </member>
+        <member name="M:Kiln.Arg.Choice(System.String[])">
+            <summary>One of <paramref name="options"/> (any case); the value is the option as declared.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Player">
+            <summary>One online player: name (exact, else a unique prefix, any case), entity id, <c>@s</c> (the player
+            running the command), <c>@p</c> (the nearest player), <c>@r</c> (a random player), or any player selector that
+            matches one (<c>@a[name=Al*,limit=1]</c>; see <see cref="T:Kiln.EntitySelector"/>). Value: <see cref="M:Kiln.Arg.Player"/>.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Players">
+            <summary>Like <see cref="M:Kiln.Arg.Player"/>, plus <c>@a</c> (every player in game) and filtered selectors
+            (<c>@a[distance=..30]</c>, <c>@r[limit=2]</c>). Value: <c>IReadOnlyList&lt;Player&gt;</c>.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Entity">
+            <summary>One entity: an entity id (a number, not checked for existence), <c>@s</c>, <c>@p</c>, <c>@r</c>, or a
+            selector that matches exactly one (<c>@e[type=creature,sort=nearest,limit=1]</c>). Value:
+            <see cref="T:Kiln.EntityId"/>.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Entities">
+            <summary>Entities: ids, player names or any selector (<c>@e[type=Enemy_Vukah*,distance=..40]</c>, <c>@a</c>).
+            Value: <c>IReadOnlyList&lt;EntityId&gt;</c>.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Position">
+            <summary>Three coordinates "x y z" in metres; <c>~</c> or <c>~5</c> is relative to the player running the
+            command. Value: <see cref="T:Kiln.WorldPosition"/>.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Item">
+            <summary>An item by name, display name or id (Kiln.Items catalog). Value: <see cref="T:Kiln.ItemInfo"/>.</summary>
+        </member>
+        <member name="M:Kiln.Arg.Duration(System.Nullable{System.TimeSpan},System.Nullable{System.TimeSpan})">
+            <summary>A duration: "90s", "5m", "1h30m", "250ms", "00:05:00", or seconds. Value: <see cref="T:System.TimeSpan"/>.</summary>
+        </member>
+        <member name="M:Kiln.Arg.TimeOfDay">
+            <summary>A time of day: "7", "7.5", "07:30", "7pm", "noon", "midnight", "dawn", "dusk". Value: hours
+            (<see cref="T:System.Double"/>, 0..24).</summary>
+        </member>
+        <member name="F:Kiln.Arg.FindEntities">
+            <summary>Entities for @e (players are added from <see cref="F:Kiln.Arg.OnlinePlayers"/>): (template-name hint or null,
+            centre or null, radius (0 = anywhere), max) → entities with template and position. Kiln.Spawn by default.</summary>
+        </member>
+        <member name="F:Kiln.Arg.MaxSelectorScan">
+            <summary>At most this many entities are looked at for one @e selector.</summary>
+        </member>
+        <member name="M:Kiln.DurationArg.ToJson">
+            <summary>min and max in seconds.</summary>
+        </member>
+        <member name="M:Kiln.TimeOfDayArg.ToJson">
+            <summary>Hours of the day, 0 to 24.</summary>
+        </member>
+        <member name="T:Kiln.CommandAttribute">
+            <summary>
+            Declares a method as a command (or a subcommand: <c>[Command("zone create")]</c>). Kiln registers the
+            <c>[Command]</c> methods of a <see cref="T:Kiln.Mod"/> before its <c>OnLoad</c>; for other objects call
+            <see cref="M:Kiln.Commands.RegisterAll(System.Object)"/>. Methods with the same first word form one command.
+            </summary>
+            <remarks>
+            <para>Parameters: optionally a <see cref="T:Kiln.CommandContext"/> first, then the arguments in order. Types: int, long,
+            double, float, bool, string (one word or quoted; <see cref="T:Kiln.GreedyAttribute"/>: the rest of the line;
+            <see cref="T:Kiln.ChoiceAttribute"/>: one of a list), enums, <see cref="T:Kiln.Player"/> or <see cref="T:Kiln.ChatPlayer"/> (one
+            player), <c>IReadOnlyList&lt;Player&gt;</c> / <c>Player[]</c> (also <c>@a</c>), <see cref="T:Kiln.EntityId"/>,
+            <c>IReadOnlyList&lt;EntityId&gt;</c> / <c>EntityId[]</c> (selectors such as <c>@e[type=creature,distance=..30]</c>),
+            <see cref="T:Kiln.WorldPosition"/>, <see cref="T:Kiln.ItemInfo"/>, <see cref="T:System.TimeSpan"/>, and double with
+            <see cref="T:Kiln.TimeOfDayAttribute"/>. <see cref="T:Kiln.RangeAttribute"/> limits numbers (durations: seconds; a soft side does not limit). Parameters with
+            a default value are optional.</para>
+            <para>Return void, a string (sent back as a reply) or a Task (its failure is reported to the source).</para>
+            </remarks>
+        </member>
+        <member name="M:Kiln.CommandAttribute.#ctor(System.String)">
+            <summary>
+            Declares a method as a command (or a subcommand: <c>[Command("zone create")]</c>). Kiln registers the
+            <c>[Command]</c> methods of a <see cref="T:Kiln.Mod"/> before its <c>OnLoad</c>; for other objects call
+            <see cref="M:Kiln.Commands.RegisterAll(System.Object)"/>. Methods with the same first word form one command.
+            </summary>
+            <remarks>
+            <para>Parameters: optionally a <see cref="T:Kiln.CommandContext"/> first, then the arguments in order. Types: int, long,
+            double, float, bool, string (one word or quoted; <see cref="T:Kiln.GreedyAttribute"/>: the rest of the line;
+            <see cref="T:Kiln.ChoiceAttribute"/>: one of a list), enums, <see cref="T:Kiln.Player"/> or <see cref="T:Kiln.ChatPlayer"/> (one
+            player), <c>IReadOnlyList&lt;Player&gt;</c> / <c>Player[]</c> (also <c>@a</c>), <see cref="T:Kiln.EntityId"/>,
+            <c>IReadOnlyList&lt;EntityId&gt;</c> / <c>EntityId[]</c> (selectors such as <c>@e[type=creature,distance=..30]</c>),
+            <see cref="T:Kiln.WorldPosition"/>, <see cref="T:Kiln.ItemInfo"/>, <see cref="T:System.TimeSpan"/>, and double with
+            <see cref="T:Kiln.TimeOfDayAttribute"/>. <see cref="T:Kiln.RangeAttribute"/> limits numbers (durations: seconds; a soft side does not limit). Parameters with
+            a default value are optional.</para>
+            <para>Return void, a string (sent back as a reply) or a Task (its failure is reported to the source).</para>
+            </remarks>
+        </member>
+        <member name="P:Kiln.CommandAttribute.Path">
+            <summary>"name" or "name sub ...".</summary>
+        </member>
+        <member name="P:Kiln.CommandAttribute.Description">
+            <summary>One line of help for the command.</summary>
+        </member>
+        <member name="P:Kiln.CommandAttribute.Permission">
+            <summary>Who may run it by default.</summary>
+        </member>
+        <member name="P:Kiln.CommandAttribute.Node">
+            <summary>The permission node (default <c>&lt;mod&gt;.command.&lt;name&gt;[.&lt;sub&gt;]</c>).</summary>
+        </member>
+        <member name="P:Kiln.CommandAttribute.Aliases">
+            <summary>Other names of the command (on the first word) or of the subcommand (last word).</summary>
+        </member>
+        <member name="T:Kiln.GreedyAttribute">
+            <summary>A string parameter that takes the rest of the line.</summary>
+        </member>
+        <member name="T:Kiln.WordAttribute">
+            <summary>A string parameter that is one word (no quotes).</summary>
+        </member>
+        <member name="T:Kiln.TimeOfDayAttribute">
+            <summary>A double parameter that is a time of day in hours ("7:30", "7pm", "noon").</summary>
+        </member>
+        <member name="T:Kiln.ChoiceAttribute">
+            <summary>A string parameter that is one of <see cref="P:Kiln.ChoiceAttribute.Options"/>.</summary>
+        </member>
+        <member name="M:Kiln.ChoiceAttribute.#ctor(System.String[])">
+            <summary>A string parameter that is one of <see cref="P:Kiln.ChoiceAttribute.Options"/>.</summary>
+        </member>
+        <member name="P:Kiln.ChoiceAttribute.Options">
+            <summary>The values the parameter may take.</summary>
+        </member>
+        <member name="M:Kiln.CommandMethods.RegisterAll(System.Object)">
+            <summary>Builds and registers the trees of <paramref name="target"/>'s [Command] methods (instance and static;
+            a <see cref="T:System.Type"/> for static only).</summary>
+        </member>
+        <member name="T:Kiln.CommandPermission">
+            <summary>Who may run a command (the default level of its permission node).</summary>
+        </member>
+        <member name="F:Kiln.CommandPermission.Everyone">
+            <summary>Every player, the console and remote tools.</summary>
+        </member>
+        <member name="F:Kiln.CommandPermission.Admin">
+            <summary>Admins: players for whom <see cref="M:Kiln.Commands.IsAdmin(Kiln.CommandSource)"/> is true, the console, admin remote tools.</summary>
+        </member>
+        <member name="F:Kiln.CommandPermission.Console">
+            <summary>Only the console and remote tools (Kiln.Admin, the control folder); from chat only for players granted
+            the command's node by name in permissions.json.</summary>
+        </member>
+        <member name="T:Kiln.CommandSourceKind">
+            <summary>What kind of source runs a command.</summary>
+        </member>
+        <member name="F:Kiln.CommandSourceKind.Console">
+            <summary>Server-side code or the operator (always admin).</summary>
+        </member>
+        <member name="F:Kiln.CommandSourceKind.Player">
+            <summary>A player typing in chat.</summary>
+        </member>
+        <member name="F:Kiln.CommandSourceKind.Remote">
+            <summary>A remote tool such as a dashboard (admin or not, as it says).</summary>
+        </member>
+        <member name="T:Kiln.CommandSource">
+            <summary>Who runs a command.</summary>
+        </member>
+        <member name="P:Kiln.CommandSource.Kind">
+            <summary>What runs the command: the console, a player or a remote tool.</summary>
+        </member>
+        <member name="P:Kiln.CommandSource.Player">
+            <summary>The player (for <see cref="F:Kiln.CommandSourceKind.Player"/>), else none.</summary>
+        </member>
+        <member name="P:Kiln.CommandSource.Name">
+            <summary>The source's name: <c>console</c>, the player's name, or the remote tool's name.</summary>
+        </member>
+        <member name="P:Kiln.CommandSource.IsPlayer">
+            <summary>True when a player typed the command (<see cref="F:Kiln.CommandSourceKind.Player"/>).</summary>
+        </member>
+        <member name="P:Kiln.CommandSource.IsHostConsole">
+            <summary>The console of a game that hosts its own world, acting as that game's local player: <see cref="P:Kiln.CommandSource.Player"/>
+            is the host's character, so commands that need a player (a position, <c>@s</c>, <c>~</c>) act on it, and the
+            rights are the console's. The console folder runs its lines so on a hosting client; a dedicated server's console
+            is <see cref="P:Kiln.CommandSource.Console"/>.</summary>
+        </member>
+        <member name="P:Kiln.CommandSource.IsAdmin">
+            <summary>Admin rights: <see cref="M:Kiln.Commands.IsAdmin(Kiln.CommandSource)"/>.</summary>
+        </member>
+        <member name="P:Kiln.CommandSource.Cap">
+            <summary>The highest command level this source may use, whatever its rights say (Kiln.Admin's
+            <c>command_run</c> with a <c>level</c>: a web panel's moderator runs as <c>web:&lt;user&gt;</c> capped at
+            Everyone). <see cref="F:Kiln.CommandPermission.Console"/> = no cap.</summary>
+        </member>
+        <member name="M:Kiln.CommandSource.WithCap(Kiln.CommandPermission)">
+            <summary>This source, capped at <paramref name="cap"/> (never above its current cap): commands, subcommands and
+            permission nodes above that level are refused, and below Admin it is no admin.</summary>
+        </member>
+        <member name="M:Kiln.CommandSource.RemoteCapped(System.String,Kiln.CommandPermission)">
+            <summary>A remote tool called <paramref name="name"/> that may use commands up to <paramref name="cap"/>:
+            Everyone = a non-admin remote, Admin = admin commands but not Console ones, Console = <see cref="M:Kiln.CommandSource.Remote(System.String,System.Boolean)"/>.</summary>
+        </member>
+        <member name="P:Kiln.CommandSource.SteamId">
+            <summary>The player's SteamID64 (looked up through Kiln.Players for online players); 0 when unknown or not a
+            player.</summary>
+        </member>
+        <member name="P:Kiln.CommandSource.SteamOnly">
+            <summary>A player known only by SteamID64 (offline, or acting through a tool): permissions come from
+            permissions.json and, when online, their user group. No entity, so no <c>@s</c> or <c>~</c>.</summary>
+        </member>
+        <member name="P:Kiln.CommandSource.Console">
+            <summary>The operator / server code. Admin.</summary>
+        </member>
+        <member name="M:Kiln.CommandSource.HostConsole(Kiln.EntityId,System.String)">
+            <summary>The console of a hosting game, acting as its local player <paramref name="player"/> (<see cref="P:Kiln.CommandSource.IsHostConsole"/>).</summary>
+        </member>
+        <member name="M:Kiln.CommandSource.ForPlayer(Kiln.EntityId,System.String)">
+            <summary>A player (admin rights come from <see cref="M:Kiln.Commands.IsAdmin(Kiln.CommandSource)"/>).</summary>
+        </member>
+        <member name="M:Kiln.CommandSource.ForSteamId(System.UInt64,System.String)">
+            <summary>A player by SteamID64, online or not (a dashboard "run as", tests). Their rights come from
+            permissions.json (and their user group while they are online).</summary>
+        </member>
+        <member name="M:Kiln.CommandSource.Remote(System.String,System.Boolean)">
+            <summary>A remote tool (e.g. a dashboard request), with or without admin rights.</summary>
+        </member>
+        <member name="P:Kiln.CommandSource.Subject">
+            <summary>The source as Kiln.Permissions sees it.</summary>
+        </member>
+        <member name="M:Kiln.CommandSource.op_Implicit(Kiln.CommandSource)~Kiln.PermissionSubject">
+            <summary>Converts a source to its <see cref="P:Kiln.CommandSource.Subject"/> for Kiln.Permissions calls.</summary>
+        </member>
+        <member name="M:Kiln.CommandSource.Has(System.String)">
+            <summary>Whether the source has a permission node (<see cref="M:Kiln.Permissions.Has(Kiln.PermissionSubject,System.String)"/>).</summary>
+        </member>
+        <member name="M:Kiln.CommandSource.ToString">
+            <summary>A short description for logs: kind and name, with the entity or Steam id for a player.</summary>
+        </member>
+        <member name="T:Kiln.CommandInfo">
+            <summary>A registered command.</summary>
+        </member>
+        <member name="P:Kiln.CommandInfo.Name">
+            <summary>The command's name, without the prefix.</summary>
+        </member>
+        <member name="P:Kiln.CommandInfo.Aliases">
+            <summary>Other names that run the command.</summary>
+        </member>
+        <member name="P:Kiln.CommandInfo.Usage">
+            <summary>Arguments, e.g. "&lt;hours&gt; [mode]" (typed commands: of the first usage line).</summary>
+        </member>
+        <member name="P:Kiln.CommandInfo.Description">
+            <summary>One line of help.</summary>
+        </member>
+        <member name="P:Kiln.CommandInfo.Permission">
+            <summary>The default level of <see cref="P:Kiln.CommandInfo.PermissionNode"/>.</summary>
+        </member>
+        <member name="P:Kiln.CommandInfo.Owner">
+            <summary>Id of the mod that registered it ("kiln" for built-ins and host code).</summary>
+        </member>
+        <member name="P:Kiln.CommandInfo.PermissionNode">
+            <summary>The permission node a player needs (default <c>&lt;owner&gt;.command.&lt;name&gt;</c>).</summary>
+        </member>
+        <member name="P:Kiln.CommandInfo.Tree">
+            <summary>The tree of a typed command (null for a command registered with a plain handler).</summary>
+        </member>
+        <member name="P:Kiln.CommandInfo.UsageLines">
+            <summary>Every way to run it, without the prefix ("heal &lt;target&gt; [amount]").</summary>
+        </member>
+        <member name="P:Kiln.CommandInfo.IsTyped">
+            <summary>True when the command was registered as a tree of nodes (<see cref="P:Kiln.CommandInfo.Tree"/> is not null).</summary>
+        </member>
+        <member name="P:Kiln.CommandInfo.Syntax">
+            <summary>"/name usage".</summary>
+        </member>
+        <member name="M:Kiln.CommandInfo.ToJson(Kiln.CommandSource)">
+            <summary>Name, aliases, description, permission, usage and the argument tree (for the dashboard).</summary>
+        </member>
+        <member name="M:Kiln.CommandInfo.ToString">
+            <summary>The command's <see cref="P:Kiln.CommandInfo.Syntax"/>.</summary>
+        </member>
+        <member name="T:Kiln.CommandException">
+            <summary>Thrown by a handler (or <see cref="M:Kiln.CommandContext.Fail(System.String)"/>) to end with an error message for the
+            source.</summary>
+        </member>
+        <member name="M:Kiln.CommandException.#ctor(System.String)">
+            <summary>Thrown by a handler (or <see cref="M:Kiln.CommandContext.Fail(System.String)"/>) to end with an error message for the
+            source.</summary>
+        </member>
+        <member name="T:Kiln.CommandHandler">
+            <summary>Runs a command. Throw a <see cref="T:Kiln.CommandException"/> (or call <see cref="M:Kiln.CommandContext.Fail(System.String)"/>) to end with an error message for the source.</summary>
+            <param name="context">The run: who ran it, its arguments and how to reply.</param>
+        </member>
+        <member name="T:Kiln.CommandContext">
+            <summary>One run of a command.</summary>
+        </member>
+        <member name="P:Kiln.CommandContext.Source">
+            <summary>Who runs the command.</summary>
+        </member>
+        <member name="P:Kiln.CommandContext.Command">
+            <summary>The command that runs.</summary>
+        </member>
+        <member name="P:Kiln.CommandContext.Label">
+            <summary>The name as typed (may be an alias).</summary>
+        </member>
+        <member name="P:Kiln.CommandContext.Args">
+            <summary>Arguments after the name, unquoted.</summary>
+        </member>
+        <member name="P:Kiln.CommandContext.Count">
+            <summary>How many arguments were given.</summary>
+        </member>
+        <member name="P:Kiln.CommandContext.ArgText">
+            <summary>Everything after the name, as typed.</summary>
+        </member>
+        <member name="P:Kiln.CommandContext.Output">
+            <summary>Lines sent back so far.</summary>
+        </member>
+        <member name="P:Kiln.CommandContext.KeepLine">
+            <summary>Chat only: also pass the typed line on to the chat (by default a command line is not shown).</summary>
+        </member>
+        <member name="P:Kiln.CommandContext.Values">
+            <summary>Typed commands: the parsed arguments by name.</summary>
+        </member>
+        <member name="P:Kiln.CommandContext.Node">
+            <summary>Typed commands: the node whose handler runs.</summary>
+        </member>
+        <member name="M:Kiln.CommandContext.Has(System.String)">
+            <summary>Typed commands: whether argument <paramref name="name"/> was given.</summary>
+        </member>
+        <member name="M:Kiln.CommandContext.Get``1(System.String)">
+            <summary>Typed commands: the value of argument <paramref name="name"/> (see <see cref="P:Kiln.ArgumentType.ValueType"/>;
+            a <see cref="M:Kiln.CommandContext.Player(System.Int32)"/> also converts to <see cref="T:Kiln.ChatPlayer"/>, numbers to other number types).</summary>
+            <exception cref="T:Kiln.CommandException">the argument was not given</exception>
+        </member>
+        <member name="M:Kiln.CommandContext.TryGet``1(System.String,``0@)">
+            <summary>Typed commands: reads the value of argument <paramref name="name"/> as <typeparamref name="T"/> (see <see cref="M:Kiln.CommandContext.Get``1(System.String)"/>).</summary>
+            <returns>True when the argument was given and converts to <typeparamref name="T"/>; otherwise false and <paramref name="value"/> is the default.</returns>
+        </member>
+        <member name="M:Kiln.CommandContext.GetOrDefault``1(System.String,``0)">
+            <summary>Typed commands: the value of argument <paramref name="name"/>, or <paramref name="fallback"/> when it was not given or does not convert to <typeparamref name="T"/>.</summary>
+        </member>
+        <member name="M:Kiln.CommandContext.Arg(System.Int32)">
+            <summary>Argument <paramref name="index"/>; a usage error when missing.</summary>
+        </member>
+        <member name="M:Kiln.CommandContext.ArgOrDefault(System.Int32,System.String)">
+            <summary>Argument <paramref name="index"/> (0-based, unquoted), or <paramref name="fallback"/> when it was not given.</summary>
+        </member>
+        <member name="M:Kiln.CommandContext.Int(System.Int32)">
+            <summary>Argument <paramref name="index"/> as a whole number.</summary>
+            <exception cref="T:Kiln.CommandException">The argument is missing or not a whole number (a usage error).</exception>
+        </member>
+        <member name="M:Kiln.CommandContext.Double(System.Int32)">
+            <summary>Argument <paramref name="index"/> as a number (invariant culture, <c>1.5</c>).</summary>
+            <exception cref="T:Kiln.CommandException">The argument is missing or not a finite number (a usage error).</exception>
+        </member>
+        <member name="M:Kiln.CommandContext.Bool(System.Int32)">
+            <summary>Argument <paramref name="index"/> as on or off: <c>1</c>, <c>true</c>, <c>on</c>, <c>yes</c> or <c>0</c>, <c>false</c>, <c>off</c>, <c>no</c>.</summary>
+            <exception cref="T:Kiln.CommandException">The argument is missing or none of those words (a usage error).</exception>
+        </member>
+        <member name="M:Kiln.CommandContext.Player(System.Int32)">
+            <summary>A connected player by entity id or (unique prefix of) name.</summary>
+        </member>
+        <member name="M:Kiln.CommandContext.Rest(System.Int32)">
+            <summary>The raw text from argument <paramref name="index"/> to the end, as typed (quotes kept).</summary>
+        </member>
+        <member name="M:Kiln.CommandContext.Reply(System.String)">
+            <summary>Sends a line back to the source (a player gets it in chat).</summary>
+        </member>
+        <member name="M:Kiln.CommandContext.Fail(System.String)">
+            <summary>Ends the command with an error message: a refusal ("only a player in the world can do this") or a
+            failure. The source is told, the log line says it, and the result is not ok; a reply alone counts as success.</summary>
+            <remarks>It never returns: the mark tells the compiler and Kiln's analyzers (KILN121 takes
+            <c>if (!X.Available) c.Fail(...)</c> as the check before what follows).</remarks>
+        </member>
+        <member name="M:Kiln.CommandContext.Usage(System.String)">
+            <summary>A <see cref="T:Kiln.CommandException"/> with the usage line appended.</summary>
+        </member>
+        <member name="P:Kiln.CommandContext.Pending">
+            <summary>An async handler's task that had not finished when the handler returned: <see cref="M:Kiln.Commands.Execute(Kiln.CommandSource,System.String)"/>
+            logs its outcome, and tells the source about a failure, when it ends.</summary>
+        </member>
+        <member name="M:Kiln.CommandContext.Observe(System.Threading.Tasks.Task)">
+            <summary>An async handler's task. Finished already: its failure ends the command now; else it is <see cref="P:Kiln.CommandContext.Pending"/>.</summary>
+        </member>
+        <member name="T:Kiln.CommandResult">
+            <summary>Outcome of <see cref="M:Kiln.Commands.Execute(Kiln.CommandSource,System.String)"/>. An <see cref="T:Kiln.IKilnResult"/>: <see cref="P:Kiln.CommandResult.Ok"/> false with
+            <see cref="P:Kiln.CommandResult.Reason"/> when the command did not run to its end.</summary>
+        </member>
+        <member name="P:Kiln.CommandResult.Name">
+            <summary>The command name as typed ("" for an empty line).</summary>
+        </member>
+        <member name="P:Kiln.CommandResult.Found">
+            <summary>A command with that name exists.</summary>
+        </member>
+        <member name="P:Kiln.CommandResult.Denied">
+            <summary>The source may not run it.</summary>
+        </member>
+        <member name="P:Kiln.CommandResult.Ok">
+            <summary>It ran and finished without error.</summary>
+        </member>
+        <member name="P:Kiln.CommandResult.Canceled">
+            <summary>A <see cref="T:Kiln.CommandExecutingEvent"/> handler canceled it.</summary>
+        </member>
+        <member name="P:Kiln.CommandResult.ParseError">
+            <summary>The line did not match the command's arguments (typed commands).</summary>
+        </member>
+        <member name="P:Kiln.CommandResult.Error">
+            <summary>Why the command failed, or null when it ran without error.</summary>
+        </member>
+        <member name="P:Kiln.CommandResult.Reason">
+            <summary>Why the command did not run to its end (<see cref="P:Kiln.CommandResult.Error"/>: unknown, denied, canceled, a bad
+            argument, or the handler's own failure); null when <see cref="P:Kiln.CommandResult.Ok"/>. Since 0.2.0-dev.27.</summary>
+        </member>
+        <member name="P:Kiln.CommandResult.Output">
+            <summary>The lines the command sent back.</summary>
+        </member>
+        <member name="P:Kiln.CommandResult.Completion">
+            <summary>The handler's task was still running when this result was made (an async command): its final result,
+            with every line it sent back and its error, when it ends.</summary>
+        </member>
+        <member name="P:Kiln.CommandResult.Text">
+            <summary>Output lines, then the error, one per line.</summary>
+        </member>
+        <member name="M:Kiln.CommandResult.ToString">
+            <summary>A short description for logs: <c>ok</c> or <c>failed</c>, then the output and error.</summary>
+        </member>
+        <member name="T:Kiln.CommandRegistration">
+            <summary>Disposing it unregisters the command. For a command Kiln shares between mods (such as <c>/creature</c>)
+            it lets go of it instead: the command goes with the last registration.</summary>
+        </member>
+        <member name="P:Kiln.CommandRegistration.Info">
+            <summary>The command this registration made.</summary>
+        </member>
+        <member name="M:Kiln.CommandRegistration.Dispose">
+            <summary>Unregisters the command; for a shared command it lets go of it instead.</summary>
+        </member>
+        <member name="T:Kiln.UnknownCommandPolicy">
+            <summary>What a chat line naming an unknown command does (<see cref="P:Kiln.Commands.UnknownCommands"/>).</summary>
+        </member>
+        <member name="F:Kiln.UnknownCommandPolicy.Reply">
+            <summary>Kiln eats the line and tells the player "Unknown command": nobody sees it, and the game and other mods
+            that read chat never get it. Opt-in (<c>kiln/config/chat.json</c> <c>"unknownCommands": "reply"</c>).</summary>
+        </member>
+        <member name="F:Kiln.UnknownCommandPolicy.PassThrough">
+            <summary>The line goes on untouched, as if Kiln weren't there: to the game's chat and to whatever else reads chat
+            (EMF Lua, other loaders, native mods). No reply. The default.</summary>
+        </member>
+        <member name="T:Kiln.Commands">
+            <summary>
+            The command registry: "/name args" from chat, and <see cref="M:Kiln.Commands.Execute(Kiln.CommandSource,System.String)"/> for the console, Kiln.Admin and the
+            control folder. Commands belong to the mod that registered them and disappear when it unloads.
+            </summary>
+            <remarks>
+            Two ways to declare a command: a handler that reads <see cref="P:Kiln.CommandContext.Args"/> itself
+            (<see cref="M:Kiln.Commands.Register(System.String,Kiln.CommandHandler,Kiln.CommandPermission,System.String,System.String,System.String[])"/>), or a typed tree
+            (Brigadier-style: <see cref="M:Kiln.Commands.Literal(System.String)"/>, <see cref="M:Kiln.Commands.Argument(System.String,Kiln.ArgumentType)"/>, <see cref="M:Kiln.Commands.Register(Kiln.LiteralNode,Kiln.CommandPermission,System.String,System.String[])"/>,
+            or <see cref="T:Kiln.CommandAttribute"/> methods) that Kiln parses, explains in <c>/help</c> and completes. Every command
+            has a permission node (Kiln.Permissions) whose default level is its <see cref="T:Kiln.CommandPermission"/>.
+            </remarks>
+        </member>
+        <member name="P:Kiln.Commands.Entry.Holds">
+            <summary>The registrations holding a shared Kiln command (<see cref="M:Kiln.Commands.RegisterShared(System.String,System.Func{Kiln.LiteralNode},Kiln.CommandPermission,System.String,System.Action)"/>); null for every
+            other command.</summary>
+        </member>
+        <member name="P:Kiln.Commands.Entry.Removed">
+            <summary>Runs once a shared command is gone.</summary>
+        </member>
+        <member name="P:Kiln.Commands.Prefix">
+            <summary>What starts a command in chat. Default "/".</summary>
+        </member>
+        <member name="P:Kiln.Commands.UnknownCommands">
+            <summary>What a chat line naming an unknown command does. Default <see cref="F:Kiln.UnknownCommandPolicy.PassThrough"/>:
+            other loaders' and mods' slash commands reach them. The server's <c>kiln/config/chat.json</c>
+            <c>"unknownCommands"</c> (<c>"reply"</c> or <c>"passThrough"</c>), when set, wins over the value set here; the
+            getter returns the value in effect.</summary>
+        </member>
+        <member name="M:Kiln.Commands.Register(System.String,Kiln.CommandHandler,Kiln.CommandPermission,System.String,System.String,System.String[])">
+            <summary>Registers a command owned by the calling mod (removed when it unloads). Names are case-insensitive,
+            made of letters, digits and <c>_ - . :</c>. Throws when the name or an alias is taken by another mod; the
+            same mod registering a name again replaces its command.</summary>
+            <param name="name">Name without the prefix, e.g. "time".</param>
+            <param name="handler">Runs on the tick thread, in the registering mod's context.</param>
+            <param name="permission">Who may run it (default level of its node <c>&lt;mod&gt;.command.&lt;name&gt;</c>).</param>
+            <param name="usage">Arguments for help, e.g. "&lt;hours&gt;".</param>
+            <param name="description">One line for help.</param>
+            <param name="aliases">Other names.</param>
+        </member>
+        <member name="M:Kiln.Commands.Literal(System.String)">
+            <summary>A command word: the root of a typed command (its name) or a subcommand.</summary>
+        </member>
+        <member name="M:Kiln.Commands.Argument(System.String,Kiln.ArgumentType)">
+            <summary>A typed argument node; its value is <c>context.Get&lt;T&gt;(name)</c>.</summary>
+        </member>
+        <member name="M:Kiln.Commands.Register(Kiln.LiteralNode,Kiln.CommandPermission,System.String,System.String[])">
+            <summary>Registers a typed command: <paramref name="root"/> is its name (aliases: <see cref="M:Kiln.LiteralNode.Alias(System.String[])"/>
+            on the root, or <paramref name="aliases"/>). Kiln parses the line along the tree (subcommands first, then
+            arguments in order), tells the source what is wrong, writes usage and completions. Owned by the calling mod.
+            <see cref="M:Kiln.LiteralNode.Requires(Kiln.CommandPermission,System.String)"/> on the root sets the command's own node and level.</summary>
+        </member>
+        <member name="M:Kiln.Commands.RegisterAll(System.Object)">
+            <summary>Registers every <see cref="T:Kiln.CommandAttribute"/> method of <paramref name="target"/> (a
+            <see cref="T:System.Type"/>: its static methods). Kiln does this for each <see cref="T:Kiln.Mod"/> before <c>OnLoad</c>.</summary>
+        </member>
+        <member name="M:Kiln.Commands.RegisterShared(System.String,System.Func{Kiln.LiteralNode},Kiln.CommandPermission,System.String,System.Action)">
+            <summary>Asks for a command that belongs to Kiln on behalf of the calling mod: a service's command tree (such as
+            <c>/creature</c> or <c>/build</c>) that any number of mods may want. The first call adds it as Kiln's (owner
+            "kiln", node <c>kiln.command.&lt;name&gt;</c>; <paramref name="build"/> makes the tree then), later calls share it.
+            It stays while one of the returned registrations is held and goes when the last one is disposed or its mod
+            unloads; <paramref name="removed"/> runs then. Handlers run as Kiln, whoever runs the line. Throws when the name or
+            an alias belongs to another command.</summary>
+        </member>
+        <member name="M:Kiln.Commands.RegisterNode(System.String,Kiln.CommandPermission,System.String)">
+            <summary>Registers a node with Kiln.Permissions (as the calling mod); without Kiln.Permissions nothing happens.</summary>
+        </member>
+        <member name="M:Kiln.Commands.Unregister(System.String)">
+            <summary>Removes a command the calling mod registered (or any, when called outside mod code).</summary>
+        </member>
+        <member name="M:Kiln.Commands.Find(System.String)">
+            <summary>The command registered under <paramref name="name"/> or one of its aliases (case-insensitive); null when there is none.</summary>
+        </member>
+        <member name="M:Kiln.Commands.List(Kiln.CommandSource)">
+            <summary>Registered commands, sorted; with <paramref name="visibleTo"/>, only those it may run.</summary>
+        </member>
+        <member name="M:Kiln.Commands.Describe(Kiln.CommandSource)">
+            <summary>Every command (visible to <paramref name="visibleTo"/>) as JSON: name, usage lines, node, tree.</summary>
+        </member>
+        <member name="M:Kiln.Commands.SetAdminCheck(System.Func{Kiln.CommandSource,System.Boolean})">
+            <summary>Decides who is an admin for <see cref="F:Kiln.CommandPermission.Admin"/> commands. The players service or
+            Kiln.Admin sets this; the setting belongs to the calling mod and is dropped when it unloads. Without one, a
+            player is admin when their user group may kick and ban.</summary>
+        </member>
+        <member name="M:Kiln.Commands.IsAdmin(Kiln.CommandSource)">
+            <summary>Admin rights of a source: console always; remote as declared; players through the admin check
+            (default: their user group may kick and ban) or a permissions.json group with <c>"admin": true</c>.</summary>
+        </member>
+        <member name="M:Kiln.Commands.BaseAdmin(Kiln.CommandSource)">
+            <summary>The admin check (custom, else the user group's kick/ban right as the chat sees it), without
+            permissions.json groups. Null when unknown (no custom check, the chat does not know the player): Kiln.Permissions
+            then reads the right from Kiln.Players.</summary>
+        </member>
+        <member name="M:Kiln.Commands.Allowed(Kiln.CommandSource,Kiln.CommandInfo)">
+            <summary>Whether <paramref name="source"/> may run <paramref name="command"/>: the console always (also when it acts
+            as a hosting game's player); remote tools by their declared rights; players by the command's permission node.</summary>
+        </member>
+        <member name="M:Kiln.Commands.Allowed(Kiln.CommandSource,System.String,Kiln.CommandPermission)">
+            <summary>Whether <paramref name="source"/> has <paramref name="node"/>, whose default level is
+            <paramref name="level"/> (Kiln.Permissions decides for players; without it, the level does).</summary>
+        </member>
+        <member name="M:Kiln.Commands.Execute(Kiln.CommandSource,System.String)">
+            <summary>Runs a command line ("time set 7" or "/time set 7") as <paramref name="source"/>. Tick thread only.
+            Never throws for a bad line or a failing handler: the result says what happened.</summary>
+        </member>
+        <member name="M:Kiln.Commands.Complete(Kiln.CommandSource,System.String,System.Int32)">
+            <summary>Completions for a partly typed line ("/he", "/heal Al", "/time set "): command names, subcommands,
+            player names, enum values, items... as <paramref name="source"/> may use them. Tick thread (looks up players
+            and items).</summary>
+        </member>
+        <member name="M:Kiln.Commands.IsCommandLine(System.String)">
+            <summary>The text starts with the prefix followed by a name character.</summary>
+        </member>
+        <member name="M:Kiln.Commands.RunFromChat(Kiln.ChatMessage)">
+            <summary>Chat entry: runs the command as the sender. Returns true when the line must not reach the chat.</summary>
+        </member>
+        <member name="M:Kiln.Commands.RunFromChat(Kiln.ChatMessage,System.String)">
+            <summary>Runs <paramref name="text"/> (a command line, possibly rewritten by a ChatMessageEvent handler) as
+            the sender of <paramref name="message"/>.</summary>
+        </member>
+        <member name="M:Kiln.Commands.PassesThrough(System.String)">
+            <summary>The command line names no Kiln command (name or alias) and unknown commands pass through.</summary>
+        </member>
+        <member name="M:Kiln.Commands.Tokenize(System.String)">
+            <summary>Splits a command line like a shell: spaces separate, "double" or 'single' quotes group, backslash
+            escapes the next character.</summary>
+        </member>
+        <member name="M:Kiln.Commands.ResetForTests">
+            <summary>Test hook: drop every command except the built-ins.</summary>
+        </member>
+        <member name="T:Kiln.CommandLine">
+            <summary>Command-line tokenizer (kept separate so tests can reach it without a server).</summary>
+        </member>
+        <member name="T:Kiln.CommandNode">
+            <summary>A node of a typed command: a <see cref="T:Kiln.LiteralNode"/> (a fixed word, the command name or a subcommand)
+            or an <see cref="T:Kiln.ArgumentNode"/> (a typed value). Build with <see cref="M:Kiln.Commands.Literal(System.String)"/> and
+            <see cref="M:Kiln.Commands.Argument(System.String,Kiln.ArgumentType)"/>; register the root with <see cref="M:Kiln.Commands.Register(Kiln.LiteralNode,Kiln.CommandPermission,System.String,System.String[])"/>.</summary>
+        </member>
+        <member name="P:Kiln.CommandNode.Name">
+            <summary>The node's word (a literal) or argument name.</summary>
+        </member>
+        <member name="P:Kiln.CommandNode.Description">
+            <summary>One line for help.</summary>
+        </member>
+        <member name="P:Kiln.CommandNode.Children">
+            <summary>The nodes that can follow this one.</summary>
+        </member>
+        <member name="P:Kiln.CommandNode.Executable">
+            <summary>A command line may end here.</summary>
+        </member>
+        <member name="P:Kiln.CommandNode.RequiredNode">
+            <summary>Extra permission needed to go through this node (a subcommand), or null.</summary>
+        </member>
+        <member name="P:Kiln.CommandNode.RequiredLevel">
+            <summary>Default level of <see cref="P:Kiln.CommandNode.RequiredNode"/>.</summary>
+        </member>
+        <member name="P:Kiln.CommandNode.Display">
+            <summary>"name" for a literal, "&lt;name&gt;" for an argument.</summary>
+        </member>
+        <member name="T:Kiln.LiteralNode">
+            <summary>A fixed word: the command name (root) or a subcommand.</summary>
+        </member>
+        <member name="P:Kiln.LiteralNode.Aliases">
+            <summary>The other words for this subcommand.</summary>
+        </member>
+        <member name="P:Kiln.LiteralNode.Display">
+            <summary>The node as shown in usage lines: its word.</summary>
+        </member>
+        <member name="M:Kiln.LiteralNode.Then(Kiln.CommandNode)">
+            <summary>Adds a child node (subcommand or argument).</summary>
+        </member>
+        <member name="M:Kiln.LiteralNode.Executes(Kiln.CommandHandler)">
+            <summary>Runs <paramref name="handler"/> when the line ends here.</summary>
+        </member>
+        <member name="M:Kiln.LiteralNode.Describe(System.String)">
+            <summary>Sets the one-line help text of this node.</summary>
+        </member>
+        <member name="M:Kiln.LiteralNode.Alias(System.String[])">
+            <summary>Other words for this subcommand (on the root: the command's aliases).</summary>
+        </member>
+        <member name="M:Kiln.LiteralNode.Requires(Kiln.CommandPermission,System.String)">
+            <summary>Going through this node needs <paramref name="node"/> (default
+            <c>&lt;mod&gt;.command.&lt;path&gt;</c>), which <paramref name="level"/> has by default.</summary>
+        </member>
+        <member name="T:Kiln.ArgumentNode">
+            <summary>A typed value; its parsed value is in <see cref="M:Kiln.CommandContext.Get``1(System.String)"/> under <see cref="P:Kiln.CommandNode.Name"/>.</summary>
+        </member>
+        <member name="P:Kiln.ArgumentNode.Type">
+            <summary>The argument's type: how its text is parsed.</summary>
+        </member>
+        <member name="P:Kiln.ArgumentNode.Default">
+            <summary>The value the handler gets when the line ends before this argument (a [Command] method's parameter
+            default); <see cref="P:Kiln.ArgumentNode.HasDefault"/> says whether there is one. For the dashboard's command forms only.</summary>
+        </member>
+        <member name="P:Kiln.ArgumentNode.Display">
+            <summary>The node as shown in usage lines: <c>&lt;name&gt;</c>.</summary>
+        </member>
+        <member name="M:Kiln.ArgumentNode.Then(Kiln.CommandNode)">
+            <summary>Adds a child node (subcommand or argument).</summary>
+        </member>
+        <member name="M:Kiln.ArgumentNode.Executes(Kiln.CommandHandler)">
+            <summary>Runs <paramref name="handler"/> when the line ends here.</summary>
+        </member>
+        <member name="M:Kiln.ArgumentNode.Describe(System.String)">
+            <summary>Sets the one-line help text of this argument.</summary>
+        </member>
+        <member name="M:Kiln.ArgumentNode.Requires(Kiln.CommandPermission,System.String)">
+            <summary>Going through this node needs <paramref name="node"/> (default <c>&lt;mod&gt;.command.&lt;path&gt;</c>), which <paramref name="level"/> has by default.</summary>
+        </member>
+        <member name="M:Kiln.ArgumentNode.DefaultJson(System.Object)">
+            <summary>A default as the line would spell it: numbers, true/false, text, an enum's name in lower case.</summary>
+        </member>
+        <member name="T:Kiln.CommandCompletion">
+            <summary>Completion of a partly typed line: replace the text from <see cref="P:Kiln.CommandCompletion.Start"/> with one of
+            <see cref="P:Kiln.CommandCompletion.Suggestions"/>.</summary>
+            <param name="Start">Where in the line the replacement starts.</param>
+            <param name="Suggestions">The words that can replace the text from <paramref name="Start"/>.</param>
+        </member>
+        <member name="M:Kiln.CommandCompletion.#ctor(System.Int32,System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>Completion of a partly typed line: replace the text from <see cref="P:Kiln.CommandCompletion.Start"/> with one of
+            <see cref="P:Kiln.CommandCompletion.Suggestions"/>.</summary>
+            <param name="Start">Where in the line the replacement starts.</param>
+            <param name="Suggestions">The words that can replace the text from <paramref name="Start"/>.</param>
+        </member>
+        <member name="P:Kiln.CommandCompletion.Start">
+            <summary>Where in the line the replacement starts.</summary>
+        </member>
+        <member name="P:Kiln.CommandCompletion.Suggestions">
+            <summary>The words that can replace the text from <paramref name="Start"/>.</summary>
+        </member>
+        <member name="M:Kiln.CommandTree.Parse(Kiln.LiteralNode,Kiln.CommandSource,System.String,System.Collections.Generic.IReadOnlyList{Kiln.CommandLine.Token})">
+            <summary>Parses the tokens after the command name (token 0).</summary>
+        </member>
+        <member name="M:Kiln.CommandTree.Usage(Kiln.LiteralNode,Kiln.CommandSource)">
+            <summary>One line per way to run the command (without the prefix), visible to <paramref name="source"/>;
+            trailing optional arguments are folded: "heal &lt;target&gt; [amount]".</summary>
+        </member>
+        <member name="M:Kiln.CommandTree.Arguments(Kiln.LiteralNode)">
+            <summary>"&lt;amount&gt;: whole number 1..1000" for every argument (help detail).</summary>
+        </member>
+        <member name="M:Kiln.CommandTree.Requirements(Kiln.CommandNode,System.String)">
+            <summary>Every requirement node of the tree, with its path ("zone.create").</summary>
+        </member>
+        <member name="M:Kiln.CommandTree.Complete(Kiln.LiteralNode,Kiln.CommandSource,System.String,System.Collections.Generic.IReadOnlyList{Kiln.CommandLine.Token},System.Int32,System.String)">
+            <summary>Suggestions for the token being typed after <paramref name="complete"/> whole tokens (token 0 is the
+            command name).</summary>
+        </member>
+        <member name="T:Kiln.ConsoleControl">
+            <summary>
+            Runs command lines dropped into <c>kiln/control/console/*.cmd</c> and writes <c>&lt;name&gt;.result.json</c> next
+            to them (looked at about 4 times a second, by the clock). The lines run as the console; on a game that hosts its
+            own world, once its local player is in the world, as the console acting as that player
+            (<see cref="P:Kiln.CommandSource.IsHostConsole"/>), so commands that need a player work there. One command per line;
+            empty lines and lines starting with <c>//</c> are skipped. Directives (lines starting with <c>#</c>) change the
+            source of the following lines: <c>#as console</c> (the plain console, also on a host),
+            <c>#as remote &lt;name&gt; [admin|user]</c>, <c>#as steam &lt;SteamID64&gt; [name]</c>,
+            <c>#as player &lt;name|entity&gt;</c>; <c>#complete &lt;text&gt;</c> returns completions instead of running
+            anything. A command whose handler is still running (an async one) gets its final result in the file when it ends,
+            or after <see cref="F:Kiln.ConsoleControl.WaitForRunning"/> with <c>"running": true</c>.
+            </summary>
+        </member>
+        <member name="F:Kiln.ConsoleControl.WaitForRunning">
+            <summary>How long a result file waits for commands still running.</summary>
+        </member>
+        <member name="F:Kiln.ConsoleControl.LocalHost">
+            <summary>The local player of a game that hosts the world running here; none on a dedicated server, on a client
+            that joined another machine, and before the player exists. Tests replace it.</summary>
+        </member>
+        <member name="M:Kiln.ConsoleControl.Poll(System.String)">
+            <summary>Handles the waiting files in <paramref name="dir"/>; returns how many. Tick thread.</summary>
+        </member>
+        <member name="M:Kiln.ConsoleControl.DefaultSource">
+            <summary>Who a file's lines run as until a <c>#as</c> line: on a hosting game whose local player is in the world,
+            the console acting as that player; else the console.</summary>
+        </member>
+        <member name="M:Kiln.ConsoleControl.Run(System.String,System.String)">
+            <summary>Runs the lines of one file; the result document.</summary>
+        </member>
+        <member name="M:Kiln.ConsoleControl.Run(System.String,System.String,System.Collections.Generic.List{System.ValueTuple{System.Text.Json.Nodes.JsonObject,System.Threading.Tasks.Task{Kiln.CommandResult}}}@)">
+            <summary>Runs the lines of one file; the result document, and the entries of commands still running.</summary>
+        </member>
+        <member name="T:Kiln.ModCalls">
+            <summary>Per-mod ownership of callbacks held by Kiln.Chat: runs a mod's delegate in that mod's context (so
+            <c>await</c>, <c>Scheduler</c> and service ownership work as in its own handlers) and drops everything a mod
+            registered when it unloads.</summary>
+        </member>
+        <member name="P:Kiln.ModCalls.Caller">
+            <summary>The mod whose code is calling right now (null outside mod code).</summary>
+        </member>
+        <member name="M:Kiln.ModCalls.OnRetire(System.Action{Kiln.ModContext})">
+            <summary>Registers a cleanup that runs for every mod that retires after <see cref="M:Kiln.ModCalls.Watch(Kiln.ModContext)"/>.</summary>
+        </member>
+        <member name="M:Kiln.ModCalls.Watch(Kiln.ModContext)">
+            <summary>Makes sure <paramref name="mod"/>'s unload runs the cleanups.</summary>
+        </member>
+        <member name="M:Kiln.ModCalls.Invoke(Kiln.ModContext,System.Action,System.String,System.Boolean)">
+            <summary>Runs <paramref name="action"/> as code of <paramref name="mod"/> (null = Kiln itself). Exceptions are
+            logged to the mod's log and reported as false. With no mod, the caller's mod context stays unless
+            <paramref name="asKiln"/> clears it (Kiln's shared commands).</summary>
+        </member>
+        <member name="T:Kiln.SelectedEntity">
+            <summary>An entity a selector looked at: its template (null for unknown ones), where it is, and the player record
+            for players.</summary>
+            <param name="Entity">The entity's id.</param>
+            <param name="Position">Where the entity is; null when it is not known.</param>
+            <param name="TemplateName">The entity's template name; null for an unknown one.</param>
+            <param name="DisplayName">The template's catalog display name; null when there is none.</param>
+            <param name="Kind">The kind of template the entity has.</param>
+            <param name="Player">The player record for a player; null for any other entity.</param>
+        </member>
+        <member name="M:Kiln.SelectedEntity.#ctor(Kiln.EntityId,System.Nullable{Kiln.WorldPosition},System.String,System.String,Kiln.TemplateKind,Kiln.Player)">
+            <summary>An entity a selector looked at: its template (null for unknown ones), where it is, and the player record
+            for players.</summary>
+            <param name="Entity">The entity's id.</param>
+            <param name="Position">Where the entity is; null when it is not known.</param>
+            <param name="TemplateName">The entity's template name; null for an unknown one.</param>
+            <param name="DisplayName">The template's catalog display name; null when there is none.</param>
+            <param name="Kind">The kind of template the entity has.</param>
+            <param name="Player">The player record for a player; null for any other entity.</param>
+        </member>
+        <member name="P:Kiln.SelectedEntity.Entity">
+            <summary>The entity's id.</summary>
+        </member>
+        <member name="P:Kiln.SelectedEntity.Position">
+            <summary>Where the entity is; null when it is not known.</summary>
+        </member>
+        <member name="P:Kiln.SelectedEntity.TemplateName">
+            <summary>The entity's template name; null for an unknown one.</summary>
+        </member>
+        <member name="P:Kiln.SelectedEntity.DisplayName">
+            <summary>The template's catalog display name; null when there is none.</summary>
+        </member>
+        <member name="P:Kiln.SelectedEntity.Kind">
+            <summary>The kind of template the entity has.</summary>
+        </member>
+        <member name="P:Kiln.SelectedEntity.Player">
+            <summary>The player record for a player; null for any other entity.</summary>
+        </member>
+        <member name="P:Kiln.SelectedEntity.IsPlayer">
+            <summary>True for a player (<see cref="P:Kiln.SelectedEntity.Player"/> is not null).</summary>
+        </member>
+        <member name="M:Kiln.SelectedEntity.ToString">
+            <summary>A short description: the player's name or the template name, with the entity id.</summary>
+        </member>
+        <member name="T:Kiln.SelectorSort">
+            <summary>Sort order of a selector's matches (<c>sort=</c>).</summary>
+        </member>
+        <member name="F:Kiln.SelectorSort.Arbitrary">
+            <summary>Whatever order the world lists them in.</summary>
+        </member>
+        <member name="F:Kiln.SelectorSort.Nearest">
+            <summary>Closest first.</summary>
+        </member>
+        <member name="F:Kiln.SelectorSort.Furthest">
+            <summary>Furthest first.</summary>
+        </member>
+        <member name="F:Kiln.SelectorSort.Random">
+            <summary>In random order.</summary>
+        </member>
+        <member name="T:Kiln.EntitySelector">
+            <summary>
+            A parsed target selector: <c>@s</c> (the source), <c>@a</c> (all players), <c>@p</c> (nearest player),
+            <c>@r</c> (random player), <c>@e</c> (entities), each optionally followed by filters in brackets:
+            <c>@e[type=creature,distance=..30,limit=5,sort=nearest]</c>.
+            </summary>
+            <remarks>
+            Filters: <c>type=</c> a kind (<c>player creature npc prop pickup other</c>) or a template name (case-insensitive;
+            <c>*</c> wildcards: <c>Enemy_Vukah*</c>; also the catalog's display name), <c>name=</c> a player name (or a
+            template's display name), <c>distance=</c> metres from the origin (<c>10</c>, <c>..10</c>, <c>5..</c>,
+            <c>5..20</c>), <c>x= y= z=</c> the origin (default: the source player's position), <c>limit=</c>, <c>sort=</c>
+            (<c>nearest furthest random arbitrary</c>). <c>type</c> and <c>name</c> take <c>!</c> to negate and may repeat
+            (all must hold). No spaces needed; spaces inside the brackets are kept together by the command tokenizer.
+            </remarks>
+        </member>
+        <member name="P:Kiln.EntitySelector.Head">
+            <summary>s, a, p, r or e.</summary>
+        </member>
+        <member name="P:Kiln.EntitySelector.Text">
+            <summary>The selector as written.</summary>
+        </member>
+        <member name="P:Kiln.EntitySelector.MinDistance">
+            <summary>The lower bound of <c>distance=</c> in metres; null when not given.</summary>
+        </member>
+        <member name="P:Kiln.EntitySelector.MaxDistance">
+            <summary>The upper bound of <c>distance=</c> in metres; null when not given.</summary>
+        </member>
+        <member name="P:Kiln.EntitySelector.X">
+            <summary>The <c>x=</c> coordinate of the origin; null when not given (the source player's position is used).</summary>
+        </member>
+        <member name="P:Kiln.EntitySelector.Y">
+            <summary>The <c>y=</c> coordinate of the origin; null when not given (the source player's position is used).</summary>
+        </member>
+        <member name="P:Kiln.EntitySelector.Z">
+            <summary>The <c>z=</c> coordinate of the origin; null when not given (the source player's position is used).</summary>
+        </member>
+        <member name="P:Kiln.EntitySelector.Limit">
+            <summary>The <c>limit=</c> filter: the most matches to return; null when not given.</summary>
+        </member>
+        <member name="P:Kiln.EntitySelector.Sort">
+            <summary>The <c>sort=</c> filter; null when not given.</summary>
+        </member>
+        <member name="P:Kiln.EntitySelector.PlayersOnly">
+            <summary>Only players can match (@s @a @p @r, or @e[type=player]).</summary>
+        </member>
+        <member name="P:Kiln.EntitySelector.Single">
+            <summary>At most one match (@s, @p, @r, or limit=1).</summary>
+        </member>
+        <member name="M:Kiln.EntitySelector.IsSelector(System.String)">
+            <summary>True when <paramref name="text"/> starts like a selector (@ and one of s a p r e).</summary>
+        </member>
+        <member name="M:Kiln.EntitySelector.TryParse(System.String,Kiln.EntitySelector@,System.String@)">
+            <summary>Parses a selector; false with a message for a malformed one.</summary>
+        </member>
+        <member name="M:Kiln.EntitySelector.Select(Kiln.CommandSource,System.String@)">
+            <summary>Evaluates the selector for <paramref name="source"/>. Tick thread (entity positions). Empty with a
+            message when nothing matched or the selector cannot be evaluated here.</summary>
+        </member>
+        <member name="M:Kiln.EntitySelector.ToString">
+            <summary>The selector as written (<see cref="P:Kiln.EntitySelector.Text"/>).</summary>
+        </member>
+        <member name="T:Kiln.Selectors">
+            <summary>Target selectors for mods: the same @s/@a/@p/@r/@e[...] the command arguments accept.</summary>
+        </member>
+        <member name="M:Kiln.Selectors.Select(Kiln.CommandSource,System.String)">
+            <summary>Entities (players included) matching <paramref name="selector"/>, as seen by <paramref name="source"/>.
+            Tick thread. Throws <see cref="T:System.ArgumentException"/> for a malformed selector or when nothing matched.</summary>
+        </member>
+        <member name="M:Kiln.Selectors.Entities(Kiln.CommandSource,System.String)">
+            <summary>The entity ids of <see cref="M:Kiln.Selectors.Select(Kiln.CommandSource,System.String)"/>.</summary>
+        </member>
+        <member name="M:Kiln.Selectors.Players(Kiln.CommandSource,System.String)">
+            <summary>The players among <see cref="M:Kiln.Selectors.Select(Kiln.CommandSource,System.String)"/> (a selector that may match other entities is an error).</summary>
+        </member>
+    </members>
+</doc>

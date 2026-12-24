@@ -1,0 +1,101 @@
+# Living Legends 1.2.0
+
+The core mod for the Living series of Enshrouded mods. Every Living mod (Living Larder, Living Lethargy and the
+rest) needs it. On its own it adds no villagers, items or jobs. It holds the settings every Living mod shares, and
+the Living mods add their items, recipes, beds and props through it.
+
+Everything starts off, on new worlds and old ones. Nothing changes in your world until you turn it on.
+
+## What it does
+
+- The Living Legends page in the Insert menu (Kiln's menu; F8 opens it too). It shows settings only for the Living
+  mods you have installed: tick boxes, dropdowns, number buttons and text boxes.
+- A shared Intensity (Gentle, Normal or Harsh) for each world, and each Living mod's own Intensity beside it on the
+  page: Linked follows the shared one, or pick the mod's own step. Link every mod links them all.
+- The items and recipes the Living mods add. The page shows how many ("Items: 3 from 2 mods"). Take a mod out and
+  its stacks in your bag wait as "[Missing: ...]" until you put it back. On a world you host yourself, a mod you turn
+  off loses its stacks in chests and its placed things (a bed) for good, so keep a Living mod installed while its
+  things are in chests or placed. This is a Kiln limit and has been reported.
+- The beds and props the Living mods add, like a bedroll, a tent or a campfire, each with its own comfort and warmth,
+  recipe and look. Their recipes are listed whenever the mod is installed, even while its switch is off.
+- A short welcome the first time you join a world, and What's new after core updates (off unless you turn it on).
+
+## Player guide
+
+### In one minute
+
+Living Legends holds what the Living mods share: one options page, the shared Intensity, a welcome for new players
+and the items the Living mods add. Every switch starts off. Install it alongside each Living mod you play.
+
+### 1. Where the options are
+
+- Open the Living Legends page in the Insert menu (Kiln's menu; F8 opens it too).
+- It shows only the Living mods you have installed. Each mod has its own switch.
+- Changes are saved as soon as you make them.
+- Kiln's own Settings > Living Legends screen has Lines, What's new and the world's Intensity (Gentle, Normal or
+  Harsh). A change there works the same as on the page.
+
+### 2. Intensity
+
+- Each world has a shared Intensity: Gentle, Normal or Harsh. It starts at Normal.
+- Each Living mod has its own Intensity beside it. Linked follows the shared one; pick Gentle, Normal or Harsh to set
+  that mod on its own. "Link every mod" puts them all back on Linked.
+
+### 3. Items from Living mods (1.1.0)
+
+- Living mods add their items and recipes through Living Legends, and the page shows how many: "Items: 3 from 2 mods".
+- A mod's recipes show at the hand menu or its station while that mod's own switch is on.
+- Take a mod out and its stacks in your bag wait as [Missing: ...]. Put the mod back and they return.
+- On a world you host yourself, a mod you turn off loses its stacks in chests and its placed things, such as a bed,
+  for good. Keep the mod installed while its things are in chests or placed. This is a Kiln limit and has been
+  reported.
+
+### 4. Beds and props (1.2.0)
+
+- Living mods can add beds and things to place, like a tent or a campfire, with their own comfort, warmth, recipe and look.
+- Their recipes are listed whenever the mod is installed, even while the mod's switch is off. The page counts them with the items.
+- Anything placed outside a base is gone the next time the world starts. That is the game's own rule, so a camp outside
+  your base won't survive a restart.
+- If you host a world and turn off a Living mod, the beds and props from that mod you placed are lost.
+
+### 5. Welcome and What's new
+
+- The first time you join a world, a short welcome walks you through the settings.
+- What's new shows a few lines once after Living Legends updates. It is off until you turn it on.
+
+### 6. Commands
+
+- `legends items` lists every item, recipe and bed the Living mods added, and whether it is in the game.
+- `legends set`, `legends intensity`, `legends switch` and `legends page` are listed under Commands below.
+
+## Requirements
+
+- Enshrouded with the Kiln mod loader.
+- Kiln on every player's game in co-op.
+
+## Installation
+
+1. Open the Kiln launcher.
+2. Drag `LivingLegends-1.2.0.zip` into it.
+3. Start the game.
+
+Upgrading: drag the new zip in the same way. Your settings are kept.
+
+## Uninstalling
+
+Remove Living Legends in the Kiln launcher. Remove every Living mod that needs it first.
+
+## Commands
+
+- `legends set` lists every setting. `legends set <mod>:<name> <value>` sets one.
+- `legends intensity` lists the shared intensity and each mod's. `legends intensity gentle|normal|harsh` sets the
+  shared one, `legends intensity <mod> linked|gentle|normal|harsh` one mod, `legends intensity link-all` links them all.
+- `legends switch <name> on|off`
+- `legends page` opens the Living Legends page.
+- `legends items` lists every item, recipe, bed and prop the Living mods added, and whether it registered.
+- `legends items show <mod>:<name>` says everything a bed or prop was given: its look, comfort, picture, recipe and
+  where it can be placed.
+
+## License
+
+MIT. See LICENSE.

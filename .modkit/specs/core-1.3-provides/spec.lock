@@ -1,0 +1,25 @@
+{
+  "thread": "core-1.3-provides",
+  "approved": "2026-12-24T04:21:19.825Z",
+  "approvedBy": "Marshall",
+  "card": "cmsg_01EAd3pWUrccBpbVD9TKXAxY17uUked8tSfnN1xjCn4BNe",
+  "answer": "approve, fold in and merge please",
+  "files": {
+    ".modkit/specs/core-1.3-provides/SPEC.md": "af69024e0a0430122b95ce30df3aba35fa61547de90ef639efbe5f84a52917ce",
+    "core/.tests/LivingLegends.Tests/Core101Tests.cs": "61060fe8cf375e91dcbafd875785711b3d1808992c4203dd9c20635fbcb6c9ff",
+    "core/.tests/LivingLegends.Tests/Core102Tests.cs": "f375711a52c7e7b5d888573f5cb6cc486bd64aacd7d2424888fc9e8bee9922e1",
+    "core/.tests/LivingLegends.Tests/Core103Tests.cs": "2207844427333c0641c76d403a70c1dd672fbc44732d6694ef0ba017b8c6eae7",
+    "core/.tests/LivingLegends.Tests/Core104Tests.cs": "3d5079c9617b29ae3a4ea7b09a8868f9bb0da14ac6255fd214696ede89f498ff",
+    "core/.tests/LivingLegends.Tests/Core110FixTests.cs": "10a2e77b28825a1fb21e5e0dd85985e8371dfb5a6864b357c9f9a9c0c194ad33",
+    "core/.tests/LivingLegends.Tests/Core110Tests.cs": "07dcbc18f81dba2be973b765912f2e6c22116b0008e5792f23c6f7a62ae14c68",
+    "core/.tests/LivingLegends.Tests/Core120FixTests.cs": "4007432831986d2497d2e31cf4327e63af5992029cceadeb458ce7bb011c0e84",
+    "core/.tests/LivingLegends.Tests/Core120SettingsTests.cs": "c00b7873ef20a344823ae6bbe46d8bb243f38b07a397017855933bdd7e4ab22f",
+    "core/.tests/LivingLegends.Tests/Core120Tests.cs": "b50763eeccda4475cfd2ca71c3b71a661fac7ab56e6e6267d57ed5e0bd88d077",
+    "core/.tests/LivingLegends.Tests/Core130ProvidesTests.cs": "1b00f6aa8b9519a05964bb3244c8b33b62b9e98f5a8776df1963aeb5ba2c0268",
+    "core/.tests/LivingLegends.Tests/CoreShape.cs": "ed5bb5b1c84d851ccd6e4761ee668a088a520f6ef44d7d651466fa355458a4d6",
+    "core/.tests/LivingLegends.Tests/CoreShape101.cs": "32ac6be21b7a21eef5c29d8f519c87f5e8e416eefb2958c5ad25154209f2223a",
+    "core/.tests/LivingLegends.Tests/CoreShape102.cs": "bf1f3966e9fcbbe3761f2d7d9f9bccb4e0d52164e2bdb76a7ceb9c00cd9473c0",
+    "core/.tests/LivingLegends.Tests/CoreTests.cs": "53228f84b4c572f3d94f2f982611aa98cce592ddc87d1ec135997face0bc9472",
+    "core/.tests/LivingLegends.Tests/LivingLegends.Tests.csproj": "19aeb358f21211c073213dbdf1b0f974bb03176ae6b9c3db30f48718f0b2fcbb"
+  }
+}

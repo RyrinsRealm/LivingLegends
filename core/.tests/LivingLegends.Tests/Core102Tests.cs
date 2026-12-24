@@ -107,10 +107,10 @@ public class Core102Tests
     {
         var schema = JsonNode.Parse(ReadModFile("integration", "module-manifest.schema.json"))!.AsObject();
         var fields = schema["properties"]!.AsObject().Select(p => p.Key).Order().ToList();
-        Assert.Equal(new[] { "comesAfter", "contract", "displayName", "moduleId", "settings", "version", "welcomeSteps" }, fields);
+        Assert.Equal(new[] { "comesAfter", "contract", "displayName", "moduleId", "provides", "settings", "version", "welcomeSteps" }, fields);
         Assert.Equal(false, schema["additionalProperties"]?.GetValue<bool>()); // no hooks, events or welcomeOrder (Q6)
         var required = schema["required"]!.AsArray().Select(r => r!.GetValue<string>()).Order().ToList();
-        Assert.Equal(fields, required);
+        Assert.Equal(fields.Where(f => f != "provides"), required); // a mod may leave provides out (core-1.3-provides)
         Assert.StartsWith("^living-", schema["properties"]!["moduleId"]!["pattern"]!.GetValue<string>());
     }
 

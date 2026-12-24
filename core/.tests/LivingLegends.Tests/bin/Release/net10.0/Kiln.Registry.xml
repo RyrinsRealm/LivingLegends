@@ -1,0 +1,1000 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>Kiln.Registry</name>
+    </assembly>
+    <members>
+        <member name="T:Kiln.Registry.BalanceEntry">
+            <summary>An entry of the balance registry. The game's balance table: experience and levels, the flame's altars and water sources, base fog resistance, durability, sockets and perk unlock costs. The game reads it once at start.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.Id">
+            <summary>The entry's Kiln id (game:&lt;stable name&gt; or &lt;mod id&gt;:&lt;name&gt;).</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.Registry">
+            <summary>The registry's name.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.XpPerLevel">
+            <summary>The experience levels 1 to 5 need (later levels follow xpCurve). Exactly 5 values, edited one at a time (xpPerLevel[i]).</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.XpCurve">
+            <summary>The experience a level from 6 needs: base = min(start, end) + |end - start| * level / levelMax; need = round(base * seed * 1.5 + fromKnowledge).</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.LevelCap">
+            <summary>The highest player level.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.SkillPointsPerLevel">
+            <summary>Skill points a level gives.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.FlameLevelMax">
+            <summary>The highest flame level. Read-only in this version: the per-flame-level lists are exactly flameLevelMax + 1 long.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.AltarsPerFlameLevel">
+            <summary>Flame altars allowed at each flame level, one value per level from 0 to flameLevelMax (the game's code stops at 16). Edited one level at a time (altarsPerFlameLevel[i]).</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.WaterSourcesPerFlameLevel">
+            <summary>Water sources allowed at each flame level, one value per level from 0 to flameLevelMax. Edited one level at a time.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.BuildzoneSizesPerAltarLevel">
+            <summary>The size of an altar's build zone at each altar level, in metres.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.FogResistance">
+            <summary>A player's shroud time.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.Durability">
+            <summary>An item's maximum durability: (start + growth * (level - 1)) * rarityDurability[rarity]. Each copy computes it when it is loaded.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.RarityDurability">
+            <summary>The durability factor of each rarity.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.SocketChance">
+            <summary>The chance a new weapon of each rarity gets a gem socket (0 to 1).</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.UnlockCost">
+            <summary>What unlocking a perk costs.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceEntry.Gear">
+            <summary>The constants of the power and armour formulas (items.power, items.armor). Read-only in this version: Kiln's solver follows them.</summary>
+        </member>
+        <member name="T:Kiln.Registry.BalanceZoneSize">
+            <summary>The size of an altar's build zone at each altar level, in metres.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceZoneSize.Index">
+            <summary>The element's index in its list.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceZoneSize.X">
+            <summary>The build zone's size along x, in metres.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceZoneSize.Y">
+            <summary>The build zone's size along y (height), in metres.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceZoneSize.Z">
+            <summary>The build zone's size along z, in metres.</summary>
+        </member>
+        <member name="T:Kiln.Registry.BalanceXpCurve">
+            <summary>The experience a level from 6 needs: base = min(start, end) + |end - start| * level / levelMax; need = round(base * seed * 1.5 + fromKnowledge).</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceXpCurve.Start">
+            <summary>One end of the curve's base range (base = min(start, end) + |end - start| * level / levelMax).</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceXpCurve.End">
+            <summary>The other end of the curve's base range.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceXpCurve.LevelMax">
+            <summary>The level at which the base has moved the whole way from one end of the range to the other.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceXpCurve.Seed">
+            <summary>The factor the base is multiplied by (with 1.5) to give the experience a level needs.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceXpCurve.FromKnowledge">
+            <summary>Experience added to every level's need after the factor.</summary>
+        </member>
+        <member name="T:Kiln.Registry.BalanceFogResistance">
+            <summary>A player's shroud time.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceFogResistance.Base">
+            <summary>A player's shroud time before any flame level.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceFogResistance.PerFlameLevel">
+            <summary>The shroud time each flame level adds.</summary>
+        </member>
+        <member name="T:Kiln.Registry.BalanceDurability">
+            <summary>An item's maximum durability: (start + growth * (level - 1)) * rarityDurability[rarity]. Each copy computes it when it is loaded.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceDurability.Start">
+            <summary>The maximum durability of a level 1 item, before the rarity factor.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceDurability.Growth">
+            <summary>The maximum durability each item level above 1 adds, before the rarity factor.</summary>
+        </member>
+        <member name="T:Kiln.Registry.BalanceRarityDurability">
+            <summary>The durability factor of each rarity.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceRarityDurability.Common">
+            <summary>The durability factor of common items.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceRarityDurability.Uncommon">
+            <summary>The durability factor of uncommon items.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceRarityDurability.Rare">
+            <summary>The durability factor of rare items.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceRarityDurability.Epic">
+            <summary>The durability factor of epic items.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceRarityDurability.Legendary">
+            <summary>The durability factor of legendary items.</summary>
+        </member>
+        <member name="T:Kiln.Registry.BalanceSocketChance">
+            <summary>The chance a new weapon of each rarity gets a gem socket (0 to 1).</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceSocketChance.Common">
+            <summary>The chance a new common weapon gets a gem socket.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceSocketChance.Uncommon">
+            <summary>The chance a new uncommon weapon gets a gem socket.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceSocketChance.Rare">
+            <summary>The chance a new rare weapon gets a gem socket.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceSocketChance.Epic">
+            <summary>The chance a new epic weapon gets a gem socket.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceSocketChance.Legendary">
+            <summary>The chance a new legendary weapon gets a gem socket.</summary>
+        </member>
+        <member name="T:Kiln.Registry.BalanceUnlockCost">
+            <summary>What unlocking a perk costs.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceUnlockCost.Seed">
+            <summary>The base cost of a perk unlock, before the creep and the kind's factor.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceUnlockCost.Creep">
+            <summary>How much the cost grows with each unlock step, as a factor of the base.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceUnlockCost.Weapons">
+            <summary>The cost factor of weapon and shield perks.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceUnlockCost.Armor">
+            <summary>The cost factor of armour perks.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceUnlockCost.Rings">
+            <summary>The cost factor of ring perks.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceUnlockCost.Advanced">
+            <summary>The numerator of an advanced perk's cost.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceUnlockCost.AdvancedFrom">
+            <summary>The perk level (0 to 5) from which the advanced cost applies.</summary>
+        </member>
+        <member name="T:Kiln.Registry.BalanceGear">
+            <summary>The constants of the power and armour formulas (items.power, items.armor). Read-only in this version: Kiln's solver follows them.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceGear.Seed">
+            <summary>The base of the damage power formula: base power = int(seed * creep * level + seed).</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceGear.Creep">
+            <summary>The share of seed the base power grows by with each level.</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceGear.ArmorOffset">
+            <summary>The armour formula's offset: armour = round((armorGradient * level + armorOffset) * share).</summary>
+        </member>
+        <member name="P:Kiln.Registry.BalanceGear.ArmorGradient">
+            <summary>The armour each level adds in the armour formula, before the item's share.</summary>
+        </member>
+        <member name="T:Kiln.Registry.DropTableEntry">
+            <summary>An entry of the drops registry. The game's drop tables (default inventories): what a container, an enemy or a plant gives, with counts and chances.</summary>
+        </member>
+        <member name="P:Kiln.Registry.DropTableEntry.Id">
+            <summary>The entry's Kiln id (game:&lt;stable name&gt; or &lt;mod id&gt;:&lt;name&gt;).</summary>
+        </member>
+        <member name="P:Kiln.Registry.DropTableEntry.Registry">
+            <summary>The registry's name.</summary>
+        </member>
+        <member name="P:Kiln.Registry.DropTableEntry.Entries">
+            <summary>The table's stacks in walk order (root group first, then its groups). Index i in a field path (entries[3].chance) is that order.</summary>
+        </member>
+        <member name="T:Kiln.Registry.DropEntryCount">
+            <summary>How many of the item the entry gives: a number from min to max.</summary>
+        </member>
+        <member name="P:Kiln.Registry.DropEntryCount.Min">
+            <summary>The fewest the entry gives.</summary>
+        </member>
+        <member name="P:Kiln.Registry.DropEntryCount.Max">
+            <summary>The most the entry gives.</summary>
+        </member>
+        <member name="T:Kiln.Registry.DropEntry">
+            <summary>The table's stacks in walk order (root group first, then its groups). Index i in a field path (entries[3].chance) is that order.</summary>
+        </member>
+        <member name="P:Kiln.Registry.DropEntry.Index">
+            <summary>The element's index in its list.</summary>
+        </member>
+        <member name="P:Kiln.Registry.DropEntry.Item">
+            <summary>The item. Given when an entry is appended; read-only afterwards.</summary>
+        </member>
+        <member name="P:Kiln.Registry.DropEntry.Count">
+            <summary>How many of the item the entry gives: a number from min to max.</summary>
+        </member>
+        <member name="P:Kiln.Registry.DropEntry.Chance">
+            <summary>The chance the entry drops.</summary>
+        </member>
+        <member name="P:Kiln.Registry.DropEntry.Weight">
+            <summary>The weight of the entry in a group that picks one.</summary>
+        </member>
+        <member name="T:Kiln.Registry.ItemEntry">
+            <summary>An entry of the items registry. Every item the game or a mod defines: stack sizes, rarity, levels, the gear numbers a tooltip shows (power, speed, damage, armour), costs, perks and sockets.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Id">
+            <summary>The entry's Kiln id (game:&lt;stable name&gt; or &lt;mod id&gt;:&lt;name&gt;).</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Registry">
+            <summary>The registry's name.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.MaxStack">
+            <summary>The largest stack. In place before the world's save is read: a lower value cuts stacks in that save.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Rarity">
+            <summary>The rarity a new copy gets when it does not roll one. Copies that exist keep theirs.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Rolled">
+            <summary>New copies roll their rarity (and perks) instead of taking rarity. Copies that exist keep theirs.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Levels">
+            <summary>The item's level range. New copies are made inside it; a save load clamps existing copies into it.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Socket">
+            <summary>New copies get a gem socket.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Perks">
+            <summary>The perk of each rarity slot, common first. A copy fills rarity + 1 slots. New copies only.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Power">
+            <summary>The damage the tooltip shows at levels.min. Kiln solves the game's damage factor for it with the balance table's constants.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Speed">
+            <summary>The speed factor of the weapon's damage (multiplies power).</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.HasDamage">
+            <summary>The item deals damage (power, speed and damage apply).</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Damage">
+            <summary>The kinds of damage a hit deals. The hit kinds (cut to poison) are shares that should add up to 1; wood, stone, metal and explosion are whole numbers.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.HasArmor">
+            <summary>The item gives armour (armor applies).</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Armor">
+            <summary>The armour of each kind the tooltip shows at levels.min. Kiln solves the game's share for it with the balance table's constants.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Block">
+            <summary>How well the item blocks (0 to 1). The game reads it for each new block or attack of the item, so an edit applies at the next one.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.StaminaCost">
+            <summary>The stamina a use costs, at the next payment.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.ManaCost">
+            <summary>The mana a use costs, at the next cast.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Fuel">
+            <summary>What the item gives as fuel. No game code reads the burn time on this game build (only whether an item is a fuel), so edits of it stay refused.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemEntry.Comfort">
+            <summary>The comfort the item gives while a player plays it (the game's instruments). The game reads it at every pass, so an edit applies at once.</summary>
+        </member>
+        <member name="T:Kiln.Registry.ItemLevels">
+            <summary>The item's level range. New copies are made inside it; a save load clamps existing copies into it.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemLevels.Min">
+            <summary>The lowest level (also the level power and armour are shown at).</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemLevels.Max">
+            <summary>The highest level.</summary>
+        </member>
+        <member name="T:Kiln.Registry.ItemDamage">
+            <summary>The kinds of damage a hit deals. The hit kinds (cut to poison) are shares that should add up to 1; wood, stone, metal and explosion are whole numbers.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Cut">
+            <summary>The share of a hit dealt as cut damage.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Pierce">
+            <summary>The share of a hit dealt as pierce damage.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Blunt">
+            <summary>The share of a hit dealt as blunt damage.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Fire">
+            <summary>The share of a hit dealt as fire damage.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Ice">
+            <summary>The share of a hit dealt as ice damage.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Shroud">
+            <summary>The share of a hit dealt as shroud damage.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Lightning">
+            <summary>The share of a hit dealt as lightning damage.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Poison">
+            <summary>The share of a hit dealt as poison damage.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Healing">
+            <summary>The share of a hit that heals instead of hurting; not counted in the hit shares.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Wood">
+            <summary>The damage a hit deals to wood, a whole number.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Stone">
+            <summary>The damage a hit deals to stone, a whole number.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Metal">
+            <summary>The damage a hit deals to metal, a whole number.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemDamage.Explosion">
+            <summary>The explosion damage a hit deals, a whole number.</summary>
+        </member>
+        <member name="T:Kiln.Registry.ItemArmor">
+            <summary>The armour of each kind the tooltip shows at levels.min. Kiln solves the game's share for it with the balance table's constants.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemArmor.Physical">
+            <summary>The physical armour the tooltip shows at levels.min.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemArmor.Magical">
+            <summary>The magical armour the tooltip shows at levels.min.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemArmor.Cut">
+            <summary>The cut armour the tooltip shows at levels.min.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemArmor.Pierce">
+            <summary>The pierce armour the tooltip shows at levels.min.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemArmor.Blunt">
+            <summary>The blunt armour the tooltip shows at levels.min.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemArmor.Fire">
+            <summary>The fire armour the tooltip shows at levels.min.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemArmor.Ice">
+            <summary>The ice armour the tooltip shows at levels.min.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemArmor.Shroud">
+            <summary>The shroud armour the tooltip shows at levels.min.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemArmor.Lightning">
+            <summary>The lightning armour the tooltip shows at levels.min.</summary>
+        </member>
+        <member name="T:Kiln.Registry.ItemFuel">
+            <summary>What the item gives as fuel. No game code reads the burn time on this game build (only whether an item is a fuel), so edits of it stay refused.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemFuel.BurnTime">
+            <summary>How long one item burns.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryRarity">
+            <summary>The rarity a new copy gets when it does not roll one. Copies that exist keep theirs.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryRarity.Common">
+            <summary>common</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryRarity.Uncommon">
+            <summary>uncommon</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryRarity.Rare">
+            <summary>rare</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryRarity.Epic">
+            <summary>epic</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryRarity.Legendary">
+            <summary>legendary</summary>
+        </member>
+        <member name="T:Kiln.Registry.ItemLootEntry">
+            <summary>An entry of the loot registry. How an item drops as random loot: its stack size and its rarities. One entry per item that can drop.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemLootEntry.Id">
+            <summary>The entry's Kiln id (game:&lt;stable name&gt; or &lt;mod id&gt;:&lt;name&gt;).</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemLootEntry.Registry">
+            <summary>The registry's name.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemLootEntry.Stack">
+            <summary>The stack size of a drop.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemLootEntry.Rarities">
+            <summary>The rarities a drop may roll.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemLootEntry.FixedRarity">
+            <summary>A rarity every drop gets (none: rolled from rarities).</summary>
+        </member>
+        <member name="T:Kiln.Registry.ItemLootStack">
+            <summary>The stack size of a drop.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemLootStack.Min">
+            <summary>The smallest stack a drop has.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemLootStack.Max">
+            <summary>The largest stack a drop has.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemLootStack.Scalable">
+            <summary>The stack grows with the world's loot amount, up to maxScaled.</summary>
+        </member>
+        <member name="P:Kiln.Registry.ItemLootStack.MaxScaled">
+            <summary>The largest stack a drop has with the world's loot amount applied (when scalable).</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryRarities">
+            <summary>The rarities a drop may roll.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryRarities.None">
+            <summary>None of them.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryRarities.Common">
+            <summary>common</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryRarities.Uncommon">
+            <summary>uncommon</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryRarities.Rare">
+            <summary>rare</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryRarities.Epic">
+            <summary>epic</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryRarities.Legendary">
+            <summary>legendary</summary>
+        </member>
+        <member name="T:Kiln.Registry.ItemLootRarity">
+            <summary>A rarity every drop gets (none: rolled from rarities).</summary>
+        </member>
+        <member name="F:Kiln.Registry.ItemLootRarity.None">
+            <summary>none</summary>
+        </member>
+        <member name="F:Kiln.Registry.ItemLootRarity.Common">
+            <summary>common</summary>
+        </member>
+        <member name="F:Kiln.Registry.ItemLootRarity.Uncommon">
+            <summary>uncommon</summary>
+        </member>
+        <member name="F:Kiln.Registry.ItemLootRarity.Rare">
+            <summary>rare</summary>
+        </member>
+        <member name="F:Kiln.Registry.ItemLootRarity.Epic">
+            <summary>epic</summary>
+        </member>
+        <member name="F:Kiln.Registry.ItemLootRarity.Legendary">
+            <summary>legendary</summary>
+        </member>
+        <member name="T:Kiln.Registry.RecipeEntry">
+            <summary>An entry of the recipes registry. Every crafting recipe: what it takes, what it makes and how long it takes.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeEntry.Id">
+            <summary>The entry's Kiln id (game:&lt;stable name&gt; or &lt;mod id&gt;:&lt;name&gt;).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeEntry.Registry">
+            <summary>The registry's name.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeEntry.Inputs">
+            <summary>What one craft takes: an item or an input category, and a count.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeEntry.Outputs">
+            <summary>What one craft makes.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeEntry.Duration">
+            <summary>How long a station takes for one craft.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeEntry.Unlock">
+            <summary>When players see the recipe: game = the game's own knowledge requirement, always = from the start. Only the crafting menu reads it (a client without Kiln keeps the game's).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeEntry.Station">
+            <summary>The workshop the recipe belongs to. Read-only for game recipes: the game sorts recipes into stations once at start.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RecipeInput">
+            <summary>What one craft takes: an item or an input category, and a count.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeInput.Index">
+            <summary>The element's index in its list.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeInput.Item">
+            <summary>The item; absent when the input is a category.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeInput.Category">
+            <summary>An input category (any item of it); absent when the input is an item.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeInput.Count">
+            <summary>How many of the item or category one craft takes.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RecipeOutput">
+            <summary>What one craft makes.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeOutput.Index">
+            <summary>The element's index in its list.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeOutput.Item">
+            <summary>The item one craft makes.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RecipeOutput.Count">
+            <summary>How many of the item one craft makes.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RecipeUnlockMode">
+            <summary>When players see the recipe: game = the game's own knowledge requirement, always = from the start. Only the crafting menu reads it (a client without Kiln keeps the game's).</summary>
+        </member>
+        <member name="F:Kiln.Registry.RecipeUnlockMode.Game">
+            <summary>game</summary>
+        </member>
+        <member name="F:Kiln.Registry.RecipeUnlockMode.Always">
+            <summary>always</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistrySchema">
+            <summary>Every registry field Kiln publishes, from schema/registry/*.json.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistrySchema.Format">
+            <summary>The registry schema format (registrySchema).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistrySchema.Fields">
+            <summary>Every field, registry by registry.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistrySchema.Versions">
+            <summary>The registries' names and schema versions.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistrySchema.Find(System.String)">
+            <summary>A field by its qualified name (<c>items.maxStack</c>); an index in a list path counts as [] (<c>recipes.inputs[2].count</c>).
+            Null when there is none.</summary>
+        </member>
+        <member name="M:Kiln.Registry.IRegistryCells.TryGet(System.Int32,System.Int32,System.Object@)">
+            <summary>The value of a field (index: the list element, or -1); false when the entry has none.</summary>
+        </member>
+        <member name="M:Kiln.Registry.IRegistryCells.Set(System.Int32,System.Int32,System.Object)">
+            <summary>Records an absolute edit of a field (index: the list element, or -1).</summary>
+        </member>
+        <member name="M:Kiln.Registry.IRegistryCells.Count(System.Int32)">
+            <summary>How many elements a list field has.</summary>
+        </member>
+        <member name="M:Kiln.Registry.IRegistryCells.ListOp(System.Int32,Kiln.Registry.RegistryListOp,System.Collections.Generic.IReadOnlyList{System.Object})">
+            <summary>Records a list edit.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryCells.Snapshot(Kiln.Registry.IRegistryCells,System.Int32,System.ValueTuple{System.String,System.Int32}[])">
+            <summary>An entry of a list as {field: value}: what a removal names.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryChangeOutcome">
+            <summary>The outcome of an explicit registry change. Pending is not a claim that game bytes changed.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryChangeOutcome.Applied">
+            <summary>Applied through the mapped backend.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryChangeOutcome.PendingWorld">
+            <summary>Retained until a world loads.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryChangeOutcome.Refused">
+            <summary>Refused, with a reason.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryChangeOutcome.RestartRequired">
+            <summary>A later point cannot write a restart-only field.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryChangeOutcome.WorldRequired">
+            <summary>No suitable world exists.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryChangeOutcome.Reverted">
+            <summary>The change was removed and remaining layers recomposed.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryChangeOutcome.Skipped">
+            <summary>Another writer's bytes were preserved.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryChangeOutcome.Unverified">
+            <summary>The backend could not prove rollback.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryChangeOutcome.PendingResource">
+            <summary>A lazily loaded resource is still pending.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryChangeResult">
+            <summary>A copied outcome. Partial application has refused edits and is not Ok; inspect all counts.</summary>
+            <param name="Outcome">What happened to the change as a whole.</param>
+            <param name="Accepted">How many edits were accepted.</param>
+            <param name="Refused">How many edits were refused; the registry report says why.</param>
+            <param name="Skipped">How many fields were skipped to keep another writer's bytes.</param>
+            <param name="World">The Kiln-owned token of the world the change applied to (as <see cref="P:Kiln.RegistryWorld.Token"/>); 0: none.</param>
+            <param name="Generation">The registry generation the outcome belongs to (1 at game start, one more at each application
+            of the live fields).</param>
+            <param name="Reason">Why it is not Ok, in words for a log; null when it is.</param>
+        </member>
+        <member name="M:Kiln.Registry.RegistryChangeResult.#ctor(Kiln.Registry.RegistryChangeOutcome,System.UInt32,System.UInt32,System.UInt32,System.UInt64,System.UInt64,System.String)">
+            <summary>A copied outcome. Partial application has refused edits and is not Ok; inspect all counts.</summary>
+            <param name="Outcome">What happened to the change as a whole.</param>
+            <param name="Accepted">How many edits were accepted.</param>
+            <param name="Refused">How many edits were refused; the registry report says why.</param>
+            <param name="Skipped">How many fields were skipped to keep another writer's bytes.</param>
+            <param name="World">The Kiln-owned token of the world the change applied to (as <see cref="P:Kiln.RegistryWorld.Token"/>); 0: none.</param>
+            <param name="Generation">The registry generation the outcome belongs to (1 at game start, one more at each application
+            of the live fields).</param>
+            <param name="Reason">Why it is not Ok, in words for a log; null when it is.</param>
+        </member>
+        <member name="P:Kiln.Registry.RegistryChangeResult.Outcome">
+            <summary>What happened to the change as a whole.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryChangeResult.Accepted">
+            <summary>How many edits were accepted.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryChangeResult.Refused">
+            <summary>How many edits were refused; the registry report says why.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryChangeResult.Skipped">
+            <summary>How many fields were skipped to keep another writer's bytes.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryChangeResult.World">
+            <summary>The Kiln-owned token of the world the change applied to (as <see cref="P:Kiln.RegistryWorld.Token"/>); 0: none.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryChangeResult.Generation">
+            <summary>The registry generation the outcome belongs to (1 at game start, one more at each application
+            of the live fields).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryChangeResult.Reason">
+            <summary>Why it is not Ok, in words for a log; null when it is.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryChangeResult.Ok">
+            <summary>Applied or reverted without refusals or skipped foreign bytes. Pending states are not Ok yet.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryChange">
+            <summary>An owner-bound live change. Only explicit Revert or owner retirement removes it; leaving a scope does not.
+            Revert removes this transaction, never an old memory snapshot.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryChange.Result">
+            <summary>The last copied outcome (safe to retain after a callback or unload).</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryChange.Revert">
+            <summary>Reverts on the active world's thread. Foreign bytes are skipped, and an expired handle is refused.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryReady">
+            <summary>A ready notification. The world token is Kiln-owned, never a native address.</summary>
+            <param name="Phase">Which registry snapshot is ready: the game-start one or a world load's live application.</param>
+            <param name="Generation">The registry generation now in force (1 at game start, one more at each application of the
+            live fields).</param>
+            <param name="World">The world the live fields were applied to; null at game start or when no world is known.</param>
+        </member>
+        <member name="M:Kiln.Registry.RegistryReady.#ctor(Kiln.RegistryReadyPhase,System.UInt64,System.Nullable{Kiln.RegistryWorld})">
+            <summary>A ready notification. The world token is Kiln-owned, never a native address.</summary>
+            <param name="Phase">Which registry snapshot is ready: the game-start one or a world load's live application.</param>
+            <param name="Generation">The registry generation now in force (1 at game start, one more at each application of the
+            live fields).</param>
+            <param name="World">The world the live fields were applied to; null at game start or when no world is known.</param>
+        </member>
+        <member name="P:Kiln.Registry.RegistryReady.Phase">
+            <summary>Which registry snapshot is ready: the game-start one or a world load's live application.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryReady.Generation">
+            <summary>The registry generation now in force (1 at game start, one more at each application of the
+            live fields).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryReady.World">
+            <summary>The world the live fields were applied to; null at game start or when no world is known.</summary>
+        </member>
+        <member name="T:Kiln.Registry.Registry">
+            <summary>Typed registry access. Contexts are supplied by Mod.OnRegistry, never constructed by a mod.</summary>
+        </member>
+        <member name="P:Kiln.Registry.Registry.Available">
+            <summary>The Host has the stage and live tables. Per-field availability is still reported by registry field capabilities.</summary>
+        </member>
+        <member name="E:Kiln.Registry.Registry.Ready">
+            <summary>Raised after a complete stage/live application. A late subscriber gets a copied notification on its next tick.</summary>
+        </member>
+        <member name="M:Kiln.Registry.Registry.Change(System.Action{Kiln.Registry.RegistryStage})">
+            <summary>An explicit, buffered live transaction. A throwing handler submits nothing. Restart fields return RestartRequired.</summary>
+        </member>
+        <member name="M:Kiln.Registry.Registry.Read(System.Action{Kiln.Registry.RegistryStage})">
+            <summary>Reads the resolved mapped view in an expiring, read-only context. Keep copied values, not entries.</summary>
+        </member>
+        <member name="M:Kiln.Registry.Registry.For(Kiln.RegistryContext)">
+            <summary>The typed adapter of this callback. Retaining it or its entries does not extend the context's lifetime.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryEntryOperations">
+            <summary>Entry creation and visibility, available only on the registries that support them.
+            GameStart intent is retained for each world; later entry points return RestartRequired.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntryOperations.AddLike(Kiln.Registry.RegistryEntries{Kiln.Registry.ItemEntry},Kiln.Registry.RegistryId,Kiln.Registry.RegistryId,System.Action{Kiln.Registry.ItemEntry})">
+            <summary>Adds a new item under the current mod's stable id, inheriting a stable entry's shape and values.
+            Configure typed fields here; Kiln translates identifiers and never deletes existing saved copies.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntryOperations.AddLike(Kiln.Registry.RegistryEntries{Kiln.Registry.RecipeEntry},Kiln.Registry.RegistryId,Kiln.Registry.RegistryId,System.Action{Kiln.Registry.RecipeEntry})">
+            <summary>Adds a recipe under the current mod's stable id, inheriting the source recipe's station and requirements.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntryOperations.Remove(Kiln.Registry.RegistryEntries{Kiln.Registry.ItemEntry},System.String)">
+            <summary>Hides matching items from loot, drops and recipes. Copies already in inventories, equipment or containers stay usable.
+            Refused whole for an item when drop exclusion is unproven or would leave an unsafe all-zero group.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntryOperations.Remove(Kiln.Registry.RegistryEntries{Kiln.Registry.RecipeEntry},System.String)">
+            <summary>Hides matching recipes from station lists and the crafting menu; recipe data is retained.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntryOperations.Remove(Kiln.Registry.RegistryEntries{Kiln.Registry.ItemLootEntry},System.String)">
+            <summary>Disables matching random-loot entries without removing their items or existing copies.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryValueList`1">
+            <summary>A list field of plain values (perks, ...). Reading gives the list as the stage sees it; Clear and Replace are
+            absolute list edits, Append and Remove relative ones (they stack with other mods' edits).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryValueList`1.Count">
+            <summary>How many values the list has.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryValueList`1.Item(System.Int32)">
+            <summary>The value at an index. ArgumentOutOfRangeException outside the list.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryValueList`1.Clear">
+            <summary>Empties the list.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryValueList`1.Append(`0[])">
+            <summary>Appends values.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryValueList`1.Remove(`0[])">
+            <summary>Removes every element equal to one of these values.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryValueList`1.Replace(System.Collections.Generic.IEnumerable{`0})">
+            <summary>Replaces the whole list with these values.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryValueList`1.GetEnumerator">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.Registry.RegistryEntryList`1">
+            <summary>A list field whose elements have fields of their own (a recipe's inputs, a drop table's entries). AppendNew adds
+            an element whose fields you then set; RemoveWhere removes the elements a condition picks, by their values; Clear empties
+            the list.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryEntryList`1.Count">
+            <summary>How many elements the list has.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryEntryList`1.Item(System.Int32)">
+            <summary>The element at an index. ArgumentOutOfRangeException outside the list.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntryList`1.Clear">
+            <summary>Empties the list.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntryList`1.AppendNew">
+            <summary>Appends a blank element and returns it, to set its fields.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntryList`1.RemoveWhere(System.Func{`0,System.Boolean})">
+            <summary>Removes every element the condition picks; the edit names them by their values, so it stacks with other
+            mods' edits of the same list. Returns how many it picked.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntryList`1.GetEnumerator">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.Registry.RegistryFixedList`1">
+            <summary>A list field of fixed length (xpPerLevel: exactly 5; a value per flame level): read and set one element at a
+            time; it never grows or shrinks.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFixedList`1.Count">
+            <summary>How many elements the list has (its fixed length).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFixedList`1.Item(System.Int32)">
+            <summary>The element at an index; setting it records an absolute edit of that element. ArgumentOutOfRangeException
+            outside the list.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryFixedList`1.GetEnumerator">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.Registry.RegistryStage">
+            <summary>A callback's typed data view and buffered edits. Nothing is submitted until the handler succeeds.
+            Ordinary assignments and Alter target the alter pass; Final is explicit. The host preserves all-mod pass ordering.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryStage.Items">
+            <summary>Items, by Kiln id.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryStage.Recipes">
+            <summary>Recipes, by Kiln id.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryStage.Loot">
+            <summary>Item loot rules, by Kiln id.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryStage.Drops">
+            <summary>Drop tables, by Kiln id.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryStage.Balance">
+            <summary>The singleton balance table. Its restart fields are editable only at game start.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryStage.Add(System.Action{Kiln.Registry.RegistryStage})">
+            <summary>Authors new entries in the add pass. Entry creation is GameStart-only; later native points report RestartRequired.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryStage.Alter(System.Action{Kiln.Registry.RegistryStage})">
+            <summary>Authors ordinary field edits, once in the alter pass.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryStage.Final(System.Action{Kiln.Registry.RegistryStage})">
+            <summary>Authors final edits, once in the final automatic pass. Other mods' final edits are not in its read view.
+            Inside Registry.Change this is an ordinary Alter edit in that single transaction, not a global Final pass.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryEntries`1">
+            <summary>A registry's typed entries. Selections use Kiln id patterns, never game reflection names.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryEntries`1.Item(Kiln.Registry.RegistryId)">
+            <summary>One entry by its Kiln id.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryEntries`1.Item(System.String)">
+            <summary>One entry by its textual Kiln id.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntries`1.Select(System.String)">
+            <summary>A copied selection, in native registry order.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntries`1.Alter(System.String,System.Action{`0})">
+            <summary>Edits the selected entries in the alter pass.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryEntries`1.Final(System.String,System.Action{`0})">
+            <summary>Edits the selected entries in the final pass.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryId">
+            <summary>A registry entry's Kiln id: <c>game:&lt;stable name&gt;</c> for the game's entries, <c>&lt;mod id&gt;:&lt;name&gt;</c> for a
+            mod's. Lower case; a game entry keeps its id across game updates (Kiln's alias table follows renames).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryId.Value">
+            <summary>The id as text (<c>game:material_t1_wood_logs</c>).</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryId.#ctor(System.String)">
+            <summary>Makes an id from its text. ArgumentException when it is not &lt;namespace&gt;:&lt;name&gt; in lower case.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryId.Game(System.String)">
+            <summary>A game entry's id from its stable name (<c>Game("material_t1_wood_logs")</c>).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryId.IsGame">
+            <summary>Whether the id names a game entry.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryId.Mod">
+            <summary>The part before the colon: "game" or the mod's id.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryId.Name">
+            <summary>The part after the colon.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryId.TryParse(System.String,Kiln.Registry.RegistryId@)">
+            <summary>Parses an id; false when the text is not one.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryId.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.Registry.IRegistryEntry">
+            <summary>An entry of a registry (ItemEntry, RecipeEntry, ...).</summary>
+        </member>
+        <member name="P:Kiln.Registry.IRegistryEntry.Id">
+            <summary>The entry's Kiln id.</summary>
+        </member>
+        <member name="P:Kiln.Registry.IRegistryEntry.Registry">
+            <summary>The registry's name (items, recipes, ...).</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryFieldAttribute">
+            <summary>Marks a generated property with its qualified Kiln field and when an edit of it takes effect.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryFieldAttribute.#ctor(System.String,Kiln.RegistryApplies)">
+            <summary>The attribute of one generated property.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldAttribute.Field">
+            <summary>The qualified field (<c>items.maxStack</c>, <c>recipes.inputs[].count</c>).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldAttribute.Applies">
+            <summary>When an edit of the field takes effect.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldAttribute.JoinedClient">
+            <summary>Multiplayer visibility: now, worldLoad, rejoin, restart, serverOnly, localOnly, or unknown. Separate from local Applies.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryFieldType">
+            <summary>The type of a registry field.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryFieldType.Int">
+            <summary>A whole number.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryFieldType.Float">
+            <summary>A number.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryFieldType.Bool">
+            <summary>True or false.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryFieldType.Enum">
+            <summary>One Kiln name of a fixed set.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryFieldType.Flags">
+            <summary>Any of a fixed set of Kiln names.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryFieldType.Ref">
+            <summary>An entry of another registry, by its id.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryFieldType.Time">
+            <summary>A duration (seconds in data files).</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryFieldType.List">
+            <summary>A list.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryFieldType.Struct">
+            <summary>A list's element with fields of its own.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryOps">
+            <summary>What edits a field takes.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryOps.None">
+            <summary>None: read-only.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryOps.Set">
+            <summary>A value.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryOps.Number">
+            <summary>A value, or relative operations (mul, add, min, max, raiseOnly, lowerOnly) that stack across mods.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryOps.List">
+            <summary>List operations: clear, append, remove, replace.</summary>
+        </member>
+        <member name="F:Kiln.Registry.RegistryOps.Indexed">
+            <summary>A list of fixed length: one element at a time (<c>xpPerLevel[2]</c>) with a value or a number operation.</summary>
+        </member>
+        <member name="T:Kiln.Registry.RegistryFieldSpec">
+            <summary>One field of a registry schema (Kiln names only): what <see cref="T:Kiln.Registry.RegistrySchema"/> lists.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Id">
+            <summary>The field's permanent id ((registry id &lt;&lt; 16) | field id; never reused).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Field">
+            <summary>The qualified field (<c>items.damage.fire</c>).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Registry">
+            <summary>The registry (the part before the first dot).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Path">
+            <summary>The field's path in its registry (<c>damage.fire</c>).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Type">
+            <summary>The field's type.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Element">
+            <summary>A list's element type (null for other fields).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Applies">
+            <summary>When an edit takes effect.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.JoinedClient">
+            <summary>When a joined Kiln client consumes a server edit: now, worldLoad, rejoin, restart, serverOnly, localOnly, or unknown. See the registry guide.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Ops">
+            <summary>What edits the field takes.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Min">
+            <summary>The lowest value (a list of numbers: of its elements).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Max">
+            <summary>The highest value (a list of numbers: of its elements).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.MaxItems">
+            <summary>A list: at most this many elements (0: no limit).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Values">
+            <summary>An enum's or flags' Kiln names.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Reference">
+            <summary>A ref: the registry whose ids it holds.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Unit">
+            <summary>The unit (s, m), if any.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Formula">
+            <summary>The Kiln formula between the field and the game's numbers (gear.power), if any.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.ReadOnly">
+            <summary>Read-only: no edit takes it.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Since">
+            <summary>The schema version that published it.</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.Optional">
+            <summary>A ref that may be absent (null clears it).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.FixedLength">
+            <summary>A list of exactly this many elements (0: not fixed, or see <see cref="P:Kiln.Registry.RegistryFieldSpec.LengthField"/>).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.LengthField">
+            <summary>A list as long as this field's value plus <see cref="P:Kiln.Registry.RegistryFieldSpec.LengthOffset"/> (null: none).</summary>
+        </member>
+        <member name="P:Kiln.Registry.RegistryFieldSpec.LengthOffset">
+            <summary>See <see cref="P:Kiln.Registry.RegistryFieldSpec.LengthField"/>.</summary>
+        </member>
+        <member name="M:Kiln.Registry.RegistryFieldSpec.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:Kiln.RegistryApplies">
+            <summary>When an edit of a registry field takes effect: every field of every registry carries one (the schema's
+            "applies", the same numbers as the native KILN_REGISTRY_APPLIES_*). docs/kiln/modding/registries/README.md.</summary>
+        </member>
+        <member name="F:Kiln.RegistryApplies.Now">
+            <summary>At the next use (the next craft, roll, hit or payment).</summary>
+        </member>
+        <member name="F:Kiln.RegistryApplies.WorldLoad">
+            <summary>When a world loads (in place before its save is read).</summary>
+        </member>
+        <member name="F:Kiln.RegistryApplies.Restart">
+            <summary>After a game restart (the game reads it once at start).</summary>
+        </member>
+    </members>
+</doc>
