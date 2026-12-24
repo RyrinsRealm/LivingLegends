@@ -128,6 +128,8 @@ public sealed partial class LivingLegendsMod : Mod
         catch (KilnUnavailableException) { }
         ClearGreetings();
         DisconnectParts();
+        // A reload or unload keeps the world running, and the props at players' hips would stay in it.
+        EndParts();
         ReleaseWorld();
         if (Legends.Core != this) return;
         Legends.Core = null;

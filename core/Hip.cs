@@ -32,6 +32,9 @@ public sealed class HipModels
         this.detach = detach;
     }
 
+    // A player's body now: the same id, a new one after a reconnect, or null while they are away.
+    internal Func<EntityId, EntityId?> Current { get; set; } = player => player;
+
     // The answer's message is the log line.
     public (bool Ok, string Message) Show(string modId, EntityId player, string prop)
     {
@@ -41,6 +44,7 @@ public sealed class HipModels
         if (((PropSpec)found.Spec).Model is null) return (false, $"{line} refused: {prop} has no Model of its own");
         lock (gate)
         {
+            Follow();
             var mine = shown.Find(s => s.ModId == modId && s.Player == player);
             if (mine is not null && mine.Prop == prop) return (true, $"{line} already on {player}");
             if (mine is not null)
@@ -58,6 +62,7 @@ public sealed class HipModels
     {
         lock (gate)
         {
+            Follow();
             var mine = shown.Find(s => s.ModId == modId && s.Player == player);
             if (mine is null) return (false, $"hip: {modId} has nothing at the hip of {player}");
             if (mine.On) detach(modId, player);
@@ -74,27 +79,37 @@ public sealed class HipModels
         }
     }
 
-    // Each second while the world runs. current(player) is the player's body now: the same id, a new one after a
-    // reconnect, or null while they are away (the model comes off then, and goes back on when they return). isOn says
-    // whether Kiln still holds that mod's model on the player. The answer is a log line for each model hung again.
-    internal IReadOnlyList<string> Keep(Func<EntityId, EntityId?> current, Func<string, EntityId, bool> isOn)
+    // Moves what a reconnected player had to their new body, so there is only ever one entry per mod and player. Newest
+    // first: where a mod already showed something on the new body, the older entry goes.
+    void Follow()
+    {
+        for (var i = shown.Count - 1; i >= 0; i--)
+        {
+            var s = shown[i];
+            if (Current(s.Player) is not { } now || now == s.Player) continue;
+            if (s.On) detach(s.ModId, s.Player);
+            s.On = false;
+            if (shown.Exists(other => other.ModId == s.ModId && other.Player == now)) shown.RemoveAt(i);
+            else s.Player = now;
+        }
+    }
+
+    // Each second while the world runs. A player who is away has the model taken off, and it goes back on when they
+    // return. isOn says whether Kiln still holds that mod's model on the player. The answer is a log line for each model
+    // hung again.
+    internal IReadOnlyList<string> Keep(Func<string, EntityId, bool> isOn)
     {
         var lines = new List<string>();
         lock (gate)
         {
+            Follow();
             foreach (var s in shown)
             {
-                if (current(s.Player) is not { } now)
+                if (Current(s.Player) is null)
                 {
                     if (s.On) detach(s.ModId, s.Player);
                     s.On = false;
                     continue;
-                }
-                if (now != s.Player)
-                {
-                    if (s.On) detach(s.ModId, s.Player);
-                    s.Player = now;
-                    s.On = false;
                 }
                 if (s.On && isOn(s.ModId, s.Player)) continue;
                 s.On = attach(s.ModId, s.Player, s.Id);

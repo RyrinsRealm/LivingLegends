@@ -24,6 +24,7 @@ public sealed partial class LivingLegendsMod
         Legends.Links.Log = Log.Info;
         Legends.Links.ShareLog = Log.Info;
         Legends.Packs.Log = Log.Info;
+        Legends.Hip.Current = HipPlayerNow;
         if (!Capabilities.Is("gameplay.build"))
         {
             Log.Info("packs: Kiln reports no building here (gameplay.build is off), so a placed pack stays a pack");
@@ -89,7 +90,7 @@ public sealed partial class LivingLegendsMod
     void KeepHip()
     {
         if (Legends.Hip.All.Count == 0) return;
-        foreach (var line in Legends.Hip.Keep(HipPlayerNow, HipIsOn)) Log.Info(line);
+        foreach (var line in Legends.Hip.Keep(HipIsOn)) Log.Info(line);
     }
 
     // Players off for a moment: nobody counts as gone.
@@ -99,7 +100,10 @@ public sealed partial class LivingLegendsMod
         {
             if (Players.Find(player) is { InGame: true }) return player;
             if (!hipKeys.TryGetValue(player, out var key)) return null;
-            return Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == key)?.Entity;
+            if (Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == key) is not { } back) return null;
+            // The new body needs the key too: Kiln may not take the model on it before they leave again.
+            hipKeys[back.Entity] = key;
+            return back.Entity;
         }
         catch (KilnUnavailableException) { return player; }
     }
@@ -342,7 +346,8 @@ sealed class HipHold(AttachmentHandle handle, EntityId prop)
         {
             if (Build.TemplateOf(propId) is not { } template) return (null, $"no template places 0x{propId:x8}");
             if (Players.PositionOf(player) is not { } at) return (null, "the player's position isn't known");
-            var spawned = Spawn.TryEntity(template, at);
+            // Never saved: a crash or an autosave would otherwise leave a stray prop in the world.
+            var spawned = Spawn.TryEntity(template, at, 0, new SpawnOptions { Flags = SpawnFlags.Transient });
             if (!spawned.Ok) return (null, $"the prop wasn't spawned: {spawned.Reason}");
             if (Attachments.Capture(EntityRef.Of(player)) is not { } parent || Attachments.Capture(spawned.Entity) is not { } child)
             {
