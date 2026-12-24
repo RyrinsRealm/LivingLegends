@@ -2,8 +2,8 @@
   "project": "Living Legends",
   "thread": "Scoped: \"provides\" list in mod manifest",
   "step": "Scoped",
-  "state": "waiting",
-  "line": "Waiting on Marshall: approve the spec again, now with a props list.",
+  "state": "done",
+  "line": "Spec approved and built in PR 89; thread resolved.",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYU4h5NgerdEUN6TSwoHYGK2",
-  "updated": "2026-12-24T04:13:27.452Z"
+  "updated": "2026-12-24T05:24:03.032Z"
 }
