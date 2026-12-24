@@ -249,8 +249,12 @@ public sealed class LegendsItemsProofMod : Mod
     {
         var parts = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0 || parts[0].Split(':') is not [{ Length: > 0 } modId, { Length: > 0 } name]) return "proof read <mod>:<name> [player name]";
-        if (PlayerNamed(c, parts.Length > 1 ? parts[1] : "") is not { } p) return NoSuchPlayer;
-        var value = Legends.Links.Read(modId, name, Legends.PlayerKey(p.Entity)) ?? "not there";
+        var named = parts.Length > 1 ? parts[1] : "";
+        var player = PlayerNamed(c, named);
+        if (player is null && named.Length > 0) return NoSuchPlayer;
+        // A joined game and the server console find no caller. A world value needs none; a player value reads "not there".
+        var key = player is null ? null : Legends.PlayerKey(player.Entity);
+        var value = Legends.Links.Read(modId, name, key) ?? "not there";
         var answer = $"proof: {modId}:{name} = {value}";
         Log.Info(answer);
         return answer;
