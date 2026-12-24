@@ -153,6 +153,10 @@ Beside the project file, never in the zip.
     "intensity": true,
     "switches": ["enabled"],
     "choices": [{ "name": "pace", "states": ["slow", "steady", "quick"] }]
+  },
+  "provides": {
+    "items": ["LivingMod_Bundle"],
+    "props": ["living-mod-tent"]
   }
 }
 ```

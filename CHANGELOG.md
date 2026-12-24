@@ -3,6 +3,13 @@
 All notable changes to Living Legends core. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- For mod makers: `legends.module.json` can list what a mod adds in an optional `provides` field, with its items,
+  effects, resources and props, so other Living mods can find something to work with. A mod on any contract can fill it
+  in, and the validate tool checks it.
+
 ## [1.2.1] - 2026-12-23
 
 Tested on Kiln 0.2.0-dev.33.28 (game) and 0.2.0-dev.33.16 (dedicated server).
