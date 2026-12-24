@@ -45,10 +45,16 @@ public sealed partial class LivingLegendsMod
         buildEvents = null;
     }
 
-    // A world's data is open: its camps, less those outside a base (the game didn't keep their props).
+    // Set in the process while a world's camps are in use, so it outlives a hot reload of core.
+    const string CampsWorldKey = "living-legends.camps-world";
+
+    // A world's data is open: its camps, less those outside a base (the game didn't keep their props). The save is also
+    // read again in a running world, on a hot reload or when its data arrives late, and those props still stand.
     void LoadCamps()
     {
         Legends.Packs.Use(State.Camps);
+        if (AppDomain.CurrentDomain.GetData(CampsWorldKey) is true) return;
+        AppDomain.CurrentDomain.SetData(CampsWorldKey, true);
         var forgotten = Legends.Packs.WorldStarted();
         if (forgotten > 0) Log.Info($"packs: forgot {forgotten} camps placed outside a base (the game doesn't keep their props)");
     }

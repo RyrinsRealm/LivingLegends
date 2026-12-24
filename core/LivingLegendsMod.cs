@@ -181,6 +181,7 @@ public sealed partial class LivingLegendsMod : Mod
         // The stand-in is a test of one world; the next world starts without it.
         if (standInOn) RemoveStandIn();
         noticesSent.Clear();
+        AppDomain.CurrentDomain.SetData(CampsWorldKey, null);
         EndParts();
         Buffs.Reset();
         options?.WorldEnded();
