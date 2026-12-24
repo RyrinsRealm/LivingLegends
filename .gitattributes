@@ -1,2 +1,5 @@
 # The cook writes these with LF; a package must ship them byte for byte as the cook writes them.
 *.materials.json text eol=lf
+# Locked by their exact bytes in core-1.3-provides/spec.lock, so a checkout must not change their line endings.
+.modkit/specs/core-1.3-provides/SPEC.md -text
+core/.tests/LivingLegends.Tests/Core130ProvidesTests.cs -text
