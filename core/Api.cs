@@ -14,14 +14,17 @@ public static class Legends
     // The integration contract this core keeps (integration\CONTRACT.md). A Living mod asks Supports first in its OnLoad
     // and registers nothing when the answer is no. 1.1 adds the choice, number and text-list settings to 1.0; 1.2 adds
     // each mod's own intensity (Setting.Intensity, IntensityOf, IntensityChanged); 1.3 adds the item pipeline (Items);
-    // 1.4 adds beds and props of a mod's own (PropSpec, ComfortSpec, SpotSpec, BlockRecipeSpec, BedSpec's new fields).
-    // Mods built for 1.0 to 1.3 run unchanged.
-    public const string Contract = "1.4";
+    // 1.4 adds beds and props of a mod's own (PropSpec, ComfortSpec, SpotSpec, BlockRecipeSpec, BedSpec's new fields);
+    // 1.5 adds an item's own model (ItemSpec.Model), a model at the hip (Hip), a prop's solid boxes (PropSpec.Colliders),
+    // mod links (Links) and camp packs (PackSpec, Packs). Mods built for 1.0 to 1.4 run unchanged.
+    public const string Contract = "1.5";
 
     internal static readonly ContractCheck Contracts = new(Contract);
 
-    // Capabilities beyond the contract, by name: "items" is the item pipeline, "props" its beds and props.
-    public static bool Has(string capability) => capability is "items" or "props";
+    // Capabilities beyond the contract, by name: "items" is the item pipeline, "props" its beds and props, and the 1.5
+    // parts "item-models", "hip-models", "colliders", "links" and "packs".
+    public static bool Has(string capability) =>
+        capability is "items" or "props" or "item-models" or "hip-models" or "colliders" or "links" or "packs";
 
     public static bool Supports(string contract) => Contracts.Supports(contract, "A Living mod");
 
@@ -63,6 +66,25 @@ public static class Legends
     // and their props and the 1.4 bed fields after Supports("1.4", Id) and Has("props"). Core sends items and recipes
     // to Kiln as its own, under each mod's fixed GUIDs.
     public static ItemPipeline Items { get; } = new();
+
+    // One prop of a mod's own, with a Model of its own, hung at a player's hip while the mod says so (contract 1.5,
+    // Has("hip-models")). Tick thread.
+    public static HipModels Hip { get; } = new(Items,
+        (modId, player, prop) => Core?.AttachAtHip(modId, player, prop) ?? false,
+        (modId, player) => Core?.DetachFromHip(modId, player) ?? false);
+
+    // Whether another Living mod is here, and the yes/no and word values each mod shares (contract 1.5, Has("links")).
+    // A mod shares in its OnLoad; a value is read live on the tick thread, and only where the world runs.
+    public static ModLinks Links { get; } = new(
+        modId => Core?.IsLoaded(modId) ?? false,
+        Contracts.Refused,
+        () => Core?.Started ?? false);
+
+    // The camps a mod's pack (PackSpec) unpacked in this world (contract 1.5, Has("packs")). Tick thread.
+    public static CampPacks Packs { get; } = new(Items, [],
+        (modId, piece, pack, x, y, z, facing) => Core?.PlacePiece(modId, piece, pack, x, y, z, facing) ?? false,
+        (modId, prop, x, y, z) => Core?.RemovePropAt(modId, prop, x, y, z) ?? false,
+        (playerKey, modId, pack) => Core?.GivePack(playerKey, modId, pack) ?? false);
 
     public static StoryFlags Flags { get; } = new(Counters);
     public static WelcomeBook Welcome { get; } = new(Counters);

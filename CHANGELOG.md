@@ -6,9 +6,29 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Living mods can bring things with a model of their own: you see it in your hand when you hold it and on the ground
+  when it's dropped, and its picture in your bag is still the mod's own.
+- A Living mod can hang one of its own models at your hip, like a lantern on your belt, and it comes back after you die
+  or rejoin.
+- A Living mod's tent can be solid only at its walls and roof, so you walk in through the open front and lie down
+  inside it.
+- A camp pack unpacks where you place it into a tent with a bedroll inside and a campfire in front. Pick up any piece and
+  the whole camp packs up, so you get the pack back and never a loose tent or bedroll. When a piece has no room,
+  nothing is placed, the pack goes back in your bag and chat says "There's no room to unpack here."
+- A camp inside a base stays over a restart and still packs up as one. A camp outside a base is gone after a restart,
+  as everything placed outside a base is, and a camp is lost if you host and turn off the mod it came from.
+- `legends camps` lists the camps in your world, and `legends links` shows what the Living mods share with each other.
 - For mod makers: `legends.module.json` can list what a mod adds in an optional `provides` field, with its items,
   effects, resources and props, so other Living mods can find something to work with. A mod on any contract can fill it
   in, and the validate tool checks it.
+- For mod makers: integration contract 1.5, kept from core 1.3.0 on. `ItemSpec.Model` gives an item a model of the
+  mod's own; `PropSpec.Colliders` (`BoxSpec`) makes a prop solid only in the boxes you give; `Legends.Hip` hangs a prop
+  at a player's hip; `Legends.Links` says whether another Living mod is here and shares yes/no and word values
+  (`SharedValue`); `PackSpec` and `PieceSpec` make a camp pack, and `Legends.Packs` lists the camps. `Legends.Has` names
+  each part: `item-models`, `hip-models`, `colliders`, `links` and `packs`.
+- For mod makers: `legends.module.json` can list the values a mod shares in an optional `shares` field, which the
+  validate tool checks. A mod that asks for contract 1.5 needs `living-legends` at `>=1.3.0`.
+- For mod makers: `legends test drop`, `legends test packs` and `legends links here` are new test commands.
 
 ## [1.2.1] - 2026-12-23
 

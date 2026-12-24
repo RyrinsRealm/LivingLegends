@@ -1,5 +1,5 @@
 {
-  "contract": "1.4",
+  "contract": "1.5",
   "types": [
     {
       "name": "LivingLegends.Api.BedSpec",
@@ -30,6 +30,61 @@
       ]
     },
     {
+      "name": "LivingLegends.Api.BoxSpec",
+      "kind": "sealed class",
+      "members": [
+        "BoxSpec()",
+        "double Depth { get; set; }",
+        "double Height { get; set; }",
+        "double Width { get; set; }",
+        "double X { get; set; }",
+        "double Y { get; set; }",
+        "double Z { get; set; }"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.Camp",
+      "kind": "sealed class",
+      "members": [
+        "Camp()",
+        "List<CampPiece> Pieces { get; set; }",
+        "bool InBase { get; set; }",
+        "double Facing { get; set; }",
+        "double X { get; set; }",
+        "double Y { get; set; }",
+        "double Z { get; set; }",
+        "string ModId { get; set; }",
+        "string Pack { get; set; }",
+        "string PlayerKey { get; set; }"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.CampPacks",
+      "kind": "sealed class",
+      "members": [
+        "(bool, string) PickedUp(string playerKey, double x, double y, double z)",
+        "(bool, string) Unpack(string modId, string pack, string playerKey, double x, double y, double z, double facing, bool inBase)",
+        "Action<string> Log { get; set; }",
+        "CampPacks(ItemPipeline items, List<Camp> camps, Func<string, string, string, double, double, double, double, bool> place, Func<string, string, double, double, double, bool> removeAt, Func<string, string, string, bool> giveBack)",
+        "IReadOnlyList<Camp> Of(string modId, string playerKey = null)",
+        "int WorldStarted()",
+        "int? FailPiece { get; set; }",
+        "string List()"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.CampPiece",
+      "kind": "sealed class",
+      "members": [
+        "CampPiece()",
+        "double Facing { get; set; }",
+        "double X { get; set; }",
+        "double Y { get; set; }",
+        "double Z { get; set; }",
+        "string Prop { get; set; }"
+      ]
+    },
+    {
       "name": "LivingLegends.Api.ComfortSpec",
       "kind": "sealed class",
       "members": [
@@ -46,9 +101,20 @@
       "members": [
         "ContractCheck(string coreContract)",
         "IReadOnlyList<string> Notices { get; }",
+        "bool Refused(string modId)",
         "bool Supports(string needs, string modId)",
         "static (int, int)? Parse(string contract)",
         "string NoticeFor(string needs, string modId)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.HipModels",
+      "kind": "sealed class",
+      "members": [
+        "(bool, string) Hide(string modId, EntityId player)",
+        "(bool, string) Show(string modId, EntityId player, string prop)",
+        "HipModels(ItemPipeline items, Func<string, EntityId, uint, bool> attach, Func<string, EntityId, bool> detach)",
+        "IReadOnlyList<(string, EntityId, string)> All { get; }"
       ]
     },
     {
@@ -91,9 +157,11 @@
       "members": [
         "(bool, string) Register(string modId, BedSpec spec)",
         "(bool, string) Register(string modId, ItemSpec spec)",
+        "(bool, string) Register(string modId, PackSpec spec)",
         "(bool, string) Register(string modId, PropSpec spec)",
         "(bool, string) Register(string modId, RecipeSpec spec)",
         "(bool, string) Show(string text)",
+        "(bool, string, uint, string) ParseDrop(string text)",
         "(bool, string, uint, string, int, string) ParseGive(string text)",
         "IReadOnlyList<ItemRecord> All { get; }",
         "ItemPipeline()",
@@ -102,6 +170,7 @@
         "int SendRecipes(Func<string, string, bool> switchOn)",
         "static BedBlock ToBlock(BedSpec spec)",
         "static ItemDefinition ToKiln(ItemSpec spec)",
+        "static ItemDefinition ToKiln(string modId, ItemSpec spec)",
         "static PropBlock ToBlock(PropSpec spec)",
         "static RecipeDefinition ToKiln(RecipeSpec spec)",
         "string List()",
@@ -138,6 +207,7 @@
         "string DisplayName { get; set; }",
         "string Icon { get; set; }",
         "string LooksLike { get; set; }",
+        "string Model { get; set; }",
         "string Name { get; set; }"
       ]
     },
@@ -145,10 +215,13 @@
       "name": "LivingLegends.Api.Legends",
       "kind": "static class",
       "members": [
-        "const string Contract = \"1.4\"",
+        "const string Contract = \"1.5\"",
+        "static CampPacks Packs { get; }",
+        "static HipModels Hip { get; }",
         "static Intensity Intensity { get; }",
         "static Intensity IntensityOf(string modId)",
         "static ItemPipeline Items { get; }",
+        "static ModLinks Links { get; }",
         "static SettingsRegistry Settings { get; }",
         "static StoryFlags Flags { get; }",
         "static Walkthrough Walkthrough { get; }",
@@ -167,11 +240,62 @@
       ]
     },
     {
+      "name": "LivingLegends.Api.ModLinks",
+      "kind": "sealed class",
+      "members": [
+        "(bool, string) Share(string modId, IReadOnlyList<SharedValue> values)",
+        "Action<string> Log { get; set; }",
+        "ModLinks(Func<string, bool> isLoaded, Func<string, bool> keptOff, Func<bool> runsWorld)",
+        "bool IsHere(string modId)",
+        "bool? ReadYesNo(string modId, string name, string playerKey = null)",
+        "string Here(string modId)",
+        "string List(string playerKey)",
+        "string Read(string modId, string name, string playerKey = null)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.PackPlace",
+      "kind": "sealed class",
+      "members": [
+        "PackPlace()",
+        "double Facing { get; set; }",
+        "double X { get; set; }",
+        "double Y { get; set; }",
+        "double Z { get; set; }",
+        "string PlayerKey { get; set; }"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.PackSpec",
+      "kind": "sealed class",
+      "members": [
+        "Action<Camp> PackedUp { get; set; }",
+        "Action<Camp> Unpacked { get; set; }",
+        "Func<PackPlace, string> Check { get; set; }",
+        "IReadOnlyList<PieceSpec> Pieces { get; set; }",
+        "PackSpec()",
+        "string Pack { get; set; }"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.PieceSpec",
+      "kind": "sealed class",
+      "members": [
+        "PieceSpec()",
+        "double Facing { get; set; }",
+        "double X { get; set; }",
+        "double Y { get; set; }",
+        "double Z { get; set; }",
+        "string Prop { get; set; }"
+      ]
+    },
+    {
       "name": "LivingLegends.Api.PropSpec",
       "kind": "sealed class",
       "members": [
         "BlockRecipeSpec Recipe { get; set; }",
         "ComfortSpec Comfort { get; set; }",
+        "IReadOnlyList<BoxSpec> Colliders { get; set; }",
         "PropSpec()",
         "bool? OutsideBase { get; set; }",
         "string Description { get; set; }",
@@ -226,6 +350,20 @@
         "void Register(string modId, string title, IReadOnlyList<Setting> settings)",
         "void Register(string modId, string title, IReadOnlyList<string> switchNames)",
         "void Register(string modId, string title, IReadOnlyList<string> switchNames, Func<string, bool> read, Action<string, bool> write)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.SharedValue",
+      "kind": "sealed class",
+      "members": [
+        "IReadOnlyList<string> Words { get; }",
+        "static SharedValue Word(string name, IReadOnlyList<string> words, Func<string, string> read)",
+        "static SharedValue Word(string name, IReadOnlyList<string> words, Func<string> read)",
+        "static SharedValue YesNo(string name, Func<bool> read)",
+        "static SharedValue YesNo(string name, Func<string, bool> read)",
+        "string For { get; }",
+        "string Kind { get; }",
+        "string Name { get; }"
       ]
     },
     {

@@ -18,6 +18,9 @@ public sealed class ItemSpec
     public string Description { get; init; } = "";
     // A PNG in the mod's own folder ("icons/rope.png"), or null for LooksLike's picture.
     public string? Icon { get; init; }
+    // A glTF in the mod's own folder ("models/lantern.glb"), cooked by the mod's assets/cook.json with the step name
+    // "models/lantern". Kiln draws it in the hand and on the ground; the bag picture is always Icon, so it needs one.
+    public string? Model { get; init; }
 }
 
 // A recipe a Living mod adds, unlocked for everyone. Station is "hand" (the player's own crafting menu) or a game
@@ -70,6 +73,20 @@ public sealed class PropSpec
     public string? Model { get; init; }
     public string? Icon { get; init; }
     public bool? OutsideBase { get; init; }
+    // 1 to 16 solid boxes, on a prop with a Model of its own only. Null keeps Kiln's: the box around the model.
+    public IReadOnlyList<BoxSpec>? Colliders { get; init; }
+}
+
+// One solid box of a prop, in metres in the prop's own axes as its model is drawn: X, Y and Z are its centre (each -32 to
+// 32), Width, Height and Depth its size along x, y and z (each more than 0 and at most 32).
+public sealed class BoxSpec
+{
+    public double X { get; init; }
+    public double Y { get; init; }
+    public double Z { get; init; }
+    public double Width { get; init; }
+    public double Height { get; init; }
+    public double Depth { get; init; }
 }
 
 // The comfort a bed or prop counts for whoever rests within Range. Category is one of the game's 17 by name, any case
@@ -103,9 +120,9 @@ public sealed class BlockRecipeSpec
     public IReadOnlyList<(string Item, int Count)> Inputs { get; init; } = [];
 }
 
-// One thing a mod handed the pipeline. Kind is "item", "recipe", "bed" or "prop"; State "waiting", "registered" or
-// "refused", with Problem saying why when it isn't registered. Guid is empty for a bed or prop, whose id Kiln makes
-// from its name.
+// One thing a mod handed the pipeline. Kind is "item", "recipe", "bed", "prop" or "pack"; State "waiting",
+// "registered" or "refused", with Problem saying why when it isn't registered. Guid is empty for a bed, prop or pack,
+// whose id Kiln makes from its name. A pack's Id is its prop's: Kiln never gets a pack of its own.
 public sealed record ItemRecord(string ModId, string Kind, string Name, Guid Guid, string State, uint Id, string Problem);
 
 // Core's one road for the Living mods' items, recipes, beds and props: it checks each description, hands it to Kiln
@@ -119,6 +136,9 @@ public sealed partial class ItemPipeline
     const int MaxGive = 999;
     const string NoKiln = "core is not connected to Kiln yet";
     const double MaxSpot = 4;
+    // Kiln's limits on a prop's boxes (world-blocks.md, "Several boxes").
+    const int MaxBoxes = 16;
+    const double MaxBox = 32;
 
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9_]{2,63}$")]
     private static partial Regex ItemName();
@@ -188,6 +208,15 @@ public sealed partial class ItemPipeline
         Icon = spec.Icon,
     };
 
+    // As ToKiln(spec), with the model the mod's own cook makes from Model: Kiln names a cooked model
+    // <mod>:model:<path without its extension> (models.md), so "models/lantern.glb" is the cook step "models/lantern".
+    public static ItemDefinition ToKiln(string modId, ItemSpec spec)
+    {
+        var made = ToKiln(spec);
+        if (spec.Model is not { } model) return made;
+        return made with { Model = BlockIds.Derive(modId, "model", model[..model.LastIndexOf('.')]).ToString() };
+    }
+
     public static RecipeDefinition ToKiln(RecipeSpec spec) => new()
     {
         Guid = spec.Guid,
@@ -212,6 +241,7 @@ public sealed partial class ItemPipeline
         SkipsNight = spec.SkipsNight ?? true,
     };
 
+    // One box goes in Collider; Kiln takes two or more in Colliders and never both.
     public static PropBlock ToBlock(PropSpec spec) => new()
     {
         Name = spec.DisplayName,
@@ -220,6 +250,14 @@ public sealed partial class ItemPipeline
         Comfort = Comfort(spec.Comfort),
         Recipe = Recipe(spec.Recipe),
         Placement = Placement(spec.OutsideBase),
+        Collider = spec.Colliders is [var one] ? Collider(one) : null,
+        Colliders = spec.Colliders is { Count: > 1 } boxes ? boxes.Select(Collider).ToList() : null,
+    };
+
+    static BoxCollider Collider(BoxSpec box) => new()
+    {
+        Size = new Vector3((float)box.Width, (float)box.Height, (float)box.Depth),
+        Center = new Vector3((float)box.X, (float)box.Y, (float)box.Z),
     };
 
     // A blank description keeps the look's own, as a 1.1 bed did.
@@ -256,8 +294,10 @@ public sealed partial class ItemPipeline
 
     public (bool Ok, string Message) Register(string modId, ItemSpec spec)
     {
+        // An item without a Model keeps its 1.1 checks: its Icon was never looked at.
         var why = CheckMod(modId) ?? CheckGuid(spec.Guid) ?? CheckName(spec.Name)
-                  ?? Blank(spec.LooksLike, "LooksLike") ?? Blank(spec.DisplayName, "DisplayName");
+                  ?? Blank(spec.LooksLike, "LooksLike") ?? Blank(spec.DisplayName, "DisplayName")
+                  ?? CheckModel(spec.Model) ?? (spec.Model is null ? null : CheckIcon(spec.Icon, spec.Model));
         return Register(modId, "item", spec.Name, spec.Guid, spec, why);
     }
 
@@ -281,7 +321,8 @@ public sealed partial class ItemPipeline
     public (bool Ok, string Message) Register(string modId, PropSpec spec)
     {
         var why = CheckMod(modId) ?? CheckBlockName(spec.Name) ?? Blank(spec.LooksLike, "LooksLike") ?? Blank(spec.DisplayName, "DisplayName")
-                  ?? CheckComfort(spec.Comfort) ?? CheckRecipe(spec.Recipe) ?? CheckModel(spec.Model) ?? CheckIcon(spec.Icon, spec.Model);
+                  ?? CheckComfort(spec.Comfort) ?? CheckRecipe(spec.Recipe) ?? CheckModel(spec.Model) ?? CheckIcon(spec.Icon, spec.Model)
+                  ?? CheckColliders(spec.Colliders, spec.Model);
         return Register(modId, "prop", spec.Name, Guid.Empty, spec, why);
     }
 
@@ -341,10 +382,12 @@ public sealed partial class ItemPipeline
             return Wait(record with { State = "waiting", Problem = SwitchOff(record.ModId, switchName) }, spec);
         Func<uint>? send = spec switch
         {
-            ItemSpec item when sendItem is { } items => () => items(ToKiln(item)),
+            ItemSpec item when sendItem is { } items => () => items(ToKiln(record.ModId, item)),
             RecipeSpec recipe when sendRecipe is { } recipes => () => recipes(ToKiln(recipe)),
             BedSpec bed when sendBed is { } beds => () => beds(record.ModId, bed),
             PropSpec prop when sendProp is { } props => () => props(record.ModId, prop),
+            // Checked against the mod's registered props before it got here, so its prop's id is there.
+            PackSpec pack => () => Registered(record.ModId, "prop", pack.Pack)!.Value.Record.Id,
             _ => null,
         };
         if (send is null) return Wait(record with { State = "waiting", Problem = NoKiln }, spec);
@@ -423,12 +466,23 @@ public sealed partial class ItemPipeline
         }
     }
 
-    // "Items: N from M mods": the registered items, beds and props, and the mods they come from.
+    // A registered record of that mod, kind and name, with the description it was made from; null when there is none.
+    internal (ItemRecord Record, object Spec)? Registered(string modId, string kind, string name)
+    {
+        lock (gate)
+        {
+            var at = entries.FindIndex(e => e.Record.ModId == modId && e.Record.Kind == kind && e.Record.Name == name && e.Record.State == "registered");
+            return at < 0 ? null : entries[at];
+        }
+    }
+
+    // "Items: N from M mods": the registered items, beds and props, and the mods they come from. A pack is one of the
+    // mod's props, already counted.
     public string Summary
     {
         get
         {
-            var shown = All.Where(r => r.State == "registered" && r.Kind != "recipe").ToList();
+            var shown = All.Where(r => r.State == "registered" && r.Kind is not ("recipe" or "pack")).ToList();
             return $"Items: {shown.Count} from {shown.Select(r => r.ModId).Distinct().Count()} mods";
         }
     }
@@ -469,7 +523,7 @@ public sealed partial class ItemPipeline
         var found = All.Where(r => r.ModId == modId && r.Name == name).ToList();
         if (found.Count == 0) return Refuse($"{target} is not an item core has. legends items lists them.");
         // A refused prop may share its name with the bed that made it a clash: the registered one is the one to give.
-        if (found.Where(r => r.Kind != "recipe").OrderBy(r => r.State != "registered").FirstOrDefault() is not { } thing)
+        if (found.Where(r => r.Kind is not ("recipe" or "pack")).OrderBy(r => r.State != "registered").FirstOrDefault() is not { } thing)
             return Refuse($"{target} is a recipe, not an item.");
         if (thing.State != "registered") return Refuse($"{target} is not registered ({thing.State}: {thing.Problem}).");
         return (true, "", thing.Id, name, count, player);
@@ -518,8 +572,31 @@ public sealed partial class ItemPipeline
             fields.Add($"icon {prop.Icon ?? "look"}");
             fields.Add(ShowRecipe(prop.Recipe));
             fields.Add(ShowOutside(prop.OutsideBase));
+            if (prop.Colliders is { Count: > 0 } boxes)
+                fields.Add($"colliders {boxes.Count}: {string.Join(" | ", boxes.Select(b =>
+                    $"{Number(b.Width)}x{Number(b.Height)}x{Number(b.Depth)} at {Number(b.X)},{Number(b.Y)},{Number(b.Z)}"))}");
         }
         return (true, string.Join("; ", fields));
+    }
+
+    // `legends test drop <mod>:<name> [player name]`: one of the pipeline's own items, never a bed, prop or recipe (those
+    // have no look on the ground). Player is "" for whoever ran the command.
+    public (bool Ok, string Message, uint Id, string Player) ParseDrop(string text)
+    {
+        const string Usage = "legends test drop <mod>:<name> [player name]";
+        var parts = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return (false, Usage, 0, "");
+        var target = parts[0];
+        var player = parts.Length > 1 ? parts[1].Trim() : "";
+        var cut = target.IndexOf(':');
+        if (cut <= 0) return (false, $"'{target}' is not <mod>:<name>. {Usage}", 0, "");
+        var (modId, name) = (target[..cut], target[(cut + 1)..]);
+        var found = All.Where(r => r.ModId == modId && r.Name == name).ToList();
+        if (found.Count == 0) return (false, $"{target} is not an item core has. legends items lists them.", 0, "");
+        if (found.FirstOrDefault(r => r.Kind == "item") is not { } item)
+            return (false, found.Any(r => IsBlock(r.Kind)) ? $"{target} is a bed or prop, not an item." : $"{target} is a recipe, not an item.", 0, "");
+        if (item.State != "registered") return (false, $"{target} is not registered ({item.State}: {item.Problem}).", 0, "");
+        return (true, "", item.Id, player);
     }
 
     static string YesNo(bool on) => on ? "yes" : "no";
@@ -591,6 +668,23 @@ public sealed partial class ItemPipeline
         if (icon is null) return model is null ? null : "Icon is needed with a Model: the item's picture does not come from its model";
         if (icon.StartsWith("item:", StringComparison.Ordinal) && GameItemName().IsMatch(icon[5..])) return null;
         return InModFolder(icon, ".png") ? null : $"Icon '{icon}' is not a .png path in the mod's own folder or item:<name>";
+    }
+
+    // Bounds inclusive, written as !(in range) so NaN is refused too. A size of 0 has no inside, so it must be more.
+    static string? CheckColliders(IReadOnlyList<BoxSpec>? boxes, string? model)
+    {
+        if (boxes is null) return null;
+        if (model is null) return "Colliders need a Model of the prop's own: a game look keeps its own collision";
+        if (boxes.Count is 0 or > MaxBoxes) return $"Colliders has {boxes.Count} boxes, not 1 to {MaxBoxes}";
+        for (var i = 0; i < boxes.Count; i++)
+        {
+            if (boxes[i] is not { } box) return $"Colliders[{i}] is null";
+            foreach (var (field, n) in new[] { ("Width", box.Width), ("Height", box.Height), ("Depth", box.Depth) })
+                if (!(n > 0 && n <= MaxBox)) return $"Colliders[{i}].{field} is {Number(n)}, not more than 0 and at most {MaxBox} metres";
+            foreach (var (field, n) in new[] { ("X", box.X), ("Y", box.Y), ("Z", box.Z) })
+                if (!(n >= -MaxBox && n <= MaxBox)) return $"Colliders[{i}].{field} is {Number(n)}, not -{MaxBox} to {MaxBox} metres";
+        }
+        return null;
     }
 
     static string? CheckSpot(SpotSpec? spot)

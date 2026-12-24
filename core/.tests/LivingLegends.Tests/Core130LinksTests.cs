@@ -76,8 +76,9 @@ public class Core130LinksTests
         Assert.Equal((true, $"links: {Proof} shares proof-lit, proof-weather"), Share(links, Proof, lit, weather));
         Assert.Equal(("proof-lit", "yes-no", "player", 0),
             ((string)Member(lit, "Name")!, (string)Member(lit, "Kind")!, (string)Member(lit, "For")!, ((IReadOnlyList<string>)Member(lit, "Words")!).Count));
-        Assert.Equal(("word", "world", Weather),
-            ((string)Member(weather, "Kind")!, (string)Member(weather, "For")!, ((IReadOnlyList<string>)Member(weather, "Words")!).ToArray()));
+        Assert.Equal(("word", "world"), ((string)Member(weather, "Kind")!, (string)Member(weather, "For")!));
+        // Arrays inside a tuple compare by reference, so the words get their own check.
+        Assert.Equal(Weather, (IReadOnlyList<string>)Member(weather, "Words")!);
 
         var bad = new (object Value, string Named)[]
         {

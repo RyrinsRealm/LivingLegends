@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "comment": "Made by tools/modelcook from proof-bread.glb. Change the glTF and cook again, or copy a block to a file of your own and name it in the recipe.",
+  "materials": {
+    "proof-bread.proof-bread": {
+      "albedo": "assets/cooked/materials/proof-bread/proof-bread.png",
+      "roughness": 0.8,
+      "metallic": 0.0
+    }
+  }
+}

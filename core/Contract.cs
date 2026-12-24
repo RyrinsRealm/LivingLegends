@@ -42,6 +42,12 @@ public sealed partial class ContractCheck
         return false;
     }
 
+    // Whether this core has told the mod no: it stays off, whatever Kiln loaded.
+    public bool Refused(string modId)
+    {
+        lock (gate) return notices.Any(n => n.ModId == modId);
+    }
+
     // One per mod, from the first time it was refused, in that order.
     public IReadOnlyList<string> Notices
     {

@@ -21,9 +21,10 @@ sealed record Verdict(IReadOnlyList<string> Failures, Manifest? Manifest);
 // Checks a Living mod's folder against the contract: its legends.module.json field by field as
 // module-manifest.schema.json describes it, repeated ids and names, the Kiln id and the living-legends dependency, the
 // contract it asks for and its comesAfter. The names in provides are checked for form only, never looked up in the mod's
-// code, and need no newer contract or core. Choices, numbers and text lists need contract 1.1 and core 1.0.3; the mod's
-// own intensity needs contract 1.2 and core 1.0.4; a mod that asks for contract 1.3, the item pipeline, needs core 1.1.0,
-// and one that asks for 1.4, beds and props, core 1.2.0.
+// code, and need no newer contract or core; so are the values in shares, which need contract 1.5. Choices, numbers and
+// text lists need contract 1.1 and core 1.0.3; the mod's own intensity needs contract 1.2 and core 1.0.4; a mod that asks
+// for contract 1.3, the item pipeline, needs core 1.1.0, one that asks for 1.4, beds and props, core 1.2.0, and one that
+// asks for 1.5 (item models, the hip, colliders, mod links and camp packs) core 1.3.0.
 static partial class Validator
 {
     const string ManifestFile = "legends.module.json";
@@ -36,7 +37,9 @@ static partial class Validator
     static readonly Version CoreFor13 = new(1, 1, 0);
     // The first core that keeps contract 1.4, which brought beds and props (PropSpec, ComfortSpec).
     static readonly Version CoreFor14 = new(1, 2, 0);
-    static readonly string[] Fields = ["moduleId", "displayName", "version", "contract", "comesAfter", "welcomeSteps", "settings", "provides"];
+    // The first core that keeps contract 1.5: item models, the hip, colliders, mod links and camp packs.
+    static readonly Version CoreFor15 = new(1, 3, 0);
+    static readonly string[] Fields = ["moduleId", "displayName", "version", "contract", "comesAfter", "welcomeSteps", "settings", "provides", "shares"];
     static readonly string[] ProvidesLists = ["items", "effects", "resources", "props"];
 
     [GeneratedRegex("^living-[a-z0-9-]+$")]
@@ -87,6 +90,7 @@ static partial class Validator
         var steps = manifest.Steps(root);
         var (title, settings) = manifest.Settings(root);
         manifest.Provides(root);
+        var shares = manifest.Shares(root);
         foreach (var (key, node) in root)
             if (!Fields.Contains(key)) manifest.Fail(key, NoSuchField, Found(node));
         for (var i = 0; i < steps.Count; i++)
@@ -95,13 +99,18 @@ static partial class Validator
         var newKinds = settings.Any(s => s.Kind != "switch") || steps.Any(s => s.Settings.Count > 0);
         var ownIntensity = settings.Any(s => s.Kind == "intensity");
         var asked = contract is null ? null : ContractCheck.Parse(contract);
-        if (ownIntensity && asked is { } a12 && a12.CompareTo((1, 2)) < 0)
+        if (shares && asked is { } a15 && a15.CompareTo((1, 5)) < 0)
+            manifest.Fail("contract", "1.5 or newer (the mod shares values)", contract!);
+        else if (ownIntensity && asked is { } a12 && a12.CompareTo((1, 2)) < 0)
             manifest.Fail("contract", "1.2 or newer (the mod has its own intensity)", contract!);
         else if (newKinds && asked is { } a11 && a11.CompareTo((1, 1)) < 0)
             manifest.Fail("contract", "1.1 or newer (the mod has choices, numbers, text lists or settings in a welcome step)", contract!);
 
         var needs = CheckKilnMod(folder, moduleId, failures);
-        if (asked is { } a14 && a14.CompareTo((1, 4)) >= 0 && needs is not null && (needs.Version is null || needs.Version < CoreFor14))
+        if (asked is { } b15 && b15.CompareTo((1, 5)) >= 0 && needs is not null && (needs.Version is null || needs.Version < CoreFor15))
+            failures.Add($"{needs.File}: dependencies: expected {LivingLegendsMod.Id} at >={CoreFor15} (contract 1.5: item models, the hip, "
+                         + $"colliders, mod links and camp packs came with it), found {needs.Text}");
+        else if (asked is { } a14 && a14.CompareTo((1, 4)) >= 0 && needs is not null && (needs.Version is null || needs.Version < CoreFor14))
             failures.Add($"{needs.File}: dependencies: expected {LivingLegendsMod.Id} at >={CoreFor14} (contract 1.4, beds and "
                          + $"props came with it), found {needs.Text}");
         else if (asked is { } a13 && a13.CompareTo((1, 3)) >= 0 && needs is not null && (needs.Version is null || needs.Version < CoreFor13))
@@ -366,6 +375,48 @@ static partial class Validator
                 }
             }
             Extra(provides, "provides", ProvidesLists);
+        }
+
+        // Optional. True when the manifest has a shares list at all, so a contract below 1.5 can be told. The values are
+        // checked for form only: the validator never reads the mod's code.
+        public bool Shares(JsonObject parent)
+        {
+            if (!parent.TryGetPropertyValue("shares", out var node)) return false;
+            if (node is not JsonArray list)
+            {
+                Fail("shares", "a list of shared values", Found(node));
+                return true;
+            }
+            var seen = new HashSet<string>();
+            for (var i = 0; i < list.Count; i++)
+            {
+                var field = $"shares[{i}]";
+                if (list[i] is not JsonObject value)
+                {
+                    Fail(field, "{ \"name\", \"kind\", \"for\" }", Found(list[i]));
+                    continue;
+                }
+                var name = Text(value, "name", $"{field}.name", Name(), "lower-case letters, digits and hyphens");
+                if (name is not null && !seen.Add(name)) Fail($"{field}.name", "a name not shared before", name);
+                var kind = value["kind"] is JsonValue k && k.GetValueKind() == JsonValueKind.String ? k.GetValue<string>() : null;
+                if (kind is not ("yes-no" or "word")) Fail($"{field}.kind", "yes-no or word", value.ContainsKey("kind") ? Found(value["kind"]) : "nothing");
+                if (value["for"] is not JsonValue f || f.GetValueKind() != JsonValueKind.String || f.GetValue<string>() is not ("player" or "world"))
+                    Fail($"{field}.for", "player or world", value.ContainsKey("for") ? Found(value["for"]) : "nothing");
+                var hasWords = value.TryGetPropertyValue("words", out var words);
+                if (kind == "word" && !GoodWords(words))
+                    Fail($"{field}.words", "2 to 16 different words of lower-case letters, digits and hyphens", hasWords ? Found(words) : "nothing");
+                else if (kind == "yes-no" && hasWords)
+                    Fail($"{field}.words", "no words (a yes-no value has none)", Found(words));
+                Extra(value, field, "name", "kind", "for", "words");
+            }
+            return true;
+        }
+
+        static bool GoodWords(JsonNode? node)
+        {
+            if (node is not JsonArray words || words.Count is < 2 or > 16) return false;
+            var texts = words.Select(w => w is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null).ToList();
+            return texts.All(t => t is not null && Name().IsMatch(t)) && texts.Distinct().Count() == texts.Count;
         }
 
         // A setting name, unique across all of the mod's settings.

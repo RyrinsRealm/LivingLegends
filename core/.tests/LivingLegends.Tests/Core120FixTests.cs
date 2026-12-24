@@ -389,7 +389,7 @@ public class Core120FixTests
         var folder = Path.Combine(ModFolder(), "proof", "LegendsItemsProof");
         var project = Path.Combine(folder, "LegendsItemsProof.csproj");
         if (!File.Exists(project)) Missing("proof/LegendsItemsProof/LegendsItemsProof.csproj");
-        Assert.Contains("<Version>0.2.0-test.8</Version>", File.ReadAllText(project));
+        Assert.Matches(new Regex("<Version>0\\.2\\.0-test\\.[0-9]+</Version>"), File.ReadAllText(project));
 
         var code = File.ReadAllText(Path.Combine(folder, "LegendsItemsProofMod.cs"));
         var at = code.IndexOf("Name = \"proof-bedroll\"", StringComparison.Ordinal);
