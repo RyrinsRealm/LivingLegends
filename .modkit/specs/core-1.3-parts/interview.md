@@ -70,90 +70,92 @@ by: Owner
 The owner said to use the lead's picks for the rest.
 
 ### Q6 · 2026-12-24 00:00 -05:00 · asked
-question: W
-suggested: Y
-option: Numbers too (fuel
+question: What kind of value can a mod share for others to read?
+suggested: Yes or no ("torch lit"), or one word from its own short list ("fed", "hungry", "starving"), either for one player or for the whole world
+option: Numbers too ("fuel left: 40")
 option: Yes or no only
-why: I
-kiln-limit: yes
+why: It sets the kinds core checks, what a reading mod gets back, and the tests for each.
+kiln-limit: no
 plan: Q6
 
 ### Q6 · 2026-12-24 00:00 -05:00 · answered
-answer: Y
+answer: Yes or no ("torch lit"), or one word from its own short list ("fed", "hungry", "starving"), either for one player or for the whole world
 by: picks
 
 ### Q7 · 2026-12-24 00:00 -05:00 · asked
-question: S
-suggested: O
+question: Should a mod running on a friend's game, when he joins yours or a server, be able to read the shared values too, or only the game that runs the world?
+suggested: Only the game that runs the world (your solo game, your hosted game, or the server), where Lanterns, Larder and Lethargy make their decisions. A joined friend's game gets "not there" in 1.3.0
 option: Joined games too: core sends the values to each friend once a second, as it does for the item count
-why: I
-kiln-limit: yes
+why: It decides whether core sends values over the network, and adds a step on the dedicated server with a joined player.
+kiln-limit: no
 plan: Q7
 
 ### Q7 · 2026-12-24 00:00 -05:00 · answered
-answer: O
+answer: Only the game that runs the world (your solo game, your hosted game, or the server), where Lanterns, Larder and Lethargy make their decisions. A joined friend's game gets "not there" in 1.3.0
 by: picks
 
 ### Q8 · 2026-12-24 00:00 -05:00 · asked
-question: S
-suggested: Y
+question: Should each mod list the values it shares in its description file, beside the new list of what it adds?
+suggested: Yes: a "shares" list with each value's name, its kind and whether it's per player or for the world. The checking tool checks only the form, the way it checks the "provides" list
 option: No: a mod only registers them in code, and `legends links` lists them in game
-why: I
-kiln-limit: yes
+why: It decides whether the description file and the checking tool change, which overlaps the approved "provides" spec.
+kiln-limit: no
 plan: Q8
 
 ### Q8 · 2026-12-24 00:00 -05:00 · answered
-answer: Y
+answer: Yes: a "shares" list with each value's name, its kind and whether it's per player or for the world. The checking tool checks only the form, the way it checks the "provides" list
 by: picks
 
 ### Q9 · 2026-12-24 00:00 -05:00 · asked
-question: H
-suggested: C
+question: How much of the camp pack swap should core do?
+suggested: Core does the swap. Lethargy tells core which of its own pieces the pack holds and where each goes from the pack's spot, turned the way the pack faced. Before swapping, core asks Lethargy "OK here?", so Lethargy can still refuse steep ground or a second camp. Afterwards core tells Lethargy which pieces went down. Held until a 1.3.0 test step swaps a proof pack solo and on the server
 option: Core only tells Lethargy the pack was placed, and where; Lethargy removes it and puts the pieces down itself
 option: Core does nothing: Lethargy uses Kiln for it all
-why: I
+why: It decides whether 1.3.0 gives mods a new way to be asked and told, which contract 1.4 doesn't have, and how big the swap's tests are.
 kiln-limit: yes
 plan: Q9
 
 ### Q9 · 2026-12-24 00:00 -05:00 · answered
-answer: C
+answer: Core does the swap. Lethargy tells core which of its own pieces the pack holds and where each goes from the pack's spot, turned the way the pack faced. Before swapping, core asks Lethargy "OK here?", so Lethargy can still refuse steep ground or a second camp. Afterwards core tells Lethargy which pieces went down. Held until a 1.3.0 test step swaps a proof pack solo and on the server
 by: picks
 
 ### Q10 · 2026-12-24 00:00 -05:00 · asked
-question: W
-suggested: A
+question: What happens when one of the pieces won't go down: no room, or a protected area or base refuses it?
+suggested: All or nothing: core takes back any pieces it already put down, gives the pack back to your bag, and chat says "There's no room to unpack here."
 option: Put down what fits and give you the rest as items
 option: Leave the pack standing where you put it, unswapped
-why: I
+why: It sets what the player ends up with when the swap fails, and the test that forces a failure.
 kiln-limit: yes
 plan: Q10
 
 ### Q10 · 2026-12-24 00:00 -05:00 · answered
-answer: A
+answer: All or nothing: core takes back any pieces it already put down, gives the pack back to your bag, and chat says "There's no room to unpack here."
 by: picks
 
 ### Q11 · 2026-12-24 00:00 -05:00 · asked
-question: W
-suggested: T
+question: When you pick up one piece of an unpacked camp, what should you get back?
+suggested: The pack. Core takes up the other pieces too, so you're never left with a loose tent and bag. Not promised: a camp outside a base is gone after a restart, and a camp whose mod is turned off is lost
 option: That piece only, as its own item; the mod decides the rest
 option: Pieces can't be picked up; the camp packs up only by a command
-why: I
+why: It decides what dismantling a piece gives back and whether core listens for pick-ups as well as placing.
 kiln-limit: yes
 plan: Q11
 
 ### Q11 · 2026-12-24 00:00 -05:00 · answered
-answer: T
+answer: The pack. Core takes up the other pieces too, so you're never left with a loose tent and bag. Not promised: a camp outside a base is gone after a restart, and a camp whose mod is turned off is lost
 by: picks
 
 ### Q12 · 2026-12-24 00:00 -05:00 · asked
-question: L
-suggested: Y
+question: Lethargy's pack upgrades use up the tier below, and other mods want recipes that use another mod's item. Nobody has tried that in game. Should core 1.3.0's test prove it?
+suggested: Yes: the proof mod gets one recipe that uses up one of its own placeable things and one that uses another mod's item. Until those steps pass, the guide says it's untried
 option: Limit it: only game materials as recipe inputs until Kiln shows it works
 option: Leave it to Lethargy's own test
-why: I
+why: It decides whether core's test plan grows by two crafting steps, and what the contract says about recipe inputs.
 kiln-limit: yes
 plan: Q12
 
 ### Q12 · 2026-12-24 00:00 -05:00 · answered
-answer: Y
+answer: Yes: the proof mod gets one recipe that uses up one of its own placeable things and one that uses another mod's item. Until those steps pass, the guide says it's untried
 by: picks
+
+Repaired 2026-12-24: the lead's own shell loop had cut Q6 to Q12's question, suggested, why and answer fields to their first letter and Q6's first option at its quote marks, and marked Q6 to Q8 as Kiln limits. The fields above are restored word for word from questions.md, which the picks took them from. The kit's scripts didn't cut anything.
