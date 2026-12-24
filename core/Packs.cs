@@ -195,10 +195,14 @@ public sealed class CampPacks
 
     // A player picked up a prop at x, y, z. When it was a piece of a camp the game gave them the pack, so core takes up
     // the other pieces and forgets the camp. (false, "") when no camp's piece stood there.
-    public (bool Ok, string Message) PickedUp(string playerKey, double x, double y, double z)
+    public (bool Ok, string Message) PickedUp(string playerKey, double x, double y, double z) =>
+        PickedUp(playerKey, x, y, z, (_, _) => true);
+
+    // As above, where wasTaken(modId, piece) says whether a piece near the spot is the prop that was picked up.
+    internal (bool Ok, string Message) PickedUp(string playerKey, double x, double y, double z, Func<string, CampPiece, bool> wasTaken)
     {
         var hit = camps.SelectMany(c => c.Pieces.Select(p => (Camp: c, Piece: p, Away: Distance(p, x, y, z))))
-            .Where(h => h.Away <= Near).OrderBy(h => h.Away).FirstOrDefault();
+            .Where(h => h.Away <= Near).OrderBy(h => h.Away).FirstOrDefault(h => wasTaken(h.Camp.ModId, h.Piece));
         if (hit.Camp is not { } camp) return (false, "");
         var taken = camp.Pieces.Where(p => p != hit.Piece).Count(p => removeAt(camp.ModId, p.Prop, p.X, p.Y, p.Z));
         camps.Remove(camp);

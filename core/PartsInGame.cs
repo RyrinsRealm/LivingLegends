@@ -13,6 +13,9 @@ public sealed partial class LivingLegendsMod
     // Each hip player's key, so a player who reconnects with a new body gets their models back.
     readonly Dictionary<EntityId, string> hipKeys = new();
     IDisposable? buildEvents;
+    // While a pack unpacks: where core put each piece down this tick, so taking it up again doesn't wait on a search.
+    readonly List<(string ModId, string Prop, double X, double Y, double Z, EntityId Entity)> justPlaced = new();
+    bool unpacking;
 
     // OnLoad. Where Kiln produces no BuildEvent a [Subscribe] fails the whole load, so packs ask first and stay
     // packs there.
@@ -26,7 +29,12 @@ public sealed partial class LivingLegendsMod
             Log.Info("packs: Kiln reports no building here (gameplay.build is off), so a placed pack stays a pack");
             return;
         }
-        try { buildEvents = Events.On<BuildEvent>(OnBuild); }
+        try
+        {
+            // Without this Kiln posts no gameplay events to an Events.On handler.
+            Gameplay.Enable();
+            buildEvents = Events.On<BuildEvent>(OnBuild);
+        }
         catch (KilnUnavailableException ex) { Log.Info($"packs: no building events here, so a placed pack stays a pack: {ex.Message}"); }
     }
 
@@ -105,7 +113,16 @@ public sealed partial class LivingLegendsMod
     {
         if (!Ready || e.Outcome != BuildOutcome.Done) return;
         if (e.Kind == BuildKind.PlaceProp) Guard("packs", () => UnpackAt(e));
-        else if (e.Kind == BuildKind.PickUpProp) Guard("packs", () => Legends.Packs.PickedUp(Legends.PlayerKey(e.Player), e.Position.X, e.Position.Y, e.Position.Z));
+        else if (e.Kind == BuildKind.PickUpProp)
+            Guard("packs", () => Legends.Packs.PickedUp(Legends.PlayerKey(e.Player), e.Position.X, e.Position.Y, e.Position.Z, PieceGone));
+    }
+
+    // Whether the piece's own prop has left its spot. Something else picked up beside it leaves it standing.
+    static bool PieceGone(string modId, CampPiece piece)
+    {
+        if (BlockId(modId, piece.Prop) is not { } id) return false;
+        try { return Build.TemplateOf(id) is not null && PropNear(id, new WorldPosition(piece.X, piece.Y, piece.Z)) is null; }
+        catch (Exception ex) when (ex is KilnUnavailableException or BuildException or InvalidOperationException) { return false; }
     }
 
     void UnpackAt(BuildEvent e)
@@ -117,7 +134,15 @@ public sealed partial class LivingLegendsMod
         var at = placed?.Position ?? e.Position;
         var facing = placed is null ? 0 : FacingOf(placed.Rotation);
         var inBase = Bases.Available && Bases.At(at) is not null;
-        var (ok, message) = Legends.Packs.Unpack(pack.ModId, pack.Name, Legends.PlayerKey(e.Player), at.X, at.Y, at.Z, facing, inBase);
+        bool ok;
+        string message;
+        unpacking = true;
+        try { (ok, message) = Legends.Packs.Unpack(pack.ModId, pack.Name, Legends.PlayerKey(e.Player), at.X, at.Y, at.Z, facing, inBase); }
+        finally
+        {
+            unpacking = false;
+            justPlaced.Clear();
+        }
         if (ok) return;
         try
         {
@@ -144,7 +169,7 @@ public sealed partial class LivingLegendsMod
             return Build.Props(new WorldPosition(at.X - Reach, at.Y - Reach, at.Z - Reach), new WorldPosition(at.X + Reach, at.Y + Reach, at.Z + Reach), PropFilter.All)
                 .FirstOrDefault(p => p.Template == template && p.Position.DistanceTo(at) <= Reach);
         }
-        catch (KilnUnavailableException) { return null; }
+        catch (Exception ex) when (ex is KilnUnavailableException or BuildException) { return null; }
     }
 
     // A registered bed's or prop's Kiln id: the item that places it.
@@ -154,10 +179,17 @@ public sealed partial class LivingLegendsMod
     internal bool PlacePiece(string modId, string piece, string pack, double x, double y, double z, double facing)
     {
         if (BlockId(modId, piece) is not { } pieceId || BlockId(modId, pack) is not { } packId) return false;
-        if (Build.TemplateOf(pieceId) is not { } template) return false;
         var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, (float)(facing * Math.PI / 180));
-        try { return !Build.PlaceProp(template, new WorldPosition(x, y, z), turn, packId).IsNone; }
-        catch (Exception ex) when (ex is KilnUnavailableException or ArgumentException or InvalidOperationException)
+        try
+        {
+            if (Build.TemplateOf(pieceId) is not { } template) return false;
+            // Camps are set up in bases too, which Kiln leaves alone unless asked.
+            var placed = Build.PlaceProp(template, new WorldPosition(x, y, z), turn, packId, new BuildOptions { Flags = BuildFlags.InBases });
+            if (placed.IsNone) return false;
+            justPlaced.Add((modId, piece, x, y, z, placed));
+            return true;
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or BuildException or ArgumentException or InvalidOperationException)
         {
             Log.Warn($"packs: {modId}:{piece} not placed: {ex.Message}");
             return false;
@@ -166,9 +198,27 @@ public sealed partial class LivingLegendsMod
 
     internal bool RemovePropAt(string modId, string prop, double x, double y, double z)
     {
-        if (BlockId(modId, prop) is not { } id || PropNear(id, new WorldPosition(x, y, z)) is not { } found) return false;
-        try { return Build.RemoveProp(found.Entity); }
-        catch (KilnUnavailableException) { return false; }
+        if (BlockId(modId, prop) is not { } id) return false;
+        var mine = justPlaced.FindIndex(p => p.ModId == modId && p.Prop == prop && p.X == x && p.Y == y && p.Z == z);
+        if ((mine >= 0 ? justPlaced[mine].Entity : PropNear(id, new WorldPosition(x, y, z))?.Entity) is not { } entity) return false;
+        // Packing up must not destroy what a player stored in a piece. While unpacking, the pack and the pieces are new
+        // and empty, and Kiln can't read a new prop's inventory, so asking it to check would leave them standing.
+        var options = new BuildOptions { Flags = BuildFlags.InBases, KeepFilledContainers = !unpacking };
+        try
+        {
+            if (!Build.RemoveProp(entity, options))
+            {
+                Log.Info($"packs: {modId}:{prop} left where it stands: Kiln didn't remove it (it may hold items)");
+                return false;
+            }
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or BuildException or ArgumentException or InvalidOperationException)
+        {
+            Log.Warn($"packs: {modId}:{prop} not taken up: {ex.Message}");
+            return false;
+        }
+        if (mine >= 0) justPlaced.RemoveAt(mine);
+        return true;
     }
 
     internal bool GivePack(string playerKey, string modId, string pack)
