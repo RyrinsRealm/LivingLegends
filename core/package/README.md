@@ -1,4 +1,4 @@
-# Living Legends 1.2.1
+# Living Legends 1.3.0
 
 The core mod for the Living series of Enshrouded mods. Every Living mod (Living Larder, Living Lethargy and the
 rest) needs it. On its own it adds no villagers, items or jobs. It holds the settings every Living mod shares, and
@@ -18,6 +18,8 @@ Everything starts off, on new worlds and old ones. Nothing changes in your world
   things are in chests or placed. This is a Kiln limit and has been reported.
 - The beds and props the Living mods add, like a bedroll, a tent or a campfire, each with its own comfort and warmth,
   recipe and look. Their recipes are listed whenever the mod is installed, even while its switch is off.
+- Models of the Living mods' own, in your hand, on the ground and at your hip; tents you walk into; and camp packs
+  that unpack into a camp where you place them and pack up again when you pick up any piece.
 - A short welcome the first time you join a world, and What's new after core updates (off unless you turn it on).
 
 ## Player guide
@@ -60,14 +62,33 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 - A bed that doesn't skip the night, like a bedroll, keeps the night at its normal speed while you sleep on it. While
   anyone sleeps on one, the night runs at normal speed for everyone in the world.
 
-### 5. Welcome and What's new
+### 5. Models, tents and camp packs (1.3.0)
+
+- A Living mod's things can have models of their own. You see the model in your hand when you hold it and on the ground
+  when it's dropped. Its picture in your bag is the mod's own.
+- A Living mod can hang one of its models at your hip, like a lantern on your belt. It comes back on its own after you
+  die or rejoin.
+- A Living mod's tent can be solid only at its walls and roof: walk in through the open front and lie down inside.
+- A camp pack turns into a camp where you place it: a tent with a bedroll inside and a campfire in front, turned the way
+  you placed the pack. Pick up any piece of the camp and it all packs up, and you get the pack back. You never keep a
+  loose tent or bedroll.
+- When a piece of the camp has no room, nothing is placed, the pack goes back in your bag and chat says
+  "There's no room to unpack here."
+- A camp inside a base stays when you restart and still packs up as one. A camp outside a base is gone after a
+  restart, as everything placed outside a base is.
+- If you host a world and a camp's mod is turned off, the camp is lost, as every placed thing from that mod is.
+
+### 6. Welcome and What's new
 
 - The first time you join a world, a short welcome walks you through the settings.
 - What's new shows a few lines once after Living Legends updates. It is off until you turn it on.
 
-### 6. Commands
+### 7. Commands
 
 - `legends items` lists every item, recipe and bed the Living mods added, and whether it is in the game.
+- `legends camps` lists the camps in your world, whose they are and whether they're in a base.
+- `legends links` shows what the Living mods tell each other, and `legends links here <mod id>` whether a Living mod
+  is running.
 - `legends set`, `legends intensity`, `legends switch` and `legends page` are listed under Commands below.
 
 ## Requirements
@@ -78,7 +99,7 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 ## Installation
 
 1. Open the Kiln launcher.
-2. Drag `LivingLegends-1.2.1.zip` into it.
+2. Drag `LivingLegends-1.3.0.zip` into it.
 3. Start the game.
 
 Upgrading: drag the new zip in the same way. Your settings are kept.
@@ -95,8 +116,10 @@ Remove Living Legends in the Kiln launcher. Remove every Living mod that needs i
 - `legends switch <name> on|off`
 - `legends page` opens the Living Legends page.
 - `legends items` lists every item, recipe, bed and prop the Living mods added, and whether it registered.
-- `legends items show <mod>:<name>` says everything a bed or prop was given: its look, comfort, picture, recipe and
-  where it can be placed.
+- `legends items show <mod>:<name>` says everything a bed or prop was given: its look, comfort, picture, recipe,
+  where it can be placed and where it is solid.
+- `legends camps` lists the camps the Living mods' packs made in this world.
+- `legends links` lists the values the Living mods share. `legends links here <mod id>` says whether a mod is here.
 
 ## License
 

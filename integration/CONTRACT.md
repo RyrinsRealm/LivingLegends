@@ -1,9 +1,9 @@
-# Living Legends integration contract 1.4
+# Living Legends integration contract 1.5
 
 What a Living mod may count on from Living Legends core, and what core asks of it in return. Core 1.0.2 is the first
 core that keeps contract 1.0, core 1.0.3 the first that keeps 1.1, core 1.0.4 the first that keeps 1.2, core 1.1.0 the
-first that keeps 1.3, core 1.2.0 the first that keeps 1.4. Each one only adds to the one before: a mod built for 1.0
-to 1.3 runs on a 1.4 core unchanged.
+first that keeps 1.3, core 1.2.0 the first that keeps 1.4, core 1.3.0 the first that keeps 1.5. Each one only adds to
+the one before: a mod built for 1.0 to 1.4 runs on a 1.5 core unchanged.
 
 ## The only door
 
@@ -22,16 +22,19 @@ if (!Legends.Supports("1.4", "<your mod id>")) return;
 
 Ask for the lowest contract the mod needs: `"1.0"` for a mod with only switches, `"1.1"` for one that uses choices,
 numbers or text lists, `"1.2"` for one with its own intensity, `"1.3"` for one that adds items, `"1.4"` for one that
-adds props or uses the bed fields 1.4 brought.
+adds props or uses the bed fields 1.4 brought, `"1.5"` for one that uses an item model, the hip, colliders, mod links
+or a camp pack.
 
 When the answer is false, the mod registers nothing (no welcome steps, no settings, no commands, no events) and stays
 off. Core tells the host once, in chat and as a warning in kiln.log:
 "`<your mod id>` needs Living Legends contract `<n>`; this core has `<core's>`, so it stays off."
 
-A core supports a contract with its own major number and a minor number no higher than its own: core with 1.4 runs a mod
+A core supports a contract with its own major number and a minor number no higher than its own: core with 1.5 runs a mod
 built for 1.0, never one built for 2.0. `Legends.Contract` is the contract this core keeps. `Legends.Has(name)` answers
-whether a capability beyond the contract is there: in 1.4 `Legends.Has("items")` and `Legends.Has("props")` are true,
-and every other name false. `legends contract` answers `contract: 1.4; items: yes; props: yes`.
+whether a capability beyond the contract is there: in 1.5 `items`, `props`, `item-models`, `hip-models`, `colliders`,
+`links` and `packs` are true, and every other name false. A mod that uses a 1.5 part asks for the contract and for that
+part: `Legends.Supports("1.5", Id) && Legends.Has("links")`. `legends contract` answers
+`contract: 1.5; items: yes; props: yes; item-models: yes; hip-models: yes; colliders: yes; links: yes; packs: yes`.
 
 ## Settings
 
@@ -226,20 +229,175 @@ Legends.Items.Register(Id, new PropSpec
 Two things a player can lose, which core doesn't keep or put back:
 
 - The game keeps nothing placed outside a base over a restart: a prop placed outside a base is gone the next time the
-  world starts. Keeping a camp is your mod's job.
+  world starts. A camp pack's camp outside a base goes the same way (see Camp packs).
 - On a world you host, a mod turned off loses its placed things: the game drops them when it loads without the mod.
+
+## An item's own model
+
+From contract 1.5 an item can have a model of its own. Ask for `Legends.Has("item-models")`:
+
+```csharp
+if (!Legends.Supports("1.5", Id) || !Legends.Has("item-models")) return;
+
+Legends.Items.Register(Id, new ItemSpec
+{
+    Guid = Guid.Parse("<a new GUID>"),
+    Name = "LivingLanterns_Lantern",
+    LooksLike = "Tool_Torch01",                                   // still what the item is and does
+    DisplayName = "Lantern",
+    Model = "models/lantern.glb",                                 // a glTF in your folder, with a step in assets/cook.json
+    Icon = "icons/lantern.png",                                   // needed with a Model
+});
+```
+
+- `Model` takes the same paths and refusals as a bed's or prop's, and the refusal names `Model`. An item with a `Model`
+  needs an `Icon` (the refusal names `Icon`): the bag picture never comes from the model.
+- Core hands Kiln the GUID of the model your own cook makes from that path: give the cook step
+  `"name": "models/lantern"` (the path without its extension) and the GUIDs agree. A model means `clients: mod`.
+- Where it shows: in the hand when held and on the ground as a pickup, where Kiln draws it; the bag picture stays its
+  `Icon`. Core 1.3.0's test is the first to look at both. Kiln's docs say an item other than a food keeps the held model
+  of the game item it starts from, and a food shows its own model in the hand only through a Kiln block, which core's
+  items aren't, so a food's model may show on the ground only. Trust what core 1.3.0's test showed, recorded in its
+  test notes, over this line.
+- `legends test drop <mod>:<name> [player name]` (admin, test only) puts one at a player's feet, so you can look at it on
+  the ground without the game's drop rules.
+
+## At the hip
+
+From contract 1.5 a mod can hang one of its own props, one with a `Model` of its own, at a player's hip through Kiln's
+attachments (not a worn look and not a vanity slot). Ask for `Legends.Has("hip-models")`. Call it while your item sits
+in its slot and take it off when the item leaves; core never reads your slot:
+
+```csharp
+var (ok, message) = Legends.Hip.Show(Id, player, "lantern-hip");  // a registered prop of yours with its own Model
+Legends.Hip.Hide(Id, player);
+```
+
+- One model per mod per player: `Show` with another of your props takes the old one off first. Two mods may each hang
+  one. `Legends.Hip.All` lists what is shown.
+- The answer's message is the log line: `hip: <mod>:<prop> on <player>`, `already on`, `hip: <mod> off <player>`, or
+  `refused:` and why (not one of your registered props, no `Model` of its own, Kiln did not attach it).
+- Core keeps it there: when Kiln ends the relation (a death, a reconnect, a world change) core hangs it again within 2
+  seconds, and it comes off while the player is out of the world. A light at the hip is your own to keep.
+
+## Solid parts of a prop
+
+From contract 1.5 a prop with a `Model` of its own can be solid only where you say, so a player walks into a tent
+through its front. Ask for `Legends.Has("colliders")`:
+
+```csharp
+Legends.Items.Register(Id, new PropSpec
+{
+    Name = "camp-tent",
+    LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
+    DisplayName = "Tent",
+    Model = "models/tent.glb",
+    Icon = "icons/tent.png",
+    Colliders =
+    [
+        new BoxSpec { X = 0, Y = 1, Z = -1.4, Width = 3, Height = 2, Depth = 0.1 },     // the back wall
+        new BoxSpec { X = -1.5, Y = 1, Z = 0, Width = 0.1, Height = 2, Depth = 2.85 },  // one side
+        new BoxSpec { X = 1.5, Y = 1, Z = 0, Width = 0.1, Height = 2, Depth = 2.85 },   // the other side
+        new BoxSpec { X = 0, Y = 2.05, Z = 0, Width = 3, Height = 0.1, Depth = 2.85 },  // the roof; the front stays open
+    ],
+});
+```
+
+- `Colliders` is 1 to 16 boxes. Each `BoxSpec` is `Width`, `Height` and `Depth` (metres, more than 0 and at most 32) and
+  `X`, `Y`, `Z`, the box's centre in the prop's own axes as the model is drawn (each -32 to 32). Null keeps Kiln's
+  collision, the box around the model.
+- Refused, naming the field, before Kiln is asked: `Colliders` on a prop without a `Model` of its own, an empty list or
+  more than 16 boxes, and a bad size or centre (`Colliders[0].Width`, `Colliders[2].Z`, and so on). Beds have no
+  `Colliders`: Kiln refuses them on beds.
+- `legends items show <mod>:<name>` ends with `; colliders <n>: <w>x<h>x<d> at <x>,<y>,<z> | ...`.
+
+## Mod links
+
+From contract 1.5 a mod can ask whether another Living mod is here, and share yes/no and word values for the others to
+read. Ask for `Legends.Has("links")`:
+
+```csharp
+if (!Legends.Supports("1.5", Id) || !Legends.Has("links")) return;
+
+Legends.Links.Share(Id,
+[
+    SharedValue.YesNo("torch-lit", playerKey => IsLit(playerKey)),                   // one per player
+    SharedValue.Word("weather", ["dry", "wet", "stormy"], () => weatherNow),          // one for the world
+]);
+
+if (Legends.Links.IsHere("living-larder")) { /* ... */ }
+var lit = Legends.Links.Read("living-lanterns", "torch-lit", Legends.PlayerKey(player));  // "yes", "no", a word or null
+```
+
+- `Legends.Links.IsHere(modId)` is true when Kiln loaded the mod and core let it in (a mod with all its switches off is
+  here); false when it isn't installed, Kiln didn't load it, or core kept it off for its contract.
+- Share in `OnLoad`. `SharedValue.YesNo(name, read)` and `SharedValue.Word(name, words, read)` each take a world
+  callback (`Func<bool>`, `Func<string>`) or a player one (`Func<string, bool>`, `Func<string, string>`, by
+  `Legends.PlayerKey`). Names are lower-case letters, digits and hyphens, unique in the mod; a word list has 2 to 16
+  different words of the same shape. `Share` answers `(bool Ok, string Message)`: `links: <mod> shares <name>, <name>`,
+  or `links: <mod> refused: <why>`, and then none of that call's values are shared. No numbers.
+- `Legends.Links.Read(modId, name, playerKey)` reads the sharing mod's callback live, on the tick thread. It answers
+  null, "not there", and never throws: when the mod isn't here, the name isn't shared, a player value has no player key,
+  the callback throws (logged once) or answers a word not in its list, or the game doesn't run the world (a joined game
+  reads null; only the solo game, the host or the server reads). `ReadYesNo` answers true, false or null.
+- Nothing is saved and nothing signals a change: ask when you need the value. List what you share in `shares` (see
+  Describe the mod). `legends links [player name]` and `legends links here <mod id>` show them in a game.
+
+## Camp packs
+
+From contract 1.5 a mod can make a camp pack: one of its props that, placed, turns into the pieces you name, and comes
+back as the pack when a player picks up any one of them. Ask for `Legends.Has("packs")`, and register the pack after the
+props it names:
+
+```csharp
+Legends.Items.Register(Id, new PackSpec
+{
+    Pack = "camp-pack",                                           // one of your registered props: the pack as placed
+    Pieces =
+    [
+        new PieceSpec { Prop = "camp-tent" },                       // metres from the pack's spot, in its own axes
+        new PieceSpec { Prop = "camp-bedroll", Z = 0.2 },
+        new PieceSpec { Prop = "camp-fire", Z = 4, Facing = 0 },
+    ],
+    Check = place => Legends.Packs.Of(Id, place.PlayerKey).Count > 0 ? "You already have a camp set up." : null,
+    Unpacked = camp => { },
+    PackedUp = camp => { },
+});
+```
+
+- `Pieces` is 1 to 8, each one of your registered beds or props and never the pack, at `X`, `Y`, `Z` from the pack's
+  spot (each -8 to 8) and `Facing` 0 to 360 degrees on top of the pack's. Refused, naming the field: `Pack`, `Pieces`,
+  `Pieces[0].Prop`, `Pieces[0].X`, and so on. `legends items` lists it as `<mod>:<pack> pack 0x<id> registered`; it
+  isn't counted in `Items: N from M mods`.
+- When a player places the pack, core asks your `Check` (null: always fine). A text back refuses: the pack goes back in
+  their bag and they read the text in chat. Otherwise core takes the pack up and places each piece at the pack's spot
+  plus its offset turned by the pack's facing, each one dismantling into the pack, then tells `Unpacked` the `Camp`.
+- All or nothing: when a piece won't go down, core takes up what it placed, the pack goes back in the player's bag, and
+  chat says `There's no room to unpack here.` When the pack itself can't be taken up, nothing is placed and chat says
+  `This pack can't be unpacked right now.` A `Check` that throws counts as that refusal.
+- When a player picks up any piece, the game gives them the pack, core takes up the other pieces, forgets the camp and
+  tells `PackedUp`. `Legends.Packs.Of(modId, playerKey)` gives a mod's camps, one player's or all.
+- Core keeps each camp with the world, so one inside a base still packs up as one after a restart. The game keeps
+  nothing placed outside a base, so at each world start core forgets every camp outside a base. On a world you host, a
+  camp is lost with its mod turned off, as every placed thing is. `legends camps` lists the camps.
+
+## Recipes that use your placeable things
+
+A recipe's input may be one of your own placeable things, by the name Kiln gives the block's item
+(`<mod id>.<name>`, `legends-items-proof.proof-bedroll`), or another Living mod's item by its name. Core 1.3.0's test is
+the first to try it; until it passes, nothing else says it works.
 
 ## Describe the mod
 
 Keep `legends.module.json` beside the mod's project file. It is source only and never goes in the mod's zip. Its
-fields are in `module-manifest.schema.json`, all but `provides` required:
+fields are in `module-manifest.schema.json`, all but `provides` and `shares` required:
 
 - `moduleId`: the mod's Kiln id, `living-<name>`.
 - `displayName`: the mod's name as players see it.
 - `version`: `<major>.<minor>.<patch>`, with an optional `-<pre>`.
-- `contract`: the lowest contract the mod needs, `"1.0"` to `"1.4"`. A mod with choices, numbers or text lists needs
+- `contract`: the lowest contract the mod needs, `"1.0"` to `"1.5"`. A mod with choices, numbers or text lists needs
   `"1.1"`, one with its own intensity `"1.2"`, one that adds items `"1.3"`, one that adds props or uses 1.4's bed
-  fields `"1.4"`.
+  fields `"1.4"`, one that uses an item model, the hip, colliders, mod links or a camp pack `"1.5"`.
 - `comesAfter`: the Living mod whose welcome steps come before this mod's, or `null`.
 - `welcomeSteps`: each step's `id` and `text`, as the mod passes them to `Legends.Walkthrough.Add`, and from contract
   1.1 the `settings` it shows (names from `settings`). A step's full id is `<moduleId>:<id>`.
@@ -258,6 +416,10 @@ fields are in `module-manifest.schema.json`, all but `provides` required:
   Each thing goes in one list only, under its name in the code (`LivingLarder_SpoiledMeat`, `icebox`), never the name
   players see. List only what the mod adds, not the game's things it uses, and leave recipes out. The validator checks
   the form of the lists; it doesn't look for the names in your code.
+- `shares`: from contract 1.5, optional, one entry per value the mod shares in code with `Legends.Links.Share`:
+  `{ "name": "torch-lit", "kind": "yes-no", "for": "player" }`, and `words` for a word value
+  (`{ "name": "weather", "kind": "word", "words": ["dry", "wet", "stormy"], "for": "world" }`). The validator checks the
+  form only, never your code; a manifest with `shares` asks for `"1.5"`.
 
 Step ids and setting names are lower-case letters, digits and hyphens, and unique inside the mod. Check the file with
 `dotnet run --project integration\tool -- validate <mod folder>` from the Living Legends repo.
@@ -266,17 +428,19 @@ Step ids and setting names are lower-case letters, digits and hyphens, and uniqu
 
 The mod lists `living-legends` as a required dependency: at `>=1.0.2` for contract 1.0, at `>=1.0.3` for a mod that
 uses choices, numbers or text lists, at `>=1.0.4` for one with its own intensity, at `>=1.1.0` for one that asks for
-contract 1.3 and adds items, at `>=1.2.0` for one that asks for contract 1.4 and adds props
-(`<KilnDependency Include="living-legends" Version=">=1.2.0" />`). On an older core Kiln itself refuses to load the
-mod, says why in kiln.log and on its Mods page, and nothing crashes. The validator checks the version.
+contract 1.3 and adds items, at `>=1.2.0` for one that asks for contract 1.4 and adds props, at `>=1.3.0` for one that
+asks for contract 1.5 (`<KilnDependency Include="living-legends" Version=">=1.3.0" />`). On an older core Kiln itself
+refuses to load the mod, says why in kiln.log and on its Mods page, and nothing crashes. The validator checks the
+version.
 
-## Not in 1.4
+## Not in 1.5
 
 No hooks, and no events but `Legends.IntensityChanged`: core calls no mod's code except the read and write callbacks a
-mod hands to `Legends.Settings.Register` and the handlers it adds to `IntensityChanged`. The manifest has no `hooks`,
-`events` or `welcomeOrder` fields, and the validator refuses them.
+mod hands to `Legends.Settings.Register`, the handlers it adds to `IntensityChanged`, the read callbacks of its shared
+values and its pack's `Check`, `Unpacked` and `PackedUp`. The manifest has no `hooks`, `events` or `welcomeOrder`
+fields, and the validator refuses them.
 
 No items with an effect of their own, no loot, drops or trader lists, and no stations or workshops: a campfire is a
-prop with comfort, and nothing cooks at it. No light or flame of a prop's own, no seats, no colliders of your own. No
-shared materials in core. Taking one recipe off its station while the game runs has no Kiln call: a switch turned off
+prop with comfort, and nothing cooks at it. No light or flame of a prop's own and no seats. No numbers as shared values,
+no saved shared values and no signal when one changes. No shared materials in core. Taking one recipe off its station while the game runs has no Kiln call: a switch turned off
 takes it away at the next start. A bed's or prop's recipe has no switch at all.

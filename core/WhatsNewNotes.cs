@@ -3,23 +3,25 @@ namespace LivingLegends;
 // The "What's new in Living Legends" window's text. Rewrite both with each core version: players see it once per version.
 public static class WhatsNewNotes
 {
-    public const string Version = "1.2.1";
+    public const string Version = "1.3.0";
 
     public static IReadOnlyList<string> Lines { get; } =
     [
-        "Living Legends keeps running if one of its jobs keeps failing: that job is skipped and kiln.log says so once.",
-        "A bed that doesn't skip the night keeps the night at normal speed for everyone while anyone sleeps on it.",
-        // 1.2.0 came out a day earlier, so most players see its notes here for the first time.
+        "Living mods can now bring things with models of their own: you see them in your hand, on the ground when dropped, and hanging at your hip.",
+        "A Living mod's tent can be solid only where its walls are, so you walk in through the front and lie down inside.",
+        "A camp pack unpacks where you place it into a tent, a bedroll and a campfire. Pick up any one of them and you get the pack back.",
+        "When a piece of the camp has no room, nothing is placed and the pack goes back in your bag: \"There's no room to unpack here.\"",
+        "The game takes away anything placed outside a base when you next start it, so a camp outside a base is gone after a restart. A camp inside a base stays and still packs up as one.",
+        "If you host a world and turn off the mod a camp came from, the camp is lost, as every placed thing is.",
+        "Type legends camps to list the camps in your world, and legends links to see what the Living mods tell each other. The Living Legends page is still on F8.",
+        "For mod makers: integration contract 1.5 adds ItemSpec.Model, PropSpec.Colliders, Legends.Hip, Legends.Links, PackSpec and Legends.Packs, the shares list in legends.module.json, and Legends.Has for each part.",
+        // 1.2.x and 1.1.0 came out within days of each other, so many players jump straight here and never saw those notes.
         "Living mods can now bring beds and things to place, like a tent or a campfire, with their own comfort and warmth, their own recipe and their own look.",
+        "A bed that doesn't skip the night keeps the night at normal speed for everyone while anyone sleeps on it.",
         "Their recipes are listed whenever the mod is installed, even while the mod's switch is off.",
-        "The Living Legends page (F8) counts beds and props with the items: \"Items: 5 from 1 mods\".",
-        "The game takes away anything placed outside a base when you next start it, so a camp outside a base won't still be there.",
-        "If you host a world and turn off the mod a placed thing came from, the placed thing is lost.",
-        // 1.1.0 came out the same week, so most players jump straight here from 1.0.x and never saw its notes.
         "Living mods can now bring their own items and recipes through Living Legends. An item is there whenever its mod is installed.",
         "Take a mod out and its stacks wait as [Missing: ...] until you put it back.",
         "On a world you host yourself, a mod you turn off loses its stacks in chests and its placed things for good. Keep it installed while they're there (a Kiln limit, reported).",
         "A mod's item recipes show while that mod's own switch is on. Turning the switch off takes them away the next time you start the game.",
-        "For mod makers: integration contract 1.4 adds PropSpec, ComfortSpec, SpotSpec and BlockRecipeSpec, new BedSpec fields, and Legends.Has(\"props\").",
     ];
 }
