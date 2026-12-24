@@ -1,4 +1,5 @@
 using Kiln;
+using LivingLegends.Api;
 
 namespace LivingLegends;
 
@@ -38,6 +39,9 @@ public sealed class LegendState
     public Dictionary<string, List<Spot>> WorkRoutes { get; set; } = new();
     // The "teach your villagers where to stand" notice has been shown in this world.
     public bool WorkSpotHintShown { get; set; }
+    // Every camp a Living mod's pack unpacked here (Legends.Packs), so one in a base still packs up as one after a
+    // restart. Those outside a base are forgotten at each start, as the game forgets their props.
+    public List<Camp> Camps { get; set; } = [];
 }
 
 // A Sidekick's trip home that was under way when the world was saved.

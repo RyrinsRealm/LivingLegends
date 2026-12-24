@@ -98,6 +98,7 @@ public sealed partial class LivingLegendsMod : Mod
         config.Changed += OnMainFileChanged;
         Legends.Core = this;
         ConnectItems();
+        ConnectParts();
         // At load like a real add-on, so a joined game has the stand-in in its own registry. The pipeline logs each of
         // its lines itself (ConnectItems).
         switches = TestSwitches.Load(Context.DataDirectory);
@@ -126,6 +127,7 @@ public sealed partial class LivingLegendsMod : Mod
         try { Client.Tick -= OnClientTick; }
         catch (KilnUnavailableException) { }
         ClearGreetings();
+        DisconnectParts();
         ReleaseWorld();
         if (Legends.Core != this) return;
         Legends.Core = null;
@@ -144,6 +146,7 @@ public sealed partial class LivingLegendsMod : Mod
         if (!Capabilities.Is("kiln.saves")) return;
         State = WorldData.Get<LegendState>("legends");
         worldData = true;
+        LoadCamps();
         if (!Legends.Counters.UseModValues(State.Counters))
             Log.Warn("world data: Kiln's stats.own row is off, so story flags and welcome marks last only until the world closes");
         Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags");
@@ -176,6 +179,7 @@ public sealed partial class LivingLegendsMod : Mod
         // The stand-in is a test of one world; the next world starts without it.
         if (standInOn) RemoveStandIn();
         noticesSent.Clear();
+        EndParts();
         Buffs.Reset();
         options?.WorldEnded();
         ReleaseWorld();
@@ -249,7 +253,7 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
     // Core's stand-in mod counts as loaded while `legends test intensity on` has it on the page.
-    bool IsLoaded(string modId) => (modId == StandIn && standInOn) || Mods.All.Any(m => m.Id == modId && m.IsLoaded);
+    internal bool IsLoaded(string modId) => (modId == StandIn && standInOn) || Mods.All.Any(m => m.Id == modId && m.IsLoaded);
 
     // Add-on settings are read here on the tick thread, where their mods expect to be called.
     void ShowOptions(string saved)
@@ -551,6 +555,7 @@ public sealed partial class LivingLegendsMod : Mod
             Guard("recipes", () => SendSwitchedRecipes());
             Guard("items count", () => SendItemsCount());
             Guard("night", () => HoldTheNight());
+            Guard("hip", () => KeepHip());
             // Add-ons change their switches on their own too (their settings file, a command): look again only while
             // someone is looking. Opening the page asks for a fresh view (RefreshOptions).
             if (options is { IsOpen: true }) Guard("page", () => ShowOptions(SavedNote()));
@@ -1020,7 +1025,9 @@ public sealed partial class LivingLegendsMod : Mod
     [Command("legends contract", Description = "The integration contract this core keeps, and its capabilities", Permission = CommandPermission.Everyone)]
     string ContractCommand(CommandContext c)
     {
-        var line = $"contract: {Legends.Contract}; items: {(Legends.Has("items") ? "yes" : "no")}; props: {(Legends.Has("props") ? "yes" : "no")}";
+        static string Has(string part) => Legends.Has(part) ? "yes" : "no";
+        var line = $"contract: {Legends.Contract}; items: {Has("items")}; props: {Has("props")}; item-models: {Has("item-models")}; "
+                   + $"hip-models: {Has("hip-models")}; colliders: {Has("colliders")}; links: {Has("links")}; packs: {Has("packs")}";
         Log.Info(line);
         return line;
     }
