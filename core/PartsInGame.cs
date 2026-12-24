@@ -132,9 +132,10 @@ public sealed partial class LivingLegendsMod
     void UnpackAt(BuildEvent e)
     {
         if (Legends.Items.All.FirstOrDefault(r => r.Kind == "pack" && r.State == "registered" && r.Id == e.ItemId) is not { } pack) return;
-        // Core's own pieces dismantle into the pack, so placing one may come back here as the pack.
-        if (Legends.Packs.PieceNear(e.Position.X, e.Position.Y, e.Position.Z)) return;
         var placed = PropNear(pack.Id, e.Position);
+        // Core's own pieces dismantle into the pack, so placing one may come back here as the pack. No pack prop stands
+        // there then, while a player's own pack does, however near a camp.
+        if (placed is null && Legends.Packs.PieceNear(e.Position.X, e.Position.Y, e.Position.Z)) return;
         var at = placed?.Position ?? e.Position;
         var facing = placed is null ? 0 : FacingOf(placed.Rotation);
         var inBase = Bases.Available && Bases.At(at) is not null;
