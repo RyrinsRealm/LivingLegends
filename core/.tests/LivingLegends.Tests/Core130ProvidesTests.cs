@@ -7,14 +7,15 @@ using static LivingLegends.Tests.CoreShape102;
 
 namespace LivingLegends.Tests;
 
-// Offline tests of the provides field in legends.module.json: the items, effects and resources a mod adds, by the names
-// in its code (spec: .modkit/specs/core-1.3-provides/SPEC.md). Everything here is in integration\: the manifest schema,
-// the validator, CONTRACT.md and module-template.md. Core102Tests.ManifestSchemaHasTheAgreedFields has the field list.
+// Offline tests of the provides field in legends.module.json: the items, effects, resources and props a mod adds, by
+// the names in its code (spec: .modkit/specs/core-1.3-provides/SPEC.md). Everything here is in integration\: the
+// manifest schema, the validator, CONTRACT.md and module-template.md. Core102Tests.ManifestSchemaHasTheAgreedFields has
+// the field list.
 public class Core130ProvidesTests
 {
     const string Manifest = "legends.module.json";
 
-    static readonly string[] ListNames = ["items", "effects", "resources"];
+    static readonly string[] ListNames = ["items", "effects", "resources", "props"];
 
     [Fact]
     public void SchemaDescribesProvides()
@@ -48,9 +49,10 @@ public class Core130ProvidesTests
         {
             var manifest = With(new JsonObject
             {
-                ["items"] = new JsonArray("LivingLarder_SpoiledMeat", "icebox"),
+                ["items"] = new JsonArray("LivingLarder_SpoiledMeat"),
                 ["effects"] = new JsonArray("tired", "slow-exhausted"),
                 ["resources"] = new JsonArray("LivingTest_Resin"),
+                ["props"] = new JsonArray("icebox", "tent"),
             });
             manifest["contract"] = contract;
             AssertPasses(SampleModOn(core, manifest));
@@ -71,20 +73,22 @@ public class Core130ProvidesTests
     [Fact]
     public void ValidatorNamesWhatIsWrongInProvides()
     {
-        AssertFails(new JsonArray("tent"), "provides: expected { \"items\", \"effects\", \"resources\" }, found [\"tent\"]");
-        AssertFails(null, "provides: expected { \"items\", \"effects\", \"resources\" }, found null");
+        AssertFails(new JsonArray("tent"), "provides: expected { \"items\", \"effects\", \"resources\", \"props\" }, found [\"tent\"]");
+        AssertFails(null, "provides: expected { \"items\", \"effects\", \"resources\", \"props\" }, found null");
         AssertFails(new JsonObject
         {
-            ["items"] = new JsonArray("tent", "", 5),
+            ["items"] = new JsonArray("rope", "", 5),
             ["effects"] = "tired",
             ["resources"] = null,
-            ["props"] = new JsonArray("campfire"),
+            ["props"] = 3,
+            ["recipes"] = new JsonArray("campfire"),
         },
             "provides.items[1]: expected a name, not empty, found \"\"",
             "provides.items[2]: expected a name, not empty, found 5",
             "provides.effects: expected a list of names, found tired",
             "provides.resources: expected a list of names, found null",
-            "provides.props: expected no such field (the contract has none), found [\"campfire\"]");
+            "provides.props: expected a list of names, found 3",
+            "provides.recipes: expected no such field (the contract has none), found [\"campfire\"]");
         var blank = RunTool("validate", SampleMod(With(new JsonObject { ["items"] = new JsonArray("  ") })));
         Assert.Equal(1, blank.Code);
         Assert.NotEmpty(FailuresFor(blank.Output, Manifest, "provides.items[0]"));
@@ -93,9 +97,11 @@ public class Core130ProvidesTests
     [Fact]
     public void ValidatorRefusesANameListedTwice()
     {
-        AssertFails(new JsonObject { ["items"] = new JsonArray("tent", "icebox", "tent") },
-            "provides.items[2]: expected a name not used before in provides, found tent");
-        // Lists are read items, effects, resources, whatever their order in the file.
+        AssertFails(new JsonObject { ["props"] = new JsonArray("tent", "icebox", "tent") },
+            "provides.props[2]: expected a name not used before in provides, found tent");
+        AssertFails(new JsonObject { ["items"] = new JsonArray("tent"), ["props"] = new JsonArray("tent") },
+            "provides.props[0]: expected a name not used before in provides, found tent");
+        // Lists are read items, effects, resources, props, whatever their order in the file.
         AssertFails(new JsonObject { ["resources"] = new JsonArray("resin"), ["items"] = new JsonArray("resin") },
             "provides.resources[0]: expected a name not used before in provides, found resin");
         AssertPasses(SampleMod(With(new JsonObject { ["items"] = new JsonArray("tent", "Tent") }))); // two names in code
@@ -108,8 +114,8 @@ public class Core130ProvidesTests
         if (!section.Contains("`provides`")) Missing("`provides` under \"Describe the mod\" in CONTRACT.md");
         foreach (var text in new[]
                  {
-                     "optional", "contract 1.5", "core 1.3.0", "`items`", "carry or place", "`effects`", "buffs and debuffs",
-                     "`resources`", "raw materials", "one list only", "whenever you add something",
+                     "optional", "contract 1.5", "core 1.3.0", "`items`", "anything you carry", "`effects`", "buffs and debuffs",
+                     "`resources`", "raw materials", "`props`", "things you place", "one list only", "whenever you add something",
                      "without changing its `contract` or its core dependency",
                  })
             Assert.Contains(text, section);
@@ -129,7 +135,8 @@ public class Core130ProvidesTests
             return;
         }
         // The item and the prop the template's OnLoad registers. Its recipe is not listed.
-        Assert.Equal(["LivingMod_Bundle", "living-mod-tent"], provides["items"]!.AsArray().Select(n => n!.GetValue<string>()));
+        Assert.Equal(["LivingMod_Bundle"], provides["items"]!.AsArray().Select(n => n!.GetValue<string>()));
+        Assert.Equal(["living-mod-tent"], provides["props"]!.AsArray().Select(n => n!.GetValue<string>()));
         AssertPasses(SampleModOn(">=1.2.0", manifest));
     }
 

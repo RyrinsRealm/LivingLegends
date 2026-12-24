@@ -41,6 +41,8 @@ why: It sets which lists the file has, and other mods look in them to find what 
 kiln-limit: no (checked: the lists are our own labels; nothing is registered from them)
 standing: none
 
+changed: 2026-12-23, Marshall moved from the suggested answer to the "props" option.
+
 ## Q4
 question: Which name should the list use: the fixed name in the mod's code (LivingLarder_SpoiledMeat, slow-exhausted), or the name players see (Spoiled Meat, Heavy legs)?
 suggested: The code name only, as the request asks. It's what another mod needs to find the thing, and it never changes after release

@@ -59,3 +59,7 @@ plan: Q5
 ### Q5 · 2026-12-22 23:18 -05:00 · answered
 answer: Check the form only: known lists, no empty names, nothing listed twice. The guide tells mod makers to update the list whenever they add something
 by: Owner
+
+### Q3 · 2026-12-23 23:12 -05:00 · answered
+answer: Changed to option 2: the same lists, plus a fourth list, "props", for things you place (Marshall: "Question 3 of 5 is changing to 2, include props, things I place"). So the Icebox, tent and campfire go in props, not items
+by: Owner
