@@ -8,13 +8,15 @@
     <KilnModName>Living Legends items proof</KilnModName>
     <AssemblyName>LegendsItemsProof</AssemblyName>
     <RootNamespace>LegendsItemsProof</RootNamespace>
-    <Version>0.2.0-test.8</Version>
-    <Description>Test only: a Larder-shaped item with its own picture, a 1.1 bed, a bedroll with its own model and picture, a tent and a campfire, all registered through Living Legends core's item pipeline.</Description>
+    <Version>0.2.0-test.9</Version>
+    <Description>Test only: a Larder-shaped item with its own picture, a 1.1 bed, a bedroll with its own model and picture, a tent you walk into, a campfire, a lantern and a bread with models of their own, a lantern at the hip, shared values and a camp pack, all through Living Legends core.</Description>
     <KilnSide>both</KilnSide>
-    <!-- Its PNGs and the bedroll's model never travel to players: each game reads them from its own copy of the mod, and
+    <!-- Its test commands: the chat commands, and players by name. -->
+    <KilnServices>Chat;Players</KilnServices>
+    <!-- Its PNGs and models never travel to players: each game reads them from its own copy of the mod, and
          the launcher cooks the model from assets/cook.json on each PC (kiln cook on a server).
          The cook also writes assets/assets.json and blocks/*.materials.json, and a .kiln is read-only, so they ship
-         as the cook wrote them: run kiln cook on an unpacked copy and copy them back after any model change. -->
+         as the cook wrote them: run kiln cook on an unpacked copy and copy them back after any model change (the lantern's and the bread's too). -->
     <KilnClients>mod</KilnClients>
     <KilnModFolders>icons;models;assets;blocks</KilnModFolders>
     <KilnBake>false</KilnBake>
@@ -22,7 +24,7 @@
     <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))=/legends-items-proof/</PathMap>
   </PropertyGroup>
   <ItemGroup>
-    <KilnDependency Include="living-legends" Version="&gt;=1.2.0-test.1" />
+    <KilnDependency Include="living-legends" Version="&gt;=1.3.0-test.1" />
   </ItemGroup>
   <!-- Compile-only: Kiln hands the mod the loaded core's LivingLegends.dll. -->
   <ItemGroup>

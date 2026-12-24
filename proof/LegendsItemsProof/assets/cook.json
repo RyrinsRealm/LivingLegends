@@ -4,6 +4,8 @@
   "out": "cooked",
   "steps": [
     { "op": "model", "gltf": "../models/proof-bedroll.glb", "mode": "new", "materials": "gltf", "name": "models/proof-bedroll", "stem": "proof-bedroll" },
-    { "op": "model", "gltf": "../models/proof-tent.glb", "mode": "new", "materials": "gltf", "name": "models/proof-tent", "stem": "proof-tent" }
+    { "op": "model", "gltf": "../models/proof-tent.glb", "mode": "new", "materials": "gltf", "name": "models/proof-tent", "stem": "proof-tent" },
+    { "op": "model", "gltf": "../models/proof-lantern.glb", "mode": "new", "materials": "gltf", "name": "models/proof-lantern", "stem": "proof-lantern" },
+    { "op": "model", "gltf": "../models/proof-bread.glb", "mode": "new", "materials": "gltf", "name": "models/proof-bread", "stem": "proof-bread" }
   ]
 }

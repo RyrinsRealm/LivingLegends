@@ -12,6 +12,13 @@ public sealed class LegendsItemsProofMod : Mod
 
     const string Twigs = "Material_T1_Twigs";
 
+    static readonly string[] Weathers = ["dry", "wet", "stormy"];
+
+    // What the proof shares through core's mod links. Kept in memory only: the links promise nothing saved.
+    readonly Dictionary<string, bool> lit = [];
+    string weather = "dry";
+    bool linked;
+
     public override void OnLoad()
     {
         if (!Legends.Supports("1.4", Id) || !Legends.Has("props"))
@@ -67,6 +74,18 @@ public sealed class LegendsItemsProofMod : Mod
             // picture is still the TIENDA tent's. Not cleared to ship: its licence isn't in CREDITS.md yet.
             Model = "models/proof-tent.glb",
             Icon = "icons/proof-tent.png",
+            // Measured from the model: an A-frame whose ridge runs along z, fabric from x -1.49 to 1.51 and z -1.43 to
+            // 1.43, 2.06 m at the ridge and about 1 m at x = +-1. Boxes have no tilt, so the sides are low walls where
+            // the fabric is under 1 m and the roof is a slab under the ridge; the front (+z) stays open to walk in.
+            Colliders = Legends.Has("colliders")
+                ?
+                [
+                    new BoxSpec { X = 0, Y = 1.03, Z = -1.38, Width = 3, Height = 2.06, Depth = 0.1 },
+                    new BoxSpec { X = -1.25, Y = 0.5, Z = 0, Width = 0.5, Height = 1, Depth = 2.85 },
+                    new BoxSpec { X = 1.25, Y = 0.5, Z = 0, Width = 0.5, Height = 1, Depth = 2.85 },
+                    new BoxSpec { X = 0, Y = 2, Z = 0, Width = 2, Height = 0.12, Depth = 2.85 },
+                ]
+                : null,
             Comfort = new ComfortSpec { Category = "carpet", Amount = 2 },
             Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 2)] },
         });
@@ -81,5 +100,185 @@ public sealed class LegendsItemsProofMod : Mod
             OutsideBase = true,
             Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 3)] },
         });
+
+        if (!Legends.Supports("1.5", Id))
+        {
+            Log.Warn("Living Legends core has no contract 1.5 here; the models, hip, colliders, links and pack are left out");
+            return;
+        }
+        RegisterModels();
+        RegisterPack();
+        ShareValues();
+    }
+
+    void RegisterModels()
+    {
+        if (!Legends.Has("item-models") || !Legends.Has("hip-models") || !Legends.Has("colliders")) return;
+
+        // Both models are made of a few boxes, origin at the base: a lantern 0.32 m tall and a loaf 0.26 m long.
+        Legends.Items.Register(Id, new ItemSpec
+        {
+            Guid = Guid.Parse("52423ab7-e2ff-440e-96d9-4cdb4fc10b8f"),
+            Name = "LegendsProof_Lantern",
+            LooksLike = "Tool_Torch01",
+            DisplayName = "Proof Lantern",
+            Description = "A test lantern from legends-items-proof. It is a torch with a model of its own.",
+            Model = "models/proof-lantern.glb",
+            Icon = "icons/proof-lantern.png",
+        });
+        Legends.Items.Register(Id, new ItemSpec
+        {
+            Guid = Guid.Parse("494b68ee-107b-41ba-8fcc-58628b67ff86"),
+            Name = "LegendsProof_Bread",
+            LooksLike = "Food_WheatProduct_Bread",
+            DisplayName = "Proof Bread",
+            Description = "A test bread from legends-items-proof. It is the game's bread with a model of its own.",
+            Model = "models/proof-bread.glb",
+            Icon = "icons/proof-bread.png",
+        });
+        // Only ever hung at a hip, never built, so it has no recipe. It starts from the banner rather than a torch so it
+        // brings no flame of the game's: a light at the hip is the mod's own.
+        Legends.Items.Register(Id, new PropSpec
+        {
+            Name = "proof-lantern-hip",
+            LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
+            DisplayName = "Proof Lantern (hip)",
+            Description = "The proof lantern as it hangs at a player's hip.",
+            Model = "models/proof-lantern.glb",
+            Icon = "icons/proof-lantern.png",
+        });
+    }
+
+    void RegisterPack()
+    {
+        if (!Legends.Has("packs")) return;
+
+        Legends.Items.Register(Id, new PropSpec
+        {
+            Name = "proof-pack",
+            LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
+            DisplayName = "Proof Camp Pack",
+            Description = "A test camp pack from legends-items-proof. Place it and it turns into a tent, a bedroll and a campfire.",
+            OutsideBase = true,
+            Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 1)] },
+        });
+        // The bedroll lies inside the tent, a little toward its open front; the campfire is 4 m out in front.
+        Legends.Items.Register(Id, new PackSpec
+        {
+            Pack = "proof-pack",
+            Pieces =
+            [
+                new PieceSpec { Prop = "proof-tent", X = 0, Y = 0, Z = 0, Facing = 0 },
+                new PieceSpec { Prop = "proof-bedroll", X = 0, Y = 0, Z = 0.2, Facing = 0 },
+                new PieceSpec { Prop = "proof-campfire", X = 0, Y = 0, Z = 4, Facing = 0 },
+            ],
+            Check = place => Legends.Packs.Of(Id, place.PlayerKey).Count > 0 ? "You already have a camp set up." : null,
+            Unpacked = camp => Log.Info($"proof: camp unpacked for {camp.PlayerKey} at {camp.X:0.##},{camp.Y:0.##},{camp.Z:0.##}"),
+            PackedUp = camp => Log.Info($"proof: camp packed up for {camp.PlayerKey}"),
+        });
+
+        // Both use something up: the proof's own bedroll, by the name Kiln gives its block's item, and the stand-in
+        // mod items-test's bundle, another Living mod's item.
+        Legends.Items.Register(Id, new RecipeSpec
+        {
+            Guid = Guid.Parse("1842792b-09df-47d3-818a-7756e8fa5bce"),
+            Name = "LegendsProof_UsesBedroll_Recipe",
+            Station = "hand",
+            Inputs = [("legends-items-proof.proof-bedroll", 1)],
+            Outputs = [("LegendsProof_SpoiledThing", 1)],
+        });
+        Legends.Items.Register(Id, new RecipeSpec
+        {
+            Guid = Guid.Parse("0be39522-2897-4569-b68b-3ae5192433d4"),
+            Name = "LegendsProof_UsesBundle_Recipe",
+            Station = "hand",
+            Inputs = [("LegendsTest_Bundle", 1)],
+            Outputs = [("LegendsProof_SpoiledThing", 1)],
+        });
+    }
+
+    void ShareValues()
+    {
+        if (!Legends.Has("links")) return;
+
+        var (ok, message) = Legends.Links.Share(Id,
+        [
+            SharedValue.YesNo("proof-lit", playerKey => lit.GetValueOrDefault(playerKey)),
+            SharedValue.Word("proof-weather", Weathers, () => weather),
+        ]);
+        linked = ok;
+        if (!ok) Log.Warn(message);
+    }
+
+    [Command("proof hip", Description = "Test: hangs the proof lantern at a player's hip, or takes it off: proof hip on|off [player name]", Permission = CommandPermission.Admin)]
+    string HipCommand(CommandContext c, [Greedy] string text = "")
+    {
+        var (word, player, why) = WordAndPlayer(c, text, ["on", "off"]);
+        if (player is not { } p) return why;
+        var (_, message) = word == "on" ? Legends.Hip.Show(Id, p.Entity, "proof-lantern-hip") : Legends.Hip.Hide(Id, p.Entity);
+        Log.Info(message);
+        return message;
+    }
+
+    [Command("proof lit", Description = "Test: sets the shared value proof-lit for a player: proof lit on|off [player name]", Permission = CommandPermission.Admin)]
+    string LitCommand(CommandContext c, [Greedy] string text = "")
+    {
+        if (!linked) return NotLinked;
+        var (word, player, why) = WordAndPlayer(c, text, ["on", "off"]);
+        if (player is not { } p) return why;
+        lit[Legends.PlayerKey(p.Entity)] = word == "on";
+        var answer = $"proof: proof-lit for {p.Name} is now {(word == "on" ? "yes" : "no")}";
+        Log.Info(answer);
+        return answer;
+    }
+
+    [Command("proof weather", Description = "Test: sets the shared value proof-weather: proof weather dry|wet|stormy", Permission = CommandPermission.Admin)]
+    string WeatherCommand(CommandContext c, [Greedy] string text = "")
+    {
+        if (!linked) return NotLinked;
+        var word = text.Trim().ToLowerInvariant();
+        if (!Weathers.Contains(word)) return "proof weather dry|wet|stormy";
+        weather = word;
+        var answer = $"proof: proof-weather is now {word}";
+        Log.Info(answer);
+        return answer;
+    }
+
+    [Command("proof read", Description = "Test: reads a shared value through Living Legends core: proof read <mod>:<name> [player name]", Permission = CommandPermission.Admin)]
+    string ReadCommand(CommandContext c, [Greedy] string text = "")
+    {
+        var parts = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0 || parts[0].Split(':') is not [{ Length: > 0 } modId, { Length: > 0 } name]) return "proof read <mod>:<name> [player name]";
+        if (PlayerNamed(c, parts.Length > 1 ? parts[1] : "") is not { } p) return NoSuchPlayer;
+        var value = Legends.Links.Read(modId, name, Legends.PlayerKey(p.Entity)) ?? "not there";
+        var answer = $"proof: {modId}:{name} = {value}";
+        Log.Info(answer);
+        return answer;
+    }
+
+    const string NotLinked = "proof: Living Legends core shares no values here (it needs contract 1.5)";
+    const string NoSuchPlayer = "proof: no such player in the world (run it as a player, or name one)";
+
+    static (string Word, Player? Player, string Why) WordAndPlayer(CommandContext c, string text, string[] words)
+    {
+        var parts = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var word = parts.Length > 0 ? parts[0].ToLowerInvariant() : "";
+        if (!words.Contains(word)) return (word, null, $"{string.Join("|", words)} [player name]");
+        var player = PlayerNamed(c, parts.Length > 1 ? parts[1] : "");
+        return (word, player, player is null ? NoSuchPlayer : "");
+    }
+
+    static Player? PlayerNamed(CommandContext c, string name)
+    {
+        try
+        {
+            if (name.Trim().Length > 0)
+                return Players.All.FirstOrDefault(p => p.InGame && string.Equals(p.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+            return c.Source.Player != EntityId.None && Players.Find(c.Source.Player) is { InGame: true } caller ? caller : null;
+        }
+        catch (KilnUnavailableException)
+        {
+            return null;
+        }
     }
 }
