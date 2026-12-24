@@ -124,14 +124,21 @@ public sealed partial class LivingLegendsMod
         if (!Ready || e.Outcome != BuildOutcome.Done) return;
         if (e.Kind == BuildKind.PlaceProp) Guard("packs", () => UnpackAt(e));
         else if (e.Kind == BuildKind.PickUpProp)
-            Guard("packs", () => Legends.Packs.PickedUp(Legends.PlayerKey(e.Player), e.Position.X, e.Position.Y, e.Position.Z, PieceGone));
+            Guard("packs", () => Legends.Packs.PickedUp(Legends.PlayerKey(e.Player), e.Position.X, e.Position.Y, e.Position.Z,
+                (modId, piece) => PieceGone(modId, piece, e.Target)));
     }
 
-    // Whether the piece's own prop has left its spot. Something else picked up beside it leaves it standing.
-    static bool PieceGone(string modId, CampPiece piece)
+    // Whether the piece's own prop is the one picked up: it has left its spot, or it is the event's target and Kiln
+    // still lists it. Something else picked up beside it leaves it standing.
+    static bool PieceGone(string modId, CampPiece piece, EntityId target)
     {
         if (BlockId(modId, piece.Prop) is not { } id) return false;
-        try { return Build.TemplateOf(id) is not null && PropNear(id, new WorldPosition(piece.X, piece.Y, piece.Z)) is null; }
+        try
+        {
+            if (Build.TemplateOf(id) is null) return false;
+            var standing = PropNear(id, new WorldPosition(piece.X, piece.Y, piece.Z));
+            return standing is null || standing.Entity == target;
+        }
         catch (Exception ex) when (ex is KilnUnavailableException or BuildException or InvalidOperationException) { return false; }
     }
 
