@@ -20,7 +20,8 @@ sealed record Verdict(IReadOnlyList<string> Failures, Manifest? Manifest);
 
 // Checks a Living mod's folder against the contract: its legends.module.json field by field as
 // module-manifest.schema.json describes it, repeated ids and names, the Kiln id and the living-legends dependency, the
-// contract it asks for and its comesAfter. Choices, numbers and text lists need contract 1.1 and core 1.0.3; the mod's
+// contract it asks for and its comesAfter. The names in provides are checked for form only, never looked up in the mod's
+// code, and need no newer contract or core. Choices, numbers and text lists need contract 1.1 and core 1.0.3; the mod's
 // own intensity needs contract 1.2 and core 1.0.4; a mod that asks for contract 1.3, the item pipeline, needs core 1.1.0,
 // and one that asks for 1.4, beds and props, core 1.2.0.
 static partial class Validator
@@ -35,7 +36,8 @@ static partial class Validator
     static readonly Version CoreFor13 = new(1, 1, 0);
     // The first core that keeps contract 1.4, which brought beds and props (PropSpec, ComfortSpec).
     static readonly Version CoreFor14 = new(1, 2, 0);
-    static readonly string[] Fields = ["moduleId", "displayName", "version", "contract", "comesAfter", "welcomeSteps", "settings"];
+    static readonly string[] Fields = ["moduleId", "displayName", "version", "contract", "comesAfter", "welcomeSteps", "settings", "provides"];
+    static readonly string[] ProvidesLists = ["items", "effects", "resources", "props"];
 
     [GeneratedRegex("^living-[a-z0-9-]+$")]
     private static partial Regex LivingId();
@@ -84,6 +86,7 @@ static partial class Validator
         var comesAfter = manifest.ComesAfter(root, moduleId);
         var steps = manifest.Steps(root);
         var (title, settings) = manifest.Settings(root);
+        manifest.Provides(root);
         foreach (var (key, node) in root)
             if (!Fields.Contains(key)) manifest.Fail(key, NoSuchField, Found(node));
         for (var i = 0; i < steps.Count; i++)
@@ -332,6 +335,37 @@ static partial class Validator
             foreach (var (key, extra) in settings)
                 if (key is not ("title" or "intensity" or "switches" or "choices" or "numbers" or "textLists")) Fail($"settings.{key}", NoSuchField, Found(extra));
             return (title, named);
+        }
+
+        // Optional, and so is each list in it. A name goes in one list only; the schema can't compare two lists, so a name
+        // that is in both is only found here.
+        public void Provides(JsonObject parent)
+        {
+            if (!parent.TryGetPropertyValue("provides", out var node)) return;
+            if (node is not JsonObject provides)
+            {
+                Fail("provides", "{ \"items\", \"effects\", \"resources\", \"props\" }", Found(node));
+                return;
+            }
+            var seen = new HashSet<string>();
+            foreach (var key in ProvidesLists)
+            {
+                if (!provides.TryGetPropertyValue(key, out var listNode)) continue;
+                if (listNode is not JsonArray list)
+                {
+                    Fail($"provides.{key}", "a list of names", Found(listNode));
+                    continue;
+                }
+                for (var i = 0; i < list.Count; i++)
+                {
+                    var field = $"provides.{key}[{i}]";
+                    if (list[i] is not JsonValue v || v.GetValueKind() != JsonValueKind.String || !NotEmpty().IsMatch(v.GetValue<string>()))
+                        Fail(field, "a name, not empty", Found(list[i]));
+                    else if (!seen.Add(v.GetValue<string>()))
+                        Fail(field, "a name not used before in provides", v.GetValue<string>());
+                }
+            }
+            Extra(provides, "provides", ProvidesLists);
         }
 
         // A setting name, unique across all of the mod's settings.

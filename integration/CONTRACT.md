@@ -232,7 +232,7 @@ Two things a player can lose, which core doesn't keep or put back:
 ## Describe the mod
 
 Keep `legends.module.json` beside the mod's project file. It is source only and never goes in the mod's zip. Its
-fields are in `module-manifest.schema.json`, all of them required:
+fields are in `module-manifest.schema.json`, all but `provides` required:
 
 - `moduleId`: the mod's Kiln id, `living-<name>`.
 - `displayName`: the mod's name as players see it.
@@ -246,6 +246,18 @@ fields are in `module-manifest.schema.json`, all of them required:
 - `settings`: the `title` and `switches` the mod passes to `Legends.Settings.Register`, from contract 1.1 its
   `choices` (`name`, `states`), `numbers` (`name`, `min`, `max`, `step`) and `textLists` (names), and from contract
   1.2 `"intensity": true` when it registers `Setting.Intensity`. No other setting may be called `intensity`.
+- `provides`: what the mod adds, so other Living mods can find something to work with. It is optional, and so is each
+  list in it. It arrived with contract 1.5 and core 1.3.0, and a mod on any contract from 1.0 may fill it in
+  without changing its `contract` or its core dependency. Update it whenever you add something.
+  - `items`: anything you carry.
+  - `effects`: buffs and debuffs.
+  - `resources`: raw materials meant for crafting.
+  - `props`: things you place, so chests, beds, tents and campfires go here. Something carried only to be placed is a
+    prop.
+
+  Each thing goes in one list only, under its name in the code (`LivingLarder_SpoiledMeat`, `icebox`), never the name
+  players see. List only what the mod adds, not the game's things it uses, and leave recipes out. The validator checks
+  the form of the lists; it doesn't look for the names in your code.
 
 Step ids and setting names are lower-case letters, digits and hyphens, and unique inside the mod. Check the file with
 `dotnet run --project integration\tool -- validate <mod folder>` from the Living Legends repo.

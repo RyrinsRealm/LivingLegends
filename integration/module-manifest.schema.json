@@ -96,6 +96,37 @@
       },
       "required": ["title", "switches"],
       "additionalProperties": false
+    },
+    "provides": {
+      "description": "Contract 1.5: what the mod adds, by the names in its code, so other Living mods can find something to work with. Optional, and so is each list; a mod on any contract from 1.0 may fill it in. A name goes in one list only.",
+      "type": "object",
+      "properties": {
+        "items": {
+          "description": "Anything a player carries.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "\\S" }
+        },
+        "effects": {
+          "description": "Buffs and debuffs.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "\\S" }
+        },
+        "resources": {
+          "description": "Raw materials meant for crafting.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "\\S" }
+        },
+        "props": {
+          "description": "Things a player places: chests, beds, tents and campfires too.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "\\S" }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": ["moduleId", "displayName", "version", "contract", "comesAfter", "welcomeSteps", "settings"],
