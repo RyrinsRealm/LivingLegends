@@ -28,7 +28,7 @@ public class Core102Tests
     {
         var project = ReadModFile("core", "LivingLegends.csproj");
         Assert.Contains("Sdk=\"Kiln.Sdk/0.2.0-dev.33.4\"", project);
-        Assert.StartsWith("1.2.0", VersionOfCore());
+        Assert.StartsWith("1.2.1", VersionOfCore());
     }
 
     [Fact]

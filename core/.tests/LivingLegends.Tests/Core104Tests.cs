@@ -299,7 +299,7 @@ public class Core104Tests
         foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3", "1.4" }) Assert.True(Legends.Supports(old, "living-old"));
         Assert.False(Legends.Supports("1.5", "living-future"));
         Assert.False(Legends.Supports("2.0", "living-later"));
-        Assert.StartsWith("1.2.0", VersionOfCore());
+        Assert.StartsWith("1.2.1", VersionOfCore());
 
         if (typeof(Legends).GetMethod("IntensityOf", [typeof(string)]) is not { } of || of.ReturnType != typeof(Intensity))
             Missing("static Intensity Legends.IntensityOf(string modId)");

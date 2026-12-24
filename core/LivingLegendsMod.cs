@@ -55,6 +55,7 @@ public sealed partial class LivingLegendsMod : Mod
     // or in a joined game, which runs no world, on the client's main thread.
     OptionsWindow? options;
     readonly ConcurrentQueue<Action> uiChanges = new();
+    bool uiFailed;
     ulong clientSteps;
     // Contract notices this world's host has been told (Legends.Contracts keeps them; mods ask in their OnLoad, before
     // any world starts).
@@ -143,7 +144,8 @@ public sealed partial class LivingLegendsMod : Mod
         if (!Capabilities.Is("kiln.saves")) return;
         State = WorldData.Get<LegendState>("legends");
         worldData = true;
-        Legends.Counters.UseModValues(State.Counters);
+        if (!Legends.Counters.UseModValues(State.Counters))
+            Log.Warn("world data: Kiln's stats.own row is off, so story flags and welcome marks last only until the world closes");
         Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags");
     }
 
@@ -216,22 +218,34 @@ public sealed partial class LivingLegendsMod : Mod
     // its start, a joined game once it is in the world (OnClientTick).
     void OpenUi()
     {
-        if (options is not null) return;
-        try
+        if (options is not null || uiFailed) return;
+        OptionsWindow window;
+        try { window = new OptionsWindow(this, uiChanges); }
+        catch (Exception ex)
         {
-            options = new OptionsWindow(this, uiChanges);
-            MenuPage.Add(options, Log);
-            // The binding id is the one F8 had when it opened a window of its own, so a player's own key is kept. It must
-            // fire over Kiln's menu, or a second F8 never reaches us to close it.
+            // Once: a joined game would otherwise try again, and warn, on every client tick.
+            uiFailed = true;
+            Log.Warn($"no options page: {ex.Message}; the legends commands still work");
+            return;
+        }
+        options = window;
+        // Each piece on its own, so one refusal doesn't take the others with it.
+        UiPiece("menu page", () => MenuPage.Add(window, Log));
+        // The binding id is the one F8 had when it opened a window of its own, so a player's own key is kept. It must
+        // fire over Kiln's menu, or a second F8 never reaches us to close it.
+        UiPiece("F8", () =>
+        {
             var f8 = KeyBindings.Register("living-legends.options", "F8", MenuPage.OnF8, "Living Legends page", "Living Legends");
             f8.WhileCapturing = true;
-            Ui.Menus.Add(MenuLocation.PauseMenu, "Living Legends", MenuPage.OpenOrExplain);
-            ShowOptions("Changes are saved at once.");
-        }
-        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
-        {
-            Log.Warn($"no options page: {ex.Message}");
-        }
+        });
+        UiPiece("pause menu entry", () => Ui.Menus.Add(MenuLocation.PauseMenu, "Living Legends", MenuPage.OpenOrExplain));
+        UiPiece("first view", () => ShowOptions("Changes are saved at once."));
+    }
+
+    void UiPiece(string piece, Action add)
+    {
+        try { add(); }
+        catch (Exception ex) { Log.Warn($"options: no {piece}: {ex.Message}"); }
     }
 
     // Core's stand-in mod counts as loaded while `legends test intensity on` has it on the page.
@@ -515,26 +529,39 @@ public sealed partial class LivingLegendsMod : Mod
         catch (Exception ex) { WarnOnce(Id, "queued change", $"options: a queued change failed: {ex.Message}"); }
     }
 
+    // One step that throws, whatever it throws, is logged once and skipped this second. Kiln disables a mod after 5 faults
+    // in 60 s (faults.md), and a step that keeps failing would take the whole core down with it.
+    void Guard(string step, Action run)
+    {
+        try { run(); }
+        catch (Exception ex) { WarnOnce(Id, step, $"{step}: skipped this second: {ex.Message}"); }
+    }
+
     void OnPre(in TickInfo tick)
     {
         while (uiChanges.TryDequeue(out var change)) RunUiChange(change);
         previousClock = Step;
         Step += tick.ClockDelta;
-        if (started && Crossed(StepsPerSecond)) SendNewContractNotices();
+        if (started && Crossed(StepsPerSecond)) Guard("contract notices", () => SendNewContractNotices());
         if (Ready && Crossed(StepsPerSecond))
         {
-            Buffs.Tick();
-            CheckWelcome();
-            SendOwedWelcomes();
-            SendSwitchedRecipes();
-            SendItemsCount();
-            HoldTheNight();
+            Guard("buffs", () => Buffs.Tick());
+            Guard("welcome", () => CheckWelcome());
+            Guard("joined windows", () => SendOwedWelcomes());
+            Guard("recipes", () => SendSwitchedRecipes());
+            Guard("items count", () => SendItemsCount());
+            Guard("night", () => HoldTheNight());
             // Add-ons change their switches on their own too (their settings file, a command): look again only while
             // someone is looking. Opening the page asks for a fresh view (RefreshOptions).
-            if (options is { IsOpen: true }) ShowOptions(SavedNote());
+            if (options is { IsOpen: true }) Guard("page", () => ShowOptions(SavedNote()));
         }
         if (!Ready || !Crossed(2 * StepsPerSecond)) return;
         if (!config.Value.Lines) return;
+        Guard("lines", () => VillagerLinesNow());
+    }
+
+    void VillagerLinesNow()
+    {
         List<Villager> all;
         var players = new List<(Player P, WorldPosition At)>();
         try
@@ -683,7 +710,10 @@ public sealed partial class LivingLegendsMod : Mod
     {
         if (!Ready || !e.ByPlayer) return;
         // Talking to a villager: a farewell is owed when the player walks off within a minute.
-        if (Villagers.Of(e.Host) is { } v) farewellOwed[(v.Entity, e.Guest)] = Step + 60 * StepsPerSecond;
+        Guard("farewells", () =>
+        {
+            if (Villagers.Of(e.Host) is { } v) farewellOwed[(v.Entity, e.Guest)] = Step + 60 * StepsPerSecond;
+        });
     }
 
     void Farewells(List<Villager> all, List<(Player P, WorldPosition At)> players)

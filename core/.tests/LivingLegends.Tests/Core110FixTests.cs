@@ -259,7 +259,7 @@ public class Core110FixTests
     [Fact]
     public void VersionIs110()
     {
-        Assert.StartsWith("1.2.0", VersionOfCore());
+        Assert.StartsWith("1.2.1", VersionOfCore());
         Assert.Equal("1.4", StaticValue(typeof(Legends), "Contract"));
     }
 }

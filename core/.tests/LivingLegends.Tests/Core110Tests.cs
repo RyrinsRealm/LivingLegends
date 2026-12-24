@@ -432,7 +432,7 @@ public class Core110Tests
         foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3", "1.4" }) Assert.True(Legends.Supports(old, "living-old"));
         Assert.False(Legends.Supports("1.5", "living-future"));
         Assert.False(Legends.Supports("2.0", "living-later"));
-        Assert.StartsWith("1.2.0", VersionOfCore());
+        Assert.StartsWith("1.2.1", VersionOfCore());
 
         Assert.True(Legends.Has("items"));
         Assert.False(Legends.Has("loot"));
@@ -441,7 +441,7 @@ public class Core110Tests
         var items = typeof(Legends).GetProperty("Items", BindingFlags.Public | BindingFlags.Static);
         if (items is null || items.PropertyType != PipelineType) Missing("static ItemPipeline Legends.Items { get; }");
         Assert.NotNull(items.GetValue(null));
-        Assert.Equal("1.2.0", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
+        Assert.Equal("1.2.1", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
     }
 
     [Fact]

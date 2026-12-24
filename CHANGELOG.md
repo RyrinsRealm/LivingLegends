@@ -3,6 +3,23 @@
 All notable changes to Living Legends core. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-23
+
+Tested on Kiln 0.2.0-dev.33.28 (game) and 0.2.0-dev.33.16 (dedicated server).
+
+### Fixed
+- Core no longer gets switched off by Kiln when one of its once-a-second jobs keeps failing. That job is skipped for
+  the second, kiln.log says so once, and everything else carries on.
+- If Kiln can't keep per-character values on a world, kiln.log now says that story flags and welcome marks last only
+  until the world closes, and a mod that sets a flag is told it won't be kept.
+- If the Living Legends page can't open in a joined game, kiln.log says so once instead of on every frame. If F8 or the
+  pause-menu entry can't be added, the rest of the page still is.
+- Closing the welcome or What's new again, once it's already marked seen, no longer writes anything or adds to kiln.log.
+- The player guide says that a bed that doesn't skip the night keeps the night at normal speed for everyone in the world
+  while anyone sleeps on it.
+- For mod makers: the chapter format doc says that `flag:` in a `when` block is a world flag (`Legends.SetFlag(flag)`),
+  not a player's story flag.
+
 ## [1.2.0] - 2026-12-22
 
 Tested on Kiln 0.2.0-dev.33.27.
@@ -75,7 +92,7 @@ Core 1.1.0, released together with Living Larder 1.3.1:
 ### Changed
 - The intensity at the top of the page is now "Shared intensity", and mods set to Linked follow it. A mod that has
   never picked a step starts on its own Normal; a world that already saved a step keeps it.
-- The shared intensity is saved per world. The first time a world opens on 1.0.4 it takes the setting you had before,
+- The shared intensity is saved per world. The first time a world opens on 1.1.0 it takes the setting you had before,
   once.
 - The shared intensity starts at Normal and has no Off any more: each mod has its own switch to turn it off. A saved
   Off reads as Normal until you pick a step.
@@ -87,8 +104,6 @@ Core 1.1.0, released together with Living Larder 1.3.1:
   `Intensity.Off` stays in the enum.
 - For mod makers: a mod with its own intensity depends on `living-legends >=1.0.4`. `legends.module.json` gains
   `settings.intensity`, and the validator checks it, the contract it needs and the dependency version.
-
-Core 1.1.0, released together with Living Larder 1.3.1:
 
 - The download is now named `LivingLegends-1.1.0.zip`. Kiln still lists the mod as living-legends, and your settings
   and worlds are kept.
