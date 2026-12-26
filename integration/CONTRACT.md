@@ -256,8 +256,20 @@ Legends.Items.Register(Id, new ItemSpec
     DisplayName = "Lantern",
     Model = "models/lantern.glb",                                 // a glTF in your folder, with a step in assets/cook.json
     Icon = "icons/lantern.png",                                   // needed with a Model
-    Light = new HeldLightSpec { BurnSeconds = 1800, BurnsOutInto = "LivingLanterns_Lantern_Empty", Radius = 8, Color = "#ffc890" },
+    Light = new HeldLightSpec
+    {
+        BurnSeconds = 1800,
+        BurnsOutInto = "LivingLanterns_Lantern_Empty",
+        Vfx = "lantern-light",                                    // a VFX block in your own blocks/*.json
+        GroundModel = "models/lantern-ground.glb",                // optional: how it lies on the ground
+    },
 });
+```
+
+```jsonc
+// blocks/lanterns.json
+{ "format": 1,
+  "vfx": { "lantern-light": { "light": { "radius": 14, "brightness": 3, "color": "#ffa040", "flicker": 0.1, "fadeIn": 0.5, "fadeOut": 0.5 } } } }
 ```
 
 - An item with a `Model` and a `Light` goes to Kiln as an item block, not a copy of `LooksLike`, and keeps its GUID
@@ -268,12 +280,21 @@ Legends.Items.Register(Id, new ItemSpec
   needs an `Icon` (the refusal names `Icon`): the bag picture never comes from the model.
 - Core hands Kiln the GUID of the model your own cook makes from that path: give the cook step
   `"name": "models/lantern"` (the path without its extension) and the GUIDs agree. A model means `clients: mod`.
-- **A held light** (`Light = new HeldLightSpec { ... }`): Kiln's torch, held in the hand, lit, burning down.
-  `BurnSeconds` (1 to 86400, 600 when left out, the game torch's), `BurnsOutInto` (what it becomes when burnt out: a
-  game item's name or one of your items; null is the torch's burnt torch), `Radius` (0.5 to 30 metres, 6), `Brightness`
-  (more than 0, at most 10; 1) and `Color` (`#` and six hex digits, `#ffffff`). The light is also what puts your model
-  in the hand. A `Light` needs a `Model`, and a bad value is refused naming the field (`Light.Radius`). A light is a VFX
-  of your mod's own, so `clients: mod`.
+- **A held light** (`Light = new HeldLightSpec { BurnSeconds = ..., Vfx = "..." }`): Kiln's torch, held in the hand,
+  lit, burning down. `BurnSeconds` (1 to 86400, 600 when left out, the game torch's), `BurnsOutInto` (what it becomes
+  when burnt out: a game item's name or one of your items; null is the torch's burnt torch) and `Vfx`, the light
+  itself: the name of a VFX block in your mod's own `blocks/*.json` (letters, digits, `_`, `.` and `-`, starting with
+  a letter), or one of the game's as `game:<name>` (`game:Prop_Buildings_Lantern_01_A_Wall_On`). Its radius,
+  brightness, colour and flicker are that block's. Write it in a data file, never from code: the game lists its VFX
+  once, before mod code runs, so a light defined from code shows only from the next start. Kiln's light is a
+  point light that shines all round, with no direction or cone, and casts no shadows, so a lantern's own walls don't
+  block it. The light is also what puts your model in the hand. A `Light` needs a `Model`, and a bad value is refused naming
+  the field (`Light.Vfx`, `Light.GroundModel`) with Kiln never asked; another mod's VFX (`other-mod:name`) is refused
+  too. A light of your own data file means `clients: mod`.
+- **On the ground** a held light lies as its own model-only item, `<Name>_Ground` (`LivingLanterns_Lantern_Ground`),
+  which core defines beside it from `GroundModel` (a glTF in your folder, with its own cook step, its origin at its
+  base so it stands up), or from `Model` when `GroundModel` is null. Nobody is given, crafts or sees it in
+  `legends items`: the item's look names it as what it lies as.
 - **A model without a light** stays a copy of `LooksLike`, as in 1.3.0-test.1: it keeps the starter's item entity, so
   what your mod stores on the item (Kiln's `InstanceData`) stays, and the model is set as its equipment model only: on
   the ground and in the hand it looks like its starter, as core 1.3.0-test.1 showed. An item block without a light
@@ -306,6 +327,9 @@ Legends.Hip.Hide(Id, player);
 - Core keeps it there: when Kiln ends the relation (a death, a reconnect, a world change) core logs
   `hip: Kiln ended <mod>:<prop> on <player>: <reason>` and hangs it again within 2 seconds, and it comes off while the
   player is out of the world. A light at the hip is your own to keep.
+- Call `Show` and `Hide` from anywhere: your command, your tick, your event handler. Core only records the request and
+  makes every Kiln call from its own tick within a second (`hip: <mod>:<prop> hung on <player> from core's tick`):
+  Kiln ends a hold made inside another mod's call (`NotOwner`). `legends hip` says what Kiln holds.
 - Make the hip model a glTF with +y up, and put its origin where it hangs from (the top of the handle). Core hangs
   that origin at the right edge of the belt, turns +y to the wearer's up and leaves +z facing forward. It finds the
   pelvis slot by name in the running game.
@@ -402,14 +426,23 @@ Legends.Items.Register(Id, new PackSpec
 - When a player places the pack, core asks your `Check` (null: always fine). A text back refuses: the pack goes back in
   their bag and they read the text in chat. Otherwise core takes the pack up and places each piece at the pack's spot
   plus its offset turned by the pack's facing, each one dismantling into the pack, then tells `Unpacked` the `Camp`.
+- Core checks for room before any piece goes down: each piece's solid boxes (`Colliders`), or its item's own placement
+  box for a piece without them, must be clear of rock and terrain with ground under it, and of every other prop and
+  wall. No room, or Kiln not able to tell, refuses the whole unpack: nothing is placed, the pack goes back in the
+  player's bag and chat says `There's no room to unpack here.` The log says which piece and why.
 - All or nothing: when a piece won't go down, core takes up what it placed, the pack goes back in the player's bag, and
   chat says `There's no room to unpack here.` When the pack itself can't be taken up, nothing is placed and chat says
   `This pack can't be unpacked right now.` A `Check` that throws counts as that refusal.
-- When a player picks up any piece, the game gives them the pack, core takes up the other pieces, forgets the camp and
-  tells `PackedUp`. `Legends.Packs.Of(modId, playerKey)` gives a mod's camps, one player's or all.
+- A camp packs up from the "Pack up" prompt core puts on its first piece (press E on the tent), or with
+  `legends camps pack [player name]` (admin): every piece still standing comes up, the pack goes back in the player's
+  bag, core forgets the camp and tells `PackedUp`. Only the camp's own player packs it up. A piece that won't come up,
+  or a bag with no room for the pack, keeps the camp listed with what is left, and the next try goes on from there.
+- When a player picks up any piece the game's own way, the game gives them the pack, core takes up the other pieces,
+  forgets the camp and tells `PackedUp`. `Legends.Packs.Of(modId, playerKey)` gives a mod's camps, one player's or all.
 - Core keeps each camp with the world, so one inside a base still packs up as one after a restart. The game keeps
   nothing placed outside a base, so at each world start core forgets every camp outside a base. On a world you host, a
-  camp is lost with its mod turned off, as every placed thing is. `legends camps` lists the camps.
+  camp is lost with its mod turned off, as every placed thing is. `legends camps` lists the camps, each piece marked
+  `(stands)`, `(gone)` or `(can't tell)`.
 
 ## Recipes that use your placeable things
 

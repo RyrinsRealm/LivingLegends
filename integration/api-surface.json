@@ -62,11 +62,15 @@
       "name": "LivingLegends.Api.CampPacks",
       "kind": "sealed class",
       "members": [
+        "(bool, string) PackUp(string playerKey)",
         "(bool, string) PickedUp(string playerKey, double x, double y, double z)",
         "(bool, string) Unpack(string modId, string pack, string playerKey, double x, double y, double z, double facing, bool inBase)",
         "Action<string> Log { get; set; }",
         "CampPacks(ItemPipeline items, List<Camp> camps, Func<string, string, string, double, double, double, double, bool> place, Func<string, string, double, double, double, bool> removeAt, Func<string, string, string, bool> giveBack)",
+        "Func<string, CampPiece, (bool?, string)> Room { get; set; }",
+        "Func<string, CampPiece, bool?> Stands { get; set; }",
         "IReadOnlyList<Camp> Of(string modId, string playerKey = null)",
+        "IReadOnlyList<string> Watch()",
         "int WorldStarted()",
         "int? FailPiece { get; set; }",
         "string List()"
@@ -112,11 +116,10 @@
       "kind": "sealed class",
       "members": [
         "HeldLightSpec()",
-        "double Brightness { get; set; }",
-        "double Radius { get; set; }",
         "int BurnSeconds { get; set; }",
         "string BurnsOutInto { get; set; }",
-        "string Color { get; set; }"
+        "string GroundModel { get; set; }",
+        "string Vfx { get; set; }"
       ]
     },
     {
@@ -126,7 +129,8 @@
         "(bool, string) Hide(string modId, EntityId player)",
         "(bool, string) Show(string modId, EntityId player, string prop)",
         "HipModels(ItemPipeline items, Func<string, EntityId, uint, bool> attach, Func<string, EntityId, bool> detach)",
-        "IReadOnlyList<(string, EntityId, string)> All { get; }"
+        "IReadOnlyList<(string, EntityId, string)> All { get; }",
+        "static string Report(string modId, string prop, EntityId player, string status, (double, double, double)? propAt, (double, double, double)? playerAt)"
       ]
     },
     {
@@ -183,12 +187,12 @@
         "ItemPipeline(Func<ItemDefinition, uint> sendItem, Func<RecipeDefinition, uint> sendRecipe, Func<string, BedSpec, uint> sendBed, Func<string, PropSpec, uint> sendProp, Func<string, ItemSpec, uint> sendItemBlock)",
         "int SendRecipes(Func<string, string, bool> switchOn)",
         "static BedBlock ToBlock(BedSpec spec)",
+        "static ItemBlock GroundOf(string modId, ItemSpec spec)",
         "static ItemBlock ToBlock(string modId, ItemSpec spec)",
         "static ItemDefinition ToKiln(ItemSpec spec)",
         "static ItemDefinition ToKiln(string modId, ItemSpec spec)",
         "static PropBlock ToBlock(PropSpec spec)",
         "static RecipeDefinition ToKiln(RecipeSpec spec)",
-        "static VfxBlock LightOf(ItemSpec spec)",
         "string List()",
         "string Summary { get; }"
       ]
