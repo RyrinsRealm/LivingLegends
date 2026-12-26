@@ -242,6 +242,8 @@ public sealed class LegendsItemsProofMod : Mod
         var (word, player, why) = WordAndPlayer(c, text, ["on", "off"]);
         if (player is not { } p) return why;
         string answer;
+        // Places of your own are experimental (KILNX037); the owner opted in for this test command only.
+#pragma warning disable KILNX037
         try
         {
             if (!Capabilities.Is(BodyPlaces.Capability)) answer = $"proof: belt refused: {Capabilities.Why(BodyPlaces.Capability)}";
@@ -258,6 +260,7 @@ public sealed class LegendsItemsProofMod : Mod
         {
             answer = $"proof: belt refused: {ex.Message}";
         }
+#pragma warning restore KILNX037
         Log.Info(answer);
         return answer;
     }
