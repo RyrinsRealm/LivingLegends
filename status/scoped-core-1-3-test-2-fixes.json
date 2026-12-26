@@ -3,7 +3,7 @@
   "thread": "Scoped: core 1.3 test.2 fixes",
   "step": "Scoped",
   "state": "waiting",
-  "line": "Built; 1 locked test conflicts with rule 14 (bag lying direction), asking Marshall",
+  "line": "Fixing review findings; asking Marshall about the server room check",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY5S4BumurPvRYA2sp4Dwvod",
-  "updated": "2026-12-26T22:24:22.490Z"
+  "updated": "2026-12-26T22:27:33.550Z"
 }
