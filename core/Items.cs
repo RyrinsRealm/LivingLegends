@@ -184,6 +184,8 @@ public sealed partial class ItemPipeline
     readonly List<(ItemRecord Record, object Spec)> entries = [];
     // What WorldLines last said of each record (mod, kind, name), so the log hears an outcome once.
     readonly Dictionary<(string ModId, string Kind, string Name), string> worldsSaid = [];
+    // Registered records Kiln may still be working on. WorldLines asks Kiln for nothing while this is empty.
+    readonly HashSet<(string ModId, string Kind, string Name)> unsettled = [];
     readonly Lock gate = new();
 
     // No Kiln: everything waits until core connects it.
@@ -540,6 +542,9 @@ public sealed partial class ItemPipeline
         var at = entries.FindIndex(e => e.Record.ModId == record.ModId && e.Record.Kind == record.Kind && e.Record.Name == record.Name);
         if (at < 0) entries.Add((record, spec));
         else entries[at] = (record, spec);
+        var key = (record.ModId, record.Kind, record.Name);
+        if (record.State == "registered") unsettled.Add(key);
+        else unsettled.Remove(key);
     }
 
     // Recipes waiting for a switch go to Kiln once their switch (mod id, switch name) is on, once each. The answer is how
@@ -608,7 +613,7 @@ public sealed partial class ItemPipeline
     // The summary, then one line per thing.
     public string List()
     {
-        var definitions = Worlds?.Invoke();
+        var definitions = Worlds?.Invoke() is { } all ? ById(all) : null;
         var lines = new List<string> { Summary };
         foreach (var r in All)
         {
@@ -630,17 +635,25 @@ public sealed partial class ItemPipeline
     }
 
     // Each second while a world runs: a log line for every registered record whose outcome in Kiln's worlds changed since
-    // the last call. A definition still pending with no problem has nothing to say yet.
+    // the last call. A definition still pending with no problem has nothing to say yet. A record is settled, and not
+    // looked at again, once Kiln's state for it is anything but pending.
     public IReadOnlyList<string> WorldLines()
     {
-        if (Worlds?.Invoke() is not { } definitions) return [];
+        lock (gate)
+        {
+            if (unsettled.Count == 0) return [];
+        }
+        if (Worlds?.Invoke() is not { } all) return [];
+        var definitions = ById(all);
         var lines = new List<string>();
         lock (gate)
         {
-            foreach (var r in entries.Select(e => e.Record).Where(r => r.State == "registered"))
+            foreach (var r in entries.Select(e => e.Record))
             {
-                var (inWorlds, what) = Outcome(r, definitions);
                 var key = (r.ModId, r.Kind, r.Name);
+                if (!unsettled.Contains(key)) continue;
+                var (inWorlds, what) = Outcome(r, definitions);
+                if (definitions.GetValueOrDefault((r.Id, KindOf(r)))?.State != "pending") unsettled.Remove(key);
                 if (worldsSaid.TryGetValue(key, out var said) && said == what) continue;
                 worldsSaid[key] = what;
                 if (what == "pending") continue;
@@ -652,12 +665,20 @@ public sealed partial class ItemPipeline
         return lines;
     }
 
-    // Kiln's definition of a record has its id and kind: a bed, prop or pack is the item that places it. The answer is the
-    // worlds that have it, or why none does.
-    static (bool InWorlds, string What) Outcome(ItemRecord r, IReadOnlyList<ContentDefinition> definitions)
+    static Dictionary<(uint Id, ContentKind Kind), ContentDefinition> ById(IReadOnlyList<ContentDefinition> definitions)
     {
-        var kind = r.Kind == "recipe" ? ContentKind.Recipes : ContentKind.Items;
-        if (definitions.FirstOrDefault(d => d.Id == r.Id && d.Kind == kind) is not { } found) return (false, "Kiln has no definition of it");
+        var found = new Dictionary<(uint Id, ContentKind Kind), ContentDefinition>();
+        foreach (var d in definitions) found.TryAdd((d.Id, d.Kind), d);
+        return found;
+    }
+
+    // A bed, prop or pack is the item that places it.
+    static ContentKind KindOf(ItemRecord r) => r.Kind == "recipe" ? ContentKind.Recipes : ContentKind.Items;
+
+    // The answer is the worlds that have the record, or why none does.
+    static (bool InWorlds, string What) Outcome(ItemRecord r, Dictionary<(uint Id, ContentKind Kind), ContentDefinition> definitions)
+    {
+        if (!definitions.TryGetValue((r.Id, KindOf(r)), out var found)) return (false, "Kiln has no definition of it");
         if (found.State == "registered" && found.Worlds is { Count: > 0 } worlds) return (true, string.Join(", ", worlds));
         return (false, string.IsNullOrEmpty(found.Problem) ? found.State : $"{found.State}: {found.Problem}");
     }
