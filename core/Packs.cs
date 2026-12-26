@@ -263,13 +263,15 @@ public sealed class CampPacks
         var taken = 0;
         foreach (var piece in camp.Pieces.ToList())
         {
-            if (!removeAt(camp.ModId, piece.Prop, piece.X, piece.Y, piece.Z))
+            if (removeAt(camp.ModId, piece.Prop, piece.X, piece.Y, piece.Z)) taken++;
+            // removeAt also says no for a piece that is no longer there, which must not keep the pack from its owner.
+            else if (Stands?.Invoke(camp.ModId, piece) == false) Log?.Invoke($"packs: {name}'s {piece.Prop} was already gone");
+            else
             {
                 Log?.Invoke($"packs: {name} not packed up for {playerKey}: {piece.Prop} would not come up");
                 continue;
             }
             camp.Pieces.Remove(piece);
-            taken++;
         }
         if (camp.Pieces.Count > 0) return (false, "Part of this camp won't pack up yet.");
         if (!giveBack(playerKey, camp.ModId, camp.Pack))

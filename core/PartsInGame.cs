@@ -233,8 +233,12 @@ public sealed partial class LivingLegendsMod
         {
             if (Build.TemplateOf(id) is not { } template) return null;
             var at = new WorldPosition(piece.X, piece.Y, piece.Z);
-            return Build.Props(new WorldPosition(at.X - Reach, at.Y - Reach, at.Z - Reach), new WorldPosition(at.X + Reach, at.Y + Reach, at.Z + Reach), PropFilter.All)
-                .Any(p => p.Template == template && p.Position.DistanceTo(at) <= Reach);
+            if (Build.Props(new WorldPosition(at.X - Reach, at.Y - Reach, at.Z - Reach), new WorldPosition(at.X + Reach, at.Y + Reach, at.Z + Reach), PropFilter.All)
+                .Any(p => p.Template == template && p.Position.DistanceTo(at) <= Reach))
+                return true;
+            // Build.Props lists only loaded props, so a piece it doesn't list is gone only where a player keeps the world loaded.
+            const double Loaded = 32;
+            return Players.All.Any(p => p.InGame && Players.PositionOf(p.Entity) is { } near && near.DistanceTo(at) <= Loaded) ? false : null;
         }
         catch (Exception ex) when (ex is KilnUnavailableException or BuildException or InvalidOperationException) { return null; }
     }
