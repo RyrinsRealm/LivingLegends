@@ -861,8 +861,9 @@ public sealed partial class ItemPipeline
         var cut = target.IndexOf(':');
         if (cut < 0)
         {
-            // Every game item's debug name has an underscore (Tool_Torch01), so a word without one is a slip, such as a
-            // display name typed with a space in it.
+            // Narrower than the names give takes (letters, digits, _, . and -) on purpose: a two-word item name typed by
+            // mistake ("Tool Torch") must not read as an item and a player. All 4262 debug names in the item table of
+            // Kiln.Items (SDK 33.4) carry an underscore, as Tool_Torch01 does.
             if (!GameItemName().IsMatch(target) || !target.Contains('_')) return No($"'{target}' is not <mod>:<name> or a game item's name. {Usage}");
             return (true, "", 0, target, player);
         }
