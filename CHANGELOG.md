@@ -29,8 +29,9 @@ follow [Semantic Versioning](https://semver.org/).
 - For mod makers: `legends.module.json` can list the values a mod shares in an optional `shares` field, which the
   validate tool checks. A mod that asks for contract 1.5 needs `living-legends` at `>=1.3.0`.
 - For mod makers: `legends test drop`, `legends test packs` and `legends links here` are new test commands.
-- The Living mods' lanterns light like a torch in your hand: you hold the lantern's own model, it lights the ground
-  around you, and it burns down while you hold it.
+- A Living mod can now add a light you hold: it shows the mod's own model in your hand, lights the ground around you
+  and burns down while you hold it. No Living mod's lantern is one yet, so the Belt Lantern still looks like the wooden
+  club in your hand and on the ground.
 - `legends items` now says which worlds really have each thing (`registered in server`), or why none does, so a thing
   the game never took no longer reads as registered.
 - For mod makers: `ItemSpec.Light` (`HeldLightSpec`: `BurnSeconds`, `BurnsOutInto`, `Radius`, `Brightness`, `Color`)
