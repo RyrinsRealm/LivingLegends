@@ -69,3 +69,7 @@ plan: Q5
 ### Q5 · 2026-12-25 20:04 -05:00 · answered
 answer: A: every step again, the 5 that passed (F, N, O, P, Q) word for word
 by: Owner
+
+### Q1 · 2026-12-25 20:46 -05:00 · answer changed
+answer: Only items with a Light become item blocks; a Model without a Light stays on Content.Items from its LooksLike, so it keeps per-item data (Living Lanterns' fuel). Kiln's limits.md: "Plain stacks have no item entity"; item-blocks.md: "A tool or a water container has an item entity and does not stack". Cost taken: such an item looks like its starter on the ground and in the hand. The hip prop is unaffected.
+by: Owner (thread message cmsg_01EAd3pWUrccBpbVD9TKXAxYWUm6HCPocRnJfcVFtf6nkg)

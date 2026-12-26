@@ -35,6 +35,9 @@ public sealed class HipModels
     // A player's body now: the same id, a new one after a reconnect, or null while they are away.
     internal Func<EntityId, EntityId?> Current { get; set; } = player => player;
 
+    // Why Kiln ended that mod's hold on the player, in Kiln's words, for the log.
+    internal Func<string, EntityId, string>? EndedWhy { get; set; }
+
     // The answer's message is the log line.
     public (bool Ok, string Message) Show(string modId, EntityId player, string prop)
     {
@@ -95,8 +98,8 @@ public sealed class HipModels
     }
 
     // Each second while the world runs. A player who is away has the model taken off, and it goes back on when they
-    // return. isOn says whether Kiln still holds that mod's model on the player. The answer is a log line for each model
-    // hung again.
+    // return. isOn says whether Kiln still holds that mod's model on the player. The answer is the log lines: why Kiln
+    // ended a hold, and each model hung again.
     internal IReadOnlyList<string> Keep(Func<string, EntityId, bool> isOn)
     {
         var lines = new List<string>();
@@ -112,6 +115,7 @@ public sealed class HipModels
                     continue;
                 }
                 if (s.On && isOn(s.ModId, s.Player)) continue;
+                if (s.On) lines.Add($"hip: Kiln ended {s.ModId}:{s.Prop} on {s.Player}: {EndedWhy?.Invoke(s.ModId, s.Player) ?? "no reason given"}");
                 s.On = attach(s.ModId, s.Player, s.Id);
                 if (s.On) lines.Add($"hip: {s.ModId}:{s.Prop} on {s.Player} again");
             }

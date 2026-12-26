@@ -151,8 +151,14 @@ Legends.Items.Register(Id, new RecipeSpec
   recipe has, and a GUID Kiln already has from a mod that registered it itself. The same item handed over again is
   `already registered`. Kiln's own refusals are recorded the same way, and the next registration still works.
 - `Register` answers `(bool Ok, string Message)`, and the message is the log line:
-  `items: <mod>:<name> registered 0x<id>`, `already registered 0x<id>`, `waiting: switch <mod>:<switch> is off` or
-  `refused: <why>`. `Legends.Items.All` has an `ItemRecord` per thing; `Summary` is the page's `Items: N from M mods`.
+  `items: <mod>:<name> defined 0x<id>` (Kiln took the definition; no world has it yet), `already registered 0x<id>`,
+  `waiting: switch <mod>:<switch> is off` or `refused: <why>`. `Legends.Items.All` has an `ItemRecord` per thing;
+  `Summary` is the page's `Items: N from M mods`.
+- What a world has comes from Kiln, from core 1.3.0: once a world runs, the log says
+  `items: <mod>:<name> registered 0x<id> in server` (a solo world or a host: `in server, client`), or
+  `items: <mod>:<name> not registered 0x<id>: <state>: <why>` when no world has it (a `LooksLike` the game doesn't
+  have, say), once per change. `legends items` says the same: `<mod>:<name> item 0x<id> registered in server` or
+  `not registered: <state>`. Check these lines, not the `defined` one, before you call a thing there.
 - Never change a released GUID or name: the saves keep the id.
 - Core ships no items of its own: no shared cloth, rope or oil.
 - `BedSpec` (`Name` in lower case with hyphens, `LooksLike` a game bed, `DisplayName`) registers a bed that is a spawn
@@ -214,7 +220,10 @@ Legends.Items.Register(Id, new PropSpec
   `{ "op": "model", "gltf": "../models/bedroll.glb", "mode": "new", "materials": "gltf", "name": "models/bedroll", "stem": "bedroll" }`.
   `name` is the path without its extension, since the model's GUID follows from it; `stem` names the cooked files and
   can't hold a `/`, so the cook refuses the step without it. The launcher cooks it on each PC (`kiln cook` on a
-  server). `LooksLike` is still needed: it is the starter, and what shows until the model is cooked. A model means the mod is `clients: mod`.
+  server). `LooksLike` is still needed. On a bed it is the starter, what shows until the model is cooked, and it brings
+  the spot to lie on. A prop with a model of its own goes to Kiln without it (from core 1.3.0): a game item's look
+  brings its own collision, which refuses `Colliders`, so a plain game prop brings the rest; `legends items show`
+  still names it. A model means the mod is `clients: mod`.
 - **A picture** (`Icon`): a `.png` path in your folder, or `item:<name>`. Needed with a `Model`, since the item's
   picture does not come from its model; otherwise null keeps the look's picture.
 - **Where the player lies** (`Lies`, beds only, `SpotSpec`): `X`, `Y`, `Z` in metres from the bed's origin in its own
@@ -243,24 +252,41 @@ Legends.Items.Register(Id, new ItemSpec
 {
     Guid = Guid.Parse("<a new GUID>"),
     Name = "LivingLanterns_Lantern",
-    LooksLike = "Tool_Torch01",                                   // still what the item is and does
+    LooksLike = "Tool_Torch01",                                   // what players without your mod see in its place
     DisplayName = "Lantern",
     Model = "models/lantern.glb",                                 // a glTF in your folder, with a step in assets/cook.json
     Icon = "icons/lantern.png",                                   // needed with a Model
+    Light = new HeldLightSpec { BurnSeconds = 1800, BurnsOutInto = "LivingLanterns_Lantern_Empty", Radius = 8, Color = "#ffc890" },
 });
 ```
 
+- An item with a `Model` and a `Light` goes to Kiln as an item block, not a copy of `LooksLike`, and keeps its GUID
+  (Kiln's legacy identity): its game id is the FNV-1a of the GUID as before, so stacks already in saves stay the same
+  item, and an item can gain a light later without losing them. `legends items give`, `legends test drop` and your
+  recipes find it by its `Name` as before.
 - `Model` takes the same paths and refusals as a bed's or prop's, and the refusal names `Model`. An item with a `Model`
   needs an `Icon` (the refusal names `Icon`): the bag picture never comes from the model.
 - Core hands Kiln the GUID of the model your own cook makes from that path: give the cook step
   `"name": "models/lantern"` (the path without its extension) and the GUIDs agree. A model means `clients: mod`.
-- Where it shows: in the hand when held and on the ground as a pickup, where Kiln draws it; the bag picture stays its
-  `Icon`. Core 1.3.0's test is the first to look at both. Kiln's docs say an item other than a food keeps the held model
-  of the game item it starts from, and a food shows its own model in the hand only through a Kiln block, which core's
-  items aren't, so a food's model may show on the ground only. Trust what core 1.3.0's test showed, recorded in its
-  test notes, over this line.
-- `legends test drop <mod>:<name> [player name]` (admin, test only) puts one at a player's feet, so you can look at it on
-  the ground without the game's drop rules.
+- **A held light** (`Light = new HeldLightSpec { ... }`): Kiln's torch, held in the hand, lit, burning down.
+  `BurnSeconds` (1 to 86400, 600 when left out, the game torch's), `BurnsOutInto` (what it becomes when burnt out: a
+  game item's name or one of your items; null is the torch's burnt torch), `Radius` (0.5 to 30 metres, 6), `Brightness`
+  (more than 0, at most 10; 1) and `Color` (`#` and six hex digits, `#ffffff`). The light is also what puts your model
+  in the hand. A `Light` needs a `Model`, and a bad value is refused naming the field (`Light.Radius`). A light is a VFX
+  of your mod's own, so `clients: mod`.
+- **A model without a light** stays a copy of `LooksLike`, as in 1.3.0-test.1: it keeps the starter's item entity, so
+  what your mod stores on the item (Kiln's `InstanceData`) stays, and the model is set as its equipment model only: on
+  the ground and in the hand it looks like its starter, as core 1.3.0-test.1 showed. An item block without a light
+  would be a material, which stacks and keeps no data of its own.
+- With a `Light`, `LooksLike` is only what players without your mod see in its place, and Kiln wants a game item of
+  the same kind: a torch. Without a `Light` it is still what the item is and does.
+- Your own recipes name a held light as before; core sends Kiln's name for the block's item, `<mod>.<Name>`. Another
+  mod's recipe must name it `<mod>.<Name>` itself (`living-lanterns.LivingLanterns_Lantern`). Every other item keeps
+  its `Name`.
+- A food or potion keeps no model of its own in 1.5: it would have to be an item block, which can't start from a game
+  food. Give it a picture of its own and leave `Model` out; it keeps its starter's effect.
+- `legends test drop <mod>:<name>|<game item> [player name]` (admin, test only) puts one at a player's feet, so you can
+  look at it on the ground without the game's drop rules, beside a game item dropped the same way.
 
 ## At the hip
 
@@ -277,8 +303,12 @@ Legends.Hip.Hide(Id, player);
   one. `Legends.Hip.All` lists what is shown.
 - The answer's message is the log line: `hip: <mod>:<prop> on <player>`, `already on`, `hip: <mod> off <player>`, or
   `refused:` and why (not one of your registered props, no `Model` of its own, Kiln did not attach it).
-- Core keeps it there: when Kiln ends the relation (a death, a reconnect, a world change) core hangs it again within 2
-  seconds, and it comes off while the player is out of the world. A light at the hip is your own to keep.
+- Core keeps it there: when Kiln ends the relation (a death, a reconnect, a world change) core logs
+  `hip: Kiln ended <mod>:<prop> on <player>: <reason>` and hangs it again within 2 seconds, and it comes off while the
+  player is out of the world. A light at the hip is your own to keep.
+- Make the hip model a glTF with +y up, and put its origin where it hangs from (the top of the handle). Core hangs
+  that origin at the right edge of the belt, turns +y to the wearer's up and leaves +z facing forward. It finds the
+  pelvis slot by name in the running game.
 
 ## Solid parts of a prop
 

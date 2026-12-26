@@ -124,13 +124,8 @@ public class Core130FixTests
         Assert.NotEqual(BlockIds.Derive(Proof, "model", "models/proof-lantern").ToString(),
             (string?)Member(VisualOf(ItemBlockOf("living-lanterns", Lantern())), "Model"));
 
-        // A model and no light: a thing for the bag, never held, with its model on the ground.
-        var plain = (ItemBlock)ItemBlockOf(Proof, Lantern(("Light", null), ("LooksLike", Twigs)));
-        Assert.Null(plain.Tool);
-        Assert.Null(Member(VisualOf(plain), "Vfx"));
-        Assert.Equal(Twigs, plain.VanillaLook);
-
-        // Through the pipeline: a model item goes to the item-block sender with the mod's id, the rest to Content.Items.
+        // Through the pipeline: an item with a model and a light goes to the item-block sender with the mod's id, the rest
+        // to Content.Items (a model with no light stays there too: ItemWithAModelButNoLightStaysOnItemContent).
         var kiln = new FakeKiln();
         var pipeline = BlockPipeline(kiln);
         var (ok, message) = Register(pipeline, Proof, Lantern());
@@ -146,6 +141,42 @@ public class Core130FixTests
         Assert.True(Register(pipeline, Proof, Item(SpoiledGuid, "LegendsProof_SpoiledThing")).Ok);
         Assert.Null(Assert.Single(kiln.Items).Model);
         Assert.Single(kiln.ItemBlocks);
+    }
+
+    [Fact]
+    public void ItemWithAModelButNoLightStaysOnItemContent()
+    {
+        // Living Lanterns' Belt Lantern: a model, no light, a copy of the club. An item block without a light is a material,
+        // which stacks and has no item entity, so Kiln's InstanceData (the lantern's fuel) would be lost on it.
+        const string Lanterns = "living-lanterns";
+        const string Club = "Weapon_T0_1H_Mace_Club_Craft";
+        var beltGuid = Guid.Parse("31f57288-8c96-49dd-ab40-c4712dc9839a");
+        var belt = Spec(ItemSpecType, ("Guid", beltGuid), ("Name", "LivingLanterns_Lantern"), ("LooksLike", Club), ("DisplayName", "Belt Lantern"),
+            ("Description", "A test belt lantern."), ("Model", "models/lantern.glb"), ("Icon", "icons/lantern.png"));
+        var cooked = BlockIds.Derive(Lanterns, "model", "models/lantern").ToString();
+
+        // As in core 1.3.0-test.1: started from its look, its GUID kept, the cook's model as the equipment model.
+        var made = InvokeStatic(PipelineType, "ToKiln", [typeof(string), ItemSpecType], Lanterns, belt) as ItemDefinition;
+        if (made is null) Missing("ItemPipeline.ToKiln(string modId, ItemSpec spec) returning an ItemDefinition");
+        Assert.Equal((beltGuid, "LivingLanterns_Lantern", Club, cooked, "icons/lantern.png"),
+            (made.Guid, made.Name, made.BaseOn, made.Model, made.Icon));
+
+        var kiln = new FakeKiln();
+        var pipeline = BlockPipeline(kiln);
+        var (ok, message) = Register(pipeline, Lanterns, belt);
+        Assert.True(ok, message);
+        Assert.Equal($"items: {Lanterns}:LivingLanterns_Lantern defined 0x17e00001", message);
+        Assert.Empty(kiln.ItemBlocks); // never an item block
+        var sent = Assert.Single(kiln.Items);
+        Assert.Equal((beltGuid, Club, cooked), (sent.Guid, sent.BaseOn, sent.Model));
+        var record = Record(pipeline, Lanterns, "LivingLanterns_Lantern", "item");
+        Assert.Equal((beltGuid, "registered"), ((Guid)Member(record, "Guid")!, (string)Member(record, "State")!));
+
+        // Not a block, so a recipe of the same mod names it as written, not <mod>.<Name>.
+        var recipe = Spec(ApiType("RecipeSpec"), ("Guid", Guid.Parse("8d0f5a43-6a1e-4f55-b0e4-2f6c3c9e7a11")), ("Name", "LivingLanterns_Lantern_Recipe"),
+            ("Station", "hand"), ("Inputs", new List<(string, int)> { (Twigs, 1) }), ("Outputs", new List<(string, int)> { ("LivingLanterns_Lantern", 1) }));
+        Assert.True(Register(pipeline, Lanterns, recipe).Ok);
+        Assert.Equal(["LivingLanterns_Lantern"], Assert.Single(kiln.Recipes).Outputs.Select(o => o.Item));
     }
 
     [Fact]

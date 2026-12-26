@@ -7,7 +7,7 @@ public static class WhatsNewNotes
 
     public static IReadOnlyList<string> Lines { get; } =
     [
-        "Living mods can now bring things with models of their own: you see them in your hand, on the ground when dropped, and hanging at your hip.",
+        "Living mods can now bring things with models of their own, like a tent or a lantern at your hip. A light you hold shows its model in your hand and on the ground; other items you carry look like the game item they're copied from.",
         "A Living mod's tent can be solid only where its walls are, so you walk in through the front and lie down inside.",
         "A camp pack unpacks where you place it into a tent, a bedroll and a campfire. Pick up any one of them and you get the pack back.",
         "When a piece of the camp has no room, nothing is placed and the pack goes back in your bag: \"There's no room to unpack here.\"",

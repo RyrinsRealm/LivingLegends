@@ -556,6 +556,7 @@ public sealed partial class LivingLegendsMod : Mod
             Guard("welcome", () => CheckWelcome());
             Guard("joined windows", () => SendOwedWelcomes());
             Guard("recipes", () => SendSwitchedRecipes());
+            Guard("worlds", () => LogWorldLines());
             Guard("items count", () => SendItemsCount());
             Guard("night", () => HoldTheNight());
             Guard("hip", () => KeepHip());

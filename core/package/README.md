@@ -64,8 +64,9 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 
 ### 5. Models, tents and camp packs (1.3.0)
 
-- A Living mod's things can have models of their own. You see the model in your hand when you hold it and on the ground
-  when it's dropped. Its picture in your bag is the mod's own.
+- A Living mod's things can have models of their own, like a tent. A light you hold shows its model in your hand and
+  on the ground when it's dropped. Other items you carry look like the game item they're copied from. The picture in
+  your bag is the mod's own.
 - A Living mod can hang one of its models at your hip, like a lantern on your belt. It comes back on its own after you
   die or rejoin.
 - A Living mod's tent can be solid only at its walls and roof: walk in through the open front and lie down inside.

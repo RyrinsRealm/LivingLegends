@@ -6,8 +6,9 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Living mods can bring things with a model of their own: you see it in your hand when you hold it and on the ground
-  when it's dropped, and its picture in your bag is still the mod's own.
+- Living mods can bring things with a model of their own, like a tent. A light you hold shows its model in your hand
+  and on the ground when it's dropped. Other items you carry look like the game item they're copied from. The picture
+  in your bag is still the mod's own.
 - A Living mod can hang one of its own models at your hip, like a lantern on your belt, and it comes back after you die
   or rejoin.
 - A Living mod's tent can be solid only at its walls and roof, so you walk in through the open front and lie down
@@ -29,6 +30,15 @@ follow [Semantic Versioning](https://semver.org/).
 - For mod makers: `legends.module.json` can list the values a mod shares in an optional `shares` field, which the
   validate tool checks. A mod that asks for contract 1.5 needs `living-legends` at `>=1.3.0`.
 - For mod makers: `legends test drop`, `legends test packs` and `legends links here` are new test commands.
+- A Living mod can now add a light you hold: it shows the mod's own model in your hand, lights the ground around you
+  and burns down while you hold it. No Living mod's lantern is one yet, so the Belt Lantern still looks like the wooden
+  club in your hand and on the ground.
+- `legends items` now says which worlds really have each thing (`registered in server`), or why none does, so a thing
+  the game never took no longer reads as registered.
+- For mod makers: `ItemSpec.Light` (`HeldLightSpec`: `BurnSeconds`, `BurnsOutInto`, `Radius`, `Brightness`, `Color`)
+  makes an item with a model a held light. Such an item goes to Kiln as an item block that keeps its GUID, and your
+  recipes name it as before. An item with a model and no light stays a copy of its `LooksLike`. A prop with a model of
+  its own goes to Kiln without its look, so its `Colliders` are taken. `legends test drop` takes a game item's name too.
 
 ## [1.2.1] - 2026-12-23
 

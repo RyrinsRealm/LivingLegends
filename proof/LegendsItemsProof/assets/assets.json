@@ -57,19 +57,37 @@
     },
     {
       "kind": "blob",
-      "file": "cooked/proof-bread.blob"
+      "file": "cooked/proof-lantern-hip.blob"
     },
     {
       "kind": "resource",
-      "guid": "d4924d6d-d166-5c7a-9496-1a5f8fafec8e",
+      "guid": "c598891b-19df-5a3d-96d4-1a558d898236",
       "type": "keen::RenderModel",
       "part": 0,
-      "file": "cooked/proof-bread.bin",
+      "file": "cooked/proof-lantern-hip.bin",
       "mode": "new",
       "patch": [
         {
           "offset": 272,
-          "blob": "cooked/proof-bread.blob"
+          "blob": "cooked/proof-lantern-hip.blob"
+        }
+      ]
+    },
+    {
+      "kind": "blob",
+      "file": "cooked/models_proof-lantern-belt.blob"
+    },
+    {
+      "kind": "resource",
+      "guid": "fd2322f7-d18e-5eec-bc41-5a9eccb90939",
+      "type": "keen::RenderModel",
+      "part": 0,
+      "file": "cooked/models_proof-lantern-belt.bin",
+      "mode": "new",
+      "patch": [
+        {
+          "offset": 272,
+          "blob": "cooked/models_proof-lantern-belt.blob"
         }
       ]
     }
