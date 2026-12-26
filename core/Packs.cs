@@ -98,6 +98,7 @@ public sealed class CampPacks
 {
     const string NoRoom = "There's no room to unpack here.";
     const string CantNow = "This pack can't be unpacked right now.";
+    const string OnItsWay = "The pack is on its way to your bag.";
     // How near a picked-up prop must be to where core put a piece down for it to be that piece.
     const double Near = 0.5;
 
@@ -119,6 +120,13 @@ public sealed class CampPacks
         this.removeAt = removeAt;
         this.giveBack = giveBack;
     }
+
+    // The game answers a give a sim step or two later, so in a game this says whether the pack really reached the bag.
+    // Null (offline): giveBack's answer is final.
+    internal Func<string, string, string, Task<bool>>? GiveConfirmed { get; set; }
+
+    // Camps with every piece up whose pack is being given: a second try meanwhile must not give a second pack.
+    readonly HashSet<Camp> giving = new(ReferenceEqualityComparer.Instance);
 
     // Test: the piece with this number (from 1) is treated as refused, so all or nothing is tried on purpose.
     public int? FailPiece { get; set; }
@@ -142,6 +150,7 @@ public sealed class CampPacks
     {
         camps = saved;
         watched.Clear();
+        giving.Clear();
     }
 
     // A player placed the pack at x, y, z facing that way. The answer's message is the chat line when the swap fails
@@ -246,19 +255,47 @@ public sealed class CampPacks
         return (true, line);
     }
 
-    // The player's newest camp, packed up from its "Pack up" prompt or `legends camps pack`.
+    // The player's newest camp, packed up from its "Pack up" prompt or `legends camps pack`. While the game hasn't
+    // answered the give yet, the answer here is that the pack is on its way.
     public (bool Ok, string Message) PackUp(string playerKey)
     {
-        if (camps.LastOrDefault(c => c.PlayerKey == playerKey) is not { } camp) return (false, "You have no camp to pack up.");
-        return PackUp(camp, playerKey);
+        var answer = (Ok: false, Message: OnItsWay);
+        PackUp(playerKey, (ok, message) => answer = (ok, message));
+        return answer;
+    }
+
+    internal (bool Ok, string Message) PackUp(Camp camp, string playerKey)
+    {
+        var answer = (Ok: false, Message: OnItsWay);
+        PackUp(camp, playerKey, (ok, message) => answer = (ok, message));
+        return answer;
+    }
+
+    internal void PackUp(string playerKey, Action<bool, string> answered)
+    {
+        if (camps.LastOrDefault(c => c.PlayerKey == playerKey) is { } camp) PackUp(camp, playerKey, answered);
+        else answered(false, "You have no camp to pack up.");
     }
 
     // Every piece still standing comes up, then the pack goes back. What won't come up, or a pack that can't be given,
     // keeps the camp listed with what is left, and the next PackUp tries again from there.
-    internal (bool Ok, string Message) PackUp(Camp camp, string playerKey)
+    internal void PackUp(Camp camp, string playerKey, Action<bool, string> answered)
     {
-        if (!camps.Contains(camp)) return (false, "You have no camp to pack up.");
-        if (camp.PlayerKey != playerKey) return (false, "This camp isn't yours to pack up.");
+        if (!camps.Contains(camp))
+        {
+            answered(false, "You have no camp to pack up.");
+            return;
+        }
+        if (camp.PlayerKey != playerKey)
+        {
+            answered(false, "This camp isn't yours to pack up.");
+            return;
+        }
+        if (giving.Contains(camp))
+        {
+            answered(false, OnItsWay);
+            return;
+        }
         var name = $"{camp.ModId}:{camp.Pack}";
         var taken = 0;
         foreach (var piece in camp.Pieces.ToList())
@@ -273,18 +310,30 @@ public sealed class CampPacks
             }
             camp.Pieces.Remove(piece);
         }
-        if (camp.Pieces.Count > 0) return (false, "Part of this camp won't pack up yet.");
-        if (!giveBack(playerKey, camp.ModId, camp.Pack))
+        if (camp.Pieces.Count > 0) answered(false, "Part of this camp won't pack up yet.");
+        else _ = GivePackThenForget(camp, taken, answered);
+    }
+
+    // The camp is forgotten only once its pack is known to be in the bag.
+    async Task GivePackThenForget(Camp camp, int taken, Action<bool, string> answered)
+    {
+        var name = $"{camp.ModId}:{camp.Pack}";
+        giving.Add(camp);
+        var given = await (GiveConfirmed?.Invoke(camp.PlayerKey, camp.ModId, camp.Pack)
+                           ?? Task.FromResult(giveBack(camp.PlayerKey, camp.ModId, camp.Pack)));
+        giving.Remove(camp);
+        if (!given)
         {
-            Log?.Invoke($"packs: {name} not packed up for {playerKey}: the pack couldn't be put in their bag");
-            return (false, "The pack couldn't be put in your bag.");
+            Log?.Invoke($"packs: {name} not packed up for {camp.PlayerKey}: the pack couldn't be put in their bag");
+            answered(false, "The pack couldn't be put in your bag.");
+            return;
         }
         camps.Remove(camp);
         watched.Remove(camp);
-        var line = $"packs: {name} packed up by {playerKey}: {taken} pieces taken up";
+        var line = $"packs: {name} packed up by {camp.PlayerKey}: {taken} pieces taken up";
         Log?.Invoke(line);
         if (items.Registered(camp.ModId, "pack", camp.Pack) is { Spec: PackSpec spec }) Tell(spec.PackedUp, camp, "PackedUp");
-        return (true, line);
+        answered(true, line);
     }
 
     // Once a second while a world runs: a log line the first time a piece of a camp unpacked here is found gone within

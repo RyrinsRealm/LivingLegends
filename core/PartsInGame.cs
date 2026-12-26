@@ -49,6 +49,7 @@ public sealed partial class LivingLegendsMod
         Legends.Packs.Log = Log.Info;
         Legends.Packs.Room = RoomFor;
         Legends.Packs.Stands = PieceStands;
+        Legends.Packs.GiveConfirmed = GivePackConfirmed;
         Legends.Hip.Current = HipPlayerNow;
         Legends.Hip.EndedWhy = (modId, player) => hipHeld.TryGetValue((modId, player), out var held) ? held.Reason : "core held nothing";
         if (!Capabilities.Is("gameplay.build"))
@@ -375,18 +376,34 @@ public sealed partial class LivingLegendsMod
             Log.Info($"packs: Pack up on {camp.ModId}:{camp.Pack} not done: {ex.Message}");
             return;
         }
-        var (ok, message) = Legends.Packs.PackUp(camp, key);
-        if (!ok) TellPlayer(accepted.Player, message);
+        Legends.Packs.PackUp(camp, key, (ok, message) =>
+        {
+            if (!ok) TellPlayer(accepted.Player, message);
+        });
     }
 
     [Command("legends camps pack", Description = "Packs up a player's newest camp from a Living mod's pack (yours with no name), as its Pack up prompt does: legends camps pack [player name]", Permission = CommandPermission.Admin)]
-    string CampsPackCommand(CommandContext c, [Greedy] string text = "")
+    Task CampsPackCommand(CommandContext c, [Greedy] string text = "")
     {
-        if (!Ready) return Idle;
-        if (PlayerNamed(c, text) is not { } p) return NoSuchPlayer(text);
-        var (_, answer) = Legends.Packs.PackUp(Legends.PlayerKey(p.Entity));
-        Log.Info(answer);
-        return answer;
+        if (!Ready)
+        {
+            c.Reply(Idle);
+            return Task.CompletedTask;
+        }
+        if (PlayerNamed(c, text) is not { } p)
+        {
+            c.Reply(NoSuchPlayer(text));
+            return Task.CompletedTask;
+        }
+        // The game answers the give a step or two later, and the command's reply waits for it.
+        var replied = new TaskCompletionSource();
+        Legends.Packs.PackUp(Legends.PlayerKey(p.Entity), (_, answer) =>
+        {
+            Log.Info(answer);
+            c.Reply(answer);
+            replied.SetResult();
+        });
+        return replied.Task;
     }
 
     // Whether a piece has room where it would go: its boxes, or its item's placement box, clear of rock and terrain with
@@ -509,15 +526,34 @@ public sealed partial class LivingLegendsMod
         return true;
     }
 
+    // True also while the game hasn't answered yet: a pack that didn't go in is only logged then.
     internal bool GivePack(string playerKey, string modId, string pack)
     {
+        var given = GivePackConfirmed(playerKey, modId, pack);
+        return !given.IsCompleted || given.Result;
+    }
+
+    // Whether the whole pack reached the bag, known once the game has run the give.
+    async Task<bool> GivePackConfirmed(string playerKey, string modId, string pack)
+    {
         if (BlockId(modId, pack) is not { } id) return false;
-        Player? player;
-        try { player = Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == playerKey); }
-        catch (KilnUnavailableException) { return false; }
-        if (player is null) return false;
-        _ = GiveItem(player, id, pack, $"{modId}:{pack}", 1);
-        return true;
+        try
+        {
+            if (Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == playerKey) is not { } player) return false;
+            var given = await Items.Give(player.Entity, new ItemId(id), 1, options: GiveOptions.AllOrNothing);
+            if (given.Status != ItemsStatus.Done)
+            {
+                Log.Warn($"items: {modId}:{pack} for {player.Name}: {given.Status} {given.Message}");
+                return false;
+            }
+            Log.Info($"items: gave 1 {modId}:{pack} to {player.Name}");
+            return true;
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
+        {
+            Log.Warn($"items: {modId}:{pack} not given to {playerKey}: {ex.Message}");
+            return false;
+        }
     }
 
     [Command("legends camps", Description = "Every camp a Living mod's pack unpacked in this world, with its pieces", Permission = CommandPermission.Everyone)]
