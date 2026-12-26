@@ -28,7 +28,21 @@ public sealed partial class LivingLegendsMod
     void ConnectItems()
     {
         Legends.Items.Log = Log.Info;
-        Legends.Items.Connect(SendItem, SendRecipe, SendBed, SendProp);
+        Legends.Items.Worlds = Definitions;
+        Legends.Items.Connect(SendItem, SendRecipe, SendBed, SendProp, SendItemBlock);
+    }
+
+    // Kiln's outcome of every definition. Where new content isn't there, nothing was defined either.
+    static IReadOnlyList<ContentDefinition> Definitions()
+    {
+        try { return NewContent.Definitions(); }
+        catch (KilnUnavailableException) { return []; }
+    }
+
+    // Each second while the world runs: what each world really has, once per change.
+    void LogWorldLines()
+    {
+        foreach (var line in Legends.Items.WorldLines()) Log.Info(line);
     }
 
     // Kiln makes each definition the calling mod's, so core registers them all as its own. One Kiln already has from a
@@ -86,6 +100,27 @@ public sealed partial class LivingLegendsMod
         try
         {
             return Blocks.Define(prop.Name, ItemPipeline.ToBlock(prop)).Id;
+        }
+        catch (BlockError ex)
+        {
+            throw new ArgumentException(ex.Message, ex);
+        }
+        catch (KilnUnavailableException ex)
+        {
+            throw new NotSupportedException(ex.Message, ex);
+        }
+    }
+
+    // An item with a model of its own, from the add-on's Register in its OnLoad as a bed is, so Kiln names the block (and
+    // its light) after the add-on. The light goes first: the item's look names it.
+    static uint SendItemBlock(string modId, ItemSpec item)
+    {
+        try
+        {
+            var theirs = NewContent.Definitions().FirstOrDefault(d => d.Guid == item.Guid && !d.IsPlaceholder && d.Mod is { } m && m != modId);
+            if (theirs is not null) throw new ArgumentException($"GUID {item.Guid} is already {theirs.Mod}'s item {theirs.Name} in Kiln");
+            if (ItemPipeline.LightOf(item) is { } light) Blocks.Define(ItemPipeline.LightName(item), light);
+            return Blocks.Define(item.Name, ItemPipeline.ToBlock(modId, item)).Id;
         }
         catch (BlockError ex)
         {

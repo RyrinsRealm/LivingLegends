@@ -25,6 +25,7 @@ public sealed partial class LivingLegendsMod
         Legends.Links.ShareLog = Log.Info;
         Legends.Packs.Log = Log.Info;
         Legends.Hip.Current = HipPlayerNow;
+        Legends.Hip.EndedWhy = (modId, player) => hipHeld.TryGetValue((modId, player), out var held) ? held.Reason : "core held nothing";
         if (!Capabilities.Is("gameplay.build"))
         {
             Log.Info("packs: Kiln reports no building here (gameplay.build is off), so a placed pack stays a pack");
@@ -97,6 +98,8 @@ public sealed partial class LivingLegendsMod
     {
         if (Legends.Hip.All.Count == 0) return;
         foreach (var line in Legends.Hip.Keep(HipIsOn)) Log.Info(line);
+        foreach (var ((modId, player), held) in hipHeld)
+            if (held.StillPending()) Log.Info($"hip: {modId}:{PropAtHip(modId, player)} on {player} still pending after 5 s");
     }
 
     // Players off for a moment: nobody counts as gone.
@@ -113,6 +116,9 @@ public sealed partial class LivingLegendsMod
         }
         catch (KilnUnavailableException) { return player; }
     }
+
+    static string PropAtHip(string modId, EntityId player) =>
+        Legends.Hip.All.FirstOrDefault(s => s.ModId == modId && s.Player == player).Prop ?? "?";
 
     bool HipIsOn(string modId, EntityId player) => hipHeld.TryGetValue((modId, player), out var held) && held.IsOn;
 
@@ -307,7 +313,7 @@ public sealed partial class LivingLegendsMod
 
     // ---- An item's look on the ground
 
-    [Command("legends test drop", Description = "Test: drops one of a Living mod's items at a player's feet (yours with no name), with none of the game's drop rules: legends test drop <mod>:<name> [player name]", Permission = CommandPermission.Admin)]
+    [Command("legends test drop", Description = "Test: drops one of a Living mod's items, or a game item, at a player's feet (yours with no name), with none of the game's drop rules: legends test drop <mod>:<name>|<game item> [player name]", Permission = CommandPermission.Admin)]
     string TestDropCommand(CommandContext c, [Greedy] string text = "")
     {
         if (!Ready) return Idle;
@@ -316,8 +322,16 @@ public sealed partial class LivingLegendsMod
             Log.Info($"items: drop '{text.Trim()}' refused: {why}");
             return why;
         }
-        var (ok, problem, id, playerName) = Legends.Items.ParseDrop(text);
+        var (ok, problem, id, name, playerName) = Legends.Items.ParseDrop(text);
         if (!ok) return Refuse(problem);
+        if (id == 0)
+        {
+            ItemInfo? item;
+            try { item = Items.Lookup(name); }
+            catch (KilnUnavailableException ex) { return Refuse(ex.Message); }
+            if (item is null) return Refuse($"{name} is not an item here");
+            id = item.Id.Value;
+        }
         if (PlayerNamed(c, playerName) is not { } p) return Refuse(NoSuchPlayer(playerName));
         if (PosOf(p) is not { } at) return Refuse($"{p.Name}'s position isn't known");
         var shown = text.Trim().Split(' ')[0];
@@ -344,20 +358,35 @@ public sealed partial class LivingLegendsMod
 // runtime older than the SDK's has no attachments, and core must still load there (TestKit 0.2.0-dev.31.33 is one).
 sealed class HipHold(AttachmentHandle handle, EntityId prop)
 {
-    // Kiln's stable slot id for the pelvis (Kiln.Slot.Pelvis: Root, Head, Chest, Pelvis). AttachmentTarget.Point takes
-    // the server's own number; the SDK core builds against has no lookup of keen::AttachmentSlot by name, so this assumes
-    // the two agree (attachments.md warns they may not), which the hip's first test in a game shows.
-    const byte PelvisSlot = 3;
-    // Beside the hip rather than inside the body, in the pelvis joint's frame. Not yet seen in a game.
-    static readonly Vector3 HipOffset = new(0.2f, 0, 0);
+    // The pelvis joint's axes are x up, y the wearer's left and z forward. The model hangs from its origin at the right
+    // edge of the belt, a little forward and below the joint, where a belt lantern sits. Not yet seen in a game.
+    static readonly Vector3 HipOffset = new(-0.05f, -0.26f, 0.04f);
+    // The lantern model's up is its -z (so a hand holds it hanging down); this turns that to the joint's up.
+    static readonly Quaternion HipTurn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -MathF.PI / 2);
+
+    readonly long hungAt = Environment.TickCount64;
+    bool toldPending;
 
     public bool IsOn => handle.Current.Status is AttachmentStatus.Pending or AttachmentStatus.Active;
+
+    public string Reason => handle.Current.Reason.ToString();
+
+    // True once, when Kiln has held the request pending for 5 seconds.
+    public bool StillPending()
+    {
+        if (toldPending || handle.Current.Status != AttachmentStatus.Pending || Environment.TickCount64 - hungAt < 5000) return false;
+        toldPending = true;
+        return true;
+    }
 
     // Spawns the prop's own entity at the player and attaches it to their pelvis; no hold, and why, when Kiln can't.
     public static (HipHold? Hold, string Why) Hang(uint propId, EntityId player)
     {
         try
         {
+            // The server's own slot numbers, by name: Kiln's Slot enum need not agree with them (attachments.md).
+            var (pelvis, why) = HipSlot.Find(GameTypes.Find("keen::AttachmentSlot")?.EnumValues, "Pelvis");
+            if (pelvis is not { } slot) return (null, why);
             if (Build.TemplateOf(propId) is not { } template) return (null, $"no template places 0x{propId:x8}");
             if (Players.PositionOf(player) is not { } at) return (null, "the player's position isn't known");
             // Never saved: a crash or an autosave would otherwise leave a stray prop in the world.
@@ -368,8 +397,8 @@ sealed class HipHold(AttachmentHandle handle, EntityId prop)
                 Spawn.Destroy(spawned.Entity.Id);
                 return (null, "Kiln could not capture the player or the prop");
             }
-            var start = Attachments.Attach(new AttachmentRelation(parent, child, AttachmentTarget.Point(PelvisSlot),
-                new AttachmentOffset(HipOffset, Quaternion.Identity), InheritScale: false));
+            var start = Attachments.Attach(new AttachmentRelation(parent, child, AttachmentTarget.Point(slot),
+                new AttachmentOffset(HipOffset, HipTurn), InheritScale: false));
             if (start.Handle is not { } handle)
             {
                 Spawn.Destroy(spawned.Entity.Id);
@@ -386,5 +415,21 @@ sealed class HipHold(AttachmentHandle handle, EntityId prop)
         // Without spawn.destroy the prop stays where it was spawned.
         try { Spawn.Destroy(prop); }
         catch (KilnUnavailableException) { }
+    }
+}
+
+// A slot of keen::AttachmentSlot by its name, from the values the running game reports.
+static class HipSlot
+{
+    public static (byte? Slot, string Why) Find(IReadOnlyList<(string Name, long Value)>? values, string name)
+    {
+        if (values is null) return (null, "the game has no keen::AttachmentSlot here");
+        var found = values.Where(v => v.Name == name).ToList();
+        if (found.Count == 0) return (null, $"keen::AttachmentSlot has no {name}");
+        if (found.Count > 1) return (null, $"keen::AttachmentSlot has {name} twice");
+        var value = found[0].Value;
+        // A point slot is one of the server's 36.
+        if (value is < 0 or > 35) return (null, $"keen::AttachmentSlot's {name} is {value}, not a slot from 0 to 35");
+        return ((byte)value, "");
     }
 }

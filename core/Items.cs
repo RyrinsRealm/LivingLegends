@@ -19,8 +19,28 @@ public sealed class ItemSpec
     // A PNG in the mod's own folder ("icons/rope.png"), or null for LooksLike's picture.
     public string? Icon { get; init; }
     // A glTF in the mod's own folder ("models/lantern.glb"), cooked by the mod's assets/cook.json with the step name
-    // "models/lantern". Kiln draws it in the hand and on the ground; the bag picture is always Icon, so it needs one.
+    // "models/lantern". The item becomes a Kiln item block that keeps Guid: its model lies on the ground, and in the hand
+    // only with a Light (without one it is a thing for the bag, never held). LooksLike is then only what players without
+    // the mod see in its place, a game item of the same kind (a torch for a light). The bag picture is always Icon, so it
+    // needs one.
     public string? Model { get; init; }
+    // Makes the item a held light, burning down as the game's torch does. Needs a Model.
+    public HeldLightSpec? Light { get; init; }
+}
+
+// A light held in the hand. The defaults are the game torch's.
+public sealed class HeldLightSpec
+{
+    // Seconds it burns while held, 1 to 86400.
+    public int BurnSeconds { get; init; } = 600;
+    // What it becomes when burnt out: a game item's name or one of the mod's own items. Null: the torch's burnt torch.
+    public string? BurnsOutInto { get; init; }
+    // Metres, 0.5 to 30.
+    public double Radius { get; init; } = 6;
+    // More than 0, at most 10.
+    public double Brightness { get; init; } = 1;
+    // "#" and six hex digits.
+    public string Color { get; init; } = "#ffffff";
 }
 
 // A recipe a Living mod adds, unlocked for everyone. Station is "hand" (the player's own crafting menu) or a game
@@ -153,12 +173,18 @@ public sealed partial class ItemPipeline
     [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9_.\-]*$")]
     private static partial Regex GameItemName();
 
+    [GeneratedRegex("^#[0-9A-Fa-f]{6}$")]
+    private static partial Regex HexColor();
+
     Func<ItemDefinition, uint>? sendItem;
     Func<RecipeDefinition, uint>? sendRecipe;
     Func<string, BedSpec, uint>? sendBed;
     Func<string, PropSpec, uint>? sendProp;
+    Func<string, ItemSpec, uint>? sendItemBlock;
     // Each record with the description it was made from, to send it once Kiln is there (or its recipe's switch is on).
     readonly List<(ItemRecord Record, object Spec)> entries = [];
+    // What WorldLines last said of each record (mod, kind, name), so the log hears an outcome once.
+    readonly Dictionary<(string ModId, string Kind, string Name), string> worldsSaid = [];
     readonly Lock gate = new();
 
     // No Kiln: everything waits until core connects it.
@@ -180,12 +206,24 @@ public sealed partial class ItemPipeline
         this.sendProp = sendProp;
     }
 
+    // With item blocks too, for an item with a Model of its own. On the constructors above such an item waits.
+    public ItemPipeline(Func<ItemDefinition, uint> sendItem, Func<RecipeDefinition, uint> sendRecipe, Func<string, BedSpec, uint> sendBed,
+        Func<string, PropSpec, uint> sendProp, Func<string, ItemSpec, uint> sendItemBlock)
+        : this(sendItem, sendRecipe, sendBed, sendProp)
+    {
+        this.sendItemBlock = sendItemBlock;
+    }
+
     // Each registration's line, for core's log.
     internal Action<string>? Log { get; set; }
 
+    // Kiln's own word on every definition, to tell what a world really has. Null (offline, or before core connects
+    // Kiln): Kiln taking a definition counts as registered, as in 1.2.
+    internal Func<IReadOnlyList<ContentDefinition>>? Worlds { get; set; }
+
     // Core in its OnLoad, before the add-ons' OnLoad: what waited for Kiln goes now, except recipes waiting for a switch.
     internal void Connect(Func<ItemDefinition, uint> items, Func<RecipeDefinition, uint> recipes, Func<string, BedSpec, uint> beds,
-        Func<string, PropSpec, uint> props)
+        Func<string, PropSpec, uint> props, Func<string, ItemSpec, uint> itemBlocks)
     {
         lock (gate)
         {
@@ -193,6 +231,7 @@ public sealed partial class ItemPipeline
             sendRecipe = recipes;
             sendBed = beds;
             sendProp = props;
+            sendItemBlock = itemBlocks;
             foreach (var (record, spec) in entries.Where(e => e.Record.State == "waiting" && e.Record.Problem == NoKiln).ToList())
                 Tell(Send(record, spec, switchOn: false));
         }
@@ -208,14 +247,40 @@ public sealed partial class ItemPipeline
         Icon = spec.Icon,
     };
 
-    // As ToKiln(spec), with the model the mod's own cook makes from Model: Kiln names a cooked model
-    // <mod>:model:<path without its extension> (models.md), so "models/lantern.glb" is the cook step "models/lantern".
-    public static ItemDefinition ToKiln(string modId, ItemSpec spec)
+    // An item with a Model of its own. ItemDefinition.Model sets the equipment model only, so the game's torch stayed in
+    // the hand and on the ground; an item block draws the model itself. Legacy identity keeps the item's GUID and so its
+    // game id: stacks already in saves stay this item. Kiln names a cooked model <mod>:model:<path without its
+    // extension> (models.md), so "models/lantern.glb" is the cook step "models/lantern". With no Dropped, a model of the
+    // mod's own lies on the ground as itself; a tool shows it in the hand only once the look has a Vfx, which the light is.
+    public static ItemBlock ToBlock(string modId, ItemSpec spec)
     {
-        var made = ToKiln(spec);
-        if (spec.Model is not { } model) return made;
-        return made with { Model = BlockIds.Derive(modId, "model", model[..model.LastIndexOf('.')]).ToString() };
+        var model = spec.Model!;
+        return new ItemBlock
+        {
+            Name = spec.DisplayName,
+            Description = TextOrNull(spec.Description),
+            Identity = BlockIdentity.Legacy(spec.Guid),
+            VanillaLook = spec.LooksLike,
+            Visual = new VisualBlock
+            {
+                Model = BlockIds.Derive(modId, "model", model[..model.LastIndexOf('.')]).ToString(),
+                Icon = spec.Icon,
+                Vfx = spec.Light is null ? null : new VfxRef(LightName(spec)),
+            },
+            Tool = spec.Light is { } light
+                ? new ToolBlock { Harvests = ToolClass.Torch, Durability = light.BurnSeconds, BreaksInto = light.BurnsOutInto is { } burnt ? burnt : (ItemRef?)null }
+                : null,
+        };
     }
+
+    // The light a held item carries, defined as a VFX block of the mod beside the item.
+    public static VfxBlock? LightOf(ItemSpec spec)
+    {
+        if (spec.Light is not { } light) return null;
+        return new VfxBlock { Light = new LightBlock { Color = light.Color, Radius = (float)light.Radius, Brightness = (float)light.Brightness } };
+    }
+
+    internal static string LightName(ItemSpec spec) => $"{spec.Name}-light";
 
     public static RecipeDefinition ToKiln(RecipeSpec spec) => new()
     {
@@ -246,11 +311,13 @@ public sealed partial class ItemPipeline
     {
         Name = spec.DisplayName,
         Description = TextOrNull(spec.Description),
-        Visual = Visual(spec.LooksLike, spec.Model, spec.Icon),
+        // A game item's look brings its own collision and refuses boxes of ours (world-blocks.md, "Its collision"), so a
+        // prop with a model of its own goes without Like: a plain game prop for its surface brings the rest.
+        Visual = spec.Model is null ? Visual(spec.LooksLike, null, spec.Icon) : new VisualBlock { Model = spec.Model, Icon = spec.Icon },
         Comfort = Comfort(spec.Comfort),
         Recipe = Recipe(spec.Recipe),
         Placement = Placement(spec.OutsideBase),
-        Collider = spec.Colliders is [var one] ? Collider(one) : null,
+        Collider =spec.Colliders is [var one] ? Collider(one) : null,
         Colliders = spec.Colliders is { Count: > 1 } boxes ? boxes.Select(Collider).ToList() : null,
     };
 
@@ -297,8 +364,23 @@ public sealed partial class ItemPipeline
         // An item without a Model keeps its 1.1 checks: its Icon was never looked at.
         var why = CheckMod(modId) ?? CheckGuid(spec.Guid) ?? CheckName(spec.Name)
                   ?? Blank(spec.LooksLike, "LooksLike") ?? Blank(spec.DisplayName, "DisplayName")
-                  ?? CheckModel(spec.Model) ?? (spec.Model is null ? null : CheckIcon(spec.Icon, spec.Model));
+                  ?? CheckModel(spec.Model) ?? (spec.Model is null ? null : CheckIcon(spec.Icon, spec.Model))
+                  ?? CheckLight(spec.Light, spec.Model);
         return Register(modId, "item", spec.Name, spec.Guid, spec, why);
+    }
+
+    // Bounds inclusive, written as !(in range) so NaN is refused too.
+    static string? CheckLight(HeldLightSpec? light, string? model)
+    {
+        if (light is null) return null;
+        if (model is null) return "Light: a light needs a model of the item's own";
+        if (light.BurnSeconds is < 1 or > 86400) return $"Light.BurnSeconds is {light.BurnSeconds}, not 1 to 86400 seconds";
+        if (light.BurnsOutInto is { } burnt && !GameItemName().IsMatch(burnt))
+            return $"Light.BurnsOutInto '{burnt}' is not an item's name (letters, digits, _, . and -, starting with a letter)";
+        if (!(light.Radius >= 0.5 && light.Radius <= 30)) return $"Light.Radius is {Number(light.Radius)}, not 0.5 to 30 metres";
+        if (!(light.Brightness > 0 && light.Brightness <= 10)) return $"Light.Brightness is {Number(light.Brightness)}, not more than 0 and at most 10";
+        if (light.Color is null || !HexColor().IsMatch(light.Color)) return $"Light.Color '{light.Color}' is not # and six hex digits";
+        return null;
     }
 
     public (bool Ok, string Message) Register(string modId, RecipeSpec spec)
@@ -382,8 +464,9 @@ public sealed partial class ItemPipeline
             return Wait(record with { State = "waiting", Problem = SwitchOff(record.ModId, switchName) }, spec);
         Func<uint>? send = spec switch
         {
-            ItemSpec item when sendItem is { } items => () => items(ToKiln(record.ModId, item)),
-            RecipeSpec recipe when sendRecipe is { } recipes => () => recipes(ToKiln(recipe)),
+            ItemSpec { Model: not null } item => sendItemBlock is { } blocks ? () => blocks(record.ModId, item) : null,
+            ItemSpec item when sendItem is { } items => () => items(ToKiln(item)),
+            RecipeSpec recipe when sendRecipe is { } recipes => () => recipes(ByBlockNames(record.ModId, ToKiln(recipe))),
             BedSpec bed when sendBed is { } beds => () => beds(record.ModId, bed),
             PropSpec prop when sendProp is { } props => () => props(record.ModId, prop),
             // Checked against the mod's registered props before it got here, so its prop's id is there.
@@ -396,7 +479,8 @@ public sealed partial class ItemPipeline
             var id = send();
             var registered = record with { State = "registered", Id = id, Problem = "" };
             Keep(registered, spec);
-            return (true, Line(registered, $"registered 0x{id:x8}"));
+            // Kiln took the definition; whether a world has it is WorldLines' to say.
+            return (true, Line(registered, $"defined 0x{id:x8}"));
         }
         catch (Exception ex)
         {
@@ -406,6 +490,18 @@ public sealed partial class ItemPipeline
             Keep(refused, spec);
             return (false, Line(refused, $"refused: {ex.Message}"));
         }
+    }
+
+    // Kiln names an item block's item <mod>.<block name>, so the mod's own items with a model are written that way in its
+    // recipes. Another mod's recipe naming the same name means an item of its own, and stays as it is.
+    RecipeDefinition ByBlockNames(string modId, RecipeDefinition recipe)
+    {
+        var blocks = entries.Where(e => e.Record.ModId == modId && e.Record.Kind == "item" && e.Record.State != "refused"
+                                        && e.Spec is ItemSpec { Model: not null })
+            .Select(e => e.Record.Name).ToHashSet();
+        if (blocks.Count == 0) return recipe;
+        RecipeIngredient Named(RecipeIngredient s) => s.Item is { } item && blocks.Contains(item) ? s with { Item = $"{modId}.{s.Item}" } : s;
+        return recipe with { Inputs = recipe.Inputs.Select(Named).ToList(), Outputs = recipe.Outputs.Select(Named).ToList() };
     }
 
     (bool Ok, string Message) Wait(ItemRecord waiting, object spec)
@@ -490,14 +586,58 @@ public sealed partial class ItemPipeline
     // The summary, then one line per thing.
     public string List()
     {
+        var definitions = Worlds?.Invoke();
         var lines = new List<string> { Summary };
         foreach (var r in All)
         {
-            lines.Add(r.State == "registered"
-                ? $"{r.ModId}:{r.Name} {r.Kind} 0x{r.Id:x8} registered"
-                : $"{r.ModId}:{r.Name} {r.Kind} {r.State}: {r.Problem}");
+            if (r.State != "registered")
+            {
+                lines.Add($"{r.ModId}:{r.Name} {r.Kind} {r.State}: {r.Problem}");
+                continue;
+            }
+            var head = $"{r.ModId}:{r.Name} {r.Kind} 0x{r.Id:x8}";
+            if (definitions is null)
+            {
+                lines.Add($"{head} registered");
+                continue;
+            }
+            var (inWorlds, what) = Outcome(r, definitions);
+            lines.Add(inWorlds ? $"{head} registered in {what}" : $"{head} not registered: {what}");
         }
         return string.Join("\n", lines);
+    }
+
+    // Each second while a world runs: a log line for every registered record whose outcome in Kiln's worlds changed since
+    // the last call. A definition still pending with no problem has nothing to say yet.
+    public IReadOnlyList<string> WorldLines()
+    {
+        if (Worlds?.Invoke() is not { } definitions) return [];
+        var lines = new List<string>();
+        lock (gate)
+        {
+            foreach (var r in entries.Select(e => e.Record).Where(r => r.State == "registered"))
+            {
+                var (inWorlds, what) = Outcome(r, definitions);
+                var key = (r.ModId, r.Kind, r.Name);
+                if (worldsSaid.TryGetValue(key, out var said) && said == what) continue;
+                worldsSaid[key] = what;
+                if (what == "pending") continue;
+                lines.Add(inWorlds
+                    ? Line(r, $"registered 0x{r.Id:x8} in {what}")
+                    : Line(r, $"not registered 0x{r.Id:x8}: {what}"));
+            }
+        }
+        return lines;
+    }
+
+    // Kiln's definition of a record has its id and kind: a bed, prop or pack is the item that places it. The answer is the
+    // worlds that have it, or why none does.
+    static (bool InWorlds, string What) Outcome(ItemRecord r, IReadOnlyList<ContentDefinition> definitions)
+    {
+        var kind = r.Kind == "recipe" ? ContentKind.Recipes : ContentKind.Items;
+        if (definitions.FirstOrDefault(d => d.Id == r.Id && d.Kind == kind) is not { } found) return (false, "Kiln has no definition of it");
+        if (found.State == "registered" && found.Worlds is { Count: > 0 } worlds) return (true, string.Join(", ", worlds));
+        return (false, string.IsNullOrEmpty(found.Problem) ? found.State : $"{found.State}: {found.Problem}");
     }
 
     // `legends items give <mod>:<name> [count] [player name]`, or a game item's name in place of <mod>:<name>. Id is the
@@ -579,24 +719,34 @@ public sealed partial class ItemPipeline
         return (true, string.Join("; ", fields));
     }
 
-    // `legends test drop <mod>:<name> [player name]`: one of the pipeline's own items, never a bed, prop or recipe (those
-    // have no look on the ground). Player is "" for whoever ran the command.
-    public (bool Ok, string Message, uint Id, string Player) ParseDrop(string text)
+    // `legends test drop <mod>:<name>|<game item> [player name]`: one of the pipeline's own items, never a bed, prop or
+    // recipe (those have no look on the ground), or a game item by its debug name, so ours can be compared with the
+    // game's dropped the same way. Id is 0 for a game item, which the game looks up by Name. Player is "" for whoever ran
+    // the command.
+    public (bool Ok, string Message, uint Id, string Name, string Player) ParseDrop(string text)
     {
-        const string Usage = "legends test drop <mod>:<name> [player name]";
+        const string Usage = "legends test drop <mod>:<name>|<game item> [player name]";
+        static (bool, string, uint, string, string) No(string why) => (false, why, 0, "", "");
         var parts = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0) return (false, Usage, 0, "");
+        if (parts.Length == 0) return No(Usage);
         var target = parts[0];
         var player = parts.Length > 1 ? parts[1].Trim() : "";
         var cut = target.IndexOf(':');
-        if (cut <= 0) return (false, $"'{target}' is not <mod>:<name>. {Usage}", 0, "");
+        if (cut < 0)
+        {
+            // Every game item's debug name has an underscore (Tool_Torch01), so a word without one is a slip, such as a
+            // display name typed with a space in it.
+            if (!GameItemName().IsMatch(target) || !target.Contains('_')) return No($"'{target}' is not <mod>:<name> or a game item's name. {Usage}");
+            return (true, "", 0, target, player);
+        }
+        if (cut == 0) return No($"'{target}' is not <mod>:<name>. {Usage}");
         var (modId, name) = (target[..cut], target[(cut + 1)..]);
         var found = All.Where(r => r.ModId == modId && r.Name == name).ToList();
-        if (found.Count == 0) return (false, $"{target} is not an item core has. legends items lists them.", 0, "");
+        if (found.Count == 0) return No($"{target} is not an item core has. legends items lists them.");
         if (found.FirstOrDefault(r => r.Kind == "item") is not { } item)
-            return (false, found.Any(r => IsBlock(r.Kind)) ? $"{target} is a bed or prop, not an item." : $"{target} is a recipe, not an item.", 0, "");
-        if (item.State != "registered") return (false, $"{target} is not registered ({item.State}: {item.Problem}).", 0, "");
-        return (true, "", item.Id, player);
+            return No(found.Any(r => IsBlock(r.Kind)) ? $"{target} is a bed or prop, not an item." : $"{target} is a recipe, not an item.");
+        if (item.State != "registered") return No($"{target} is not registered ({item.State}: {item.Problem}).");
+        return (true, "", item.Id, name, player);
     }
 
     static string YesNo(bool on) => on ? "yes" : "no";
