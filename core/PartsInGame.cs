@@ -435,8 +435,11 @@ public sealed partial class LivingLegendsMod
             var overlap = Build.PropsOverlapping(new WorldPosition(x - box.HalfWidth, bottom, z - box.HalfDepth),
                 new WorldPosition(x + box.HalfWidth, bottom + box.Height, z + box.HalfDepth), PropExtent.Model, PropFilter.All);
             if (overlap.Matches.FirstOrDefault(m => !justRemoved.Contains(m.Prop.Entity)) is { } other) return (false, $"{other.DisplayName} is in the way");
-            // A dedicated server's game data has no models, so Kiln can't size props there and the body check's answer stands.
-            if (!overlap.Complete && !toldPropsUnseen)
+            if (overlap.Complete) return (true, "");
+            // A dedicated server's game data has no models, so Kiln can't size props there and the body check's answer
+            // stands. Anywhere else an unfinished answer may be hiding a prop.
+            if (!Client.IsDedicatedServer) return (null, overlap.Reason);
+            if (!toldPropsUnseen)
             {
                 toldPropsUnseen = true;
                 Log.Info("packs: props aren't checked for room on this server (Kiln can't see their size)");

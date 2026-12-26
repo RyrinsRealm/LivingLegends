@@ -71,7 +71,7 @@ and the items the Living mods add. Every switch starts off. Install it alongside
   die or rejoin.
 - A Living mod's tent can be solid only at its walls and roof: walk in through the open front and lie down inside.
 - A camp pack turns into a camp where you place it: a tent with a bedroll inside and a campfire in front, turned the way
-  the pack.
+  the pack you placed.
 - To pack up your camp, press E on the tent ("Pack up"). The whole camp comes up and you get the pack back. Don't count
   on the game's own pick-up, which can be refused on a camp's pieces. You never keep a loose tent or bedroll.
 - An admin can also pack up a camp with `legends camps pack [player name]`. With no name it packs up their own newest camp.
