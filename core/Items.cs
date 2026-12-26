@@ -437,8 +437,20 @@ public sealed partial class ItemPipeline
                 if (mine is null) Keep(record with { State = "refused", Problem = why }, spec);
                 return Tell((false, Line(record, $"refused: {why}")));
             }
-            return Tell(Send(record, spec, switchOn: false));
+            var sent = Tell(Send(record, spec, switchOn: false));
+            if (spec is ItemSpec { Light: not null }) RenameInRecipes(modId, name);
+            return sent;
         }
+    }
+
+    // Under the lock. A recipe sent before its held light was registered went with the bare name, so it is sent again:
+    // Kiln redefines a GUID it already has.
+    void RenameInRecipes(string modId, string item)
+    {
+        if (Registered(modId, "item", item) is null) return;
+        var early = entries.Where(e => e.Record.ModId == modId && e.Record.State == "registered" && e.Spec is RecipeSpec recipe
+                                       && recipe.Inputs.Concat(recipe.Outputs).Any(s => s.Item == item)).ToList();
+        foreach (var (record, spec) in early) Tell(Send(record, spec, switchOn: true));
     }
 
     (bool Ok, string Message) Tell((bool Ok, string Message) answer)
