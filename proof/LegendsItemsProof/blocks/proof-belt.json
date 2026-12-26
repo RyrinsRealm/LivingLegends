@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "bodyPlaces": {
+    "proof-belt": { "name": "Proof Belt", "description": "Test only: the left of the belt, where legends-items-proof hangs its lantern." }
+  },
+  "bodyParts": {
+    "proof-lantern-belt": {
+      "name": "Proof Lantern (belt)",
+      "place": "proof-belt",
+      "look": { "model": "models/proof-lantern-belt.glb", "attach": "Pelvis" }
+    }
+  }
+}

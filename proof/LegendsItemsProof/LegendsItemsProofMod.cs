@@ -115,25 +115,37 @@ public sealed class LegendsItemsProofMod : Mod
     {
         if (!Legends.Has("item-models") || !Legends.Has("hip-models") || !Legends.Has("colliders")) return;
 
-        // Both models are made of a few boxes, origin at the base: a lantern 0.32 m tall and a loaf 0.26 m long.
+        // A few boxes 0.32 m tall, hanging below its origin at the grip (models-src/lanterns.py). A held light, so the
+        // hand holds this model and it burns down like the game's torch, which players without the mod see instead.
         Legends.Items.Register(Id, new ItemSpec
         {
             Guid = Guid.Parse("52423ab7-e2ff-440e-96d9-4cdb4fc10b8f"),
             Name = "LegendsProof_Lantern",
             LooksLike = "Tool_Torch01",
             DisplayName = "Proof Lantern",
-            Description = "A test lantern from legends-items-proof. It is a torch with a model of its own.",
+            Description = "A test lantern from legends-items-proof. Hold it like a torch: it lights the way for 30 minutes.",
             Model = "models/proof-lantern.glb",
             Icon = "icons/proof-lantern.png",
+            Light = new HeldLightSpec { BurnSeconds = 1800, Radius = 8, Color = "#ffc890", Brightness = 1 },
         });
+        // Its recipe names it as written; core sends Kiln's name for the block's item.
+        Legends.Items.Register(Id, new RecipeSpec
+        {
+            Guid = Guid.Parse("26764e33-e940-4b74-97e2-c416306b1467"),
+            Name = "LegendsProof_Lantern_Recipe",
+            Station = "hand",
+            Inputs = [(Twigs, 1)],
+            Outputs = [("LegendsProof_Lantern", 1)],
+        });
+        // The game's Flat Bread with a picture of its own and its effect. A food with a model of its own would have to be
+        // an item block, which can't start from a game food, so it has none.
         Legends.Items.Register(Id, new ItemSpec
         {
             Guid = Guid.Parse("494b68ee-107b-41ba-8fcc-58628b67ff86"),
             Name = "LegendsProof_Bread",
-            LooksLike = "Food_WheatProduct_Bread",
+            LooksLike = "Food_T3_dish_grain_baked_FlatBread",
             DisplayName = "Proof Bread",
-            Description = "A test bread from legends-items-proof. It is the game's bread with a model of its own.",
-            Model = "models/proof-bread.glb",
+            Description = "A test bread from legends-items-proof. It is the game's flat bread with a picture of its own.",
             Icon = "icons/proof-bread.png",
         });
         // Only ever hung at a hip, never built, so it has no recipe. It starts from the banner rather than a torch so it
@@ -218,6 +230,36 @@ public sealed class LegendsItemsProofMod : Mod
         var (_, message) = word == "on" ? Legends.Hip.Show(Id, p.Entity, "proof-lantern-hip") : Legends.Hip.Hide(Id, p.Entity);
         Log.Info(message);
         return message;
+    }
+
+    const string Belt = "legends-items-proof:proof-belt";
+
+    // The second way to the hip: Kiln's places of your own (blocks/proof-belt.json), drawn on the character itself. The
+    // part is saved with the character, so a test ends with proof belt off.
+    [Command("proof belt", Description = "Test: puts the proof's belt lantern on the left of a player's belt in a place of its own, or takes it off: proof belt on|off [player name]", Permission = CommandPermission.Admin)]
+    string BeltCommand(CommandContext c, [Greedy] string text = "")
+    {
+        var (word, player, why) = WordAndPlayer(c, text, ["on", "off"]);
+        if (player is not { } p) return why;
+        string answer;
+        try
+        {
+            if (!Capabilities.Is(BodyPlaces.Capability)) answer = $"proof: belt refused: {Capabilities.Why(BodyPlaces.Capability)}";
+            else if (word == "on")
+                answer = BodyPlaces.Set(p.Entity, Belt, "legends-items-proof:proof-lantern-belt")
+                    ? $"proof: belt lantern on {p.Name}"
+                    : "proof: belt refused: Kiln didn't change the character's look";
+            else
+                answer = BodyPlaces.Clear(p.Entity, Belt)
+                    ? $"proof: belt lantern off {p.Name}"
+                    : "proof: belt refused: Kiln didn't change the character's look";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
+        {
+            answer = $"proof: belt refused: {ex.Message}";
+        }
+        Log.Info(answer);
+        return answer;
     }
 
     [Command("proof lit", Description = "Test: sets the shared value proof-lit for a player: proof lit on|off [player name]", Permission = CommandPermission.Admin)]

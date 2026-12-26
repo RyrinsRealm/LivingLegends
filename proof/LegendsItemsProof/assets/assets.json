@@ -54,24 +54,6 @@
           "blob": "cooked/proof-lantern.blob"
         }
       ]
-    },
-    {
-      "kind": "blob",
-      "file": "cooked/proof-bread.blob"
-    },
-    {
-      "kind": "resource",
-      "guid": "d4924d6d-d166-5c7a-9496-1a5f8fafec8e",
-      "type": "keen::RenderModel",
-      "part": 0,
-      "file": "cooked/proof-bread.bin",
-      "mode": "new",
-      "patch": [
-        {
-          "offset": 272,
-          "blob": "cooked/proof-bread.blob"
-        }
-      ]
     }
   ]
 }
