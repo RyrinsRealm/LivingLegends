@@ -275,8 +275,9 @@ Legends.Items.Register(Id, new ItemSpec
   in the hand. A `Light` needs a `Model`, and a bad value is refused naming the field (`Light.Radius`). A light is a VFX
   of your mod's own, so `clients: mod`.
 - **A model without a light** stays a copy of `LooksLike`, as in 1.3.0-test.1: it keeps the starter's item entity, so
-  what your mod stores on the item stays, and the model is set as its equipment model only. Kiln's docs say a weapon or
-  tool keeps the held model of the game item it starts from; trust what a test shows over this line.
+  what your mod stores on the item (Kiln's `InstanceData`) stays, and the model is set as its equipment model only: on
+  the ground and in the hand it looks like its starter, as core 1.3.0-test.1 showed. An item block without a light
+  would be a material, which stacks and keeps no data of its own.
 - With a `Light`, `LooksLike` is only what players without your mod see in its place, and Kiln wants a game item of
   the same kind: a torch. Without a `Light` it is still what the item is and does.
 - Your own recipes name a held light as before; core sends Kiln's name for the block's item, `<mod>.<Name>`. Another
