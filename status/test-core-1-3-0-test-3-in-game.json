@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Test: core 1.3.0-test.3 in game",
   "step": "Test",
-  "state": "working",
-  "line": "Setting up the server for test.3",
+  "state": "waiting",
+  "line": "Install test.3 in the Kiln launcher and start the game",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY1BKVzi56s5k3LTwic6LN3P",
-  "updated": "2026-12-26T23:09:34.115Z"
+  "updated": "2026-12-26T23:12:07.915Z"
 }
