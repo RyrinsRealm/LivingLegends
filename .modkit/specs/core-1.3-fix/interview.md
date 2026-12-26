@@ -41,3 +41,15 @@ option: Take the hip out of 1.3.0 (Lanterns 1.0 then stays off)
 why: It decides what Legends.Hip uses inside, which Kiln core needs, and the hip steps D to F and T.
 kiln-limit: yes
 plan: Q3
+
+### Q3 · 2026-12-25 20:04 -05:00 · answered
+answer: A: both routes in test.2. Core keeps Kiln's attachments with the pelvis slot found by name and logs why Kiln ends a hold; the test-only proof mod also tries places of your own as a second hip step. Whichever shows comes back to the owner before release
+by: Owner
+
+### Q4 · 2026-12-25 20:04 -05:00 · asked
+question: Your dedicated server runs Kiln 0.2.0-dev.33.16 and your PC 33.35. The proof mod's places-of-your-own step needs 33.34 or newer on both. Update the server's Kiln for test.2?
+suggested: Yes, to the same Kiln as your PC, with the server stopped and its world backed up and the backup checked first; done by the test thread only after your yes on a card at that point
+option: Test as is on 33.16 (the places step then runs solo only)
+option: Update both the server and the PC to the newest Kiln when test.2 starts
+why: It decides which Kiln the steps run on and whether the places route can be tested on the server at all.
+plan: Q4
