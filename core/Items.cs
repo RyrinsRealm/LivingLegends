@@ -20,8 +20,9 @@ public sealed class ItemSpec
     public string? Icon { get; init; }
     // A glTF in the mod's own folder ("models/lantern.glb"), cooked by the mod's assets/cook.json with the step name
     // "models/lantern". Without a Light the item stays a copy of LooksLike with this as its equipment model. With a Light
-    // it becomes a Kiln item block that keeps Guid, held and lying on the ground as this model, and LooksLike is only what
-    // players without the mod see in its place (a torch). The bag picture is always Icon, so it needs one.
+    // it becomes a Kiln item block that keeps Guid, held as this model and lying on the ground as the light's GroundModel
+    // (or this one), and LooksLike is only what players without the mod see in its place (a torch). The bag picture is
+    // always Icon, so it needs one.
     public string? Model { get; init; }
     // Makes the item a held light, burning down as the game's torch does. Needs a Model.
     public HeldLightSpec? Light { get; init; }
@@ -46,15 +47,16 @@ public sealed class HeldLightSpec
     public int BurnSeconds { get; init; } = 600;
     // What it becomes when burnt out: a game item's name or one of the mod's own items. Null: the torch's burnt torch.
     public string? BurnsOutInto { get; init; }
-    // Metres, 0.5 to 30.
-    public double Radius { get; init; } = 6;
-    // More than 0, at most 10.
-    public double Brightness { get; init; } = 1;
-    // "#" and six hex digits.
-    public string Color { get; init; } = "#ffffff";
+    // The light: a VFX block in the mod's own blocks/*.json ("lantern-light"), or one of the game's as "game:<name>".
+    // Its radius, brightness, colour and flicker live in that block. The game lists its VFX once, before mod code runs,
+    // so a light defined from code would show only from the next start. Kiln's light is a point light: it shines all
+    // round, with no direction or cone.
+    public string Vfx { get; init; } = "";
+    // A glTF in the mod's own folder for the item lying on the ground, cooked like Model. Null: Model.
+    public string? GroundModel { get; init; }
 
     internal HeldLightSpec WithBurnsOutInto(string burnt) =>
-        new() { BurnSeconds = BurnSeconds, BurnsOutInto = burnt, Radius = Radius, Brightness = Brightness, Color = Color };
+        new() { BurnSeconds = BurnSeconds, BurnsOutInto = burnt, Vfx = Vfx, GroundModel = GroundModel };
 }
 
 // A recipe a Living mod adds, unlocked for everyone. Station is "hand" (the player's own crafting menu) or a game
@@ -219,8 +221,9 @@ public sealed partial class ItemPipeline
     [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9_.\-]*$")]
     private static partial Regex GameItemName();
 
-    [GeneratedRegex("^#[0-9A-Fa-f]{6}$")]
-    private static partial Regex HexColor();
+    // A VFX block of the mod's own by its name, or one of the game's as game:<name>; never another mod's.
+    [GeneratedRegex(@"^(game:)?[A-Za-z][A-Za-z0-9_.\-]*$")]
+    private static partial Regex LightVfx();
 
     Func<ItemDefinition, uint>? sendItem;
     Func<RecipeDefinition, uint>? sendRecipe;
@@ -313,8 +316,9 @@ public sealed partial class ItemPipeline
     // A held light, an item with a Model and a Light. ItemDefinition.Model sets the equipment model only, so the game's
     // torch stayed in the hand and on the ground; an item block draws the model itself. Legacy identity keeps the item's GUID and so its
     // game id: stacks already in saves stay this item. Kiln names a cooked model <mod>:model:<path without its
-    // extension> (models.md), so "models/lantern.glb" is the cook step "models/lantern". With no Dropped, a model of the
-    // mod's own lies on the ground as itself; a tool shows it in the hand only once the look has a Vfx, which the light is.
+    // extension> (models.md), so "models/lantern.glb" is the cook step "models/lantern". A tool shows its model in the
+    // hand only once the look has a Vfx, which the light is; Kiln reads its plain name as a VFX of the mod the block is
+    // defined for. On the ground it lies as its ground item (GroundOf).
     public static ItemBlock ToBlock(string modId, ItemSpec spec)
     {
         var model = spec.Model!;
@@ -328,7 +332,8 @@ public sealed partial class ItemPipeline
             {
                 Model = ModelGuid(modId, model),
                 Icon = spec.Icon,
-                Vfx = spec.Light is null ? null : new VfxRef(LightName(spec)),
+                Vfx = spec.Light is { } lit ? new VfxRef(lit.Vfx) : null,
+                Dropped = spec.Light is null ? (ItemRef?)null : new ItemRef(GroundName(spec)),
             },
             Tool = spec.Light is { } light
                 ? new ToolBlock { Harvests = ToolClass.Torch, Durability = light.BurnSeconds, BreaksInto = light.BurnsOutInto is { } burnt ? burnt : (ItemRef?)null }
@@ -336,14 +341,17 @@ public sealed partial class ItemPipeline
         };
     }
 
-    // The light a held item carries, defined as a VFX block of the mod beside the item.
-    public static VfxBlock? LightOf(ItemSpec spec)
+    // A held light's look on the ground: a model-only item beside it, which Kiln gives an id of its own. A tool lying on
+    // the ground otherwise lies as the item its look starts from, and the torch's model lay half in the ground. It is
+    // never given, crafted or listed: nothing but Dropped names it.
+    public static ItemBlock GroundOf(string modId, ItemSpec spec) => new()
     {
-        if (spec.Light is not { } light) return null;
-        return new VfxBlock { Light = new LightBlock { Color = light.Color, Radius = (float)light.Radius, Brightness = (float)light.Brightness } };
-    }
+        Name = spec.DisplayName,
+        Stack = 1,
+        Visual = new VisualBlock { Model = ModelGuid(modId, spec.Light?.GroundModel ?? spec.Model!), Icon = spec.Icon },
+    };
 
-    internal static string LightName(ItemSpec spec) => $"{spec.Name}-light";
+    internal static string GroundName(ItemSpec spec) => $"{spec.Name}_Ground";
 
     public static RecipeDefinition ToKiln(RecipeSpec spec) => new()
     {
@@ -432,7 +440,6 @@ public sealed partial class ItemPipeline
         return Register(modId, "item", spec.Name, spec.Guid, spec, why);
     }
 
-    // Bounds inclusive, written as !(in range) so NaN is refused too.
     static string? CheckLight(HeldLightSpec? light, string? model)
     {
         if (light is null) return null;
@@ -440,9 +447,10 @@ public sealed partial class ItemPipeline
         if (light.BurnSeconds is < 1 or > 86400) return $"Light.BurnSeconds is {light.BurnSeconds}, not 1 to 86400 seconds";
         if (light.BurnsOutInto is { } burnt && !GameItemName().IsMatch(burnt))
             return $"Light.BurnsOutInto '{burnt}' is not an item's name (letters, digits, _, . and -, starting with a letter)";
-        if (!(light.Radius >= 0.5 && light.Radius <= 30)) return $"Light.Radius is {Number(light.Radius)}, not 0.5 to 30 metres";
-        if (!(light.Brightness > 0 && light.Brightness <= 10)) return $"Light.Brightness is {Number(light.Brightness)}, not more than 0 and at most 10";
-        if (light.Color is null || !HexColor().IsMatch(light.Color)) return $"Light.Color '{light.Color}' is not # and six hex digits";
+        if (light.Vfx is null || !LightVfx().IsMatch(light.Vfx))
+            return $"Light.Vfx '{light.Vfx}' is not a light of the mod's own blocks/*.json or game:<name>";
+        if (light.GroundModel is { } ground && !InModFolder(ground, ".glb", ".gltf"))
+            return $"Light.GroundModel '{ground}' is not a .glb or .gltf path in the mod's own folder";
         return null;
     }
 
