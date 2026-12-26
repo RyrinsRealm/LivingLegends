@@ -12,7 +12,7 @@ public sealed partial class LivingLegendsMod
     // What core hung at a hip, by mod and player.
     readonly Dictionary<(string ModId, EntityId Player), HipHold> hipHeld = new();
     // Requests a mod made and holds it ended, kept for core's tick: Kiln ended a hold made inside another mod's call with
-    // NotOwner (test.2), so only the tick calls Kiln for the hip.
+    // NotOwner in a game, so only the tick calls Kiln for the hip.
     readonly Dictionary<(string ModId, EntityId Player), uint> hipAsked = new();
     readonly HashSet<(string ModId, EntityId Player)> hipToEnd = new();
     // Requests already logged as not hung, so the log hears it once until it hangs.
