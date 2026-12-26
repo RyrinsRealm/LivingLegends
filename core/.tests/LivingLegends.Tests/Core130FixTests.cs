@@ -26,11 +26,13 @@ public class Core130FixTests
 
     static object Light(params (string Name, object? Value)[] values) => Spec(LightType, values);
 
-    // The proof lantern as the fix registers it: a torch with a model, a picture and a light of its own.
+    // The proof lantern as the fix registers it: a torch with a model, a picture and a light of its own. Since
+    // core-1.3-fix2 the light is a VFX block in the mod's own data file, named here (a light core made from code showed
+    // only from the next game start).
     static object Lantern(params (string Name, object? Value)[] more) =>
         Spec(ItemSpecType, [("Guid", LanternGuid), ("Name", "LegendsProof_Lantern"), ("LooksLike", Torch), ("DisplayName", "Proof Lantern"),
             ("Description", "A test lantern."), ("Model", "models/proof-lantern.glb"), ("Icon", "icons/proof-lantern.png"),
-            ("Light", Light(("BurnSeconds", 1800), ("Radius", 8.0), ("Color", "#ffc890"), ("Brightness", 1.5))), .. more]);
+            ("Light", Light(("BurnSeconds", 1800), ("Vfx", "proof-light-10"))), .. more]);
 
     static object PartInline(object? part) => part is null ? null! : part.GetType().GetProperty("Inline") is { } inline ? inline.GetValue(part)! : part;
 
@@ -104,8 +106,10 @@ public class Core130FixTests
         Assert.Equal(BlockIds.Derive(Proof, "model", "models/proof-lantern").ToString(), (string?)Member(visual, "Model"));
         Assert.Equal("icons/proof-lantern.png", (string?)Member(visual, "Icon"));
         Assert.Null(Member(visual, "Like"));
-        Assert.Null(Member(visual, "Dropped")); // its own model lies on the ground
-        Assert.Equal("LegendsProof_Lantern-light", ((VfxRef?)Member(visual, "Vfx"))?.Name); // the look's VFX puts the model in the hand
+        // It lies on the ground as its model-only ground item (core-1.3-fix2 rule 3); the look's VFX, the light the mod's
+        // data file defines, puts the model in the hand.
+        Assert.Equal("LegendsProof_Lantern_Ground", ItemRefText(Member(visual, "Dropped")));
+        Assert.Equal("proof-light-10", ((VfxRef?)Member(visual, "Vfx"))?.Name);
 
         var tool = block.Tool;
         if (tool is null) Missing("ItemBlock.Tool for an item with a Light");
@@ -113,10 +117,8 @@ public class Core130FixTests
         Assert.Equal(1800.0, tool.Durability);
         Assert.Null(tool.BreaksInto); // the game torch's own burnt torch
 
-        var light = InvokeStatic(PipelineType, "LightOf", [ItemSpecType], Lantern()) as VfxBlock;
-        if (light?.Light is null) Missing("ItemPipeline.LightOf(ItemSpec) returning a VfxBlock with a Light");
-        Assert.Equal(("#ffc890", 8f, 1.5f), (light.Light.Color, light.Light.Radius, light.Light.Brightness));
-        Assert.Null(InvokeStatic(PipelineType, "LightOf", [ItemSpecType], Item(SpoiledGuid, "LegendsProof_SpoiledThing")));
+        // Core makes no light of its own any more.
+        Assert.Null(PipelineType.GetMethod("LightOf", [ItemSpecType]));
 
         // The cook's model is the mod's own, and any path works.
         Assert.Equal(BlockIds.Derive(Proof, "model", "models/camp/lamp").ToString(),
@@ -186,26 +188,32 @@ public class Core130FixTests
         var pipeline = BlockPipeline(kiln);
         Refused(pipeline, Lantern(("Model", null)), "Light", kiln); // a light needs a model of its own
         foreach (var bad in new[] { 0, -5, 86401 })
-            Refused(pipeline, Lantern(("Light", Light(("BurnSeconds", bad)))), "Light.BurnSeconds", kiln);
-        foreach (var bad in new[] { 0, 0.4, 30.5, double.NaN })
-            Refused(pipeline, Lantern(("Light", Light(("Radius", bad)))), "Light.Radius", kiln);
-        foreach (var bad in new[] { 0, -1, 10.5, double.NaN })
-            Refused(pipeline, Lantern(("Light", Light(("Brightness", bad)))), "Light.Brightness", kiln);
-        foreach (var bad in new[] { "orange", "#fff", "ffc890", "#ffc89g", "" })
-            Refused(pipeline, Lantern(("Light", Light(("Color", bad)))), "Light.Color", kiln);
+            Refused(pipeline, Lantern(("Light", Light(("BurnSeconds", bad), ("Vfx", "proof-light-10")))), "Light.BurnSeconds", kiln);
         foreach (var bad in new[] { " ", "Burnt Torch", "item:Tool_Torch01" })
-            Refused(pipeline, Lantern(("Light", Light(("BurnsOutInto", bad)))), "Light.BurnsOutInto", kiln);
+            Refused(pipeline, Lantern(("Light", Light(("BurnsOutInto", bad), ("Vfx", "proof-light-10")))), "Light.BurnsOutInto", kiln);
+        // A light is a block of the mod's own data file or one of the game's; core can't make one that shows at the first start.
+        foreach (var bad in new[] { "", " ", "proof light", "1-light", "other-mod:proof-light", "game:", "game:Bad Name", "item:Tool_Torch01" })
+            Refused(pipeline, Lantern(("Light", Light(("Vfx", bad)))), "Light.Vfx", kiln);
+        foreach (var bad in new[] { "models/ground.fbx", "/models/ground.glb", "../ground.glb", "C:\\ground.glb" })
+            Refused(pipeline, Lantern(("Light", Light(("Vfx", "proof-light-10"), ("GroundModel", bad)))), "Light.GroundModel", kiln);
 
-        // The defaults are the game torch's: 600 s, white, radius 6, brightness 1.
+        // The defaults: the game torch's 600 s, its own burnt torch, no light named, the item's own model on the ground.
         var plain = Light();
-        Assert.Equal((600, 6.0, "#ffffff", 1.0, (string?)null),
-            ((int)Member(plain, "BurnSeconds")!, (double)Member(plain, "Radius")!, (string)Member(plain, "Color")!,
-                (double)Member(plain, "Brightness")!, (string?)Member(plain, "BurnsOutInto")));
-        var edges = Lantern(("Light", Light(("BurnSeconds", 86400), ("Radius", 30), ("Brightness", 10), ("Color", "#A0b1C2"),
-            ("BurnsOutInto", "Tool_Torch01_Burnt"))));
+        Assert.Equal((600, (string?)null, "", (string?)null),
+            ((int)Member(plain, "BurnSeconds")!, (string?)Member(plain, "BurnsOutInto"), (string)Member(plain, "Vfx")!,
+                (string?)Member(plain, "GroundModel")));
+        foreach (var gone in new[] { "Radius", "Brightness", "Color" })
+            Assert.Null(LightType.GetProperty(gone)); // a light's strength is its block's
+
+        var edges = Lantern(("Light", Light(("BurnSeconds", 86400), ("BurnsOutInto", "Tool_Torch01_Burnt"), ("Vfx", "light_2.a-b"),
+            ("GroundModel", "models/camp/lamp-ground.gltf"))));
         var (ok, message) = Register(pipeline, Proof, edges);
         Assert.True(ok, message);
-        Assert.Single(kiln.ItemBlocks);
+        var game = Lantern(("Guid", Guid.Parse("46dddbf0-3a0c-4a5c-ab65-3c3bd1848073")), ("Name", "LegendsProof_Lantern14"),
+            ("Light", Light(("Vfx", "game:Prop_Buildings_Lantern_01_A_Wall_On"))));
+        (ok, message) = Register(pipeline, Proof, game);
+        Assert.True(ok, message);
+        Assert.Equal(2, kiln.ItemBlocks.Count);
     }
 
     [Fact]
@@ -412,29 +420,18 @@ public class Core130FixTests
         // Places of your own need Kiln.Sdk 0.2.0-dev.33.34 or newer (rule 8).
         Assert.InRange(major * 1000 + minor, 33034, int.MaxValue);
         Assert.DoesNotContain("<Version>0.2.0-test.9</Version>", project);
-        Assert.Matches(new Regex("Include=\"living-legends\" Version=\"(&gt;|>)=1\\.3\\.0-test\\.2\""), project);
+        // core-1.3-fix2 moves it on to test.3.
+        Assert.Matches(new Regex("Include=\"living-legends\" Version=\"(&gt;|>)=1\\.3\\.0-test\\.([2-9]|[1-9][0-9])\""), project);
 
         var core = ReadModFile("core", "LivingLegends.csproj");
         Assert.Contains("Sdk=\"Kiln.Sdk/0.2.0-dev.33.4\"", core); // core stays on the Kiln every Living mod has
         Assert.StartsWith("1.3.0", VersionOfCore());
         Assert.NotEqual("1.3.0-test.1", VersionOfCore());
 
+        // The belt (places of your own) left the proof in core-1.3-fix2: this game build can't draw it with Kiln 33.35.
         var code = Code(folder);
-        foreach (var text in new[]
-                 {
-                     "Light = new HeldLightSpec", "\"LegendsProof_Lantern_Recipe\"", LanternRecipeGuid.ToString(), "[Command(\"proof belt\"",
-                     "BodyPlaces.Set(", "BodyPlaces.Clear(", "BodyPlaces.Capability", "\"legends-items-proof:proof-belt\"",
-                     "\"legends-items-proof:proof-lantern-belt\"", "proof: belt lantern on ", "proof: belt lantern off ", "proof: belt refused: ",
-                 })
+        foreach (var text in new[] { "Light = new HeldLightSpec", "\"LegendsProof_Lantern_Recipe\"", LanternRecipeGuid.ToString() })
             Assert.Contains(text, code);
-
-        var belt = Directory.GetFiles(Path.Combine(folder, "blocks"), "*.json").Select(File.ReadAllText)
-            .FirstOrDefault(t => t.Contains("\"bodyPlaces\""));
-        if (belt is null) Missing("proof/LegendsItemsProof/blocks/*.json with bodyPlaces");
-        foreach (var text in new[] { "\"proof-belt\"", "\"bodyParts\"", "\"proof-lantern-belt\"", "\"place\": \"proof-belt\"",
-                     "\"models/proof-lantern-belt.glb\"", "\"attach\": \"Pelvis\"" })
-            Assert.Contains(text, belt);
-        Assert.True(File.Exists(Path.Combine(folder, "models", "proof-lantern-belt.glb")), "missing: proof/LegendsItemsProof/models/proof-lantern-belt.glb");
     }
 
     [Fact]
@@ -444,8 +441,8 @@ public class Core130FixTests
         foreach (var text in new[] { "Light = new HeldLightSpec", "BurnSeconds", "BurnsOutInto", "item block", "registered in server", "defined 0x" })
             Assert.Contains(text, contract);
         var commands = KilnCommands();
-        foreach (var text in new[] { "legends test drop <mod>:<name>|<game item> [player name]", "proof belt on|off [player name]",
-                     "registered in server", "1.3.0-test.2" })
+        // The proof belt's row went with the belt in core-1.3-fix2.
+        foreach (var text in new[] { "legends test drop <mod>:<name>|<game item> [player name]", "registered in server", "1.3.0-test.2" })
             Assert.Contains(text, commands);
     }
 }
