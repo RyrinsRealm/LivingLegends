@@ -42,6 +42,7 @@ public sealed partial class LivingLegendsMod
     // Each second while the world runs: what each world really has, once per change.
     void LogWorldLines()
     {
+        Legends.Items.WorldsHere = Client.IsDedicatedServer ? 1 : 2;
         foreach (var line in Legends.Items.WorldLines()) Log.Info(line);
     }
 

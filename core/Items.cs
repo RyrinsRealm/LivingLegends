@@ -222,6 +222,9 @@ public sealed partial class ItemPipeline
     // Kiln): Kiln taking a definition counts as registered, as in 1.2.
     internal Func<IReadOnlyList<ContentDefinition>>? Worlds { get; set; }
 
+    // How many worlds this process runs: a dedicated server only the server world, a hosting game a client world too.
+    internal int WorldsHere { get; set; } = 1;
+
     // Core in its OnLoad, before the add-ons' OnLoad: what waited for Kiln goes now, except recipes waiting for a switch.
     internal void Connect(Func<ItemDefinition, uint> items, Func<RecipeDefinition, uint> recipes, Func<string, BedSpec, uint> beds,
         Func<string, PropSpec, uint> props, Func<string, ItemSpec, uint> itemBlocks)
@@ -636,7 +639,8 @@ public sealed partial class ItemPipeline
 
     // Each second while a world runs: a log line for every registered record whose outcome in Kiln's worlds changed since
     // the last call. A definition still pending with no problem has nothing to say yet. A record is settled, and not
-    // looked at again, once Kiln's state for it is anything but pending.
+    // looked at again, once Kiln's state for it is no longer pending and, when registered, every world here has it:
+    // a hosting game's client world gets definitions some seconds after its server world.
     public IReadOnlyList<string> WorldLines()
     {
         lock (gate)
@@ -653,7 +657,9 @@ public sealed partial class ItemPipeline
                 var key = (r.ModId, r.Kind, r.Name);
                 if (!unsettled.Contains(key)) continue;
                 var (inWorlds, what) = Outcome(r, definitions);
-                if (definitions.GetValueOrDefault((r.Id, KindOf(r)))?.State != "pending") unsettled.Remove(key);
+                var found = definitions.GetValueOrDefault((r.Id, KindOf(r)));
+                var comingToAWorld = found?.State == "registered" && (found.Worlds?.Count ?? 0) < WorldsHere;
+                if (found?.State != "pending" && !comingToAWorld) unsettled.Remove(key);
                 if (worldsSaid.TryGetValue(key, out var said) && said == what) continue;
                 worldsSaid[key] = what;
                 if (what == "pending") continue;
