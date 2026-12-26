@@ -2,8 +2,8 @@
   "project": "Living Legends",
   "thread": "Research: lantern movement and cast shadows",
   "step": "Research",
-  "state": "working",
-  "line": "Reading Kiln docs on light, shadows and animation.",
+  "state": "done",
+  "line": "Answered: swing is doable on proven or new Kiln routes; shadows not possible with Kiln's own light.",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY9zQiy2eYQEQujXhWvxkRdj",
-  "updated": "2026-12-26T22:04:04.473Z"
+  "updated": "2026-12-26T22:05:43.454Z"
 }
