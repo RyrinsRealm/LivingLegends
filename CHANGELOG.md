@@ -13,9 +13,8 @@ follow [Semantic Versioning](https://semver.org/).
   or rejoin.
 - A Living mod's tent can be solid only at its walls and roof, so you walk in through the open front and lie down
   inside it.
-- A camp pack unpacks where you place it into a tent with a bedroll inside and a campfire in front. Pick up any piece and
-  the whole camp packs up, so you get the pack back and never a loose tent or bedroll. When a piece has no room,
-  nothing is placed, the pack goes back in your bag and chat says "There's no room to unpack here."
+- A camp pack unpacks where you place it into a tent with a bedroll inside and a campfire in front. It packs up as one,
+  so you never end up with a loose tent or bedroll.
 - Press E on a camp's tent and choose "Pack up": every piece comes up and the pack goes back in your bag. Only the
   player who set the camp up can pack it. An admin can do the same with `legends camps pack [player name]`.
 - A camp won't unpack into rock, a wall or another thing. Core checks the room for every piece before any of them goes
