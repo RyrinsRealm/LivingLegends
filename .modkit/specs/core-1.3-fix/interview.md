@@ -65,3 +65,7 @@ option: Only the failed steps and F
 option: Only the failed steps
 why: It decides which steps the spec lists for test.2 and whether the passes of test.1 count for the release.
 plan: Q5
+
+### Q5 · 2026-12-25 20:04 -05:00 · answered
+answer: A: every step again, the 5 that passed (F, N, O, P, Q) word for word
+by: Owner
