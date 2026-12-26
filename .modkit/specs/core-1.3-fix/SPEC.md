@@ -5,8 +5,9 @@ Core 1.3.0-test.1 passed 5 of its 22 steps in a game. This spec fixes the four f
 1.3.0 and integration contract 1.5: the tent Kiln refused, the lantern that showed as the game's torch, the bread no world
 had, and the hip lantern that never hung. It is written as changes to the approved spec
 `C:\Dev\Enshrouded\_worktrees\LivingLegends-1.3-fix\.modkit\specs\core-1.3-parts\SPEC.md` (called "the parts spec"
-below): every rule of the parts spec stands unless a rule here names it. Items with a model of their own now go to Kiln
-as item blocks, the way Lampenfach 0.9.1 makes its lanterns, and keep their GUIDs; core says `registered` only when a
+below): every rule of the parts spec stands unless a rule here names it. Items with a model and a held light of their
+own now go to Kiln as item blocks, the way Lampenfach 0.9.1 makes its lanterns, and keep their GUIDs; an item with a
+model and no light stays on Content.Items as in test.1, so it keeps its per-item data; core says `registered` only when a
 world has a thing; the hip finds its slot by name, and the test-only proof mod also tries Kiln's places of your own.
 
 ## Rules
@@ -24,14 +25,22 @@ world has a thing; the hip finds its slot by name, and the test-only proof mod a
    as the tent: the bedroll has worked with `Like` since 1.2, and changing it would put a passing part at risk.
 
 ### Items with a model of their own (Q1)
-2. Parts spec rule 6, replaced (Q1 = B): an item with a `Model` goes to Kiln as an item block, not as
-   `ItemDefinition.Model` (which set the equipment model only, so the game's torch showed in the hand and on the ground).
+2. Parts spec rule 6, replaced (Q1 = B, changed 2026-12-25 20:46: only items with a `Light`): an item with a `Model`
+   and a `Light` (rule 3) goes to Kiln as an item block, not as `ItemDefinition.Model` (which set the equipment model
+   only, so the game's torch showed in the hand and on the ground). An item with a `Model` and no `Light` stays on
+   Content.Items exactly as in core 1.3.0-test.1: `ToKiln(string modId, ItemSpec spec)` starts it from its `LooksLike`
+   (`BaseOn`), keeps its GUID, and sets `ItemDefinition.Model` (the equipment model only) to the cook's
+   `BlockIds.Derive(modId, "model", <Model path without its extension>)` as text. So it keeps an item entity and Kiln's
+   `InstanceData` works on it (Living Lanterns keeps each Belt Lantern's fuel that way); it looks like its starter on the
+   ground and in the hand, the cost the owner took (Q1, changed). An item block without a light would be a material,
+   which stacks and has no item entity (Known Kiln limits).
    - `ItemPipeline` gets a fifth sender: `ItemPipeline(Func<ItemDefinition, uint> sendItem, Func<RecipeDefinition, uint>
      sendRecipe, Func<string, BedSpec, uint> sendBed, Func<string, PropSpec, uint> sendProp, Func<string, ItemSpec, uint>
-     sendItemBlock)`, and `Connect` takes it too. On the older constructors an item with a model waits (`core is not
-     connected to Kiln yet`), as a prop does on the three-sender one.
+     sendItemBlock)`, and `Connect` takes it too. On the older constructors an item with a light waits (`core is not
+     connected to Kiln yet`), as a prop does on the three-sender one; an item with a model and no light goes to
+     `sendItem` on every constructor.
    - In the game the sender runs inside the add-on's `Register` in its `OnLoad`, as beds and props do, so Kiln names the
-     block after the add-on: when the item has a `Light` (rule 3), first `Blocks.Define("<Name>-light", ItemPipeline.LightOf(spec))`,
+     block after the add-on: first `Blocks.Define("<Name>-light", ItemPipeline.LightOf(spec))`,
      then `Blocks.Define(spec.Name, ItemPipeline.ToBlock(modId, spec))`, answering the block's id. `BlockError` becomes a
      refusal (`ArgumentException`), `KilnUnavailableException` a `NotSupportedException`, as for a bed. Like `SendItem`,
      it refuses a GUID that another mod's Kiln definition already has.
@@ -39,16 +48,17 @@ world has a thing; the hip finds its slot by name, and the test-only proof mod a
      `Description` (null when blank), `Identity = BlockIdentity.Legacy(spec.Guid)`, `VanillaLook = LooksLike`, `Visual`
      inline with `Model` = `BlockIds.Derive(modId, "model", <Model path without its extension>)` as text (the mod's own
      cook step, as in the parts spec), `Icon` = `Icon`, `Like` and `Dropped` null (item-blocks.md: a model of your own
-     lies on the ground as itself), `Vfx = new VfxRef("<Name>-light")` with a `Light`, else null; `Tool` as in rule 3
-     with a `Light`, else null.
+     lies on the ground as itself), `Vfx = new VfxRef("<Name>-light")`, `Tool` as in rule 3. The pipeline calls it only
+     for an item with a `Light`.
    - The GUID stays: `BlockIdentity.Legacy(guid)` (item-blocks.md "Ids of another loader", Kiln.Blocks 33.4) gives the
      block that GUID and the game id FNV-1a of its 16 bytes, the same id Content.Items gives. For the proof lantern that
      is 52423ab7-e2ff-440e-96d9-4cdb4fc10b8f and id 0xb313907d, the id test.1's kiln.log shows (worked out offline, and
      an offline test checks it). So the "new ids" cost in Q1's option is gone: a stack of the lantern in a test.1 world
      is the same item, and an item already in saves can gain a model later without losing its stacks.
    - The record stays kind `item` with the spec's GUID, so `legends items give`, `legends test drop` and recipes find it
-     as before. `ToKiln(string modId, ItemSpec spec)` goes; `ToKiln(ItemSpec)` is unchanged and still makes every item
-     without a model, on Content.Items exactly as in 1.2.
+     as before. `ToKiln(string modId, ItemSpec spec)` (static, public) stays as in core 1.3.0-test.1 and makes every
+     item without a `Light`; `ToKiln(ItemSpec)` is unchanged and still makes every item without a model, on
+     Content.Items exactly as in 1.2.
 3. Parts spec rule 5, added to (Q1): `ItemSpec.Light` (`HeldLightSpec?`, null by default) makes an item a held light:
    Kiln's torch tool, which lights and burns down while held. `HeldLightSpec` has init setters:
    - `BurnSeconds` (int, default 600, the game torch's): 1 to 86400 seconds of burning while held;
@@ -63,20 +73,22 @@ world has a thing; the hip finds its slot by name, and the test-only proof mod a
    (static, public) is `new VfxBlock { Light = new LightBlock { Color, Radius, Brightness } }`, null without a `Light`.
    item-blocks.md: a tool keeps the held model of the game item it starts from "until the look has a `Vfx`", and with one
    the hand holds "a visual template of the item's own" with the item's model, so the light is also what puts our model
-   in the hand. An item with a `Model` and no `Light` is a thing for the bag (Kiln's material kind): never held, its own
-   picture in the bag and its own model on the ground. With a `Model`, `LooksLike` is only `VanillaLook`, the game item
-   players without the mod see in its place, which Kiln wants to be of the same kind (a torch for a light); the parts
-   spec's "LooksLike is what the item is and does" holds only for items without a model. A `Model` still needs an
-   `Icon`. A light needs `clients: mod` (a VFX of the mod's own).
+   in the hand. An item with a `Model` and no `Light` is not an item block (rule 2): it is what its `LooksLike` is and
+   does, with its own picture in the bag, as in the parts spec. With a `Light`, `LooksLike` is only `VanillaLook`, the
+   game item players without the mod see in its place, which Kiln wants to be of the same kind (a torch for a light);
+   the parts spec's "LooksLike is what the item is and does" holds for every item without a light. A `Model` still
+   needs an `Icon`. A light needs `clients: mod` (a VFX of the mod's own).
 4. Added (settled, so Living Lanterns' recipes keep their names): a recipe of a mod that names one of that same mod's
-   items sent as an item block is sent with Kiln's name for the block's item, `<mod>.<Name>` (as the bedroll's item is
-   `legends-items-proof.proof-bedroll`, which step N of test.1 used). Every other name goes as written; another mod's
-   recipe naming the same name is not changed.
+   items sent as an item block (an item with a `Light`, rule 2) is sent with Kiln's name for the block's item,
+   `<mod>.<Name>` (as the bedroll's item is `legends-items-proof.proof-bedroll`, which step N of test.1 used). Every
+   other name goes as written, including the mod's own items with a `Model` and no `Light` (they stay on Content.Items
+   under their own name); another mod's recipe naming the same name is not changed.
 5. Parts spec rule 32, changed for the bread (settled): `LegendsProof_Bread` starts from
    `Food_T3_dish_grain_baked_FlatBread` (Flat Bread; `Food_WheatProduct_Bread` is an unused game item that no world has,
    which is why test.1's bread was never registered), keeps GUID 494b68ee-107b-41ba-8fcc-58628b67ff86 (no world ever
-   had it) and its own picture, and has no `Model`. A food with a model of its own would be an item block, and an item
-   block can't start from a game item you choose (item-blocks.md, "The kinds are these premades only"): it would need
+   had it) and its own picture, and has no `Model`. A food with a model and no light stays on Content.Items (rule 2),
+   where the model is only the equipment model and shows nowhere for a food; for its model to show it would have to be
+   an item block, and an item block can't start from a game item you choose (item-blocks.md, "The kinds are these premades only"): it would need
    `Feeds` and a status of its own to be a food at all, and `Carry` (Kiln 0.2.0-dev.33.28) to be held, which core's
    SDK 33.4 doesn't have. So the bread stays on Content.Items and keeps Flat Bread's effect, `models/proof-bread.glb`
    and its cook step leave the proof, and step B records nothing in the hand for it (the game holds no food).
@@ -156,9 +168,10 @@ world has a thing; the hip finds its slot by name, and the test-only proof mod a
 11. Parts spec rule 1, numbers (settled): core is `1.3.0-test.2` on Kiln.Sdk 0.2.0-dev.33.4, contract `"1.5"`; `Legends.Has`
     and the `legends contract` answer are unchanged (a held light is part of `item-models`, and 1.5 only grows).
 12. Parts spec rules 33 and 36, added to (settled): `integration\CONTRACT.md`'s item-model section says an item with a
-    `Model` becomes an item block that keeps its GUID, shows `Light = new HeldLightSpec { ... }` with `BurnSeconds` and
-    `BurnsOutInto`, says a model without a light is never held, that `LooksLike` is then what players without the mod
-    see, that a recipe of your own names it as before (core sends `<mod>.<Name>`) and another mod's recipe must name it
+    `Model` and a `Light` becomes an item block that keeps its GUID, shows `Light = new HeldLightSpec { ... }` with
+    `BurnSeconds` and `BurnsOutInto`, says a model without a light stays on Content.Items from its `LooksLike` (it keeps
+    per-item data, and looks like its starter on the ground and in the hand), that with a light `LooksLike` is what
+    players without the mod see, that a recipe of your own names a lit item as before (core sends `<mod>.<Name>`) and another mod's recipe must name it
     `<mod>.<Name>`, and that a food keeps no model of its own in 1.5; and it gives the lines `defined 0x<id>` and
     `registered in server`. `C:\Dev\Enshrouded\_toolchain\KILN-COMMANDS.md` gets a `1.3.0-test.2` line, `legends test drop
     <mod>:<name>|<game item> [player name]`, `legends items`' `registered in server, client` and `not registered: ...`
@@ -169,7 +182,8 @@ world has a thing; the hip finds its slot by name, and the test-only proof mod a
     - `Core110FixTests.StandInRegistersAtLoad`, `Core110Tests.RegisterSendsItemAndLogsId`, `Core110Tests.BedGoesThroughBlocks`,
       `Core120Tests.PropRegistersAsKindProp`: the registration line now says `defined 0x<id>` (rule 6). They fail now.
     - `Core130ModelsTests.ItemModelGoesToKilnAsTheCooksGuid`: removed, replaced by `ItemWithAModelGoesToKilnAsAnItemBlock`
-      (rule 2 replaced the route it checked).
+      (rule 2 replaced the route it checked for lit items); its Content.Items route for an item with a model and no
+      light comes back as `ItemWithAModelButNoLightStaysOnItemContent` (rule 2, changed after Q1's new answer).
     - `Core130ModelsTests.ItemModelPathAndIconAreChecked`: counts Kiln's items and item blocks together, and checks Kiln
       was never asked for either; it passes before and after.
     - `Core130DocsTests.ProofModHasThe130Parts`: no longer wants the bread's model, its cook step or
@@ -179,6 +193,7 @@ world has a thing; the hip finds its slot by name, and the test-only proof mod a
 14. The shape the new tests reach (by name; one that's missing reads `missing: <what>`): `HeldLightSpec` (`BurnSeconds`
     int, `BurnsOutInto` string?, `Radius` double, `Color` string, `Brightness` double, init setters, the defaults of rule 3);
     `ItemSpec.Light`; the five-sender `ItemPipeline` constructor; `static ItemBlock ToBlock(string, ItemSpec)`;
+    `static ItemDefinition ToKiln(string, ItemSpec)` (kept from core 1.3.0-test.1);
     `static VfxBlock? LightOf(ItemSpec)`; `ItemPipeline.Worlds` and `IReadOnlyList<string> WorldLines()`; `HipSlot.Find`;
     `HipModels.EndedWhy` and `HipModels.Keep(Func<string, EntityId, bool>)` answering its lines; `ParseDrop` with five values.
 
@@ -186,7 +201,7 @@ world has a thing; the hip finds its slot by name, and the test-only proof mod a
 Read in Kiln's docs (frostdev-ops/kiln main, newest release note 0.2.0-dev.33.35; copies in the lead's scratchpad) and the
 Kiln 0.2.0-dev.33.4 XML docs core builds against. "Documented" means Kiln's pages say it works; "seen" means someone saw it
 in a game. Each held part comes back to the owner if its step fails.
-- An item with a model of its own as an item block (Q1): documented in item-blocks.md (the `VisualBlock` table, "A
+- An item with a model and a light of its own as an item block (Q1): documented in item-blocks.md (the `VisualBlock` table, "A
   weapon, a wand, a tool ... keep the held model of the game item they start from: there a model shows on the ground
   only until the look has a `Vfx`", `VisualBlock.Vfx` "in the hand it is a visual template of the item's own", the Tool
   table's `Torch` row) and Kiln.Blocks 33.4 (`ToolBlock.Durability`, `BreaksInto`, `VisualBlock.Dropped`). Seen in a
@@ -195,8 +210,12 @@ in a game. Each held part comes back to the owner if its step fails.
 - Keeping the GUID (Q1): documented, item-blocks.md "Ids of another loader" and `BlockIdentity` (Kiln.Blocks 33.4,
   since 0.2.0-dev.30.5). The id 0xb313907d it gives the lantern was worked out offline against test.1's kiln.log; that a
   stack from a test.1 world is the same item after the move is not yet seen.
-- A model and no light (rule 3, Living Lanterns' belt lantern): documented (a material "is never held"; a model of your
-  own lies on the ground as itself). No proof item tries it in test.2.
+- A model and no light can't be an item block and keep per-item data (rule 2, Q1 changed): limits.md, "Data on one
+  item": "Plain stacks have no item entity", and item-blocks.md, "Stack sizes": "A tool or a water container has an
+  item entity and does not stack". An item block without a light is a material, so it would stack and lose Kiln's
+  `InstanceData` (Living Lanterns' fuel per Belt Lantern). So such an item stays on Content.Items, where
+  `ItemDefinition.Model` sets the equipment model only (seen in test.1: the starter shows on the ground and in the
+  hand). No proof item tries it in test.2; Living Lanterns' Belt Lantern is the one that does.
 - A recipe naming a block's item `<mod>.<Name>` (rule 4): seen for a bed's item (test.1 step N); for an item block it
   is untried until steps A and the load check.
 - Picking up a dropped item (Q2): not documented. item-blocks.md says Kiln's pickups (`Spawn.Item`) are read back on the
@@ -223,11 +242,11 @@ in a game. Each held part comes back to the owner if its step fails.
 - A food or potion with a model of its own (`Feeds` and `Carry` on item blocks, Kiln 33.28): Larder's own spec.
 - A light that changes while held, a light at the hip (still the mod's own), lights on things that aren't held, and
   `legends items show` for items.
-- Changes in Living Lanterns (another project): it would need these, listed for its own spec. Its `LivingLanterns_Lantern`
-  (Belt Lantern) has a `Model` and starts from a wooden club, so it becomes an item block that is never held, and its
-  `LooksLike` becomes only what players without the mod see: Kiln wants a material there, not the club. Lanterns has to
-  check that its Lantern slot and tracking still find it (same GUID and id) and that it doesn't need to be held. If it
-  should be held and lit, it needs a `Light`, and then the game's torch clock burns it down beside Lanterns' own fuel.
+- Changes in Living Lanterns (another project), listed for its own spec. Its `LivingLanterns_Lantern` (Belt Lantern)
+  needs no change: it has a `Model` and no `Light`, so it stays on Content.Items from its `LooksLike`, which stays the
+  club (`Weapon_T0_1H_Mace_Club_Craft`), with the same GUID and id, and its fuel kept with `InstanceData` still works
+  (rule 2). It looks like the club on the ground and in the hand. If it should ever be held and lit, it needs a
+  `Light`, and then it becomes an item block and the game's torch clock burns it down beside Lanterns' own fuel.
   Its `belt-lantern` hip prop now goes without `Like`, so it gets its collision from a plain game prop, and rule 7 hangs
   it at the right of the belt, so its model's origin should be where it hangs from. Its recipe that makes the lantern
   needs no change (rule 4). The names it asks core for (`items`, `item-models`, `hip-models`) stay true, and so do
@@ -240,7 +259,8 @@ in a game. Each held part comes back to the owner if its step fails.
 ### Offline
 project: core/.tests/LivingLegends.Tests
 - PropWithAModelGoesToKilnWithNoLike: a prop with its own model, the tent with colliders and the hip prop, goes to Kiln with Visual.Like null and its model and picture; a prop without a model keeps its look; a bed with a model keeps its starter
-- ItemWithAModelGoesToKilnAsAnItemBlock: ToBlock(mod, spec) is an ItemBlock with the legacy identity of its GUID (0xb313907d for the proof lantern), VanillaLook, the cook's model, its picture, no Like or Dropped, the light's VFX and a torch tool; LightOf gives the light; a model with no light is never held; the pipeline sends it to the item-block sender
+- ItemWithAModelGoesToKilnAsAnItemBlock: ToBlock(mod, spec) is an ItemBlock with the legacy identity of its GUID (0xb313907d for the proof lantern), VanillaLook, the cook's model, its picture, no Like or Dropped, the light's VFX and a torch tool; LightOf gives the light; the pipeline sends an item with a model and a light to the item-block sender
+- ItemWithAModelButNoLightStaysOnItemContent: an item with a model and no light, starting from Weapon_T0_1H_Mace_Club_Craft, goes through ToKiln(mod, spec) to Content.Items with BaseOn the club, its GUID and the cook's Model, never to the item-block sender; a recipe naming it uses its own name
 - ItemLightIsChecked: a light without a model and each bad BurnSeconds, Radius, Brightness, Color and BurnsOutInto are refused naming the field, with Kiln never asked; the defaults and the bounds pass
 - ModelItemsInRecipesGoByTheirBlockName: a recipe naming the mod's own model item is sent with <mod>.<Name>; other names, and another mod's recipe, go as written
 - ProofBreadStartsFromFlatBread: the proof bread starts from Food_T3_dish_grain_baked_FlatBread with its GUID and picture and no model, and Food_WheatProduct_Bread and the bread's cook step are gone
