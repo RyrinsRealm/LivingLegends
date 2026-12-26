@@ -185,6 +185,7 @@
         "static BedBlock ToBlock(BedSpec spec)",
         "static ItemBlock ToBlock(string modId, ItemSpec spec)",
         "static ItemDefinition ToKiln(ItemSpec spec)",
+        "static ItemDefinition ToKiln(string modId, ItemSpec spec)",
         "static PropBlock ToBlock(PropSpec spec)",
         "static RecipeDefinition ToKiln(RecipeSpec spec)",
         "static VfxBlock LightOf(ItemSpec spec)",

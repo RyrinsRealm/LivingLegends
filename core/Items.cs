@@ -19,10 +19,9 @@ public sealed class ItemSpec
     // A PNG in the mod's own folder ("icons/rope.png"), or null for LooksLike's picture.
     public string? Icon { get; init; }
     // A glTF in the mod's own folder ("models/lantern.glb"), cooked by the mod's assets/cook.json with the step name
-    // "models/lantern". The item becomes a Kiln item block that keeps Guid: its model lies on the ground, and in the hand
-    // only with a Light (without one it is a thing for the bag, never held). LooksLike is then only what players without
-    // the mod see in its place, a game item of the same kind (a torch for a light). The bag picture is always Icon, so it
-    // needs one.
+    // "models/lantern". Without a Light the item stays a copy of LooksLike with this as its equipment model. With a Light
+    // it becomes a Kiln item block that keeps Guid, held and lying on the ground as this model, and LooksLike is only what
+    // players without the mod see in its place (a torch). The bag picture is always Icon, so it needs one.
     public string? Model { get; init; }
     // Makes the item a held light, burning down as the game's torch does. Needs a Model.
     public HeldLightSpec? Light { get; init; }
@@ -247,8 +246,19 @@ public sealed partial class ItemPipeline
         Icon = spec.Icon,
     };
 
-    // An item with a Model of its own. ItemDefinition.Model sets the equipment model only, so the game's torch stayed in
-    // the hand and on the ground; an item block draws the model itself. Legacy identity keeps the item's GUID and so its
+    // As ToKiln(spec), with the model the mod's own cook makes from Model, for an item with a model and no light. It stays
+    // a copy of LooksLike, so it keeps the starter's item entity and what a mod stores on it.
+    public static ItemDefinition ToKiln(string modId, ItemSpec spec)
+    {
+        var made = ToKiln(spec);
+        if (spec.Model is not { } model) return made;
+        return made with { Model = ModelGuid(modId, model) };
+    }
+
+    static string ModelGuid(string modId, string model) => BlockIds.Derive(modId, "model", model[..model.LastIndexOf('.')]).ToString();
+
+    // A held light, an item with a Model and a Light. ItemDefinition.Model sets the equipment model only, so the game's
+    // torch stayed in the hand and on the ground; an item block draws the model itself. Legacy identity keeps the item's GUID and so its
     // game id: stacks already in saves stay this item. Kiln names a cooked model <mod>:model:<path without its
     // extension> (models.md), so "models/lantern.glb" is the cook step "models/lantern". With no Dropped, a model of the
     // mod's own lies on the ground as itself; a tool shows it in the hand only once the look has a Vfx, which the light is.
@@ -263,7 +273,7 @@ public sealed partial class ItemPipeline
             VanillaLook = spec.LooksLike,
             Visual = new VisualBlock
             {
-                Model = BlockIds.Derive(modId, "model", model[..model.LastIndexOf('.')]).ToString(),
+                Model = ModelGuid(modId, model),
                 Icon = spec.Icon,
                 Vfx = spec.Light is null ? null : new VfxRef(LightName(spec)),
             },
@@ -464,8 +474,8 @@ public sealed partial class ItemPipeline
             return Wait(record with { State = "waiting", Problem = SwitchOff(record.ModId, switchName) }, spec);
         Func<uint>? send = spec switch
         {
-            ItemSpec { Model: not null } item => sendItemBlock is { } blocks ? () => blocks(record.ModId, item) : null,
-            ItemSpec item when sendItem is { } items => () => items(ToKiln(item)),
+            ItemSpec { Light: not null } item => sendItemBlock is { } blocks ? () => blocks(record.ModId, item) : null,
+            ItemSpec item when sendItem is { } items => () => items(ToKiln(record.ModId, item)),
             RecipeSpec recipe when sendRecipe is { } recipes => () => recipes(ByBlockNames(record.ModId, ToKiln(recipe))),
             BedSpec bed when sendBed is { } beds => () => beds(record.ModId, bed),
             PropSpec prop when sendProp is { } props => () => props(record.ModId, prop),
@@ -492,12 +502,12 @@ public sealed partial class ItemPipeline
         }
     }
 
-    // Kiln names an item block's item <mod>.<block name>, so the mod's own items with a model are written that way in its
+    // Kiln names an item block's item <mod>.<block name>, so the mod's own held lights are written that way in its
     // recipes. Another mod's recipe naming the same name means an item of its own, and stays as it is.
     RecipeDefinition ByBlockNames(string modId, RecipeDefinition recipe)
     {
         var blocks = entries.Where(e => e.Record.ModId == modId && e.Record.Kind == "item" && e.Record.State != "refused"
-                                        && e.Spec is ItemSpec { Model: not null })
+                                        && e.Spec is ItemSpec { Light: not null })
             .Select(e => e.Record.Name).ToHashSet();
         if (blocks.Count == 0) return recipe;
         RecipeIngredient Named(RecipeIngredient s) => s.Item is { } item && blocks.Contains(item) ? s with { Item = $"{modId}.{s.Item}" } : s;
