@@ -317,7 +317,7 @@ public class Core120Tests
 
         var (ok, message) = Register(pipeline, "living-lethargy", Prop("camp-tent", more: ("Description", "Somewhere dry to sleep.")));
         Assert.True(ok, message);
-        Assert.Equal("items: living-lethargy:camp-tent registered 0xb0b00001", message);
+        Assert.Equal("items: living-lethargy:camp-tent defined 0xb0b00001", message);
         Assert.Single(kiln.Props);
         Assert.Equal("living-lethargy", kiln.Props[0].ModId);
         Assert.Equal("Camp Tent", Member(kiln.Props[0].Prop, "DisplayName"));

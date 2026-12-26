@@ -120,8 +120,8 @@ public class Core110FixTests
 
         var messages = ((IEnumerable<string>)method.Invoke(null, [pipeline])!).ToList();
         Assert.Equal(3, messages.Count);
-        Assert.Equal($"items: items-test:LegendsTest_Bundle registered 0x{Fnv(BundleGuid):x8}", messages[0]);
-        Assert.Equal($"items: items-test:LegendsTest_Bundle_Recipe registered 0x{Fnv(BundleRecipeGuid):x8}", messages[1]);
+        Assert.Equal($"items: items-test:LegendsTest_Bundle defined 0x{Fnv(BundleGuid):x8}", messages[0]);
+        Assert.Equal($"items: items-test:LegendsTest_Bundle_Recipe defined 0x{Fnv(BundleRecipeGuid):x8}", messages[1]);
         Assert.StartsWith("items: items-test:LegendsTest_Copy refused:", messages[2]);
         Assert.Contains(BundleGuid.ToString(), messages[2]);
 

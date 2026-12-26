@@ -154,7 +154,7 @@ public class Core110Tests
 
         var (ok, message) = Register(pipeline, "living-test", Item("LivingTest_Rope", Rope));
         Assert.True(ok, message);
-        Assert.Equal($"items: living-test:LivingTest_Rope registered 0x{Fnv(Rope):x8}", message);
+        Assert.Equal($"items: living-test:LivingTest_Rope defined 0x{Fnv(Rope):x8}", message);
         Assert.Single(kiln.Items);
         Assert.Equal("LivingTest_Rope", kiln.Items[0].Name);
 
@@ -333,7 +333,7 @@ public class Core110Tests
 
         var (ok, message) = Register(pipeline, "living-lethargy", Bed("camp-bed"));
         Assert.True(ok, message);
-        Assert.Equal("items: living-lethargy:camp-bed registered 0xbed00001", message);
+        Assert.Equal("items: living-lethargy:camp-bed defined 0xbed00001", message);
         Assert.Single(kiln.Beds);
         Assert.Equal("living-lethargy", kiln.Beds[0].ModId);
         Assert.Equal("Camp Bed", Member(kiln.Beds[0].Bed, "DisplayName"));

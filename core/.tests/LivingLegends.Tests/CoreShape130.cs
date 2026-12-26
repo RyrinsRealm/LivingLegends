@@ -76,6 +76,9 @@ static class CoreShape130
         public readonly List<ItemDefinition> Items = [];
         public readonly List<(string ModId, object Bed)> Beds = [];
         public readonly List<(string ModId, object Prop)> Props = [];
+        // Items with a Model of their own (core-1.3-fix rule 2): they go to Kiln as item blocks.
+        public readonly List<(string ModId, object Item)> ItemBlocks = [];
+        public readonly List<RecipeDefinition> Recipes = [];
 
         public uint SendItem(ItemDefinition item)
         {
@@ -83,7 +86,11 @@ static class CoreShape130
             return 0x17e00000u + (uint)Items.Count;
         }
 
-        public uint SendRecipe(RecipeDefinition recipe) => 0x4ec00001u;
+        public uint SendRecipe(RecipeDefinition recipe)
+        {
+            Recipes.Add(recipe);
+            return 0x4ec00000u + (uint)Recipes.Count;
+        }
     }
 
     static Func<string, T, uint> BedSender<T>(FakeKiln kiln) => (modId, bed) =>
@@ -98,16 +105,44 @@ static class CoreShape130
         return 0xb0b00000u + (uint)kiln.Props.Count;
     };
 
+    static Func<string, T, uint> ItemBlockSender<T>(FakeKiln kiln) => (modId, item) =>
+    {
+        kiln.ItemBlocks.Add((modId, item!));
+        return 0x1b100000u + (uint)kiln.ItemBlocks.Count;
+    };
+
+    // With the item-block sender when core has it (core-1.3-fix rule 2), so a model item goes to kiln.ItemBlocks; before
+    // the build, the 1.3.0-test.1 pipeline of four senders.
     public static object Pipeline(FakeKiln kiln)
     {
         var bedSink = typeof(Func<,,>).MakeGenericType(typeof(string), BedSpecType, typeof(uint));
         var propSink = typeof(Func<,,>).MakeGenericType(typeof(string), PropSpecType, typeof(uint));
+        var itemSink = typeof(Func<,,>).MakeGenericType(typeof(string), ItemSpecType, typeof(uint));
+        var bed = typeof(CoreShape130).GetMethod(nameof(BedSender), Any)!.MakeGenericMethod(BedSpecType).Invoke(null, [kiln])!;
+        var prop = typeof(CoreShape130).GetMethod(nameof(PropSender), Any)!.MakeGenericMethod(PropSpecType).Invoke(null, [kiln])!;
+        var five = PipelineType.GetConstructor(Any, null,
+            [typeof(Func<ItemDefinition, uint>), typeof(Func<RecipeDefinition, uint>), bedSink, propSink, itemSink], null);
+        if (five is not null)
+        {
+            var item = typeof(CoreShape130).GetMethod(nameof(ItemBlockSender), Any)!.MakeGenericMethod(ItemSpecType).Invoke(null, [kiln])!;
+            return five.Invoke([(Func<ItemDefinition, uint>)kiln.SendItem, (Func<RecipeDefinition, uint>)kiln.SendRecipe, bed, prop, item]);
+        }
         var ctor = PipelineType.GetConstructor(Any, null,
             [typeof(Func<ItemDefinition, uint>), typeof(Func<RecipeDefinition, uint>), bedSink, propSink], null);
         if (ctor is null) Missing("ItemPipeline(sendItem, sendRecipe, sendBed, sendProp)");
-        var bed = typeof(CoreShape130).GetMethod(nameof(BedSender), Any)!.MakeGenericMethod(BedSpecType).Invoke(null, [kiln])!;
-        var prop = typeof(CoreShape130).GetMethod(nameof(PropSender), Any)!.MakeGenericMethod(PropSpecType).Invoke(null, [kiln])!;
         return ctor.Invoke([(Func<ItemDefinition, uint>)kiln.SendItem, (Func<RecipeDefinition, uint>)kiln.SendRecipe, bed, prop]);
+    }
+
+    // Item-blocks pipeline only: the five-sender constructor of core-1.3-fix rule 2, or "missing".
+    public static object BlockPipeline(FakeKiln kiln)
+    {
+        var itemSink = typeof(Func<,,>).MakeGenericType(typeof(string), ItemSpecType, typeof(uint));
+        var bedSink = typeof(Func<,,>).MakeGenericType(typeof(string), BedSpecType, typeof(uint));
+        var propSink = typeof(Func<,,>).MakeGenericType(typeof(string), PropSpecType, typeof(uint));
+        if (PipelineType.GetConstructor(Any, null,
+                [typeof(Func<ItemDefinition, uint>), typeof(Func<RecipeDefinition, uint>), bedSink, propSink, itemSink], null) is null)
+            Missing("ItemPipeline(sendItem, sendRecipe, sendBed, sendProp, sendItemBlock)");
+        return Pipeline(kiln);
     }
 
     // (bool Ok, string Message) as two values.
