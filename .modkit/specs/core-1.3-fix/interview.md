@@ -15,6 +15,10 @@ plan: Q1
 answer: A: keep items in Kiln's item content with the same GUIDs; the mod's cook copies the starter's hand template with our model, and core points the hand and ground fields at it. Held for test.2 steps B, C and S
 by: Owner
 
+### Q1 · 2026-12-25 20:02 -05:00 · answer changed
+answer: B: items with a Model of their own become Kiln item blocks, as Lampenfach 0.9.1 makes its lanterns (a torch tool with its own model, light VFX and ground model; seen held in a game). They get new ids; today only the proof lantern, which no save has. Replaces the A given at 19:49, which was before the owner shared Lampenfach.
+by: Owner (thread message cmsg_01EAd3pWUrccBpbVD9TKXAxYSaUb5kbYgwESA9K2fZGaeU)
+
 ### Q2 · 2026-12-25 19:49 -05:00 · asked
 question: The dropped lantern couldn't be picked up, though the E Loot prompt showed. No log line or Kiln page explains it. How should the next test find the cause?
 suggested: Two extra drops in step C: the game's own torch through the same legends test drop command (it takes game item names too), and the proof lantern dropped from your bag the game's way
@@ -24,6 +28,16 @@ why: It decides whether legends test drop must take game item names, and which d
 kiln-limit: yes
 plan: Q2
 
-### Q1 · 2026-12-25 20:02 -05:00 · answer changed
-answer: B: items with a Model of their own become Kiln item blocks, as Lampenfach 0.9.1 makes its lanterns (a torch tool with its own model, light VFX and ground model; seen held in a game). They get new ids; today only the proof lantern, which no save has. Replaces the A given at 19:49, which was before the owner shared Lampenfach.
-by: Owner (thread message cmsg_01EAd3pWUrccBpbVD9TKXAxYSaUb5kbYgwESA9K2fZGaeU)
+### Q2 · 2026-12-25 20:03 -05:00 · answered
+answer: A: two extra drops in step C (and S solo): the game's own torch through legends test drop (so it takes game item names too), and the proof lantern dropped from the bag the game's way
+by: Owner
+
+### Q3 · 2026-12-25 20:03 -05:00 · asked
+question: Nothing showed at your hip: Kiln let go of core's pinned lantern at once, and core had guessed the pelvis slot number. Hands-Free Lantern draws its lantern on the character at the pelvis, as equipment. Which way should the hip go?
+suggested: Both in test.2: core keeps Kiln's attachments with the pelvis slot found by name and logs why Kiln ends a hold; the test-only proof mod also tries Kiln's places of your own (a part on the pelvis joint, drawn on the character like Hands-Free Lantern) as a second hip step. Whichever shows comes back to you before release
+option: Only Kiln's attachments, slot found by name
+option: Move core to places of your own now (core then needs Kiln 33.34 or newer for every player and server)
+option: Take the hip out of 1.3.0 (Lanterns 1.0 then stays off)
+why: It decides what Legends.Hip uses inside, which Kiln core needs, and the hip steps D to F and T.
+kiln-limit: yes
+plan: Q3
