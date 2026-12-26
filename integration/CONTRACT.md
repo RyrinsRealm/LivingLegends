@@ -306,8 +306,9 @@ Legends.Hip.Hide(Id, player);
 - Core keeps it there: when Kiln ends the relation (a death, a reconnect, a world change) core logs
   `hip: Kiln ended <mod>:<prop> on <player>: <reason>` and hangs it again within 2 seconds, and it comes off while the
   player is out of the world. A light at the hip is your own to keep.
-- It hangs from the model's origin at the right edge of the belt, the model's up turned to the wearer's up: put your
-  model's origin where it hangs from. Core finds the pelvis slot by name in the running game.
+- Make the hip model a glTF with +y up, and put its origin where it hangs from (the top of the handle). Core hangs
+  that origin at the right edge of the belt, turns +y to the wearer's up and leaves +z facing forward. It finds the
+  pelvis slot by name in the running game.
 
 ## Solid parts of a prop
 
