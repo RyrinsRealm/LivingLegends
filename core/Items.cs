@@ -198,6 +198,8 @@ public sealed partial class ItemPipeline
     const int MaxStacks = 32;
     const int MaxCount = 65535;
     const int MaxGive = 999;
+    // WorldLines runs once a second, so this many unchanged answers is a minute.
+    const int MaxUnchangedPolls = 60;
     const string NoKiln = "core is not connected to Kiln yet";
     const double MaxSpot = 4;
     // Kiln's limits on a prop's boxes (world-blocks.md, "Several boxes").
@@ -229,8 +231,9 @@ public sealed partial class ItemPipeline
     readonly List<(ItemRecord Record, object Spec)> entries = [];
     // What WorldLines last said of each record (mod, kind, name), so the log hears an outcome once.
     readonly Dictionary<(string ModId, string Kind, string Name), string> worldsSaid = [];
-    // Registered records Kiln may still be working on. WorldLines asks Kiln for nothing while this is empty.
-    readonly HashSet<(string ModId, string Kind, string Name)> unsettled = [];
+    // Registered records Kiln may still be working on, each with how many polls in a row gave the same outcome. WorldLines
+    // asks Kiln for nothing while this is empty.
+    readonly Dictionary<(string ModId, string Kind, string Name), int> unsettled = [];
     readonly Lock gate = new();
 
     // No Kiln: everything waits until core connects it.
@@ -626,7 +629,7 @@ public sealed partial class ItemPipeline
         if (at < 0) entries.Add((record, spec));
         else entries[at] = (record, spec);
         var key = (record.ModId, record.Kind, record.Name);
-        if (record.State == "registered") unsettled.Add(key);
+        if (record.State == "registered") unsettled[key] = 0;
         else unsettled.Remove(key);
     }
 
@@ -720,7 +723,8 @@ public sealed partial class ItemPipeline
     // Each second while a world runs: a log line for every registered record whose outcome in Kiln's worlds changed since
     // the last call. A definition still pending with no problem has nothing to say yet. A record is settled, and not
     // looked at again, once Kiln's state for it is no longer pending and, when registered, every world here has it:
-    // a hosting game's client world gets definitions some seconds after its server world.
+    // a hosting game's client world gets definitions some seconds after its server world. One world may refuse what the
+    // other takes, so an outcome that stays the same for a minute settles it too; List still reads it live.
     public IReadOnlyList<string> WorldLines()
     {
         lock (gate)
@@ -735,12 +739,15 @@ public sealed partial class ItemPipeline
             foreach (var r in entries.Select(e => e.Record))
             {
                 var key = (r.ModId, r.Kind, r.Name);
-                if (!unsettled.Contains(key)) continue;
+                if (!unsettled.TryGetValue(key, out var unchanged)) continue;
                 var (inWorlds, what) = Outcome(r, definitions);
                 var found = definitions.GetValueOrDefault((r.Id, KindOf(r)));
                 var comingToAWorld = found?.State == "registered" && (found.Worlds?.Count ?? 0) < WorldsHere;
-                if (found?.State != "pending" && !comingToAWorld) unsettled.Remove(key);
-                if (worldsSaid.TryGetValue(key, out var said) && said == what) continue;
+                var same = worldsSaid.TryGetValue(key, out var said) && said == what;
+                unchanged = same ? unchanged + 1 : 0;
+                if ((found?.State != "pending" && !comingToAWorld) || unchanged >= MaxUnchangedPolls) unsettled.Remove(key);
+                else unsettled[key] = unchanged;
+                if (same) continue;
                 worldsSaid[key] = what;
                 if (what == "pending") continue;
                 lines.Add(inWorlds
