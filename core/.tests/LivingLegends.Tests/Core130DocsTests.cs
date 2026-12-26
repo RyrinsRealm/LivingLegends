@@ -135,10 +135,11 @@ public class Core130DocsTests
         Assert.Matches(new Regex("<Version>0\\.2\\.0-test\\.[0-9]+</Version>"), projectText);
         Assert.DoesNotContain("<Version>0.2.0-test.8</Version>", projectText); // the proof build moves on
 
-        foreach (var file in new[] { "models/proof-lantern.glb", "models/proof-bread.glb", "icons/proof-lantern.png", "icons/proof-bread.png" })
+        // The bread has no model of its own since core-1.3-fix rule 4: it is a food on Content.Items.
+        foreach (var file in new[] { "models/proof-lantern.glb", "icons/proof-lantern.png", "icons/proof-bread.png" })
             Assert.True(File.Exists(Path.Combine(folder, file)), $"missing: proof/LegendsItemsProof/{file}");
         var cook = File.ReadAllText(Path.Combine(folder, "assets", "cook.json"));
-        foreach (var name in new[] { "models/proof-lantern", "models/proof-bread", "models/proof-bedroll", "models/proof-tent" })
+        foreach (var name in new[] { "models/proof-lantern", "models/proof-bedroll", "models/proof-tent" })
             Assert.Contains($"\"name\": \"{name}\"", cook);
 
         var code = string.Join("\n", Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories)
@@ -147,7 +148,7 @@ public class Core130DocsTests
                  {
                      "Legends.Supports(\"1.5\", Id)", "\"LegendsProof_Lantern\"", "52423ab7-e2ff-440e-96d9-4cdb4fc10b8f",
                      "\"models/proof-lantern.glb\"", "\"icons/proof-lantern.png\"", "\"LegendsProof_Bread\"", "494b68ee-107b-41ba-8fcc-58628b67ff86",
-                     "\"Food_WheatProduct_Bread\"", "\"models/proof-bread.glb\"", "\"icons/proof-bread.png\"", "\"proof-lantern-hip\"",
+                     "\"icons/proof-bread.png\"", "\"proof-lantern-hip\"",
                      "Legends.Hip.Show(", "Legends.Hip.Hide(", "Colliders =", "new BoxSpec", "Legends.Links.Share(", "SharedValue.YesNo(",
                      "SharedValue.Word(", "\"proof-lit\"", "\"proof-weather\"", "Legends.Links.Read(", "\"proof-pack\"", "new PackSpec",
                      "new PieceSpec", "You already have a camp set up.", "Legends.Packs.Of(", "LegendsProof_UsesBedroll_Recipe",

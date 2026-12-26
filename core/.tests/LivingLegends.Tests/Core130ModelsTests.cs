@@ -33,12 +33,12 @@ public class Core130ModelsTests
 
     static void Refused(object pipeline, object spec, string field, FakeKiln kiln)
     {
-        var (items, props) = (kiln.Items.Count, kiln.Props.Count);
+        var (items, props, blocks) = (kiln.Items.Count, kiln.Props.Count, kiln.ItemBlocks.Count);
         var (ok, message) = Register(pipeline, "living-test", spec);
         Assert.False(ok, $"should be refused for {field}: {message}");
         Assert.Contains(" refused: ", message);
         Assert.Contains(field, message);
-        Assert.Equal((items, props), (kiln.Items.Count, kiln.Props.Count)); // Kiln was never asked
+        Assert.Equal((items, props, blocks), (kiln.Items.Count, kiln.Props.Count, kiln.ItemBlocks.Count)); // Kiln was never asked
     }
 
     // ---- Contract (rules 1, 2)
@@ -66,25 +66,8 @@ public class Core130ModelsTests
 
     // ---- Item models (rules 5 to 8)
 
-    [Fact]
-    public void ItemModelGoesToKilnAsTheCooksGuid()
-    {
-        var made = ToKiln(Proof, Lantern());
-        Assert.Equal(ModelGuid(Proof, "models/proof-lantern"), Guid.Parse(made.Model!));
-        Assert.Equal((LanternGuid, "LegendsProof_Lantern", "icons/proof-lantern.png"), (made.Guid, made.Name, made.Icon));
-        Assert.Equal(ModelGuid(Proof, "models/camp/lamp"), Guid.Parse(ToKiln(Proof, Lantern(("Model", "models/camp/lamp.gltf"))).Model!));
-        Assert.NotEqual(ModelGuid(Proof, "models/proof-lantern"), Guid.Parse(ToKiln("living-lanterns", Lantern()).Model!)); // the mod's own cook
-        Assert.Null(ToKiln(Proof, Item(LanternGuid, "LegendsProof_Plain")).Model);
-
-        var kiln = new FakeKiln();
-        var pipeline = Pipeline(kiln);
-        var (ok, message) = Register(pipeline, Proof, Lantern());
-        Assert.True(ok, message);
-        Assert.Single(kiln.Items);
-        Assert.Equal(ModelGuid(Proof, "models/proof-lantern"), Guid.Parse(kiln.Items[0].Model!));
-        Assert.True(Register(pipeline, Proof, Item(Guid.Parse("494b68ee-107b-41ba-8fcc-58628b67ff86"), "LegendsProof_Plain")).Ok);
-        Assert.Null(kiln.Items[1].Model);
-    }
+    // ItemModelGoesToKilnAsTheCooksGuid moved to Core130FixTests.ItemWithAModelGoesToKilnAsAnItemBlock: an item with a
+    // Model goes to Kiln as an item block now (core-1.3-fix rule 2), not as ItemDefinition.Model.
 
     [Fact]
     public void ItemModelPathAndIconAreChecked()
@@ -96,11 +79,12 @@ public class Core130ModelsTests
             Refused(pipeline, Lantern(("Model", path)), "Model", kiln);
         Refused(pipeline, Lantern(("Icon", null)), "Icon", kiln); // the bag picture never comes from the model
         Assert.Empty(kiln.Items);
+        Assert.Empty(kiln.ItemBlocks);
 
         Assert.True(Register(pipeline, Proof, Lantern()).Ok);
         Assert.True(Register(pipeline, Proof, Item(Guid.Parse("1842792b-09df-47d3-818a-7756e8fa5bce"), "LegendsProof_Lamp",
             ("Model", "models/lamp.gltf"), ("Icon", "item:Material_T1_Twigs"))).Ok);
-        Assert.Equal(2, kiln.Items.Count);
+        Assert.Equal(2, kiln.Items.Count + kiln.ItemBlocks.Count); // item blocks since core-1.3-fix rule 2
     }
 
     [Fact]
