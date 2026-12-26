@@ -1,6 +1,6 @@
 # The cook writes these with LF; a package must ship them byte for byte as the cook writes them.
 *.materials.json text eol=lf
-# The cook writes the asset list too, and checks it against what it would write.
+# The cook writes the asset list with LF too, and it ships the same way.
 **/assets/assets.json text eol=lf
 # Locked by their exact bytes in core-1.3-provides/spec.lock, so a checkout must not change their line endings.
 .modkit/specs/core-1.3-provides/SPEC.md -text
