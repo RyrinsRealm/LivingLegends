@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Kiln;
 using LivingLegends.Api;
 
@@ -27,8 +28,17 @@ public sealed partial class LivingLegendsMod
     readonly List<(string ModId, string Prop, double X, double Y, double Z, EntityId Entity)> justPlaced = new();
     readonly List<EntityId> justRemoved = new();
     bool unpacking;
-    // Camps read from a save that still need their "Pack up" prompt, with the seconds spent looking for the piece.
-    readonly Dictionary<Camp, int> promptsOwed = new(ReferenceEqualityComparer.Instance);
+    // Each camp's "Pack up" prompt. Weak, so a packed-up camp takes its entry with it.
+    readonly ConditionalWeakTable<Camp, CampPrompt> prompts = new();
+    // As far as an offer reaches (Kiln's default), and near enough that a player keeps the spot loaded.
+    const double LoadedRange = 32;
+
+    sealed class CampPrompt
+    {
+        public EntityId? Tent;
+        public int SecondsNotFound;
+        public bool ToldNone;
+    }
 
     // OnLoad. Where Kiln produces no BuildEvent a [Subscribe] fails the whole load, so packs ask first and stay
     // packs there.
@@ -69,15 +79,13 @@ public sealed partial class LivingLegendsMod
     void LoadCamps()
     {
         Legends.Packs.Use(State.Camps);
-        promptsOwed.Clear();
+        prompts.Clear();
         if (AppDomain.CurrentDomain.GetData(CampsWorldKey) is not true)
         {
             AppDomain.CurrentDomain.SetData(CampsWorldKey, true);
             var forgotten = Legends.Packs.WorldStarted();
             if (forgotten > 0) Log.Info($"packs: forgot {forgotten} camps placed outside a base (the game doesn't keep their props)");
         }
-        // A prompt is on an entity, so a camp read again needs its own once its tent is loaded: KeepCamps looks.
-        foreach (var camp in Legends.Packs.All) promptsOwed[camp] = 0;
     }
 
     void EndParts()
@@ -90,7 +98,7 @@ public sealed partial class LivingLegendsMod
         hipKeys.Clear();
         Legends.Hip.Clear();
         unpacksDue.Clear();
-        promptsOwed.Clear();
+        prompts.Clear();
         Legends.Packs.Use([]);
     }
 
@@ -217,11 +225,11 @@ public sealed partial class LivingLegendsMod
         while (unpacksDue.TryDequeue(out var e)) Guard("packs", () => UnpackAt(e));
     }
 
-    // Each second: pieces gone soon after unpacking, and prompts still owed to camps read from the save.
+    // Each second: pieces gone soon after unpacking, and prompts for camps without one.
     void KeepCamps()
     {
         foreach (var line in Legends.Packs.Watch()) Log.Info(line);
-        foreach (var camp in promptsOwed.Keys.ToList()) PromptOwed(camp);
+        foreach (var camp in Legends.Packs.All) KeepPrompt(camp);
     }
 
     // Whether a piece's own prop still stands within 0.5 m of where core put it down; null when Kiln can't say.
@@ -237,11 +245,13 @@ public sealed partial class LivingLegendsMod
                 .Any(p => p.Template == template && p.Position.DistanceTo(at) <= Reach))
                 return true;
             // Build.Props lists only loaded props, so a piece it doesn't list is gone only where a player keeps the world loaded.
-            const double Loaded = 32;
-            return Players.All.Any(p => p.InGame && Players.PositionOf(p.Entity) is { } near && near.DistanceTo(at) <= Loaded) ? false : null;
+            return PlayerNear(at) ? false : null;
         }
         catch (Exception ex) when (ex is KilnUnavailableException or BuildException or InvalidOperationException) { return null; }
     }
+
+    static bool PlayerNear(WorldPosition at) =>
+        Players.All.Any(p => p.InGame && Players.PositionOf(p.Entity) is { } near && near.DistanceTo(at) <= LoadedRange);
 
     // Whether the piece's own prop is the one picked up: it has left its spot, or it is the event's target and Kiln
     // still lists it. Something else picked up beside it leaves it standing.
@@ -294,43 +304,66 @@ public sealed partial class LivingLegendsMod
         catch (KilnUnavailableException ex) { Log.Info($"packs: '{message}' was not shown in chat: {ex.Message}"); }
     }
 
-    // A "Pack up" prompt on the camp's first piece, the tent. False while its piece isn't found and this isn't the last
-    // try (a saved camp's tent may not be loaded yet). Kiln refusing is logged at once: asking again gets the same answer.
-    bool PromptPackUp(Camp camp, bool lastTry = true)
+    // A prompt lives on the tent's entity: a camp read from a save has none yet, and Kiln drops one when the entity goes
+    // away (the tent unloading). The tent is only searched for when a player is near enough to have it loaded.
+    void KeepPrompt(Camp camp)
     {
-        if (camp.Pieces.Count == 0) return true;
+        if (camp.Pieces.Count == 0) return;
+        try
+        {
+            if (prompts.TryGetValue(camp, out var prompt) && prompt.Tent is { } tent && Offers.IsActive(tent)) return;
+            var piece = camp.Pieces[0];
+            if (!PlayerNear(new WorldPosition(piece.X, piece.Y, piece.Z))) return;
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException)
+        {
+            TellNoPrompt(camp, ex.Message);
+            return;
+        }
+        PromptPackUp(camp);
+    }
+
+    // A "Pack up" prompt on the camp's first piece, the tent. A refusal isn't final: Kiln may not see a tent core has
+    // only just placed, so KeepPrompt asks again.
+    void PromptPackUp(Camp camp)
+    {
+        if (camp.Pieces.Count == 0) return;
         var piece = camp.Pieces[0];
-        var what = $"{camp.ModId}:{camp.Pack}'s {piece.Prop} for {camp.PlayerKey}";
         var mine = justPlaced.FindIndex(p => p.ModId == camp.ModId && p.Prop == piece.Prop && p.X == piece.X && p.Y == piece.Y && p.Z == piece.Z);
         var entity = mine >= 0 ? justPlaced[mine].Entity
             : BlockId(camp.ModId, piece.Prop) is { } id ? PropNear(id, new WorldPosition(piece.X, piece.Y, piece.Z))?.Entity : null;
-        string why;
-        if (entity is not { } tent) why = "its piece isn't where core put it down";
-        else
+        var prompt = prompts.GetOrCreateValue(camp);
+        if (entity is not { } tent)
         {
-            try
-            {
-                if (Offers.TryAdd(tent, "Pack up", 0, accepted => PackUpAccepted(camp, accepted), out why))
-                {
-                    Log.Info($"packs: pack-up prompt on {what}");
-                    return true;
-                }
-            }
-            catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException) { why = ex.Message; }
-            lastTry = true;
+            // A tent can take a while to load in after its player arrives.
+            if (++prompt.SecondsNotFound == 30) TellNoPrompt(camp, "its piece isn't where core put it down");
+            return;
         }
-        if (lastTry) Log.Info($"packs: no pack-up prompt on {what}: {why}; legends camps pack packs it up");
-        return lastTry;
+        string why;
+        try
+        {
+            if (Offers.TryAdd(tent, "Pack up", 0, accepted => PackUpAccepted(camp, accepted), out why))
+            {
+                prompt.Tent = tent;
+                prompt.SecondsNotFound = 0;
+                Log.Info($"packs: pack-up prompt on {PromptName(camp)}");
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException) { why = ex.Message; }
+        TellNoPrompt(camp, why);
     }
 
-    // Half a minute for a saved camp's tent to load in after the world starts.
-    void PromptOwed(Camp camp)
+    // Once per camp each time the camps are read, however often core asks again.
+    void TellNoPrompt(Camp camp, string why)
     {
-        const int Seconds = 30;
-        var tries = promptsOwed[camp] + 1;
-        if (!Legends.Packs.All.Contains(camp) || PromptPackUp(camp, lastTry: tries >= Seconds)) promptsOwed.Remove(camp);
-        else promptsOwed[camp] = tries;
+        var prompt = prompts.GetOrCreateValue(camp);
+        if (prompt.ToldNone) return;
+        prompt.ToldNone = true;
+        Log.Info($"packs: no pack-up prompt on {PromptName(camp)}: {why}; legends camps pack packs it up");
     }
+
+    static string PromptName(Camp camp) => $"{camp.ModId}:{camp.Pack}'s {camp.Pieces[0].Prop} for {camp.PlayerKey}";
 
     // Tick thread, as core: the player who pressed E packs up that camp, if it is theirs.
     void PackUpAccepted(Camp camp, OfferAccepted accepted)
