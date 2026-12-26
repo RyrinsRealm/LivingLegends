@@ -564,6 +564,8 @@ public sealed partial class ItemPipeline
         }
         catch (Exception ex)
         {
+            // Sent again for a held light's sake: Kiln still holds the first definition, so its record stands.
+            if (record.State == "registered") return (false, Line(record, $"not sent again: {ex.Message}"));
             // Whatever Kiln throws, the record is refused: it is kept, so a recipe is not sent (and does not throw) again
             // each second, and the next registration still goes through.
             var refused = record with { State = "refused", Problem = ex.Message };
