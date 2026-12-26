@@ -66,7 +66,10 @@ public sealed partial class LivingLegendsMod
     {
         try
         {
-            var theirs = NewContent.Definitions().FirstOrDefault(d => d.Guid == recipe.Guid && !d.IsPlaceholder && d.Mod is { } m && m != Id);
+            // Kiln counts a definition made during an add-on's OnLoad as the add-on's, core's calls included. A recipe
+            // sent again from there (its held light has just registered) finds itself under that mod's id.
+            var sender = Legends.Items.All.FirstOrDefault(r => r.Guid == recipe.Guid && r.State == "registered")?.ModId;
+            var theirs = NewContent.Definitions().FirstOrDefault(d => d.Guid == recipe.Guid && !d.IsPlaceholder && d.Mod is { } m && m != Id && m != sender);
             if (theirs is not null) throw new ArgumentException($"GUID {recipe.Guid} is already {theirs.Mod}'s {theirs.Name} in Kiln");
             return NewContent.Register(recipe).Id;
         }
