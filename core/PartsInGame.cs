@@ -361,8 +361,8 @@ sealed class HipHold(AttachmentHandle handle, EntityId prop)
     // The pelvis joint's axes are x up, y the wearer's left and z forward. The model hangs from its origin at the right
     // edge of the belt, a little forward and below the joint, where a belt lantern sits. Not yet seen in a game.
     static readonly Vector3 HipOffset = new(-0.05f, -0.26f, 0.04f);
-    // The lantern model's up is its -z (so a hand holds it hanging down); this turns that to the joint's up.
-    static readonly Quaternion HipTurn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -MathF.PI / 2);
+    // A glTF's up is +y; this turns it to the joint's up (+x) and leaves its +z facing forward.
+    static readonly Quaternion HipTurn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2);
 
     readonly long hungAt = Environment.TickCount64;
     bool toldPending;
