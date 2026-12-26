@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Scoped: core 1.3.0 test.1 fixes",
   "step": "Scoped",
-  "state": "waiting",
-  "line": "Fix spec: confirm Q1 (A or B), then Q2 to Q5",
+  "state": "working",
+  "line": "Fix spec: all 5 answered, writing SPEC.md and the failing tests",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYWgmc9pZze13zSxwsjcuVCb",
-  "updated": "2026-12-26T01:02:42.500Z"
+  "updated": "2026-12-26T01:04:46.242Z"
 }
