@@ -25,6 +25,18 @@ public sealed class ItemSpec
     public string? Model { get; init; }
     // Makes the item a held light, burning down as the game's torch does. Needs a Model.
     public HeldLightSpec? Light { get; init; }
+
+    internal ItemSpec WithLight(HeldLightSpec light) => new()
+    {
+        Guid = Guid,
+        Name = Name,
+        LooksLike = LooksLike,
+        DisplayName = DisplayName,
+        Description = Description,
+        Icon = Icon,
+        Model = Model,
+        Light = light,
+    };
 }
 
 // A light held in the hand. The defaults are the game torch's.
@@ -40,6 +52,9 @@ public sealed class HeldLightSpec
     public double Brightness { get; init; } = 1;
     // "#" and six hex digits.
     public string Color { get; init; } = "#ffffff";
+
+    internal HeldLightSpec WithBurnsOutInto(string burnt) =>
+        new() { BurnSeconds = BurnSeconds, BurnsOutInto = burnt, Radius = Radius, Brightness = Brightness, Color = Color };
 }
 
 // A recipe a Living mod adds, unlocked for everyone. Station is "hand" (the player's own crafting menu) or a game
@@ -77,6 +92,22 @@ public sealed class BedSpec
     public SpotSpec? Lies { get; init; }
     // True: it places outside a base too. False: only inside one. Null: as the look places.
     public bool? OutsideBase { get; init; }
+
+    internal BedSpec WithRecipe(BlockRecipeSpec recipe) => new()
+    {
+        Name = Name,
+        LooksLike = LooksLike,
+        DisplayName = DisplayName,
+        Description = Description,
+        SpawnPoint = SpawnPoint,
+        SkipsNight = SkipsNight,
+        Comfort = Comfort,
+        Recipe = recipe,
+        Model = Model,
+        Icon = Icon,
+        Lies = Lies,
+        OutsideBase = OutsideBase,
+    };
 }
 
 // Something placed that stands there (a tent, a campfire): a copy of the game prop LooksLike, with no GUID of its own.
@@ -94,6 +125,20 @@ public sealed class PropSpec
     public bool? OutsideBase { get; init; }
     // 1 to 16 solid boxes, on a prop with a Model of its own only. Null keeps Kiln's: the box around the model.
     public IReadOnlyList<BoxSpec>? Colliders { get; init; }
+
+    internal PropSpec WithRecipe(BlockRecipeSpec recipe) => new()
+    {
+        Name = Name,
+        LooksLike = LooksLike,
+        DisplayName = DisplayName,
+        Description = Description,
+        Comfort = Comfort,
+        Recipe = recipe,
+        Model = Model,
+        Icon = Icon,
+        OutsideBase = OutsideBase,
+        Colliders = Colliders,
+    };
 }
 
 // One solid box of a prop, in metres in the prop's own axes as its model is drawn: X, Y and Z are its centre (each -32 to
@@ -448,15 +493,23 @@ public sealed partial class ItemPipeline
         }
     }
 
-    // Under the lock. A recipe sent before its held light was registered went with the bare name, so it is sent again:
-    // Kiln redefines a GUID it already has.
+    // Under the lock. What named a held light before it was registered (a recipe, a bed's or prop's own recipe, a light
+    // that burns out into it) went with the bare name, so it is sent again: Kiln redefines what it already has.
     void RenameInRecipes(string modId, string item)
     {
         if (Registered(modId, "item", item) is null) return;
-        var early = entries.Where(e => e.Record.ModId == modId && e.Record.State == "registered" && e.Spec is RecipeSpec recipe
-                                       && recipe.Inputs.Concat(recipe.Outputs).Any(s => s.Item == item)).ToList();
+        var early = entries.Where(e => e.Record.ModId == modId && e.Record.State == "registered" && Names(e.Spec, item)).ToList();
         foreach (var (record, spec) in early) Tell(Send(record, spec, switchOn: true));
     }
+
+    static bool Names(object spec, string item) => spec switch
+    {
+        RecipeSpec recipe => recipe.Inputs.Concat(recipe.Outputs).Any(s => s.Item == item),
+        BedSpec { Recipe: { } own } => own.Inputs.Any(s => s.Item == item),
+        PropSpec { Recipe: { } own } => own.Inputs.Any(s => s.Item == item),
+        ItemSpec { Light: { } light } => light.BurnsOutInto == item,
+        _ => false,
+    };
 
     (bool Ok, string Message) Tell((bool Ok, string Message) answer)
     {
@@ -491,11 +544,11 @@ public sealed partial class ItemPipeline
             return Wait(record with { State = "waiting", Problem = SwitchOff(record.ModId, switchName) }, spec);
         Func<uint>? send = spec switch
         {
-            ItemSpec { Light: not null } item => sendItemBlock is { } blocks ? () => blocks(record.ModId, item) : null,
+            ItemSpec { Light: not null } item => sendItemBlock is { } blocks ? () => blocks(record.ModId, ByBlockNames(record.ModId, item)) : null,
             ItemSpec item when sendItem is { } items => () => items(ToKiln(record.ModId, item)),
             RecipeSpec recipe when sendRecipe is { } recipes => () => recipes(ByBlockNames(record.ModId, ToKiln(recipe))),
-            BedSpec bed when sendBed is { } beds => () => beds(record.ModId, bed),
-            PropSpec prop when sendProp is { } props => () => props(record.ModId, prop),
+            BedSpec bed when sendBed is { } beds => () => beds(record.ModId, ByBlockNames(record.ModId, bed)),
+            PropSpec prop when sendProp is { } props => () => props(record.ModId, ByBlockNames(record.ModId, prop)),
             // Checked against the mod's registered props before it got here, so its prop's id is there.
             PackSpec pack => () => Registered(record.ModId, "prop", pack.Pack)!.Value.Record.Id,
             _ => null,
@@ -519,16 +572,41 @@ public sealed partial class ItemPipeline
         }
     }
 
-    // Kiln names an item block's item <mod>.<block name>, so the mod's own held lights are written that way in its
-    // recipes. Another mod's recipe naming the same name means an item of its own, and stays as it is.
+    // Kiln names an item block's item <mod>.<block name>, so the mod's own held lights are written that way wherever the
+    // mod names them. Another mod's recipe naming the same name means an item of its own, and stays as it is.
+    HashSet<string> BlockNames(string modId) =>
+        entries.Where(e => e.Record.ModId == modId && e.Record.Kind == "item" && e.Record.State != "refused"
+                           && e.Spec is ItemSpec { Light: not null })
+            .Select(e => e.Record.Name).ToHashSet();
+
     RecipeDefinition ByBlockNames(string modId, RecipeDefinition recipe)
     {
-        var blocks = entries.Where(e => e.Record.ModId == modId && e.Record.Kind == "item" && e.Record.State != "refused"
-                                        && e.Spec is ItemSpec { Light: not null })
-            .Select(e => e.Record.Name).ToHashSet();
+        var blocks = BlockNames(modId);
         if (blocks.Count == 0) return recipe;
         RecipeIngredient Named(RecipeIngredient s) => s.Item is { } item && blocks.Contains(item) ? s with { Item = $"{modId}.{s.Item}" } : s;
         return recipe with { Inputs = recipe.Inputs.Select(Named).ToList(), Outputs = recipe.Outputs.Select(Named).ToList() };
+    }
+
+    ItemSpec ByBlockNames(string modId, ItemSpec item)
+    {
+        if (item.Light is not { BurnsOutInto: { } burnt } light || !BlockNames(modId).Contains(burnt)) return item;
+        return item.WithLight(light.WithBurnsOutInto($"{modId}.{burnt}"));
+    }
+
+    BedSpec ByBlockNames(string modId, BedSpec bed) =>
+        bed.Recipe is { } recipe ? bed.WithRecipe(ByBlockNames(modId, recipe)) : bed;
+
+    PropSpec ByBlockNames(string modId, PropSpec prop) =>
+        prop.Recipe is { } recipe ? prop.WithRecipe(ByBlockNames(modId, recipe)) : prop;
+
+    BlockRecipeSpec ByBlockNames(string modId, BlockRecipeSpec recipe)
+    {
+        var blocks = BlockNames(modId);
+        return new BlockRecipeSpec
+        {
+            Station = recipe.Station,
+            Inputs = recipe.Inputs.Select(s => (blocks.Contains(s.Item) ? $"{modId}.{s.Item}" : s.Item, s.Count)).ToList(),
+        };
     }
 
     (bool Ok, string Message) Wait(ItemRecord waiting, object spec)
