@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Test: core 1.3.0-test.2 steps A - V",
   "step": "Test",
-  "state": "waiting",
-  "line": "U and V blocked by camps that can't be picked up; asking Marshall whether to end the test",
+  "state": "done",
+  "line": "10 pass, 8 fail, 2 findings, U/V not run; solo world restored and checked",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY8RB6pP7g8ewRpoTDAseeqX",
-  "updated": "2026-12-26T03:49:27.721Z"
+  "updated": "2026-12-26T04:18:26.630Z"
 }
