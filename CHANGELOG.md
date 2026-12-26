@@ -6,8 +6,9 @@ follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Living mods can bring things with a model of their own: you see it in your hand when you hold it and on the ground
-  when it's dropped, and its picture in your bag is still the mod's own.
+- Living mods can bring things with a model of their own, like a tent. A light you hold shows its model in your hand
+  and on the ground when it's dropped. Other items you carry look like the game item they're copied from. The picture
+  in your bag is still the mod's own.
 - A Living mod can hang one of its own models at your hip, like a lantern on your belt, and it comes back after you die
   or rejoin.
 - A Living mod's tent can be solid only at its walls and roof, so you walk in through the open front and lie down
