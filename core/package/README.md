@@ -79,6 +79,8 @@ and the items the Living mods add. Every switch starts off. Install it alongside
   room, then have an admin run `legends camps pack` with your name to get the pack.
 - Before anything goes down, each piece's spot is checked for rock, walls and props. If one has no room, or it can't be
   checked, nothing is placed, the pack goes back in your bag and chat says "There's no room to unpack here."
+- On a dedicated server only rock and walls are checked. Kiln can't see the size of furniture and other placed things
+  there, so a camp can go down into them.
 - A camp inside a base stays when you restart and still packs up as one. A camp outside a base is gone after a
   restart, as everything placed outside a base is.
 - If you host a world and a camp's mod is turned off, the camp is lost, as every placed thing from that mod is.

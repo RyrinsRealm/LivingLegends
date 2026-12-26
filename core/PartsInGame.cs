@@ -28,6 +28,7 @@ public sealed partial class LivingLegendsMod
     readonly List<(string ModId, string Prop, double X, double Y, double Z, EntityId Entity)> justPlaced = new();
     readonly List<EntityId> justRemoved = new();
     bool unpacking;
+    bool toldPropsUnseen;
     // Each camp's "Pack up" prompt. Weak, so a packed-up camp takes its entry with it.
     readonly ConditionalWeakTable<Camp, CampPrompt> prompts = new();
     // As far as an offer reaches (Kiln's default), and near enough that a player keeps the spot loaded.
@@ -97,6 +98,7 @@ public sealed partial class LivingLegendsMod
         hipToEnd.Clear();
         hipToldNotHung.Clear();
         hipKeys.Clear();
+        toldPropsUnseen = false;
         Legends.Hip.Clear();
         unpacksDue.Clear();
         prompts.Clear();
@@ -408,7 +410,7 @@ public sealed partial class LivingLegendsMod
 
     // Whether a piece has room where it would go: its boxes, or its item's placement box, clear of rock and terrain with
     // ground under them (the body check), and of every other prop and wall by its extent (the body check sees only an
-    // entity's origin). Tick thread: the unpack runs from OnPre.
+    // entity's origin) where Kiln can size them. Tick thread: the unpack runs from OnPre.
     (bool? Room, string Why) RoomFor(string modId, CampPiece piece)
     {
         var found = Legends.Items.Registered(modId, "prop", piece.Prop) ?? Legends.Items.Registered(modId, "bed", piece.Prop);
@@ -433,6 +435,12 @@ public sealed partial class LivingLegendsMod
             var overlap = Build.PropsOverlapping(new WorldPosition(x - box.HalfWidth, bottom, z - box.HalfDepth),
                 new WorldPosition(x + box.HalfWidth, bottom + box.Height, z + box.HalfDepth), PropExtent.Model, PropFilter.All);
             if (overlap.Matches.FirstOrDefault(m => !justRemoved.Contains(m.Prop.Entity)) is { } other) return (false, $"{other.DisplayName} is in the way");
+            // A dedicated server's game data has no models, so Kiln can't size props there and the body check's answer stands.
+            if (!overlap.Complete && !toldPropsUnseen)
+            {
+                toldPropsUnseen = true;
+                Log.Info("packs: props aren't checked for room on this server (Kiln can't see their size)");
+            }
             return (true, "");
         }
         catch (Exception ex) when (ex is KilnUnavailableException or BuildException or InvalidOperationException or ArgumentException)

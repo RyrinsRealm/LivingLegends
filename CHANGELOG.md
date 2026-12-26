@@ -19,7 +19,8 @@ follow [Semantic Versioning](https://semver.org/).
   player who set the camp up can pack it. An admin can do the same with `legends camps pack [player name]`.
 - A camp won't unpack into rock, a wall or another thing. Core checks the room for every piece before any of them goes
   down; when there isn't any, nothing is placed, the pack goes back in your bag and chat says "There's no room to
-  unpack here."
+  unpack here." On a dedicated server only rock and walls are checked, because Kiln can't see the size of furniture
+  and other placed things there, so a camp can go down into them.
 - A camp inside a base stays over a restart and still packs up as one. A camp outside a base is gone after a restart,
   as everything placed outside a base is, and a camp is lost if you host and turn off the mod it came from.
 - `legends camps` lists the camps in your world, with each piece marked as standing or gone, and `legends links` shows

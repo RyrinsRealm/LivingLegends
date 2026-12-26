@@ -430,6 +430,9 @@ Legends.Items.Register(Id, new PackSpec
   box for a piece without them, must be clear of rock and terrain with ground under it, and of every other prop and
   wall. No room, or Kiln not able to tell, refuses the whole unpack: nothing is placed, the pack goes back in the
   player's bag and chat says `There's no room to unpack here.` The log says which piece and why.
+- On a dedicated server Kiln can't see the size of props, so the room check there catches rock and voxel walls only.
+  A pack isn't refused because props can't be seen, so a camp can go down into one. Core logs `packs: props aren't
+  checked for room on this server (Kiln can't see their size)` once per world load.
 - All or nothing: when a piece won't go down, core takes up what it placed, the pack goes back in the player's bag, and
   chat says `There's no room to unpack here.` When the pack itself can't be taken up, nothing is placed and chat says
   `This pack can't be unpacked right now.` A `Check` that throws counts as that refusal.

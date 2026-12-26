@@ -10,7 +10,7 @@ public static class WhatsNewNotes
         "Living mods can now bring things with models of their own, like a tent or a lantern at your hip. A light you hold shows its model in your hand and on the ground; other items you carry look like the game item they're copied from.",
         "A Living mod's tent can be solid only where its walls are, so you walk in through the front and lie down inside.",
         "A camp pack unpacks where you place it into a tent, a bedroll and a campfire. To pack up your camp, press E on the tent (\"Pack up\") and you get the pack back. An admin can also use legends camps pack. Don't count on picking the pieces up by hand, as the game can refuse it.",
-        "Before anything goes down, each piece's spot is checked for rock, walls and other things. If one has no room, or it can't be checked, nothing is placed and the pack goes back in your bag: \"There's no room to unpack here.\"",
+        "Before anything goes down, each piece's spot is checked for rock, walls and other things. If one has no room, or it can't be checked, nothing is placed and the pack goes back in your bag: \"There's no room to unpack here.\" On a dedicated server only rock and walls are checked, so a camp can go down into furniture and other placed things.",
         "The game takes away anything placed outside a base when you next start it, so a camp outside a base is gone after a restart. A camp inside a base stays and still packs up as one.",
         "If you host a world and turn off the mod a camp came from, the camp is lost, as every placed thing is.",
         "Type legends camps to list the camps in your world, and legends links to see what the Living mods tell each other. The Living Legends page is still on F8.",
