@@ -45,19 +45,19 @@ public sealed class LegendsItemsProofMod : Mod
             LooksLike = "Prop_Decoration_Comfort1_T0_Bed_Cot",
             DisplayName = "Proof Bed",
         });
-        // Living Lethargy's sleeping bag from camp_kit.blend (CC BY 4.0, see LivingLethargy\art\source\CREDITS.md). It
-        // runs along its z axis, 2 m long and 0.155 m high, with the head end raised to 0.25 m at -z: the player lies on
-        // top of it, along it, head at -z. Facing 180 put the head at the foot in core 1.2.0-test.2, so it faces 0.
-        // The mattress it starts from would put them across it.
+        // Living Lethargy's sleeping bag from camp_kit.blend (CC BY 4.0, see LivingLethargy\art\source\CREDITS.md),
+        // stretched to the game's bed, 1 m by 3 m (models-src/camp.py). It runs along x as the Camp Bed it starts from
+        // does (2.8 m along x), so that bed's collision and lying spot run along it too: 0.155 m high with the head end
+        // raised to 0.25 m at -x. The player lies on top of it, along it, head at -x.
         Legends.Items.Register(Id, new BedSpec
         {
             Name = "proof-bedroll",
-            LooksLike = "Prop_Decoration_Comfort1_T0_Bed_CrudeMatress",
+            LooksLike = "Prop_Decoration_Comfort1_T0_Bed_Cot",
             DisplayName = "Proof Bedroll",
             Description = "A test bedroll from legends-items-proof. Sleep on it anywhere; the night still runs its course.",
             Model = "models/proof-bedroll.glb",
             Icon = "icons/proof-bedroll.png",
-            Lies = new SpotSpec { X = 0, Y = 0.15, Z = 0, Facing = 0 },
+            Lies = new SpotSpec { X = 0, Y = 0.15, Z = 0, Facing = 90 },
             SkipsNight = false,
             Comfort = new ComfortSpec { Category = "bed", Amount = 3 },
             OutsideBase = true,
@@ -70,20 +70,23 @@ public sealed class LegendsItemsProofMod : Mod
             LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
             DisplayName = "Proof Tent",
             Description = "A test tent from legends-items-proof. It stands where a banner would.",
-            // The Sketchfab tent from Lethargy's camp_kit.blend: 3 m by 2.85 m of fabric, 4.2 m across its poles, 2.06 m high, so a player walks in. Its
-            // picture is still the TIENDA tent's. Not cleared to ship: its licence isn't in CREDITS.md yet.
+            // The Sketchfab tent from Lethargy's camp_kit.blend, stretched to 3.6 m long with its back closed by a panel
+            // of its own fabric (models-src/camp.py): 3 m wide, 4.2 m across its poles, 2.06 m high, so a player walks in
+            // and a 3 m bag fits along a side. Its picture is still the TIENDA tent's. Not cleared to ship: its licence
+            // isn't in CREDITS.md yet.
             Model = "models/proof-tent.glb",
             Icon = "icons/proof-tent.png",
-            // Measured from the model: an A-frame whose ridge runs along z, fabric from x -1.49 to 1.51 and z -1.43 to
-            // 1.43, 2.06 m at the ridge and about 1 m at x = +-1. Boxes have no tilt, so the sides are low walls where
-            // the fabric is under 1 m and the roof is a slab under the ridge; the front (+z) stays open to walk in.
+            // Measured from the model: an A-frame whose ridge runs along z, fabric from x -1.49 to 1.51 and z -1.8 to
+            // 1.8, 2.06 m at the ridge and about 1 m at x = +-1. Boxes have no tilt, so the sides are low walls where
+            // the fabric is under 1 m and the roof is a slab under the ridge; the back (-z) is closed and the front (+z)
+            // stays open to walk in.
             Colliders = Legends.Has("colliders")
                 ?
                 [
-                    new BoxSpec { X = 0, Y = 1.03, Z = -1.38, Width = 3, Height = 2.06, Depth = 0.1 },
-                    new BoxSpec { X = -1.25, Y = 0.5, Z = 0, Width = 0.5, Height = 1, Depth = 2.85 },
-                    new BoxSpec { X = 1.25, Y = 0.5, Z = 0, Width = 0.5, Height = 1, Depth = 2.85 },
-                    new BoxSpec { X = 0, Y = 2, Z = 0, Width = 2, Height = 0.12, Depth = 2.85 },
+                    new BoxSpec { X = 0, Y = 1.03, Z = -1.75, Width = 3, Height = 2.06, Depth = 0.1 },
+                    new BoxSpec { X = -1.3, Y = 0.5, Z = 0, Width = 0.4, Height = 1, Depth = 3.5 },
+                    new BoxSpec { X = 1.3, Y = 0.5, Z = 0, Width = 0.4, Height = 1, Depth = 3.5 },
+                    new BoxSpec { X = 0, Y = 2, Z = 0, Width = 2, Height = 0.12, Depth = 3.5 },
                 ]
                 : null,
             Comfort = new ComfortSpec { Category = "carpet", Amount = 2 },
@@ -115,18 +118,42 @@ public sealed class LegendsItemsProofMod : Mod
     {
         if (!Legends.Has("item-models") || !Legends.Has("hip-models") || !Legends.Has("colliders")) return;
 
-        // A few boxes 0.32 m tall, hanging below its origin at the grip (models-src/lanterns.py). A held light, so the
-        // hand holds this model and it burns down like the game's torch, which players without the mod see instead.
+        // A few boxes 0.32 m tall, hanging below its origin at the grip, and standing on the ground as the upright lantern
+        // (models-src/lanterns.py). A held light, so the hand holds this model and it burns down like the game's torch,
+        // which players without the mod see instead. Three strengths of the same light (blocks/proof-lights.json), to
+        // match one against the torch by eye.
         Legends.Items.Register(Id, new ItemSpec
         {
             Guid = Guid.Parse("52423ab7-e2ff-440e-96d9-4cdb4fc10b8f"),
             Name = "LegendsProof_Lantern",
             LooksLike = "Tool_Torch01",
-            DisplayName = "Proof Lantern",
-            Description = "A test lantern from legends-items-proof. Hold it like a torch: it lights the way for 30 minutes.",
+            DisplayName = "Proof Lantern 10",
+            Description = "A test lantern from legends-items-proof, the dimmest of three. Hold it like a torch: it lights the way for 30 minutes.",
             Model = "models/proof-lantern.glb",
             Icon = "icons/proof-lantern.png",
-            Light = new HeldLightSpec { BurnSeconds = 1800, Radius = 8, Color = "#ffc890", Brightness = 1 },
+            Light = new HeldLightSpec { BurnSeconds = 1800, Vfx = "proof-light-10", GroundModel = "models/proof-lantern-ground.glb" },
+        });
+        Legends.Items.Register(Id, new ItemSpec
+        {
+            Guid = Guid.Parse("46dddbf0-3a0c-4a5c-ab65-3c3bd1848073"),
+            Name = "LegendsProof_Lantern14",
+            LooksLike = "Tool_Torch01",
+            DisplayName = "Proof Lantern 14",
+            Description = "A test lantern from legends-items-proof, the middle of three. Hold it like a torch: it lights the way for 30 minutes.",
+            Model = "models/proof-lantern.glb",
+            Icon = "icons/proof-lantern.png",
+            Light = new HeldLightSpec { BurnSeconds = 1800, Vfx = "proof-light-14", GroundModel = "models/proof-lantern-ground.glb" },
+        });
+        Legends.Items.Register(Id, new ItemSpec
+        {
+            Guid = Guid.Parse("11f9fd31-37f4-41a8-abc9-aea1fe2f592f"),
+            Name = "LegendsProof_Lantern18",
+            LooksLike = "Tool_Torch01",
+            DisplayName = "Proof Lantern 18",
+            Description = "A test lantern from legends-items-proof, the brightest of three. Hold it like a torch: it lights the way for 30 minutes.",
+            Model = "models/proof-lantern.glb",
+            Icon = "icons/proof-lantern.png",
+            Light = new HeldLightSpec { BurnSeconds = 1800, Vfx = "proof-light-18", GroundModel = "models/proof-lantern-ground.glb" },
         });
         // Its recipe names it as written; core sends Kiln's name for the block's item.
         Legends.Items.Register(Id, new RecipeSpec
@@ -165,24 +192,30 @@ public sealed class LegendsItemsProofMod : Mod
     {
         if (!Legends.Has("packs")) return;
 
+        // A rolled bundle of its own (models-src/camp.py), 0.42 m high and 0.84 m long, so it places as itself and not
+        // as the banner it starts from.
         Legends.Items.Register(Id, new PropSpec
         {
             Name = "proof-pack",
             LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
             DisplayName = "Proof Camp Pack",
             Description = "A test camp pack from legends-items-proof. Place it and it turns into a tent, a bedroll and a campfire.",
+            Model = "models/proof-pack.glb",
+            Icon = "icons/proof-pack.png",
             OutsideBase = true,
             Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 1)] },
         });
-        // The bedroll lies inside the tent, a little toward its open front; the campfire is 4 m out in front.
+        // The bag lies along the tent's left side (x -1.1 to -0.1), head to the closed back, leaving a 1 m walkway
+        // beside the ridge; it runs along x, so it turns 270 to lie along the tent. The campfire is 2.5 m in front of
+        // the open side.
         Legends.Items.Register(Id, new PackSpec
         {
             Pack = "proof-pack",
             Pieces =
             [
                 new PieceSpec { Prop = "proof-tent", X = 0, Y = 0, Z = 0, Facing = 0 },
-                new PieceSpec { Prop = "proof-bedroll", X = 0, Y = 0, Z = 0.2, Facing = 0 },
-                new PieceSpec { Prop = "proof-campfire", X = 0, Y = 0, Z = 4, Facing = 0 },
+                new PieceSpec { Prop = "proof-bedroll", X = -0.6, Y = 0, Z = -0.15, Facing = 270 },
+                new PieceSpec { Prop = "proof-campfire", X = 0, Y = 0, Z = 4.3, Facing = 0 },
             ],
             Check = place => Legends.Packs.Of(Id, place.PlayerKey).Count > 0 ? "You already have a camp set up." : null,
             Unpacked = camp => Log.Info($"proof: camp unpacked for {camp.PlayerKey} at {camp.X:0.##},{camp.Y:0.##},{camp.Z:0.##}"),
@@ -230,39 +263,6 @@ public sealed class LegendsItemsProofMod : Mod
         var (_, message) = word == "on" ? Legends.Hip.Show(Id, p.Entity, "proof-lantern-hip") : Legends.Hip.Hide(Id, p.Entity);
         Log.Info(message);
         return message;
-    }
-
-    const string Belt = "legends-items-proof:proof-belt";
-
-    // The second way to the hip: Kiln's places of your own (blocks/proof-belt.json), drawn on the character itself. The
-    // part is saved with the character, so a test ends with proof belt off.
-    [Command("proof belt", Description = "Test: puts the proof's belt lantern on the left of a player's belt in a place of its own, or takes it off: proof belt on|off [player name]", Permission = CommandPermission.Admin)]
-    string BeltCommand(CommandContext c, [Greedy] string text = "")
-    {
-        var (word, player, why) = WordAndPlayer(c, text, ["on", "off"]);
-        if (player is not { } p) return why;
-        string answer;
-        // Places of your own are experimental (KILNX037); the owner opted in for this test command only.
-#pragma warning disable KILNX037
-        try
-        {
-            if (!Capabilities.Is(BodyPlaces.Capability)) answer = $"proof: belt refused: {Capabilities.Why(BodyPlaces.Capability)}";
-            else if (word == "on")
-                answer = BodyPlaces.Set(p.Entity, Belt, "legends-items-proof:proof-lantern-belt")
-                    ? $"proof: belt lantern on {p.Name}"
-                    : "proof: belt refused: Kiln didn't change the character's look";
-            else
-                answer = BodyPlaces.Clear(p.Entity, Belt)
-                    ? $"proof: belt lantern off {p.Name}"
-                    : "proof: belt refused: Kiln didn't change the character's look";
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
-        {
-            answer = $"proof: belt refused: {ex.Message}";
-        }
-#pragma warning restore KILNX037
-        Log.Info(answer);
-        return answer;
     }
 
     [Command("proof lit", Description = "Test: sets the shared value proof-lit for a player: proof lit on|off [player name]", Permission = CommandPermission.Admin)]
