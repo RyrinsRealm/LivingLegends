@@ -317,7 +317,7 @@ public sealed partial class ItemPipeline
         Comfort = Comfort(spec.Comfort),
         Recipe = Recipe(spec.Recipe),
         Placement = Placement(spec.OutsideBase),
-        Collider =spec.Colliders is [var one] ? Collider(one) : null,
+        Collider = spec.Colliders is [var one] ? Collider(one) : null,
         Colliders = spec.Colliders is { Count: > 1 } boxes ? boxes.Select(Collider).ToList() : null,
     };
 

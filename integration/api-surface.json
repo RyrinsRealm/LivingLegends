@@ -108,6 +108,18 @@
       ]
     },
     {
+      "name": "LivingLegends.Api.HeldLightSpec",
+      "kind": "sealed class",
+      "members": [
+        "HeldLightSpec()",
+        "double Brightness { get; set; }",
+        "double Radius { get; set; }",
+        "int BurnSeconds { get; set; }",
+        "string BurnsOutInto { get; set; }",
+        "string Color { get; set; }"
+      ]
+    },
+    {
       "name": "LivingLegends.Api.HipModels",
       "kind": "sealed class",
       "members": [
@@ -161,18 +173,21 @@
         "(bool, string) Register(string modId, PropSpec spec)",
         "(bool, string) Register(string modId, RecipeSpec spec)",
         "(bool, string) Show(string text)",
-        "(bool, string, uint, string) ParseDrop(string text)",
         "(bool, string, uint, string, int, string) ParseGive(string text)",
+        "(bool, string, uint, string, string) ParseDrop(string text)",
         "IReadOnlyList<ItemRecord> All { get; }",
+        "IReadOnlyList<string> WorldLines()",
         "ItemPipeline()",
         "ItemPipeline(Func<ItemDefinition, uint> sendItem, Func<RecipeDefinition, uint> sendRecipe, Func<string, BedSpec, uint> sendBed)",
         "ItemPipeline(Func<ItemDefinition, uint> sendItem, Func<RecipeDefinition, uint> sendRecipe, Func<string, BedSpec, uint> sendBed, Func<string, PropSpec, uint> sendProp)",
+        "ItemPipeline(Func<ItemDefinition, uint> sendItem, Func<RecipeDefinition, uint> sendRecipe, Func<string, BedSpec, uint> sendBed, Func<string, PropSpec, uint> sendProp, Func<string, ItemSpec, uint> sendItemBlock)",
         "int SendRecipes(Func<string, string, bool> switchOn)",
         "static BedBlock ToBlock(BedSpec spec)",
+        "static ItemBlock ToBlock(string modId, ItemSpec spec)",
         "static ItemDefinition ToKiln(ItemSpec spec)",
-        "static ItemDefinition ToKiln(string modId, ItemSpec spec)",
         "static PropBlock ToBlock(PropSpec spec)",
         "static RecipeDefinition ToKiln(RecipeSpec spec)",
+        "static VfxBlock LightOf(ItemSpec spec)",
         "string List()",
         "string Summary { get; }"
       ]
@@ -202,6 +217,7 @@
       "kind": "sealed class",
       "members": [
         "Guid Guid { get; set; }",
+        "HeldLightSpec Light { get; set; }",
         "ItemSpec()",
         "string Description { get; set; }",
         "string DisplayName { get; set; }",
