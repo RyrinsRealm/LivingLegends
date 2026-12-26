@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Test: core 1.3.0-test.2 steps A - V",
   "step": "Test",
-  "state": "working",
-  "line": "Updating the server's Kiln to 33.35",
+  "state": "waiting",
+  "line": "Server ready on Kiln 33.35; waiting on Marshall to install the zips on the PC",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY8RB6pP7g8ewRpoTDAseeqX",
-  "updated": "2026-12-26T02:27:43.817Z"
+  "updated": "2026-12-26T02:31:27.976Z"
 }
