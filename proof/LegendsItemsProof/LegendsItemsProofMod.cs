@@ -156,7 +156,7 @@ public sealed class LegendsItemsProofMod : Mod
             LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
             DisplayName = "Proof Lantern (hip)",
             Description = "The proof lantern as it hangs at a player's hip.",
-            Model = "models/proof-lantern.glb",
+            Model = "models/proof-lantern-hip.glb",
             Icon = "icons/proof-lantern.png",
         });
     }
