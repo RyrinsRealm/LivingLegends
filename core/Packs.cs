@@ -98,6 +98,7 @@ public sealed class CampPacks
 {
     const string NoRoom = "There's no room to unpack here.";
     const string CantNow = "This pack can't be unpacked right now.";
+    const string OnItsWay = "The pack is on its way to your bag.";
     // How near a picked-up prop must be to where core put a piece down for it to be that piece.
     const double Near = 0.5;
 
@@ -120,13 +121,37 @@ public sealed class CampPacks
         this.giveBack = giveBack;
     }
 
+    // The game answers a give a sim step or two later, so in a game this says whether the pack really reached the bag.
+    // Null (offline): giveBack's answer is final.
+    internal Func<string, string, string, Task<bool>>? GiveConfirmed { get; set; }
+
+    // Camps with every piece up whose pack is being given: a second try meanwhile must not give a second pack.
+    readonly HashSet<Camp> giving = new(ReferenceEqualityComparer.Instance);
+
     // Test: the piece with this number (from 1) is treated as refused, so all or nothing is tried on purpose.
     public int? FailPiece { get; set; }
 
     public Action<string>? Log { get; set; }
 
+    // Asked for every piece, with the mod's id and the piece where it would go, before any piece goes down: true has room,
+    // false has none and null is Kiln not able to tell. Why is for the log. Null (offline): every piece has room.
+    public Func<string, CampPiece, (bool? Room, string Why)>? Room { get; set; }
+
+    // Whether a camp's piece still stands where core put it: true, false when it is gone, null when Kiln can't tell.
+    // Null (offline): `legends camps` lists the pieces without a mark.
+    public Func<string, CampPiece, bool?>? Stands { get; set; }
+
+    // Camps unpacked in this process, with how many Watch calls they have had and the pieces already told gone. A camp
+    // read from a save isn't here.
+    readonly Dictionary<Camp, (int Calls, HashSet<CampPiece> Told)> watched = new(ReferenceEqualityComparer.Instance);
+
     // A world's save was read: its camps from now on.
-    internal void Use(List<Camp> saved) => camps = saved;
+    internal void Use(List<Camp> saved)
+    {
+        camps = saved;
+        watched.Clear();
+        giving.Clear();
+    }
 
     // A player placed the pack at x, y, z facing that way. The answer's message is the chat line when the swap fails
     // and the log line when it went through.
@@ -150,10 +175,27 @@ public sealed class CampPacks
             return NotUnpacked(name, playerKey, refusal, $"the mod said: {refusal}");
         }
 
-        var placed = new List<CampPiece>();
-        for (var i = 0; i < spec.Pieces.Count; i++)
+        var pieces = spec.Pieces.Select(p => At(p, x, y, z, facing)).ToList();
+        if (Room is { } room)
         {
-            var piece = At(spec.Pieces[i], x, y, z, facing);
+            for (var i = 0; i < pieces.Count; i++)
+            {
+                var piece = pieces[i];
+                (bool? Room, string Why) answer;
+                try { answer = room(modId, piece); }
+                catch (Exception ex) { answer = (null, ex.Message); }
+                if (answer.Room == true) continue;
+                giveBack(playerKey, modId, pack);
+                return NotUnpacked(name, playerKey, NoRoom, answer.Room is null
+                    ? $"Kiln can't tell whether piece {i + 1} ({piece.Prop}) has room: {answer.Why}"
+                    : $"no room for piece {i + 1} ({piece.Prop}): {answer.Why}");
+            }
+        }
+
+        var placed = new List<CampPiece>();
+        for (var i = 0; i < pieces.Count; i++)
+        {
+            var piece = pieces[i];
             if (FailPiece != i + 1 && place(modId, piece.Prop, pack, piece.X, piece.Y, piece.Z, piece.Facing))
             {
                 placed.Add(piece);
@@ -166,6 +208,7 @@ public sealed class CampPacks
 
         var camp = new Camp { ModId = modId, Pack = pack, PlayerKey = playerKey, X = x, Y = y, Z = z, Facing = facing, InBase = inBase, Pieces = placed };
         camps.Add(camp);
+        watched[camp] = (0, new HashSet<CampPiece>(ReferenceEqualityComparer.Instance));
         var line = $"packs: {name} unpacked for {playerKey}: {string.Join(", ", placed.Select(p => p.Prop))}";
         Log?.Invoke(line);
         Tell(spec.Unpacked, camp, "Unpacked");
@@ -212,6 +255,114 @@ public sealed class CampPacks
         return (true, line);
     }
 
+    // The player's newest camp, packed up from its "Pack up" prompt or `legends camps pack`. While the game hasn't
+    // answered the give yet, the answer here is that the pack is on its way.
+    public (bool Ok, string Message) PackUp(string playerKey)
+    {
+        var answer = (Ok: false, Message: OnItsWay);
+        PackUp(playerKey, (ok, message) => answer = (ok, message));
+        return answer;
+    }
+
+    internal (bool Ok, string Message) PackUp(Camp camp, string playerKey)
+    {
+        var answer = (Ok: false, Message: OnItsWay);
+        PackUp(camp, playerKey, (ok, message) => answer = (ok, message));
+        return answer;
+    }
+
+    internal void PackUp(string playerKey, Action<bool, string> answered)
+    {
+        if (camps.LastOrDefault(c => c.PlayerKey == playerKey) is { } camp) PackUp(camp, playerKey, answered);
+        else answered(false, "You have no camp to pack up.");
+    }
+
+    // Every piece still standing comes up, then the pack goes back. What won't come up, or a pack that can't be given,
+    // keeps the camp listed with what is left, and the next PackUp tries again from there.
+    internal void PackUp(Camp camp, string playerKey, Action<bool, string> answered)
+    {
+        if (!camps.Contains(camp))
+        {
+            answered(false, "You have no camp to pack up.");
+            return;
+        }
+        if (camp.PlayerKey != playerKey)
+        {
+            answered(false, "This camp isn't yours to pack up.");
+            return;
+        }
+        if (giving.Contains(camp))
+        {
+            answered(false, OnItsWay);
+            return;
+        }
+        var name = $"{camp.ModId}:{camp.Pack}";
+        var taken = 0;
+        foreach (var piece in camp.Pieces.ToList())
+        {
+            if (removeAt(camp.ModId, piece.Prop, piece.X, piece.Y, piece.Z)) taken++;
+            // removeAt also says no for a piece that is no longer there, which must not keep the pack from its owner.
+            else if (Stands?.Invoke(camp.ModId, piece) == false) Log?.Invoke($"packs: {name}'s {piece.Prop} was already gone");
+            else
+            {
+                Log?.Invoke($"packs: {name} not packed up for {playerKey}: {piece.Prop} would not come up");
+                continue;
+            }
+            camp.Pieces.Remove(piece);
+        }
+        if (camp.Pieces.Count > 0) answered(false, "Part of this camp won't pack up yet.");
+        else _ = GivePackThenForget(camp, taken, answered);
+    }
+
+    // The camp is forgotten only once its pack is known to be in the bag.
+    async Task GivePackThenForget(Camp camp, int taken, Action<bool, string> answered)
+    {
+        var name = $"{camp.ModId}:{camp.Pack}";
+        giving.Add(camp);
+        var given = await (GiveConfirmed?.Invoke(camp.PlayerKey, camp.ModId, camp.Pack)
+                           ?? Task.FromResult(giveBack(camp.PlayerKey, camp.ModId, camp.Pack)));
+        giving.Remove(camp);
+        if (!given)
+        {
+            Log?.Invoke($"packs: {name} not packed up for {camp.PlayerKey}: the pack couldn't be put in their bag");
+            answered(false, "The pack couldn't be put in your bag.");
+            return;
+        }
+        camps.Remove(camp);
+        watched.Remove(camp);
+        var line = $"packs: {name} packed up by {camp.PlayerKey}: {taken} pieces taken up";
+        Log?.Invoke(line);
+        if (items.Registered(camp.ModId, "pack", camp.Pack) is { Spec: PackSpec spec }) Tell(spec.PackedUp, camp, "PackedUp");
+        answered(true, line);
+    }
+
+    // Once a second while a world runs: a log line the first time a piece of a camp unpacked here is found gone within
+    // its first 60 calls (a minute), so a piece the game takes away again shows up in the log.
+    public IReadOnlyList<string> Watch()
+    {
+        const int Calls = 60;
+        var lines = new List<string>();
+        foreach (var camp in watched.Keys.ToList())
+        {
+            var (calls, told) = watched[camp];
+            calls++;
+            if (calls > Calls || !camps.Contains(camp))
+            {
+                watched.Remove(camp);
+                continue;
+            }
+            watched[camp] = (calls, told);
+            if (Stands is not { } stands) continue;
+            foreach (var piece in camp.Pieces)
+            {
+                if (told.Contains(piece) || stands(camp.ModId, piece) != false) continue;
+                told.Add(piece);
+                lines.Add($"packs: {camp.ModId}:{camp.Pack}'s {piece.Prop} for {camp.PlayerKey} at {N(piece.X)},{N(piece.Y)},{N(piece.Z)} is gone {calls} s after unpacking");
+            }
+        }
+        return lines;
+    }
+
     static double Distance(CampPiece p, double x, double y, double z) =>
         Math.Sqrt((p.X - x) * (p.X - x) + (p.Y - y) * (p.Y - y) + (p.Z - z) * (p.Z - z));
 
@@ -233,15 +384,29 @@ public sealed class CampPacks
     // many camps it forgot.
     public int WorldStarted() => camps.RemoveAll(c => !c.InBase);
 
-    // The `legends camps` answer, lines joined by \n.
+    // The `legends camps` answer, lines joined by \n. With Stands, each piece is marked (stands), (gone) or (can't tell).
     public string List()
     {
         var lines = new List<string> { $"camps: {camps.Count}" };
         foreach (var c in camps)
             lines.Add($"{c.ModId}:{c.Pack} for {c.PlayerKey} at {N(c.X)},{N(c.Y)},{N(c.Z)} facing {N(c.Facing)}, "
-                      + $"{(c.InBase ? "in a base" : "outside a base")}: {string.Join(", ", c.Pieces.Select(p => p.Prop))}");
+                      + $"{(c.InBase ? "in a base" : "outside a base")}: {string.Join(", ", c.Pieces.Select(p => Marked(c, p)))}");
         return string.Join("\n", lines);
     }
+
+    string Marked(Camp camp, CampPiece piece)
+    {
+        if (Stands is not { } stands) return piece.Prop;
+        return stands(camp.ModId, piece) switch
+        {
+            true => $"{piece.Prop} (stands)",
+            false => $"{piece.Prop} (gone)",
+            null => $"{piece.Prop} (can't tell)",
+        };
+    }
+
+    // Every camp still listed, for the "Pack up" prompts core puts back at a world's start.
+    internal IReadOnlyList<Camp> All => camps.ToList();
 
     static string N(double n) => Math.Round(n, 2).ToString(CultureInfo.InvariantCulture);
 }

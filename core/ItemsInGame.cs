@@ -115,15 +115,15 @@ public sealed partial class LivingLegendsMod
         }
     }
 
-    // An item with a model of its own, from the add-on's Register in its OnLoad as a bed is, so Kiln names the block (and
-    // its light) after the add-on. The light goes first: the item's look names it.
+    // An item with a model of its own, from the add-on's Register in its OnLoad as a bed is, so Kiln names the block after
+    // the add-on and finds its light in the add-on's own blocks/*.json. The ground item goes first: the item's look names it.
     static uint SendItemBlock(string modId, ItemSpec item)
     {
         try
         {
             var theirs = NewContent.Definitions().FirstOrDefault(d => d.Guid == item.Guid && !d.IsPlaceholder && d.Mod is { } m && m != modId);
             if (theirs is not null) throw new ArgumentException($"GUID {item.Guid} is already {theirs.Mod}'s item {theirs.Name} in Kiln");
-            if (ItemPipeline.LightOf(item) is { } light) Blocks.Define(ItemPipeline.LightName(item), light);
+            Blocks.Define(ItemPipeline.GroundName(item), ItemPipeline.GroundOf(modId, item));
             return Blocks.Define(item.Name, ItemPipeline.ToBlock(modId, item)).Id;
         }
         catch (BlockError ex)

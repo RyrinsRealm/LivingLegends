@@ -1,3 +1,4 @@
+using System.Globalization;
 using Kiln;
 
 namespace LivingLegends.Api;
@@ -122,6 +123,21 @@ public sealed class HipModels
         }
         return lines;
     }
+
+    // One `legends hip` line. Kiln has no call for a joint's position, so playerAt is where the player stands, not the
+    // pelvis. Numbers rounded to 2 places.
+    public static string Report(string modId, string prop, EntityId player, string status, (double X, double Y, double Z)? propAt,
+        (double X, double Y, double Z)? playerAt)
+    {
+        var line = $"hip: {modId}:{prop} on {player}: {status}; prop at {Where(propAt)}; you at {Where(playerAt)}";
+        if (propAt is not { } a || playerAt is not { } b) return line;
+        var apart = Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z));
+        return $"{line}; {N(apart)} m apart";
+    }
+
+    static string Where((double X, double Y, double Z)? at) => at is { } p ? $"{N(p.X)},{N(p.Y)},{N(p.Z)}" : "unknown";
+
+    static string N(double n) => Math.Round(n, 2).ToString(CultureInfo.InvariantCulture);
 
     // The world ended: every relation ended with it.
     internal void Clear()

@@ -13,12 +13,18 @@ follow [Semantic Versioning](https://semver.org/).
   or rejoin.
 - A Living mod's tent can be solid only at its walls and roof, so you walk in through the open front and lie down
   inside it.
-- A camp pack unpacks where you place it into a tent with a bedroll inside and a campfire in front. Pick up any piece and
-  the whole camp packs up, so you get the pack back and never a loose tent or bedroll. When a piece has no room,
-  nothing is placed, the pack goes back in your bag and chat says "There's no room to unpack here."
+- A camp pack unpacks where you place it into a tent with a bedroll inside and a campfire in front. It packs up as one,
+  so you never end up with a loose tent or bedroll.
+- Press E on a camp's tent and choose "Pack up": every piece comes up and the pack goes back in your bag. Only the
+  player who set the camp up can pack it. An admin can do the same with `legends camps pack [player name]`.
+- A camp won't unpack into rock, a wall or another thing. Core checks the room for every piece before any of them goes
+  down; when there isn't any, nothing is placed, the pack goes back in your bag and chat says "There's no room to
+  unpack here." On a dedicated server only rock and walls are checked, because Kiln can't see the size of furniture
+  and other placed things there, so a camp can go down into them.
 - A camp inside a base stays over a restart and still packs up as one. A camp outside a base is gone after a restart,
   as everything placed outside a base is, and a camp is lost if you host and turn off the mod it came from.
-- `legends camps` lists the camps in your world, and `legends links` shows what the Living mods share with each other.
+- `legends camps` lists the camps in your world, with each piece marked as standing or gone, and `legends links` shows
+  what the Living mods share with each other. `legends hip` says what hangs at each player's hip and where it is.
 - For mod makers: `legends.module.json` can list what a mod adds in an optional `provides` field, with its items,
   effects, resources and props, so other Living mods can find something to work with. A mod on any contract can fill it
   in, and the validate tool checks it.
@@ -30,13 +36,18 @@ follow [Semantic Versioning](https://semver.org/).
 - For mod makers: `legends.module.json` can list the values a mod shares in an optional `shares` field, which the
   validate tool checks. A mod that asks for contract 1.5 needs `living-legends` at `>=1.3.0`.
 - For mod makers: `legends test drop`, `legends test packs` and `legends links here` are new test commands.
-- A Living mod can now add a light you hold: it shows the mod's own model in your hand, lights the ground around you
-  and burns down while you hold it. No Living mod's lantern is one yet, so the Belt Lantern still looks like the wooden
+- For mod makers: `Legends.Hip.Show` and `Hide` can be called from anywhere; core makes Kiln's calls from its own tick.
+  `Legends.Packs.PackUp` packs up a player's newest camp.
+- A Living mod can now add a light you hold: it shows the mod's own model in your hand, lights the ground all round you
+  from the first start of the game, burns down while you hold it, and stands on the ground as its own model when you
+  drop it. No Living mod's lantern is one yet, so the Belt Lantern still looks like the wooden
   club in your hand and on the ground.
 - `legends items` now says which worlds really have each thing (`registered in server`), or why none does, so a thing
   the game never took no longer reads as registered.
-- For mod makers: `ItemSpec.Light` (`HeldLightSpec`: `BurnSeconds`, `BurnsOutInto`, `Radius`, `Brightness`, `Color`)
-  makes an item with a model a held light. Such an item goes to Kiln as an item block that keeps its GUID, and your
+- For mod makers: `ItemSpec.Light` (`HeldLightSpec`: `BurnSeconds`, `BurnsOutInto`, `Vfx`, `GroundModel`) makes an
+  item with a model a held light. `HeldLightSpec.Vfx` names its light, a VFX block in the mod's own `blocks/*.json` or
+  `game:<name>`: a light defined from code only showed from the next start, so `Radius`, `Brightness` and `Color` are
+  gone. `HeldLightSpec.GroundModel` is how it lies on the ground, as the item `<Name>_Ground` core defines beside it. Such an item goes to Kiln as an item block that keeps its GUID, and your
   recipes name it as before. An item with a model and no light stays a copy of its `LooksLike`. A prop with a model of
   its own goes to Kiln without its look, so its `Colliders` are taken. `legends test drop` takes a game item's name too.
 

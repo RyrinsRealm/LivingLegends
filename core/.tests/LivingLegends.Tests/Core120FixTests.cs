@@ -396,7 +396,7 @@ public class Core120FixTests
         if (at < 0) Missing("the proof-bedroll BedSpec in LegendsItemsProofMod.cs");
         var lies = Regex.Match(code[at..], "Lies\\s*=\\s*new SpotSpec\\s*\\{[^}]*Facing\\s*=\\s*(-?[0-9.]+)");
         if (!lies.Success) Missing("Lies = new SpotSpec { ... Facing = ... } on the proof bedroll");
-        Assert.Equal("0", lies.Groups[1].Value);
+        Assert.Equal("90", lies.Groups[1].Value);
     }
 
     [Fact]

@@ -19,7 +19,7 @@ Everything starts off, on new worlds and old ones. Nothing changes in your world
 - The beds and props the Living mods add, like a bedroll, a tent or a campfire, each with its own comfort and warmth,
   recipe and look. Their recipes are listed whenever the mod is installed, even while its switch is off.
 - Models of the Living mods' own, in your hand, on the ground and at your hip; tents you walk into; and camp packs
-  that unpack into a camp where you place them and pack up again when you pick up any piece.
+  that unpack into a camp where you place them and pack up again with E on the tent.
 - A short welcome the first time you join a world, and What's new after core updates (off unless you turn it on).
 
 ## Player guide
@@ -71,10 +71,16 @@ and the items the Living mods add. Every switch starts off. Install it alongside
   die or rejoin.
 - A Living mod's tent can be solid only at its walls and roof: walk in through the open front and lie down inside.
 - A camp pack turns into a camp where you place it: a tent with a bedroll inside and a campfire in front, turned the way
-  you placed the pack. Pick up any piece of the camp and it all packs up, and you get the pack back. You never keep a
-  loose tent or bedroll.
-- When a piece of the camp has no room, nothing is placed, the pack goes back in your bag and chat says
-  "There's no room to unpack here."
+  the pack you placed.
+- To pack up your camp, press E on the tent ("Pack up"). The whole camp comes up and you get the pack back. Don't count
+  on the game's own pick-up, which can be refused on a camp's pieces. You never keep a loose tent or bedroll.
+- An admin can also pack up a camp with `legends camps pack [player name]`. With no name it packs up their own newest camp.
+- If your bag is full, chat says "The pack couldn't be put in your bag." The camp stays listed in `legends camps`. Make
+  room, then have an admin run `legends camps pack` with your name to get the pack.
+- Before anything goes down, each piece's spot is checked for rock, walls and props. If one has no room, or it can't be
+  checked, nothing is placed, the pack goes back in your bag and chat says "There's no room to unpack here."
+- On a dedicated server only rock and walls are checked. Kiln can't see the size of furniture and other placed things
+  there, so a camp can go down into them.
 - A camp inside a base stays when you restart and still packs up as one. A camp outside a base is gone after a
   restart, as everything placed outside a base is.
 - If you host a world and a camp's mod is turned off, the camp is lost, as every placed thing from that mod is.
@@ -88,6 +94,7 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 
 - `legends items` lists every item, recipe and bed the Living mods added, and whether it is in the game.
 - `legends camps` lists the camps in your world, whose they are and whether they're in a base.
+- `legends camps pack [player name]` (admin) packs up that player's newest camp.
 - `legends links` shows what the Living mods tell each other, and `legends links here <mod id>` whether a Living mod
   is running.
 - `legends set`, `legends intensity`, `legends switch` and `legends page` are listed under Commands below.
@@ -120,6 +127,7 @@ Remove Living Legends in the Kiln launcher. Remove every Living mod that needs i
 - `legends items show <mod>:<name>` says everything a bed or prop was given: its look, comfort, picture, recipe,
   where it can be placed and where it is solid.
 - `legends camps` lists the camps the Living mods' packs made in this world.
+- `legends camps pack [player name]` (admin) packs up that player's newest camp, or yours with no name.
 - `legends links` lists the values the Living mods share. `legends links here <mod id>` says whether a mod is here.
 
 ## License

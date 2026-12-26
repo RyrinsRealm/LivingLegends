@@ -550,6 +550,7 @@ public sealed partial class LivingLegendsMod : Mod
         previousClock = Step;
         Step += tick.ClockDelta;
         if (started && Crossed(StepsPerSecond)) Guard("contract notices", () => SendNewContractNotices());
+        if (Ready) UnpackDue();
         if (Ready && Crossed(StepsPerSecond))
         {
             Guard("buffs", () => Buffs.Tick());
@@ -560,6 +561,7 @@ public sealed partial class LivingLegendsMod : Mod
             Guard("items count", () => SendItemsCount());
             Guard("night", () => HoldTheNight());
             Guard("hip", () => KeepHip());
+            Guard("camps", () => KeepCamps());
             // Add-ons change their switches on their own too (their settings file, a command): look again only while
             // someone is looking. Opening the page asks for a fresh view (RefreshOptions).
             if (options is { IsOpen: true }) Guard("page", () => ShowOptions(SavedNote()));
