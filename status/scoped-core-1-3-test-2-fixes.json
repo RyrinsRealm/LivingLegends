@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Scoped: core 1.3 test.2 fixes",
   "step": "Scoped",
-  "state": "working",
-  "line": "Server room check: Kiln limit (Marshall A); then review again",
+  "state": "done",
+  "line": "Built and merged (PR 93); test.3 zips in _staging",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY5S4BumurPvRYA2sp4Dwvod",
-  "updated": "2026-12-26T22:38:05.482Z"
+  "updated": "2026-12-26T22:44:04.577Z"
 }
