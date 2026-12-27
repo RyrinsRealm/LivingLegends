@@ -1,63 +1,49 @@
-using System.Globalization;
+using System.Text.RegularExpressions;
 using Kiln;
 
 namespace LivingLegends.Api;
 
-// A Living mod's own prop, with a Model of its own, hung at a player's hip through Kiln's attachments. The mod calls Show
-// while its item sits in its slot and Hide when it leaves: core never reads the mod's slot. One model per mod per
-// player; two mods may each hang one. Tick thread.
-public sealed class HipModels
+// Core's place at a player's hip, living-legends:hip, which holds one body part of a Living mod at a time. Each mod's
+// own data file has its part (a bodyParts entry with "place": "living-legends:hip"); the mod calls Show while its item
+// sits in its slot and Hide when it leaves, and core never reads the mod's slot. The part is saved with the character,
+// so it comes back after a rejoin or a death by itself. Tick thread.
+public sealed partial class HipModels
 {
-    readonly ItemPipeline items;
-    readonly Func<string, EntityId, uint, bool> attach;
-    readonly Func<string, EntityId, bool> detach;
-    readonly List<Shown> shown = [];
+    readonly Func<EntityId, string, (bool Ok, string Why)> set;
+    readonly Func<EntityId, (bool Ok, string Why)> clear;
+    readonly Func<EntityId, string?> wearing;
+    // What core put on in this process, by player.
+    readonly Dictionary<EntityId, (string ModId, string Part)> shown = [];
     readonly Lock gate = new();
 
-    // On is whether Kiln holds it now: a death, a reconnect or a world change ends the relation, and Keep hangs it again.
-    sealed class Shown(string modId, EntityId player, string prop, uint id)
+    // set(player, "<mod>:<part>") puts the part in core's place, clear(player) empties it, and wearing(player) is the full
+    // name of the part in it now (one core set, or one the character's save holds), null when it is empty.
+    public HipModels(Func<EntityId, string, (bool Ok, string Why)> set, Func<EntityId, (bool Ok, string Why)> clear, Func<EntityId, string?> wearing)
     {
-        public string ModId { get; } = modId;
-        public EntityId Player { get; set; } = player;
-        public string Prop { get; } = prop;
-        public uint Id { get; } = id;
-        public bool On { get; set; } = true;
+        this.set = set;
+        this.clear = clear;
+        this.wearing = wearing;
     }
 
-    // attach(modId, player, propId) is Kiln's attach and answers whether Kiln took it; detach(modId, player) takes that
-    // mod's model off the player.
-    public HipModels(ItemPipeline items, Func<string, EntityId, uint, bool> attach, Func<string, EntityId, bool> detach)
+    // Every refusal, as the answer's message.
+    public Action<string>? Log { get; set; }
+
+    // part is the short name of a body part in the mod's own data files. The answer's message is the log line.
+    public (bool Ok, string Message) Show(string modId, EntityId player, string part)
     {
-        this.items = items;
-        this.attach = attach;
-        this.detach = detach;
-    }
-
-    // A player's body now: the same id, a new one after a reconnect, or null while they are away.
-    internal Func<EntityId, EntityId?> Current { get; set; } = player => player;
-
-    // Why Kiln ended that mod's hold on the player, in Kiln's words, for the log.
-    internal Func<string, EntityId, string>? EndedWhy { get; set; }
-
-    // The answer's message is the log line.
-    public (bool Ok, string Message) Show(string modId, EntityId player, string prop)
-    {
-        var line = $"hip: {modId}:{prop}";
-        if (string.IsNullOrWhiteSpace(modId) || items.Registered(modId, "prop", prop) is not { } found)
-            return (false, $"{line} refused: {prop} is not a registered prop of {modId}");
-        if (((PropSpec)found.Spec).Model is null) return (false, $"{line} refused: {prop} has no Model of its own");
+        var line = $"hip: {modId}:{part}";
+        if (string.IsNullOrWhiteSpace(modId) || !PartName().IsMatch(part))
+            return Refused($"{line} refused: '{part}' is not a body part name of {modId}");
         lock (gate)
         {
-            Follow();
-            var mine = shown.Find(s => s.ModId == modId && s.Player == player);
-            if (mine is not null && mine.Prop == prop) return (true, $"{line} already on {player}");
-            if (mine is not null)
-            {
-                if (mine.On) detach(modId, player);
-                shown.Remove(mine);
-            }
-            if (!attach(modId, player, found.Record.Id)) return (false, $"{line} refused: Kiln did not attach it");
-            shown.Add(new Shown(modId, player, prop, found.Record.Id));
+            var worn = wearing(player);
+            if (worn == $"{modId}:{part}") return (true, $"{line} already on {player}");
+            // One hip, one thing: another mod's part stays until that mod takes it off.
+            if (worn is not null && !worn.StartsWith($"{modId}:", StringComparison.Ordinal))
+                return Refused($"{line} refused: {player}'s hip holds {worn}");
+            var (ok, why) = set(player, $"{modId}:{part}");
+            if (!ok) return Refused($"{line} refused: {why}");
+            shown[player] = (modId, part);
             return (true, $"{line} on {player}");
         }
     }
@@ -66,82 +52,46 @@ public sealed class HipModels
     {
         lock (gate)
         {
-            Follow();
-            var mine = shown.Find(s => s.ModId == modId && s.Player == player);
-            if (mine is null) return (false, $"hip: {modId} has nothing at the hip of {player}");
-            if (mine.On) detach(modId, player);
-            shown.Remove(mine);
+            if (wearing(player) is not { } worn || !worn.StartsWith($"{modId}:", StringComparison.Ordinal))
+                return Refused($"hip: {modId} has nothing at the hip of {player}");
+            var (ok, why) = clear(player);
+            if (!ok) return Refused($"hip: {modId} not off {player}: {why}");
+            shown.Remove(player);
             return (true, $"hip: {modId} off {player}");
         }
     }
 
+    (bool, string) Refused(string message)
+    {
+        Log?.Invoke(message);
+        return (false, message);
+    }
+
+    // What core set in this process and hasn't taken off; Prop is the part's short name.
     public IReadOnlyList<(string ModId, EntityId Player, string Prop)> All
     {
         get
         {
-            lock (gate) return shown.Select(s => (s.ModId, s.Player, s.Prop)).ToList();
+            lock (gate) return shown.Select(s => (s.Value.ModId, s.Key, s.Value.Part)).ToList();
         }
     }
 
-    // Moves what a reconnected player had to their new body, so there is only ever one entry per mod and player. Newest
-    // first: where a mod already showed something on the new body, the older entry goes.
-    void Follow()
+    // Whether core set this part on the player in this process, for `legends hip`.
+    internal bool SetHere(EntityId player, string part)
     {
-        for (var i = shown.Count - 1; i >= 0; i--)
-        {
-            var s = shown[i];
-            if (Current(s.Player) is not { } now || now == s.Player) continue;
-            if (s.On) detach(s.ModId, s.Player);
-            s.On = false;
-            if (shown.Exists(other => other.ModId == s.ModId && other.Player == now)) shown.RemoveAt(i);
-            else s.Player = now;
-        }
+        lock (gate) return shown.TryGetValue(player, out var s) && $"{s.ModId}:{s.Part}" == part;
     }
 
-    // Each second while the world runs. A player who is away has the model taken off, and it goes back on when they
-    // return. isOn says whether Kiln still holds that mod's model on the player. The answer is the log lines: why Kiln
-    // ended a hold, and each model hung again.
-    internal IReadOnlyList<string> Keep(Func<string, EntityId, bool> isOn)
-    {
-        var lines = new List<string>();
-        lock (gate)
-        {
-            Follow();
-            foreach (var s in shown)
-            {
-                if (Current(s.Player) is null)
-                {
-                    if (s.On) detach(s.ModId, s.Player);
-                    s.On = false;
-                    continue;
-                }
-                if (s.On && isOn(s.ModId, s.Player)) continue;
-                if (s.On) lines.Add($"hip: Kiln ended {s.ModId}:{s.Prop} on {s.Player}: {EndedWhy?.Invoke(s.ModId, s.Player) ?? "no reason given"}");
-                s.On = attach(s.ModId, s.Player, s.Id);
-                if (s.On) lines.Add($"hip: {s.ModId}:{s.Prop} on {s.Player} again");
-            }
-        }
-        return lines;
-    }
+    // One `legends hip` line: setBy is "set by <mod>" or "from the character's save", state whether this PC draws it.
+    public static string Report(string part, EntityId player, string setBy, string state) => $"hip: {part} on {player} ({setBy}): {state}";
 
-    // One `legends hip` line. Kiln has no call for a joint's position, so playerAt is where the player stands, not the
-    // pelvis. Numbers rounded to 2 places.
-    public static string Report(string modId, string prop, EntityId player, string status, (double X, double Y, double Z)? propAt,
-        (double X, double Y, double Z)? playerAt)
-    {
-        var line = $"hip: {modId}:{prop} on {player}: {status}; prop at {Where(propAt)}; you at {Where(playerAt)}";
-        if (propAt is not { } a || playerAt is not { } b) return line;
-        var apart = Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z));
-        return $"{line}; {N(apart)} m apart";
-    }
-
-    static string Where((double X, double Y, double Z)? at) => at is { } p ? $"{N(p.X)},{N(p.Y)},{N(p.Z)}" : "unknown";
-
-    static string N(double n) => Math.Round(n, 2).ToString(CultureInfo.InvariantCulture);
-
-    // The world ended: every relation ended with it.
+    // The world ended. What players wear stays in their saves.
     internal void Clear()
     {
         lock (gate) shown.Clear();
     }
+
+    // A block name: no "other-mod:" in front, nothing Kiln would read as a path.
+    [GeneratedRegex("^[A-Za-z][A-Za-z0-9_.-]*$")]
+    private static partial Regex PartName();
 }

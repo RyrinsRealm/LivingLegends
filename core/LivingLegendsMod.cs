@@ -128,7 +128,7 @@ public sealed partial class LivingLegendsMod : Mod
         catch (KilnUnavailableException) { }
         ClearGreetings();
         DisconnectParts();
-        // A reload or unload keeps the world running, and the props at players' hips would stay in it.
+        // A reload or unload keeps the world running: packs waiting for Kiln go back to their players.
         EndParts();
         ReleaseWorld();
         if (Legends.Core != this) return;
@@ -560,7 +560,7 @@ public sealed partial class LivingLegendsMod : Mod
             Guard("worlds", () => LogWorldLines());
             Guard("items count", () => SendItemsCount());
             Guard("night", () => HoldTheNight());
-            Guard("hip", () => KeepHip());
+
             Guard("camps", () => KeepCamps());
             // Add-ons change their switches on their own too (their settings file, a command): look again only while
             // someone is looking. Opening the page asks for a fresh view (RefreshOptions).
