@@ -20,6 +20,10 @@ follow [Semantic Versioning](https://semver.org/).
 - A camp won't unpack into rock, a wall or another thing. Core checks the room for every piece before any of them goes
   down; when there isn't any, nothing is placed, the pack goes back in your bag and chat says "There's no room to
   unpack here." This works on a dedicated server too.
+- A camp pack that goes back to you but can't get into your bag, for example because it's full, stays owed to you. Core
+  tries again every second until it's in. This doesn't last over a restart of the game or server. Until that pack is
+  sorted out, another one from the same mod is refused and chat says "Your last camp pack is still being sorted out; try
+  again in a moment."
 - While you place a camp pack, its outline covers the whole camp, so you can see where the tent, bedroll and campfire
   will fit before you put it down.
 - A camp unpacks on a gentle slope, each piece sitting on the ground under it. On ground that's too steep nothing goes
@@ -30,7 +34,7 @@ follow [Semantic Versioning](https://semver.org/).
   as everything placed outside a base is, and a camp is lost if you host and turn off the mod it came from.
 - `legends camps` lists the camps in your world, with each piece marked as standing or gone, and `legends links` shows
   what the Living mods share with each other. `legends hip` says what each player has at their hip, which mod put it
-  there and whether your game draws it.
+  there and whether your game draws it. A thing whose mod isn't loaded is listed as `unknown part (mod not loaded)`.
 - For mod makers: `legends.module.json` can list what a mod adds in an optional `provides` field, with its items,
   effects, resources and props, so other Living mods can find something to work with. A mod on any contract can fill it
   in, and the validate tool checks it.

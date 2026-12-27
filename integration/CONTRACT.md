@@ -340,6 +340,8 @@ Legends.Hip.Hide(Id, player);
 - One hip, one thing: the place holds one mod's part at a time. `Show` with another of your parts puts it in place of
   your old one; while another mod's part is there (or one the character's save holds), `Show` is refused and the log
   says whose it is. `Legends.Hip.All` lists what core put on in this process.
+- A part whose mod isn't loaded has no name core can read. `legends hip` and the refusal line call it `unknown part (mod
+  not loaded): <Kiln's name> <item id>`.
 - The answer's message is the log line: `hip: <mod>:<part> on <player>`, `already on`, `hip: <mod> off <player>`, or
   `refused:` and why (not a body part name, another mod's part is there, or Kiln's own reason, such as no loaded mod
   having the part). Every refusal is in core's log.
@@ -460,6 +462,15 @@ Legends.Items.Register(Id, new PackSpec
   above, or gives the pack back and chat says `Couldn't check for room here; try again.` A piece with no room, or on
   ground too steep, refuses at once whatever Kiln can't tell about another. A pack still waiting when the world's
   camps are read again, or the world ends, goes back to its player.
+- A refused pack that goes back stays owed until the game confirms it is in the player's bag. A give that fails (a full
+  bag, the player not in the game) is tried again once a second while a world runs. The log says `packs: <mod>:<pack> for
+  <player key> still owed: the pack couldn't be put in their bag, tried again every second`, with `items: <mod>:<pack>
+  not given to <player key>: <why>` once for each new reason, and `packs: <mod>:<pack> for <player key> given back` when
+  it lands. An owed pack is kept in memory only, so a restart of the game or server loses it.
+- One at a time: while a player's pack of your mod is waiting or owed, their next one is refused, even when your `Check`
+  let it through. It goes back the same way, chat says `Your last camp pack is still being sorted out; try again in a
+  moment.` and the log says `packs: <mod>:<pack> not unpacked for <player key>: an earlier pack of theirs is still
+  waiting or owed`.
 - All or nothing: when a piece won't go down, core takes up what it placed, the pack goes back in the player's bag, and
   chat says `There's no room to unpack here.` When the pack itself can't be taken up, nothing is placed and chat says
   `This pack can't be unpacked right now.` A `Check` that throws counts as that refusal.
