@@ -127,6 +127,9 @@ public sealed class PropSpec
     public bool? OutsideBase { get; init; }
     // 1 to 16 solid boxes, on a prop with a Model of its own only. Null keeps Kiln's: the box around the model.
     public IReadOnlyList<BoxSpec>? Colliders { get; init; }
+    // The box that must be free to place it, centred on the prop's origin (Kiln has no offset for it), so a camp pack's
+    // pieces are best set around the pack. The game's ghost goes red where it isn't free. Null keeps the look's own.
+    public SizeSpec? PlacingSize { get; init; }
 
     internal PropSpec WithRecipe(BlockRecipeSpec recipe) => new()
     {
@@ -140,7 +143,16 @@ public sealed class PropSpec
         Icon = Icon,
         OutsideBase = OutsideBase,
         Colliders = Colliders,
+        PlacingSize = PlacingSize,
     };
+}
+
+// A size in metres along x, y and z, each more than 0 and at most 32.
+public sealed class SizeSpec
+{
+    public double Width { get; init; }
+    public double Height { get; init; }
+    public double Depth { get; init; }
 }
 
 // One solid box of a prop, in metres in the prop's own axes as its model is drawn: X, Y and Z are its centre (each -32 to
@@ -322,7 +334,7 @@ public sealed partial class ItemPipeline
     public static ItemBlock ToBlock(string modId, ItemSpec spec)
     {
         var model = spec.Model!;
-        return new ItemBlock
+        var block = new ItemBlock
         {
             Name = spec.DisplayName,
             Description = TextOrNull(spec.Description),
@@ -339,6 +351,10 @@ public sealed partial class ItemPipeline
                 ? new ToolBlock { Harvests = ToolClass.Torch, Durability = light.BurnSeconds, BreaksInto = light.BurnsOutInto is { } burnt ? burnt : (ItemRef?)null }
                 : null,
         };
+        if (spec.Light is null) return block;
+        // The torch's own pickup brings its model and flame, so a light dropped from the bag lay as the game's torch.
+        // With none the game's plain pickup draws Dropped. "none" is how the game's data writes an empty reference.
+        return block with { Tweak = new FieldValues { { new Field<string>("items", "overridePickupEntity"), "none" } } };
     }
 
     // A held light's look on the ground: a model-only item beside it, which Kiln gives an id of its own. A tool lying on
@@ -349,6 +365,8 @@ public sealed partial class ItemPipeline
         Name = spec.DisplayName,
         Stack = 1,
         Visual = new VisualBlock { Model = ModelGuid(modId, spec.Light?.GroundModel ?? spec.Model!), Icon = spec.Icon },
+        // Only a look, so nothing to change below it. Kiln skips a null tweak as it does an empty one.
+        Tweak = null!,
     };
 
     internal static string GroundName(ItemSpec spec) => $"{spec.Name}_Ground";
@@ -387,7 +405,7 @@ public sealed partial class ItemPipeline
         Visual = spec.Model is null ? Visual(spec.LooksLike, null, spec.Icon) : new VisualBlock { Model = spec.Model, Icon = spec.Icon },
         Comfort = Comfort(spec.Comfort),
         Recipe = Recipe(spec.Recipe),
-        Placement = Placement(spec.OutsideBase),
+        Placement = Placement(spec.OutsideBase, spec.PlacingSize),
         Collider = spec.Colliders is [var one] ? Collider(one) : null,
         Colliders = spec.Colliders is { Count: > 1 } boxes ? boxes.Select(Collider).ToList() : null,
     };
@@ -424,10 +442,14 @@ public sealed partial class ItemPipeline
     }
 
     // InBase is Kiln's "only inside a base"; OutsideBase says the other way round.
-    static PartRef<PlacementBlock>? Placement(bool? outsideBase)
+    static PartRef<PlacementBlock>? Placement(bool? outsideBase, SizeSpec? size = null)
     {
-        if (outsideBase is not { } outside) return null;
-        return new PlacementBlock { InBase = !outside };
+        if (outsideBase is null && size is null) return null;
+        return new PlacementBlock
+        {
+            InBase = outsideBase is { } outside ? !outside : null,
+            Size = size is null ? null : new Vector3((float)size.Width, (float)size.Height, (float)size.Depth),
+        };
     }
 
     public (bool Ok, string Message) Register(string modId, ItemSpec spec)
@@ -475,7 +497,7 @@ public sealed partial class ItemPipeline
     {
         var why = CheckMod(modId) ?? CheckBlockName(spec.Name) ?? Blank(spec.LooksLike, "LooksLike") ?? Blank(spec.DisplayName, "DisplayName")
                   ?? CheckComfort(spec.Comfort) ?? CheckRecipe(spec.Recipe) ?? CheckModel(spec.Model) ?? CheckIcon(spec.Icon, spec.Model)
-                  ?? CheckColliders(spec.Colliders, spec.Model);
+                  ?? CheckColliders(spec.Colliders, spec.Model) ?? CheckPlacingSize(spec.PlacingSize);
         return Register(modId, "prop", spec.Name, Guid.Empty, spec, why);
     }
 
@@ -979,6 +1001,14 @@ public sealed partial class ItemPipeline
             foreach (var (field, n) in new[] { ("X", box.X), ("Y", box.Y), ("Z", box.Z) })
                 if (!(n >= -MaxBox && n <= MaxBox)) return $"Colliders[{i}].{field} is {Number(n)}, not -{MaxBox} to {MaxBox} metres";
         }
+        return null;
+    }
+
+    static string? CheckPlacingSize(SizeSpec? size)
+    {
+        if (size is null) return null;
+        foreach (var (field, n) in new[] { ("Width", size.Width), ("Height", size.Height), ("Depth", size.Depth) })
+            if (!(n > 0 && n <= MaxBox)) return $"PlacingSize.{field} is {Number(n)}, not more than 0 and at most {MaxBox} metres";
         return null;
     }
 

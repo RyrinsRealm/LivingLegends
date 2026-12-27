@@ -231,6 +231,11 @@ Legends.Items.Register(Id, new PropSpec
   `Model`: a model of your own keeps the starter's spot. Null keeps the look's.
 - **Outside a base** (`OutsideBase`): true lets it be placed outside a base too, false only inside one, null as the
   look places.
+- **The room it needs to be placed** (`PlacingSize`, props only, `SizeSpec`): `Width`, `Height` and `Depth` in metres
+  along x, y and z (each more than 0 and at most 32, Kiln's limit a side), the box that has to be free for the game to
+  let it be placed. The game's ghost goes red where it isn't. Kiln centres the box on the prop's origin and has no
+  field to move it, so a camp pack whose box should cover its camp sets its pieces around the pack (see Camp packs).
+  Null keeps the look's own. Refused naming the field: `PlacingSize.Width`, `PlacingSize.Height`, `PlacingSize.Depth`.
 - Core refuses a bad value before Kiln is asked, and the refusal names the field: `Comfort.Amount`, `Recipe.Station`,
   `Model`, `Icon`, `Lies.X`, and so on. `legends items show <mod>:<name>` answers every field core handed Kiln for a
   bed or prop.
@@ -311,28 +316,43 @@ Legends.Items.Register(Id, new ItemSpec
 
 ## At the hip
 
-From contract 1.5 a mod can hang one of its own props, one with a `Model` of its own, at a player's hip through Kiln's
-attachments (not a worn look and not a vanity slot). Ask for `Legends.Has("hip-models")`. Call it while your item sits
-in its slot and take it off when the item leaves; core never reads your slot:
+From contract 1.5 a mod can put a body part of its own at a player's hip, in core's place `living-legends:hip` (Kiln's
+places of your own, not a vanity slot). Ask for `Legends.Has("hip-models")`. The part is in your own data file, a
+`bodyParts` entry with `"place": "living-legends:hip"` and a rigid look on the pelvis:
+
+```jsonc
+// blocks/hip.json in your mod
+{ "format": 1,
+  "bodyParts": { "lantern-hip": { "name": "Lantern (hip)", "place": "living-legends:hip",
+      "look": { "model": "models/lantern-hip.glb", "attach": "Pelvis" } } } }
+```
+
+Call it while your item sits in its slot and take it off when the item leaves; core never reads your slot:
 
 ```csharp
-var (ok, message) = Legends.Hip.Show(Id, player, "lantern-hip");  // a registered prop of yours with its own Model
+var (ok, message) = Legends.Hip.Show(Id, player, "lantern-hip");  // the short name of your body part
 Legends.Hip.Hide(Id, player);
 ```
 
-- One model per mod per player: `Show` with another of your props takes the old one off first. Two mods may each hang
-  one. `Legends.Hip.All` lists what is shown.
-- The answer's message is the log line: `hip: <mod>:<prop> on <player>`, `already on`, `hip: <mod> off <player>`, or
-  `refused:` and why (not one of your registered props, no `Model` of its own, Kiln did not attach it).
-- Core keeps it there: when Kiln ends the relation (a death, a reconnect, a world change) core logs
-  `hip: Kiln ended <mod>:<prop> on <player>: <reason>` and hangs it again within 2 seconds, and it comes off while the
-  player is out of the world. A light at the hip is your own to keep.
-- Call `Show` and `Hide` from anywhere: your command, your tick, your event handler. Core only records the request and
-  makes every Kiln call from its own tick within a second (`hip: <mod>:<prop> hung on <player> from core's tick`):
-  Kiln ends a hold made inside another mod's call (`NotOwner`). `legends hip` says what Kiln holds.
-- Make the hip model a glTF with +y up, and put its origin where it hangs from (the top of the handle). Core hangs
-  that origin at the right edge of the belt, turns +y to the wearer's up and leaves +z facing forward. It finds the
-  pelvis slot by name in the running game.
+- Make the part a glTF with its origin at the pelvis joint, +y up, the wearer facing +z and their right at -x, and
+  build where it hangs into the model (the right of the belt is about x -0.22, y -0.15, z 0.05). `kiln cook` finds the
+  look in your data file by itself: give it no step in `assets/cook.json`. The mod needs `clients: mod`.
+- One hip, one thing: the place holds one mod's part at a time. `Show` with another of your parts puts it in place of
+  your old one; while another mod's part is there (or one the character's save holds), `Show` is refused and the log
+  says whose it is. `Legends.Hip.All` lists what core put on in this process.
+- A part whose mod isn't loaded has no name core can read. `legends hip` and the refusal line call it `unknown part (mod
+  not loaded): <Kiln's name> <item id>`.
+- The answer's message is the log line: `hip: <mod>:<part> on <player>`, `already on`, `hip: <mod> off <player>`, or
+  `refused:` and why (not a body part name, another mod's part is there, or Kiln's own reason, such as no loaded mod
+  having the part). Every refusal is in core's log.
+- The part is saved with the character: it is back after a rejoin or a death with nothing more to do, and it stays in
+  the save (not drawn) while your mod is away. Call `Show` and `Hide` on the server's tick thread (your command, your
+  tick). `legends hip` lists each player's part in core's place, who set it (`set by <mod>` or `from the character's
+  save`) and whether this game draws it (`Drawn`, `Hidden`, `NotLoaded`, `NoPose`, `SceneFull`, `Unavailable`; a
+  dedicated server has no client and reads `Unavailable`).
+- Kiln 0.2.0-dev.33.34 or newer draws parts in places, and only for players who have Kiln. The inventory's character,
+  the character creator and the barber show no parts. A character that has been in a world of an older Kiln loses what
+  it wears in places.
 
 ## Solid parts of a prop
 
@@ -426,13 +446,31 @@ Legends.Items.Register(Id, new PackSpec
 - When a player places the pack, core asks your `Check` (null: always fine). A text back refuses: the pack goes back in
   their bag and they read the text in chat. Otherwise core takes the pack up and places each piece at the pack's spot
   plus its offset turned by the pack's facing, each one dismantling into the pack, then tells `Unpacked` the `Camp`.
+- Give the pack a `PlacingSize` that covers the whole camp, and set the pieces around the pack (Kiln centres the box on
+  it): the game's ghost then shows where the camp fits before the player places it.
+- Each piece stands on its own ground: core finds the ground under the piece's spot and sets the piece on it, plus its
+  `Y`. Ground more than 0.6 m above or below the pack's spot refuses the whole unpack: nothing is placed, the pack
+  goes back in the player's bag and chat says `The ground here is too steep to unpack.` A roof or an overhang within
+  1.5 m above the pack counts as the ground, and so reads as too steep.
 - Core checks for room before any piece goes down: each piece's solid boxes (`Colliders`), or its item's own placement
-  box for a piece without them, must be clear of rock and terrain with ground under it, and of every other prop and
-  wall. No room, or Kiln not able to tell, refuses the whole unpack: nothing is placed, the pack goes back in the
-  player's bag and chat says `There's no room to unpack here.` The log says which piece and why.
-- On a dedicated server Kiln can't see the size of props, so the room check there catches rock and voxel walls only.
-  A pack isn't refused because props can't be seen, so a camp can go down into one. Core logs `packs: props aren't
-  checked for room on this server (Kiln can't see their size)` once per world load.
+  box for a piece without them, standing on its ground, must be clear of rock and terrain, and of every other prop and
+  wall by their solid boxes. No room refuses the whole unpack: nothing is placed, the pack goes back in the player's
+  bag and chat says `There's no room to unpack here.` The log says which piece and why. Things Kiln couldn't all
+  measure don't refuse it: the pack's ghost checked them, and the log says so.
+- When Kiln can't tell yet (the ground isn't read, the check has to wait a step), the unpack waits: nothing is placed,
+  the player is told nothing, and core asks again once a second for up to 5 seconds. Then it unpacks, refuses as
+  above, or gives the pack back and chat says `Couldn't check for room here; try again.` A piece with no room, or on
+  ground too steep, refuses at once whatever Kiln can't tell about another. A pack still waiting when the world's
+  camps are read again, or the world ends, goes back to its player.
+- A refused pack that goes back stays owed until the game confirms it is in the player's bag. A give that fails (a full
+  bag, the player not in the game) is tried again once a second while a world runs. The log says `packs: <mod>:<pack> for
+  <player key> still owed: the pack couldn't be put in their bag, tried again every second`, with `items: <mod>:<pack>
+  not given to <player key>: <why>` once for each new reason, and `packs: <mod>:<pack> for <player key> given back` when
+  it lands. An owed pack is kept in memory only, so a restart of the game or server loses it.
+- One at a time: while a player's pack of your mod is waiting or owed, their next one is refused, even when your `Check`
+  let it through. It goes back the same way, chat says `Your last camp pack is still being sorted out; try again in a
+  moment.` and the log says `packs: <mod>:<pack> not unpacked for <player key>: an earlier pack of theirs is still
+  waiting or owed`.
 - All or nothing: when a piece won't go down, core takes up what it placed, the pack goes back in the player's bag, and
   chat says `There's no room to unpack here.` When the pack itself can't be taken up, nothing is placed and chat says
   `This pack can't be unpacked right now.` A `Check` that throws counts as that refusal.
@@ -498,6 +536,9 @@ contract 1.3 and adds items, at `>=1.2.0` for one that asks for contract 1.4 and
 asks for contract 1.5 (`<KilnDependency Include="living-legends" Version=">=1.3.0" />`). On an older core Kiln itself
 refuses to load the mod, says why in kiln.log and on its Mods page, and nothing crashes. The validator checks the
 version.
+
+Core 1.3.0 needs Kiln 0.2.0-dev.33.34 or newer on every PC and server. An older Kiln can't load it, so every Living
+mod stays off there, and on a world you host they lose their placed things as any mod turned off does.
 
 ## Not in 1.5
 

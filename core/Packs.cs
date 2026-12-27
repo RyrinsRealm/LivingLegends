@@ -97,7 +97,15 @@ public sealed partial class ItemPipeline
 public sealed class CampPacks
 {
     const string NoRoom = "There's no room to unpack here.";
+    const string TooSteep = "The ground here is too steep to unpack.";
+    const string CantCheck = "Couldn't check for room here; try again.";
     const string CantNow = "This pack can't be unpacked right now.";
+    // Said while the earlier pack is waiting or owed, when there may be no camp at all.
+    const string LastPackUnsettled = "Your last camp pack is still being sorted out; try again in a moment.";
+    // How far a piece's ground may be above or below the pack's own spot, in metres.
+    const double Steepest = 0.6;
+    // Retry calls (one a second) a pack waits for Kiln before it goes back.
+    const int Tries = 5;
     const string OnItsWay = "The pack is on its way to your bag.";
     // How near a picked-up prop must be to where core put a piece down for it to be that piece.
     const double Near = 0.5;
@@ -137,6 +145,29 @@ public sealed class CampPacks
     // false has none and null is Kiln not able to tell. Why is for the log. Null (offline): every piece has room.
     public Func<string, CampPiece, (bool? Room, string Why)>? Room { get; set; }
 
+    // The height of the ground under a piece's spot (its X and Z), asked before Room with the piece at the pack's height;
+    // null is Kiln not able to tell. Null (offline): each piece stands at the pack's height plus its own Y.
+    public Func<string, CampPiece, double?>? Ground { get; set; }
+
+    // A pack taken up whose room Kiln couldn't tell yet: Retry asks again. Owed: it is going back to the player, and
+    // stays listed until the give is confirmed.
+    sealed record Waiting(string ModId, string Pack, string PlayerKey, double X, double Y, double Z, double Facing, bool InBase)
+    {
+        public int Tries { get; set; }
+        public bool Owed { get; set; }
+        public bool Giving { get; set; }
+        public bool ToldNotGiven { get; set; }
+        // Ends the "given back" log line; null writes no line unless a give failed first.
+        public string? GivenBackBecause { get; set; }
+        public string Name => $"{ModId}:{Pack}";
+
+        // By reference: two packs put down on the same spot are still two packs to give back.
+        public bool Equals(Waiting? other) => ReferenceEquals(this, other);
+        public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
+    }
+
+    readonly List<Waiting> waiting = [];
+
     // Whether a camp's piece still stands where core put it: true, false when it is gone, null when Kiln can't tell.
     // Null (offline): `legends camps` lists the pieces without a mark.
     public Func<string, CampPiece, bool?>? Stands { get; set; }
@@ -145,16 +176,27 @@ public sealed class CampPacks
     // read from a save isn't here.
     readonly Dictionary<Camp, (int Calls, HashSet<CampPiece> Told)> watched = new(ReferenceEqualityComparer.Instance);
 
-    // A world's save was read: its camps from now on.
+    // A world's save was read, or the world ended: its camps from now on. A pack still waiting for Kiln goes back first,
+    // and stays owed if it can't be given now.
     internal void Use(List<Camp> saved)
     {
+        // A give the closing world never answered would otherwise hold its pack back for good. Taken before the loop,
+        // so the gives it starts aren't started twice.
+        var unanswered = waiting.Where(w => w.Giving).ToList();
+        foreach (var w in waiting.ToList())
+        {
+            w.GivenBackBecause ??= ": the world's camps were read again";
+            _ = GiveOwed(w);
+        }
+        foreach (var w in unanswered) w.Giving = false;
         camps = saved;
         watched.Clear();
         giving.Clear();
     }
 
     // A player placed the pack at x, y, z facing that way. The answer's message is the chat line when the swap fails
-    // and the log line when it went through.
+    // and the log line when it went through. (false, "") is a pack waiting for Kiln: the player is told nothing yet, and
+    // Retry has the answer.
     public (bool Ok, string Message) Unpack(string modId, string pack, string playerKey, double x, double y, double z, double facing, bool inBase)
     {
         var name = $"{modId}:{pack}";
@@ -169,29 +211,114 @@ public sealed class CampPacks
             refusal = CantNow;
         }
         if (!removeAt(modId, pack, x, y, z)) return NotUnpacked(name, playerKey, CantNow, "the pack could not be taken up");
+        var asked = new Waiting(modId, pack, playerKey, x, y, z, facing, inBase);
         if (refusal is not null)
         {
-            giveBack(playerKey, modId, pack);
+            _ = GiveOwed(asked);
             return NotUnpacked(name, playerKey, refusal, $"the mod said: {refusal}");
         }
-
-        var pieces = spec.Pieces.Select(p => At(p, x, y, z, facing)).ToList();
-        if (Room is { } room)
+        // A waiting pack is no camp yet, so the mod's Check can't count it: a second one now could end as a second camp.
+        if (waiting.Any(w => w.ModId == modId && w.PlayerKey == playerKey))
         {
-            for (var i = 0; i < pieces.Count; i++)
-            {
-                var piece = pieces[i];
-                (bool? Room, string Why) answer;
-                try { answer = room(modId, piece); }
-                catch (Exception ex) { answer = (null, ex.Message); }
-                if (answer.Room == true) continue;
-                giveBack(playerKey, modId, pack);
-                return NotUnpacked(name, playerKey, NoRoom, answer.Room is null
-                    ? $"Kiln can't tell whether piece {i + 1} ({piece.Prop}) has room: {answer.Why}"
-                    : $"no room for piece {i + 1} ({piece.Prop}): {answer.Why}");
-            }
+            _ = GiveOwed(asked);
+            return NotUnpacked(name, playerKey, LastPackUnsettled, "an earlier pack of theirs is still waiting or owed");
         }
 
+        var (pieces, chat, why) = Survey(spec, asked);
+        if (chat is not null)
+        {
+            _ = GiveOwed(asked);
+            return NotUnpacked(name, playerKey, chat, why);
+        }
+        if (pieces is null)
+        {
+            waiting.Add(asked);
+            Log?.Invoke($"packs: {name} for {playerKey} waits for Kiln: {why}");
+            return (false, "");
+        }
+        return PutDown(spec, asked, pieces);
+    }
+
+    // Once a second while a world runs: each waiting pack's whole check again. An entry for each pack settled, its
+    // message the chat line when it failed and the log line when it unpacked.
+    public IReadOnlyList<(string PlayerKey, bool Ok, string Message)> Retry()
+    {
+        var settled = new List<(string, bool, string)>();
+        foreach (var w in waiting.ToList())
+        {
+            if (w.Owed)
+            {
+                _ = GiveOwed(w);
+                continue;
+            }
+            w.Tries++;
+            if (items.Registered(w.ModId, "pack", w.Pack) is not { Spec: PackSpec spec })
+            {
+                _ = GiveOwed(w);
+                settled.Add((w.PlayerKey, false, NotUnpacked(w.Name, w.PlayerKey, CantNow, "it is not a registered pack").Message));
+                continue;
+            }
+            var (pieces, chat, why) = Survey(spec, w);
+            if (pieces is null && chat is null && w.Tries < Tries) continue;
+            if (pieces is not null)
+            {
+                waiting.Remove(w);
+                var (ok, message) = PutDown(spec, w, pieces);
+                settled.Add((w.PlayerKey, ok, message));
+                continue;
+            }
+            _ = GiveOwed(w);
+            settled.Add(chat is not null
+                ? (w.PlayerKey, false, NotUnpacked(w.Name, w.PlayerKey, chat, why).Message)
+                : (w.PlayerKey, false, NotUnpacked(w.Name, w.PlayerKey, CantCheck, $"still can't tell after {Tries} s: {why}").Message));
+        }
+        return settled;
+    }
+
+    // Every piece where it would go, each on its own ground, with room there. A piece with no room or on ground too steep
+    // refuses (chat and why), the first in order, even when Kiln couldn't tell about another; otherwise the first piece
+    // Kiln couldn't tell about makes it wait (no pieces, only why).
+    (List<CampPiece>? Pieces, string? Chat, string Why) Survey(PackSpec spec, Waiting at)
+    {
+        var pieces = new List<CampPiece>();
+        string? unknown = null;
+        for (var i = 0; i < spec.Pieces.Count; i++)
+        {
+            var piece = At(spec.Pieces[i], at.X, at.Y, at.Z, at.Facing);
+            var which = $"piece {i + 1} ({piece.Prop})";
+            pieces.Add(piece);
+            if (Ground is { } ground)
+            {
+                // The piece's own Y goes on top of the ground, so it must not move where the ground is looked for.
+                piece.Y = at.Y;
+                double? height;
+                try { height = ground(at.ModId, piece); }
+                catch (Exception) { height = null; }
+                if (height is not { } h)
+                {
+                    unknown ??= $"Kiln can't tell where the ground is under {which}";
+                    continue;
+                }
+                // Rounded so a pack's own height in floats doesn't turn 0.6 exactly into a little more.
+                var rise = Math.Round(h - at.Y, 3);
+                if (Math.Abs(rise) > Steepest)
+                    return (null, TooSteep, $"{which} would stand on ground {N(Math.Abs(rise))} m {(rise > 0 ? "above" : "below")} the pack");
+                piece.Y = h + spec.Pieces[i].Y;
+            }
+            if (Room is not { } room) continue;
+            (bool? Room, string Why) answer;
+            try { answer = room(at.ModId, piece); }
+            catch (Exception ex) { answer = (null, ex.Message); }
+            if (answer.Room == false) return (null, NoRoom, $"no room for {which}: {answer.Why}");
+            if (answer.Room is null) unknown ??= $"Kiln can't tell whether {which} has room: {answer.Why}";
+        }
+        return unknown is null ? (pieces, null, "") : (null, null, unknown);
+    }
+
+    // All or nothing: a piece that won't go down takes up those before it, and the pack goes back.
+    (bool Ok, string Message) PutDown(PackSpec spec, Waiting at, List<CampPiece> pieces)
+    {
+        var (modId, pack, playerKey, name) = (at.ModId, at.Pack, at.PlayerKey, at.Name);
         var placed = new List<CampPiece>();
         for (var i = 0; i < pieces.Count; i++)
         {
@@ -202,11 +329,11 @@ public sealed class CampPacks
                 continue;
             }
             foreach (var down in placed) removeAt(modId, down.Prop, down.X, down.Y, down.Z);
-            giveBack(playerKey, modId, pack);
+            _ = GiveOwed(at);
             return NotUnpacked(name, playerKey, NoRoom, $"piece {i + 1} ({piece.Prop}) would not go down");
         }
 
-        var camp = new Camp { ModId = modId, Pack = pack, PlayerKey = playerKey, X = x, Y = y, Z = z, Facing = facing, InBase = inBase, Pieces = placed };
+        var camp = new Camp { ModId = modId, Pack = pack, PlayerKey = playerKey, X = at.X, Y = at.Y, Z = at.Z, Facing = at.Facing, InBase = at.InBase, Pieces = placed };
         camps.Add(camp);
         watched[camp] = (0, new HashSet<CampPiece>(ReferenceEqualityComparer.Instance));
         var line = $"packs: {name} unpacked for {playerKey}: {string.Join(", ", placed.Select(p => p.Prop))}";
@@ -215,7 +342,29 @@ public sealed class CampPacks
         return (true, line);
     }
 
-    (bool, string) NotUnpacked(string name, string playerKey, string chat, string why)
+    // Puts a taken-up pack back in its player's bag. A give the game hasn't answered isn't started a second time.
+    async Task GiveOwed(Waiting w)
+    {
+        if (!waiting.Contains(w)) waiting.Add(w);
+        w.Owed = true;
+        if (w.Giving) return;
+        w.Giving = true;
+        var given = await Give(w.PlayerKey, w.ModId, w.Pack);
+        w.Giving = false;
+        if (!given)
+        {
+            if (!w.ToldNotGiven) Log?.Invoke($"packs: {w.Name} for {w.PlayerKey} still owed: the pack couldn't be put in their bag, tried again every second");
+            w.ToldNotGiven = true;
+            return;
+        }
+        waiting.Remove(w);
+        if (w.ToldNotGiven || w.GivenBackBecause is not null) Log?.Invoke($"packs: {w.Name} for {w.PlayerKey} given back{w.GivenBackBecause}");
+    }
+
+    Task<bool> Give(string playerKey, string modId, string pack) =>
+        GiveConfirmed?.Invoke(playerKey, modId, pack) ?? Task.FromResult(giveBack(playerKey, modId, pack));
+
+    (bool Ok, string Message) NotUnpacked(string name, string playerKey, string chat, string why)
     {
         Log?.Invoke($"packs: {name} not unpacked for {playerKey}: {why}");
         return (false, chat);
@@ -319,8 +468,7 @@ public sealed class CampPacks
     {
         var name = $"{camp.ModId}:{camp.Pack}";
         giving.Add(camp);
-        var given = await (GiveConfirmed?.Invoke(camp.PlayerKey, camp.ModId, camp.Pack)
-                           ?? Task.FromResult(giveBack(camp.PlayerKey, camp.ModId, camp.Pack)));
+        var given = await Give(camp.PlayerKey, camp.ModId, camp.Pack);
         giving.Remove(camp);
         if (!given)
         {

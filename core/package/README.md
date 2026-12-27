@@ -67,8 +67,8 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 - A Living mod's things can have models of their own, like a tent. A light you hold shows its model in your hand and
   on the ground when it's dropped. Other items you carry look like the game item they're copied from. The picture in
   your bag is the mod's own.
-- A Living mod can hang one of its models at your hip, like a lantern on your belt. It comes back on its own after you
-  die or rejoin.
+- A Living mod can put one of its things at your hip, like a lantern on your belt. It is saved with your character,
+  so it is still there after you die or rejoin. Your hip holds one mod's thing at a time.
 - A Living mod's tent can be solid only at its walls and roof: walk in through the open front and lie down inside.
 - A camp pack turns into a camp where you place it: a tent with a bedroll inside and a campfire in front, turned the way
   the pack you placed.
@@ -77,10 +77,13 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 - An admin can also pack up a camp with `legends camps pack [player name]`. With no name it packs up their own newest camp.
 - If your bag is full, chat says "The pack couldn't be put in your bag." The camp stays listed in `legends camps`. Make
   room, then have an admin run `legends camps pack` with your name to get the pack.
-- Before anything goes down, each piece's spot is checked for rock, walls and props. If one has no room, or it can't be
-  checked, nothing is placed, the pack goes back in your bag and chat says "There's no room to unpack here."
-- On a dedicated server only rock and walls are checked. Kiln can't see the size of furniture and other placed things
-  there, so a camp can go down into them.
+- While you place a pack, its outline covers the whole camp, so you see where the tent, bedroll and campfire will fit.
+- Each piece sits on the ground under it, so a camp unpacks on a gentle slope. On ground that's too steep nothing is
+  placed, the pack goes back in your bag and chat says "The ground here is too steep to unpack."
+- Before anything goes down, each piece's spot is checked for rock, walls and props. If one has no room, nothing is
+  placed, the pack goes back in your bag and chat says "There's no room to unpack here." When the game can't tell yet,
+  it is asked again for a few seconds; if it still can't, you get the pack back and chat says "Couldn't check for room
+  here; try again."
 - A camp inside a base stays when you restart and still packs up as one. A camp outside a base is gone after a
   restart, as everything placed outside a base is.
 - If you host a world and a camp's mod is turned off, the camp is lost, as every placed thing from that mod is.
@@ -101,8 +104,8 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 
 ## Requirements
 
-- Enshrouded with the Kiln mod loader.
-- Kiln on every player's game in co-op.
+- Enshrouded with the Kiln mod loader, Kiln 0.2.0-dev.33.34 or newer.
+- Kiln on every player's game in co-op, and on a dedicated server.
 
 ## Installation
 

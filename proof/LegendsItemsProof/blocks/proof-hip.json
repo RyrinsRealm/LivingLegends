@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "bodyParts": {
+    "proof-hip-lantern": {
+      "name": "Proof Lantern (hip)",
+      "place": "living-legends:hip",
+      "look": { "model": "models/proof-lantern-hip-part.glb", "attach": "Pelvis" }
+    }
+  }
+}

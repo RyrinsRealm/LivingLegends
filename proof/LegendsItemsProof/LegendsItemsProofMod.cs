@@ -1,3 +1,4 @@
+using System.Numerics;
 using Kiln;
 using LivingLegends.Api;
 
@@ -18,6 +19,20 @@ public sealed class LegendsItemsProofMod : Mod
     readonly Dictionary<string, bool> lit = [];
     string weather = "dry";
     bool linked;
+
+    // The second way to the hip, tried beside core's place: the proof lantern as a creature visual on the player's
+    // pelvis. A visual ends with the body and isn't saved, so each player who asked for one is kept here by key, and
+    // the tick asks again after a rejoin or a death.
+    CreatureVisualHandle? hipVisual;
+    readonly Dictionary<string, HipVisual> hipVisuals = [];
+    ulong steps;
+
+    sealed class HipVisual
+    {
+        public EntityId Player;
+        public CreatureVisualAttachment? Visual;
+        public bool ToldNull;
+    }
 
     public override void OnLoad()
     {
@@ -70,23 +85,22 @@ public sealed class LegendsItemsProofMod : Mod
             LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
             DisplayName = "Proof Tent",
             Description = "A test tent from legends-items-proof. It stands where a banner would.",
-            // The Sketchfab tent from Lethargy's camp_kit.blend, stretched to 3.6 m long with its back closed by a panel
-            // of its own fabric (models-src/camp.py): 3 m wide, 4.2 m across its poles, 2.06 m high, so a player walks in
-            // and a 3 m bag fits along a side. Its picture is still the TIENDA tent's. Not cleared to ship: its licence
-            // isn't in CREDITS.md yet.
+            // The Sketchfab tent from Lethargy's camp_kit.blend, raised to 1.2 m side walls under a 2.8 m ridge and
+            // stretched to 4.2 m long, its back closed by a panel of its own fabric, its poles a frame inside each end
+            // (models-src/camp.py): 3.2 m wide, so a player stands in it and a 3 m bag fits along a side. Its picture is
+            // still the TIENDA tent's. Not cleared to ship: its licence isn't in CREDITS.md yet.
             Model = "models/proof-tent.glb",
             Icon = "icons/proof-tent.png",
-            // Measured from the model: an A-frame whose ridge runs along z, fabric from x -1.49 to 1.51 and z -1.8 to
-            // 1.8, 2.06 m at the ridge and about 1 m at x = +-1. Boxes have no tilt, so the sides are low walls where
-            // the fabric is under 1 m and the roof is a slab under the ridge; the back (-z) is closed and the front (+z)
-            // stays open to walk in.
+            // Measured from the model: the ridge runs along z, the walls at x -1.6 and 1.6, z -2.1 to 2.1. Boxes have
+            // no tilt, so the sides stop at the walls' 1.2 m and the roof is one slab at the ridge; the back (-z) is
+            // closed and the front (+z) stays open to walk in.
             Colliders = Legends.Has("colliders")
                 ?
                 [
-                    new BoxSpec { X = 0, Y = 1.03, Z = -1.75, Width = 3, Height = 2.06, Depth = 0.1 },
-                    new BoxSpec { X = -1.3, Y = 0.5, Z = 0, Width = 0.4, Height = 1, Depth = 3.5 },
-                    new BoxSpec { X = 1.3, Y = 0.5, Z = 0, Width = 0.4, Height = 1, Depth = 3.5 },
-                    new BoxSpec { X = 0, Y = 2, Z = 0, Width = 2, Height = 0.12, Depth = 3.5 },
+                    new BoxSpec { X = 0, Y = 1.4, Z = -2.05, Width = 3.2, Height = 2.8, Depth = 0.1 },
+                    new BoxSpec { X = -1.45, Y = 0.6, Z = 0, Width = 0.3, Height = 1.2, Depth = 4.1 },
+                    new BoxSpec { X = 1.45, Y = 0.6, Z = 0, Width = 0.3, Height = 1.2, Depth = 4.1 },
+                    new BoxSpec { X = 0, Y = 2.75, Z = 0, Width = 1.2, Height = 0.1, Depth = 4.1 },
                 ]
                 : null,
             Comfort = new ComfortSpec { Category = "carpet", Amount = 2 },
@@ -112,6 +126,87 @@ public sealed class LegendsItemsProofMod : Mod
         RegisterModels();
         RegisterPack();
         ShareValues();
+        DefineHipVisual();
+    }
+
+    // Core's old hip offset and turn, in the pelvis joint's axes (x up, y the wearer's left, z forward): the model hangs
+    // from its origin at the right edge of the belt, its glTF +y turned to the joint's up.
+    void DefineHipVisual()
+    {
+        try
+        {
+            hipVisual = Blocks.Define("proof-hip-visual", new CreatureVisualBlock
+            {
+                Model = "models/proof-lantern-hip",
+                Point = "Pelvis",
+                Offset = new Vector3(-0.05f, -0.26f, 0.04f),
+                Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2),
+            });
+            Context.Tick.Pre += OnPre;
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or ArgumentException or InvalidOperationException)
+        {
+            Log.Warn($"proof: no hip visual here: {ex.Message}");
+        }
+    }
+
+    public override void OnUnload()
+    {
+        foreach (var asked in hipVisuals.Values) asked.Visual?.Remove();
+        hipVisuals.Clear();
+    }
+
+    // Once a second: a player whose visual ended (a rejoin gives a new body, a death ends it) gets it asked for again.
+    void OnPre(in TickInfo tick)
+    {
+        if (hipVisuals.Count == 0 || ++steps % 60 != 0) return;
+        foreach (var (key, asked) in hipVisuals)
+        {
+            if (Current(key) is not { } p) continue;
+            if (asked.Visual is { Status: not AttachmentStatus.Ended } && p.Entity == asked.Player) continue;
+            AskHipVisual(p, asked, "asked again on");
+        }
+    }
+
+    static Player? Current(string key)
+    {
+        try { return Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == key); }
+        catch (KilnUnavailableException) { return null; }
+    }
+
+    // A null answer is logged once until it attaches, so a player Kiln refuses doesn't fill the log each second.
+    string AskHipVisual(Player p, HipVisual asked, string what)
+    {
+        asked.Player = p.Entity;
+        // Kiln off reads as Kiln's null: the line below says why.
+        try { asked.Visual = hipVisual!.Attach(EntityRef.Of(p.Entity)); }
+        catch (KilnUnavailableException) { asked.Visual = null; }
+        if (asked.Visual is { } visual)
+        {
+            asked.ToldNull = false;
+            return Tell($"proof: hip visual {what} {p.Name}: {visual.Status}");
+        }
+        var line = $"proof: hip visual not attached to {p.Name}: Kiln answered null; points {PointsOf(p)}; attachments.visuals: "
+                   + (Capabilities.Is("attachments.visuals") ? "yes" : Capabilities.Why("attachments.visuals"));
+        if (asked.ToldNull) return line;
+        asked.ToldNull = true;
+        return Tell(line);
+    }
+
+    static string PointsOf(Player p)
+    {
+        try
+        {
+            var points = CreatureVisuals.Points(EntityRef.Of(p.Entity), new Dictionary<string, BodyAttachmentPoint>());
+            return points.Count > 0 ? string.Join(", ", points) : "none";
+        }
+        catch (KilnUnavailableException ex) { return $"none ({ex.Message})"; }
+    }
+
+    string Tell(string line)
+    {
+        Log.Info(line);
+        return line;
     }
 
     void RegisterModels()
@@ -175,8 +270,8 @@ public sealed class LegendsItemsProofMod : Mod
             Description = "A test bread from legends-items-proof. It is the game's flat bread with a picture of its own.",
             Icon = "icons/proof-bread.png",
         });
-        // Only ever hung at a hip, never built, so it has no recipe. It starts from the banner rather than a torch so it
-        // brings no flame of the game's: a light at the hip is the mod's own.
+        // Hung at the hip by core up to 1.3.0-test.3 and kept registered, so a test world holding one keeps it. Never
+        // built, so it has no recipe. It starts from the banner rather than a torch so it brings no flame of the game's.
         Legends.Items.Register(Id, new PropSpec
         {
             Name = "proof-lantern-hip",
@@ -204,18 +299,21 @@ public sealed class LegendsItemsProofMod : Mod
             Icon = "icons/proof-pack.png",
             OutsideBase = true,
             Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 1)] },
+            // From the tent's back to the far side of the fire: the game's ghost shows where the whole camp fits.
+            PlacingSize = new SizeSpec { Width = 3.4, Height = 3, Depth = 7.4 },
         });
-        // The bag lies along the tent's left side (x -1.1 to -0.1), head to the closed back, leaving a 1 m walkway
-        // beside the ridge; it runs along x, so it turns 270 to lie along the tent. The campfire is 2.5 m in front of
-        // the open side.
+        // Centred on the pack, which is the camp's middle, since its placing box is centred on it: the tent from z -3.7
+        // (its back) to 0.5 (its open end). The bag lies along the tent's left side (x -1.3 to -0.3), head to the closed
+        // back, leaving a 1 m walkway beside the ridge; it runs along x, so it turns 270 to lie along the tent. The
+        // campfire is 2.5 m in front of the open end.
         Legends.Items.Register(Id, new PackSpec
         {
             Pack = "proof-pack",
             Pieces =
             [
-                new PieceSpec { Prop = "proof-tent", X = 0, Y = 0, Z = 0, Facing = 0 },
-                new PieceSpec { Prop = "proof-bedroll", X = -0.6, Y = 0, Z = -0.15, Facing = 270 },
-                new PieceSpec { Prop = "proof-campfire", X = 0, Y = 0, Z = 4.3, Facing = 0 },
+                new PieceSpec { Prop = "proof-tent", X = 0, Y = 0, Z = -1.6, Facing = 0 },
+                new PieceSpec { Prop = "proof-bedroll", X = -0.8, Y = 0, Z = -2.1, Facing = 270 },
+                new PieceSpec { Prop = "proof-campfire", X = 0, Y = 0, Z = 3, Facing = 0 },
             ],
             Check = place => Legends.Packs.Of(Id, place.PlayerKey).Count > 0 ? "You already have a camp set up." : null,
             Unpacked = camp => Log.Info($"proof: camp unpacked for {camp.PlayerKey} at {camp.X:0.##},{camp.Y:0.##},{camp.Z:0.##}"),
@@ -255,14 +353,38 @@ public sealed class LegendsItemsProofMod : Mod
         if (!ok) Log.Warn(message);
     }
 
-    [Command("proof hip", Description = "Test: hangs the proof lantern at a player's hip, or takes it off: proof hip on|off [player name]", Permission = CommandPermission.Admin)]
+    [Command("proof hip", Description = "Test: puts the proof lantern in core's hip place on a player, or takes it off: proof hip on|off [player name]", Permission = CommandPermission.Admin)]
     string HipCommand(CommandContext c, [Greedy] string text = "")
     {
         var (word, player, why) = WordAndPlayer(c, text, ["on", "off"]);
         if (player is not { } p) return why;
-        var (_, message) = word == "on" ? Legends.Hip.Show(Id, p.Entity, "proof-lantern-hip") : Legends.Hip.Hide(Id, p.Entity);
+        var (_, message) = word == "on" ? Legends.Hip.Show(Id, p.Entity, "proof-hip-lantern") : Legends.Hip.Hide(Id, p.Entity);
         Log.Info(message);
         return message;
+    }
+
+    [Command("proof hip visual", Description = "Test: the proof lantern as a creature visual on a player's pelvis: proof hip visual on|off|status [player name]", Permission = CommandPermission.Admin)]
+    string HipVisualCommand(CommandContext c, [Greedy] string text = "")
+    {
+        var (word, player, why) = WordAndPlayer(c, text, ["on", "off", "status"]);
+        if (player is not { } p) return why;
+        if (hipVisual is null) return Tell("proof: no hip visual here (its block wasn't defined)");
+        var key = Legends.PlayerKey(p.Entity);
+        hipVisuals.TryGetValue(key, out var asked);
+        switch (word)
+        {
+            case "on":
+                asked?.Visual?.Remove();
+                asked = new HipVisual();
+                hipVisuals[key] = asked;
+                return AskHipVisual(p, asked, "asked on");
+            case "off":
+                asked?.Visual?.Remove();
+                hipVisuals.Remove(key);
+                return Tell($"proof: hip visual off {p.Name}");
+            default:
+                return Tell(asked?.Visual is { } visual ? $"proof: hip visual on {p.Name}: {visual.Status}" : $"proof: no hip visual asked for {p.Name}");
+        }
     }
 
     [Command("proof lit", Description = "Test: sets the shared value proof-lit for a player: proof lit on|off [player name]", Permission = CommandPermission.Admin)]
