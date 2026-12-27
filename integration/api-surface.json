@@ -69,6 +69,8 @@
         "CampPacks(ItemPipeline items, List<Camp> camps, Func<string, string, string, double, double, double, double, bool> place, Func<string, string, double, double, double, bool> removeAt, Func<string, string, string, bool> giveBack)",
         "Func<string, CampPiece, (bool?, string)> Room { get; set; }",
         "Func<string, CampPiece, bool?> Stands { get; set; }",
+        "Func<string, CampPiece, double?> Ground { get; set; }",
+        "IReadOnlyList<(string, bool, string)> Retry()",
         "IReadOnlyList<Camp> Of(string modId, string playerKey = null)",
         "IReadOnlyList<string> Watch()",
         "int WorldStarted()",
@@ -127,10 +129,11 @@
       "kind": "sealed class",
       "members": [
         "(bool, string) Hide(string modId, EntityId player)",
-        "(bool, string) Show(string modId, EntityId player, string prop)",
-        "HipModels(ItemPipeline items, Func<string, EntityId, uint, bool> attach, Func<string, EntityId, bool> detach)",
+        "(bool, string) Show(string modId, EntityId player, string part)",
+        "Action<string> Log { get; set; }",
+        "HipModels(Func<EntityId, string, (bool, string)> set, Func<EntityId, (bool, string)> clear, Func<EntityId, string> wearing)",
         "IReadOnlyList<(string, EntityId, string)> All { get; }",
-        "static string Report(string modId, string prop, EntityId player, string status, (double, double, double)? propAt, (double, double, double)? playerAt)"
+        "static string Report(string part, EntityId player, string setBy, string state)"
       ]
     },
     {
@@ -318,6 +321,7 @@
         "ComfortSpec Comfort { get; set; }",
         "IReadOnlyList<BoxSpec> Colliders { get; set; }",
         "PropSpec()",
+        "SizeSpec PlacingSize { get; set; }",
         "bool? OutsideBase { get; set; }",
         "string Description { get; set; }",
         "string DisplayName { get; set; }",
@@ -385,6 +389,16 @@
         "string For { get; }",
         "string Kind { get; }",
         "string Name { get; }"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.SizeSpec",
+      "kind": "sealed class",
+      "members": [
+        "SizeSpec()",
+        "double Depth { get; set; }",
+        "double Height { get; set; }",
+        "double Width { get; set; }"
       ]
     },
     {
