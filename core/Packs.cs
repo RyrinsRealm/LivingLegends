@@ -144,8 +144,8 @@ public sealed class CampPacks
     // false has none and null is Kiln not able to tell. Why is for the log. Null (offline): every piece has room.
     public Func<string, CampPiece, (bool? Room, string Why)>? Room { get; set; }
 
-    // The height of the ground under a piece's spot (its X and Z), asked before Room; null is Kiln not able to tell. Null
-    // (offline): each piece stands at the pack's height plus its own Y.
+    // The height of the ground under a piece's spot (its X and Z), asked before Room with the piece at the pack's height;
+    // null is Kiln not able to tell. Null (offline): each piece stands at the pack's height plus its own Y.
     public Func<string, CampPiece, double?>? Ground { get; set; }
 
     // A pack taken up whose room Kiln couldn't tell yet: Retry asks again. Owed: it is going back to the player, and
@@ -284,6 +284,8 @@ public sealed class CampPacks
             pieces.Add(piece);
             if (Ground is { } ground)
             {
+                // The piece's own Y goes on top of the ground, so it must not move where the ground is looked for.
+                piece.Y = at.Y;
                 double? height;
                 try { height = ground(at.ModId, piece); }
                 catch (Exception) { height = null; }

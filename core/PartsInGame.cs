@@ -386,7 +386,8 @@ public sealed partial class LivingLegendsMod
         return replied.Task;
     }
 
-    // The ground under a piece's spot: the first voxel surface from 1.5 m above it, at most 3 m down (a roof counts).
+    // The ground under a piece's spot: the first voxel surface from 1.5 m above the pack's height, which is what the
+    // piece's Y holds here, at most 3 m down (a roof counts).
     // Nothing within reach reads as ground 1.5 m below, so too steep. Null is Kiln not able to tell. Tick thread.
     static double? GroundUnder(string modId, CampPiece piece)
     {
