@@ -198,6 +198,68 @@ public class Core130PackFitTests
         Assert.Matches(new Regex("restart", RegexOptions.IgnoreCase), unreleased);
     }
 
+    [Fact]
+    public void WorldEndOwesThePacksStillWaiting()
+    {
+        var (packs, _, world, log) = Camping();
+        if (Member(packs, "Owed") is not IList) Missing("CampPacks.Owed, the packs owed to players");
+        var saved = MakeOwedList([]);
+        SetMember(packs, "Owed", saved);
+
+        // Every give is held until the test answers it, as the game answers a step or two later.
+        var gives = new List<(string Player, TaskCompletionSource<bool> Answer)>();
+        SetMember(packs, "GiveConfirmed", (Func<string, string, string, Task<bool>>)((player, _, _) =>
+        {
+            var answer = new TaskCompletionSource<bool>();
+            gives.Add((player, answer));
+            return answer.Task;
+        }));
+        SetMember(packs, "Room", (Func<string, CampPiece, (bool?, string)>)((_, _) => (null, "Unresolved")));
+
+        // p1's pack waits until test.4 gives up and sends it back, a give the game hasn't answered; p2's still waits for Kiln.
+        Assert.Equal((false, ""), packs.Unpack(Proof, Pack, "p1", 0, 0, 0, 0, false));
+        for (var i = 0; i < 4; i++) packs.Retry();
+        Assert.Equal((false, ""), packs.Unpack(Proof, Pack, "p2", 40, 0, 40, 0, false));
+        packs.Retry();
+        Assert.Equal(["p1"], gives.Select(g => g.Player));
+
+        Assert.Equal(2, Invoke(packs, "WorldEnded", []));
+        Assert.Same(saved, Member(packs, "Owed"));
+        Assert.Equal([$"{Proof}:{Pack} to p1", $"{Proof}:{Pack} to p2"], saved.Cast<object>().Select(OwedText));
+        Assert.Contains($"packs: {Proof}:{Pack} owed to p1: the world ended before it reached their bag", log);
+        Assert.Contains($"packs: {Proof}:{Pack} owed to p2: the world ended before it reached their bag", log);
+
+        // Nothing more is given for them now: not by the world's end, not by a retry, not by a second call.
+        Invoke(packs, "Use", [typeof(List<Camp>)], new List<Camp>());
+        Assert.Empty(packs.Retry());
+        Assert.Equal(0, Invoke(packs, "WorldEnded", []));
+        Assert.Single(gives);
+        Assert.Empty(world.Given);
+        Assert.Equal(2, saved.Count);
+
+        // p1's give turns out to have reached the bag: that pack is no longer owed.
+        gives[0].Answer.SetResult(true);
+        var waitedUntil = DateTime.UtcNow.AddSeconds(5);
+        while (saved.Count > 1 && DateTime.UtcNow < waitedUntil) Thread.Sleep(10);
+        Assert.Equal([$"{Proof}:{Pack} to p2"], saved.Cast<object>().Select(OwedText));
+        Assert.Contains($"packs: {Proof}:{Pack} given back to p1 as the world ended, so it is no longer owed", log);
+
+        // The next join gives p2's once, and p1 nothing more.
+        SetMember(packs, "GiveConfirmed", null);
+        SetFits(packs, (_, _, _) => (true, ""));
+        Assert.Empty(Joined(packs, "p1"));
+        Assert.Equal(["Your Proof Camp Pack is back in your bag."], Joined(packs, "p2"));
+        Assert.Equal([("p2", Proof, Pack)], world.Given);
+        Assert.Empty(saved);
+
+        // In the game core owes them before the world's camps are let go, while Owed is still the save's list.
+        var file = CoreSources().FirstOrDefault(f => f.Text.Contains("Legends.Packs.Use([])", StringComparison.Ordinal));
+        Assert.NotNull(file);
+        var ended = file.Text.IndexOf("Legends.Packs.WorldEnded()", StringComparison.Ordinal);
+        Assert.True(ended >= 0, "core calls Legends.Packs.WorldEnded() where the world ends");
+        Assert.True(ended < file.Text.IndexOf("Legends.Packs.Use([])", StringComparison.Ordinal), "WorldEnded comes before Use([])");
+    }
+
     // A List<OwedPack> holding these, for CampPacks.Owed.
     static IList MakeOwedList(IEnumerable<object> owed)
     {
