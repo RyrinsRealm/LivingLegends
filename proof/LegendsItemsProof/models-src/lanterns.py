@@ -1,7 +1,7 @@
 # Remakes the proof's lantern models from the upright box lantern (origin at its base, y up, 0.321 m tall):
 #   python -I lanterns.py <upright lantern .glb> <models folder>
-# Writes proof-lantern.glb (for the hand), proof-lantern-ground.glb (standing on the ground) and proof-lantern-hip.glb
-# (the prop core hangs at the hip).
+# Writes proof-lantern.glb (for the hand), proof-lantern-ground.glb (standing on the ground), proof-lantern-hip.glb
+# (the creature visual on the pelvis) and proof-lantern-hip-part.glb (the body part in core's hip place).
 import json
 import struct
 import sys
@@ -28,9 +28,16 @@ def ground(p):
 
 
 def hip(p):
-    # Upright, hanging from the top of its handle: core turns a hip prop's +y to the wearer's up.
+    # Upright, hanging from the top of its handle: the creature visual's Rotation turns its +y to the pelvis joint's up.
     x, y, z = p
     return (x, y - TOP, z)
+
+
+def hip_part(p):
+    # A rigid part drawn from the pelvis joint: y up, the wearer facing +z and their right at -x. The lantern hangs at
+    # the right of the belt, a little forward, its handle's top about level with the joint.
+    x, y, z = p
+    return (x - 0.22, y - TOP / 2 - 0.15, z + 0.05)
 
 
 def read(path):
@@ -79,3 +86,4 @@ source, folder = sys.argv[1], Path(sys.argv[2])
 make(source, folder / "proof-lantern.glb", "proof-lantern", hand, hand_normal)
 make(source, folder / "proof-lantern-ground.glb", "proof-lantern-ground", ground, lambda n: n)
 make(source, folder / "proof-lantern-hip.glb", "proof-lantern-hip", hip, lambda n: n)
+make(source, folder / "proof-lantern-hip-part.glb", "proof-lantern-hip-part", hip_part, lambda n: n)

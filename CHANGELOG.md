@@ -9,8 +9,8 @@ follow [Semantic Versioning](https://semver.org/).
 - Living mods can bring things with a model of their own, like a tent. A light you hold shows its model in your hand
   and on the ground when it's dropped. Other items you carry look like the game item they're copied from. The picture
   in your bag is still the mod's own.
-- A Living mod can hang one of its own models at your hip, like a lantern on your belt, and it comes back after you die
-  or rejoin.
+- A Living mod can put one of its own things at your hip, like a lantern on your belt. It is saved with your character,
+  so it is still there after you die or rejoin. One thing at a time: a second mod waits until the first takes its off.
 - A Living mod's tent can be solid only at its walls and roof, so you walk in through the open front and lie down
   inside it.
 - A camp pack unpacks where you place it into a tent with a bedroll inside and a campfire in front. It packs up as one,
@@ -19,25 +19,44 @@ follow [Semantic Versioning](https://semver.org/).
   player who set the camp up can pack it. An admin can do the same with `legends camps pack [player name]`.
 - A camp won't unpack into rock, a wall or another thing. Core checks the room for every piece before any of them goes
   down; when there isn't any, nothing is placed, the pack goes back in your bag and chat says "There's no room to
-  unpack here." On a dedicated server only rock and walls are checked, because Kiln can't see the size of furniture
-  and other placed things there, so a camp can go down into them.
+  unpack here." This works on a dedicated server too.
+- A camp pack that goes back to you but can't get into your bag, for example because it's full, stays owed to you. Core
+  tries again every second until it's in. This doesn't last over a restart of the game or server. Until that pack is
+  sorted out, another one from the same mod is refused and chat says "Your last camp pack is still being sorted out; try
+  again in a moment."
+- While you place a camp pack, its outline covers the whole camp, so you can see where the tent, bedroll and campfire
+  will fit before you put it down.
+- A camp unpacks on a gentle slope, each piece sitting on the ground under it. On ground that's too steep nothing goes
+  down, the pack goes back in your bag and chat says "The ground here is too steep to unpack." When the game can't
+  tell yet whether there's room, core asks again for a few seconds before it gives up and says "Couldn't check for room
+  here; try again."
 - A camp inside a base stays over a restart and still packs up as one. A camp outside a base is gone after a restart,
   as everything placed outside a base is, and a camp is lost if you host and turn off the mod it came from.
 - `legends camps` lists the camps in your world, with each piece marked as standing or gone, and `legends links` shows
-  what the Living mods share with each other. `legends hip` says what hangs at each player's hip and where it is.
+  what the Living mods share with each other. `legends hip` says what each player has at their hip, which mod put it
+  there and whether your game draws it. A thing whose mod isn't loaded is listed as `unknown part (mod not loaded)`.
 - For mod makers: `legends.module.json` can list what a mod adds in an optional `provides` field, with its items,
   effects, resources and props, so other Living mods can find something to work with. A mod on any contract can fill it
   in, and the validate tool checks it.
 - For mod makers: integration contract 1.5, kept from core 1.3.0 on. `ItemSpec.Model` gives an item a model of the
-  mod's own; `PropSpec.Colliders` (`BoxSpec`) makes a prop solid only in the boxes you give; `Legends.Hip` hangs a prop
-  at a player's hip; `Legends.Links` says whether another Living mod is here and shares yes/no and word values
+  mod's own; `PropSpec.Colliders` (`BoxSpec`) makes a prop solid only in the boxes you give; `Legends.Hip` puts a body
+  part of the mod's own in core's hip place; `Legends.Links` says whether another Living mod is here and shares yes/no and word values
   (`SharedValue`); `PackSpec` and `PieceSpec` make a camp pack, and `Legends.Packs` lists the camps. `Legends.Has` names
   each part: `item-models`, `hip-models`, `colliders`, `links` and `packs`.
 - For mod makers: `legends.module.json` can list the values a mod shares in an optional `shares` field, which the
   validate tool checks. A mod that asks for contract 1.5 needs `living-legends` at `>=1.3.0`.
 - For mod makers: `legends test drop`, `legends test packs` and `legends links here` are new test commands.
-- For mod makers: `Legends.Hip.Show` and `Hide` can be called from anywhere; core makes Kiln's calls from its own tick.
-  `Legends.Packs.PackUp` packs up a player's newest camp.
+- For mod makers: `Legends.Packs.PackUp` packs up a player's newest camp.
+- For mod makers: the hip is a body place of core's own, `living-legends:hip` (`core/blocks/hip.json`). A mod's part
+  for it is a `bodyParts` entry in the mod's own data file with `"place": "living-legends:hip"` and a rigid look on the
+  `Pelvis`; `Legends.Hip.Show(modId, player, part)` takes that part's short name and refuses while another mod's part
+  is there. `HipModels` takes Kiln's set, clear and wearing calls, has a `Log` for its refusals, and
+  `HipModels.Report` writes a `legends hip` line.
+- For mod makers: `PropSpec.PlacingSize` (`SizeSpec`: `Width`, `Height`, `Depth`, each up to 32 m) is the box the game
+  needs free to place a prop, centred on it, so a camp pack's ghost can cover the whole camp. `Legends.Packs.Ground`
+  sets each piece on its own ground, and `Legends.Packs.Retry()` asks again for an unpack Kiln couldn't check yet.
+- For mod makers: core 1.3.0 is built on Kiln.Sdk 0.2.0-dev.33.34 and needs Kiln 0.2.0-dev.33.34 or newer on every PC
+  and server.
 - A Living mod can now add a light you hold: it shows the mod's own model in your hand, lights the ground all round you
   from the first start of the game, burns down while you hold it, and stands on the ground as its own model when you
   drop it. No Living mod's lantern is one yet, so the Belt Lantern still looks like the wooden

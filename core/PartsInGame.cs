@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Kiln;
@@ -6,20 +7,10 @@ using LivingLegends.Api;
 
 namespace LivingLegends;
 
-// Kiln's side of the 1.5 parts: the hip (Kiln's attachments), camp packs (BuildEvent, Build.PlaceProp and RemoveProp),
+// Kiln's side of the 1.5 parts: the hip (core's body place), camp packs (BuildEvent, Build.PlaceProp and RemoveProp),
 // mod links and their commands, and `legends test drop` for an item's look on the ground.
 public sealed partial class LivingLegendsMod
 {
-    // What core hung at a hip, by mod and player.
-    readonly Dictionary<(string ModId, EntityId Player), HipHold> hipHeld = new();
-    // Requests a mod made and holds it ended, kept for core's tick: Kiln ended a hold made inside another mod's call with
-    // NotOwner in a game, so only the tick calls Kiln for the hip.
-    readonly Dictionary<(string ModId, EntityId Player), uint> hipAsked = new();
-    readonly HashSet<(string ModId, EntityId Player)> hipToEnd = new();
-    // Requests already logged as not hung, so the log hears it once until it hangs.
-    readonly HashSet<(string ModId, EntityId Player)> hipToldNotHung = new();
-    // Each hip player's key, so a player who reconnects with a new body gets their models back.
-    readonly Dictionary<EntityId, string> hipKeys = new();
     IDisposable? buildEvents;
     // Packs placed, waiting for core's tick: Kiln's body check runs only in the tick's Pre or Post handler.
     readonly ConcurrentQueue<BuildEvent> unpacksDue = new();
@@ -28,7 +19,6 @@ public sealed partial class LivingLegendsMod
     readonly List<(string ModId, string Prop, double X, double Y, double Z, EntityId Entity)> justPlaced = new();
     readonly List<EntityId> justRemoved = new();
     bool unpacking;
-    bool toldPropsUnseen;
     // Each camp's "Pack up" prompt. Weak, so a packed-up camp takes its entry with it.
     readonly ConditionalWeakTable<Camp, CampPrompt> prompts = new();
     // As far as an offer reaches (Kiln's default), and near enough that a player keeps the spot loaded.
@@ -51,8 +41,8 @@ public sealed partial class LivingLegendsMod
         Legends.Packs.Room = RoomFor;
         Legends.Packs.Stands = PieceStands;
         Legends.Packs.GiveConfirmed = GivePackConfirmed;
-        Legends.Hip.Current = HipPlayerNow;
-        Legends.Hip.EndedWhy = (modId, player) => hipHeld.TryGetValue((modId, player), out var held) ? held.Reason : "core held nothing";
+        Legends.Packs.Ground = GroundUnder;
+        Legends.Hip.Log = Log.Info;
         if (!Capabilities.Is("gameplay.build"))
         {
             Log.Info("packs: Kiln reports no building here (gameplay.build is off), so a placed pack stays a pack");
@@ -92,13 +82,6 @@ public sealed partial class LivingLegendsMod
 
     void EndParts()
     {
-        foreach (var held in hipHeld.Values) held.End();
-        hipHeld.Clear();
-        hipAsked.Clear();
-        hipToEnd.Clear();
-        hipToldNotHung.Clear();
-        hipKeys.Clear();
-        toldPropsUnseen = false;
         Legends.Hip.Clear();
         unpacksDue.Clear();
         prompts.Clear();
@@ -107,106 +90,70 @@ public sealed partial class LivingLegendsMod
 
     // ---- The hip
 
-    // Only recorded: KeepHip hangs it from core's tick.
-    internal bool AttachAtHip(string modId, EntityId player, uint propId)
-    {
-        if (!Ready || !Capabilities.Is("attachments.slot")) return false;
-        if (hipHeld.ContainsKey((modId, player))) hipToEnd.Add((modId, player));
-        hipAsked[(modId, player)] = propId;
-        return true;
-    }
+    // Core's place: living-legends:hip, in core/blocks/hip.json.
+    const string HipPlace = "living-legends:hip";
 
-    internal bool DetachFromHip(string modId, EntityId player)
+    // Kiln's places are experimental (KILNX037). Each call to them is in a lambda marked so, which is C#'s own opt-in for
+    // that code alone. Server tick thread: off it Kiln throws, and the answer says so.
+    static readonly Func<EntityId, string, (bool Ok, string Why)> PutOnHip = [Experimental("KILNX037")] (EntityId player, string part) =>
     {
-        var asked = hipAsked.Remove((modId, player));
-        hipToldNotHung.Remove((modId, player));
-        if (!hipHeld.ContainsKey((modId, player))) return asked;
-        hipToEnd.Add((modId, player));
-        return true;
-    }
+        try { return BodyPlaces.Set(player, HipPlace, part) ? (true, "") : (false, "Kiln didn't change the character's look"); }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException) { return (false, ex.Message); }
+    };
 
-    // Each second: a death, a reconnect or a world change ends Kiln's relation, and a player away has nothing at the hip.
-    // Holds to end go before requests hang, so a model shown again on the same player replaces the old one.
-    void KeepHip()
+    static readonly Func<EntityId, (bool Ok, string Why)> TakeOffHip = [Experimental("KILNX037")] (EntityId player) =>
     {
-        foreach (var line in Legends.Hip.Keep(HipIsOn)) Log.Info(line);
-        foreach (var key in hipToEnd)
-            if (hipHeld.Remove(key, out var old)) old.End();
-        hipToEnd.Clear();
-        HangAsked();
-        foreach (var ((modId, player), held) in hipHeld)
-            if (held.StillPending()) Log.Info($"hip: {modId}:{PropAtHip(modId, player)} on {player} still pending after 5 s");
-    }
+        try { return BodyPlaces.Clear(player, HipPlace) ? (true, "") : (false, "Kiln didn't change the character's look"); }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException) { return (false, ex.Message); }
+    };
 
-    void HangAsked()
-    {
-        foreach (var ((modId, player), propId) in hipAsked.ToList())
-        {
-            var (hold, why) = HipHold.Hang(propId, player);
-            if (hold is null)
-            {
-                if (hipToldNotHung.Add((modId, player))) Log.Warn($"hip: {modId}'s model not hung on {player}: {why}");
-                continue;
-            }
-            hipAsked.Remove((modId, player));
-            hipToldNotHung.Remove((modId, player));
-            hipHeld[(modId, player)] = hold;
-            hipKeys[player] = Legends.PlayerKey(player);
-            Log.Info($"hip: {modId}:{PropAtHip(modId, player)} hung on {player} from core's tick");
-        }
-    }
-
-    // Players off for a moment: nobody counts as gone.
-    EntityId? HipPlayerNow(EntityId player)
+    // The full name of the part in core's place. Kiln keeps only the item of a worn part and lists full names for loaded
+    // mods' parts alone, so one whose mod isn't loaded reads as unknown, with Kiln's name and item id for it. Every place
+    // is searched: a part made for another place can be put in this one.
+    static readonly Func<EntityId, string?> WornAtHip = [Experimental("KILNX037")] (EntityId player) =>
     {
         try
         {
-            if (Players.Find(player) is { InGame: true }) return player;
-            if (!hipKeys.TryGetValue(player, out var key)) return null;
-            if (Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == key) is not { } back) return null;
-            // The new body needs the key too: Kiln may not take the model on it before they leave again.
-            hipKeys[back.Entity] = key;
-            return back.Entity;
+            if (!BodyPlaces.Of(player).TryGetValue(HipPlace, out var worn)) return null;
+            return BodyPlaces.All.SelectMany(p => p.Parts).FirstOrDefault(p => p.Id == worn.Part)?.BlockKey
+                ?? $"unknown part (mod not loaded): {worn.DisplayName} {worn.Part}";
         }
-        catch (KilnUnavailableException) { return player; }
-    }
+        catch (Exception ex) when (ex is InvalidOperationException or KilnUnavailableException) { return null; }
+    };
 
-    static string PropAtHip(string modId, EntityId player) =>
-        Legends.Hip.All.FirstOrDefault(s => s.ModId == modId && s.Player == player).Prop ?? "?";
+    internal static (bool Ok, string Why) SetHip(EntityId player, string part) => PutOnHip(player, part);
 
-    // A request the tick hasn't hung yet counts as held, so Keep doesn't ask for it again.
-    bool HipIsOn(string modId, EntityId player) =>
-        hipAsked.ContainsKey((modId, player)) || (hipHeld.TryGetValue((modId, player), out var held) && held.IsOn);
+    internal static (bool Ok, string Why) ClearHip(EntityId player) => TakeOffHip(player);
 
-    [Command("legends hip", Description = "What Kiln holds at each player's hip for the Living mods, with where the prop and the player are", Permission = CommandPermission.Everyone)]
+    internal static string? HipWorn(EntityId player) => WornAtHip(player);
+
+    // A dedicated server has no client, so it reads Unavailable: what counts is what the player sees.
+    static readonly Func<IReadOnlyList<Player>, List<string>> HipLines = [Experimental("KILNX037")] (IReadOnlyList<Player> players) =>
+    {
+        var lines = new List<string>();
+        foreach (var p in players)
+        {
+            if (WornAtHip(p.Entity) is not { } part) continue;
+            var setBy = Legends.Hip.SetHere(p.Entity, part) ? $"set by {part[..part.IndexOf(':')]}" : "from the character's save";
+            string state;
+            try { state = BodyPlaces.StateOf(p.Entity, HipPlace).ToString(); }
+            catch (KilnUnavailableException ex) { state = ex.Message; }
+            lines.Add(HipModels.Report(part, p.Entity, setBy, state));
+        }
+        var here = Capabilities.Is(BodyPlaces.Capability) ? "yes" : $"no: {Capabilities.Why(BodyPlaces.Capability)}";
+        lines.Insert(0, $"hip: {lines.Count} worn; parts in places here: {here}");
+        return lines;
+    };
+
+    [Command("legends hip", Description = "The Living mods' parts in core's place at each player's hip, who set them and whether this game draws them", Permission = CommandPermission.Everyone)]
     string HipCommand(CommandContext c)
     {
-        var all = Legends.Hip.All;
-        var lines = new List<string> { $"hip: {all.Count} held" };
-        foreach (var (modId, player, prop) in all)
-            lines.Add(HipModels.Report(modId, prop, player, HipStatus(modId, player), PropPosition(modId, player), PlayerPosition(player)));
+        List<Player> players;
+        try { players = Players.All.Where(p => p.InGame).ToList(); }
+        catch (KilnUnavailableException ex) { return ex.Message; }
+        var lines = HipLines(players);
         foreach (var line in lines) Log.Info(line);
         return string.Join("\n", lines);
-    }
-
-    string HipStatus(string modId, EntityId player)
-    {
-        if (hipAsked.ContainsKey((modId, player))) return "asked, not hung yet";
-        if (!hipHeld.TryGetValue((modId, player), out var held)) return "not held: core holds nothing for it";
-        return held.Status;
-    }
-
-    (double X, double Y, double Z)? PropPosition(string modId, EntityId player)
-    {
-        if (!hipHeld.TryGetValue((modId, player), out var held)) return null;
-        try { return Build.Prop(held.Prop)?.Position is { } at ? (at.X, at.Y, at.Z) : null; }
-        catch (Exception ex) when (ex is KilnUnavailableException or BuildException or InvalidOperationException) { return null; }
-    }
-
-    static (double X, double Y, double Z)? PlayerPosition(EntityId player)
-    {
-        try { return Players.PositionOf(player) is { } at ? (at.X, at.Y, at.Z) : null; }
-        catch (KilnUnavailableException) { return null; }
     }
 
     // ---- Camp packs
@@ -231,6 +178,7 @@ public sealed partial class LivingLegendsMod
     // Each second: pieces gone soon after unpacking, and prompts for camps without one.
     void KeepCamps()
     {
+        RetryUnpacks();
         foreach (var line in Legends.Packs.Watch()) Log.Info(line);
         foreach (var camp in Legends.Packs.All) KeepPrompt(camp);
     }
@@ -295,7 +243,37 @@ public sealed partial class LivingLegendsMod
             justPlaced.Clear();
             justRemoved.Clear();
         }
-        if (!ok) TellPlayer(e.Player, message);
+        // An empty message is a pack waiting for Kiln: RetryUnpacks tells the player.
+        if (!ok && message.Length > 0) TellPlayer(e.Player, message);
+    }
+
+    // Each second: packs Kiln couldn't tell about ask again, up to 5 times. Pieces placed here are new and empty, as in
+    // UnpackAt.
+    void RetryUnpacks()
+    {
+        IReadOnlyList<(string PlayerKey, bool Ok, string Message)> settled;
+        unpacking = true;
+        try
+        {
+            settled = Legends.Packs.Retry();
+            foreach (var (playerKey, ok, _) in settled)
+                if (ok && Legends.Packs.All.LastOrDefault(c => c.PlayerKey == playerKey) is { } camp) PromptPackUp(camp);
+        }
+        finally
+        {
+            unpacking = false;
+            justPlaced.Clear();
+            justRemoved.Clear();
+        }
+        foreach (var (playerKey, ok, message) in settled)
+        {
+            if (ok) continue;
+            Player? player;
+            try { player = Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == playerKey); }
+            catch (KilnUnavailableException) { player = null; }
+            if (player is not null) TellPlayer(player.Entity, message);
+            else Log.Info($"packs: '{message}' was not shown in chat: {playerKey} isn't in the game");
+        }
     }
 
     void TellPlayer(EntityId player, string message)
@@ -408,9 +386,24 @@ public sealed partial class LivingLegendsMod
         return replied.Task;
     }
 
-    // Whether a piece has room where it would go: its boxes, or its item's placement box, clear of rock and terrain with
-    // ground under them (the body check), and of every other prop and wall by its extent (the body check sees only an
-    // entity's origin) where Kiln can size them. Tick thread: the unpack runs from OnPre.
+    // The ground under a piece's spot: the first voxel surface from 1.5 m above the pack's height, which is what the
+    // piece's Y holds here, at most 3 m down (a roof counts).
+    // Nothing within reach reads as ground 1.5 m below, so too steep. Null is Kiln not able to tell. Tick thread.
+    static double? GroundUnder(string modId, CampPiece piece)
+    {
+        const double Above = 1.5;
+        try
+        {
+            var ray = Queries.GroundBelow(new WorldPosition(piece.X, piece.Y + Above, piece.Z), 2 * Above);
+            if (!ray.Ok) return null;
+            return ray.Hit is { } hit ? hit.Position.Y : piece.Y - Above;
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { return null; }
+    }
+
+    // Whether a piece has room where it would go, standing on its ground: its boxes, or its item's placement box, clear
+    // of rock and terrain (the body check), and of every other prop and wall by its solid boxes. Tick thread: the
+    // unpack runs from OnPre and Retry from the tick.
     (bool? Room, string Why) RoomFor(string modId, CampPiece piece)
     {
         var found = Legends.Items.Registered(modId, "prop", piece.Prop) ?? Legends.Items.Registered(modId, "bed", piece.Prop);
@@ -421,29 +414,21 @@ public sealed partial class LivingLegendsMod
             var x = piece.X + box.X;
             var z = piece.Z + box.Z;
             var bottom = piece.Y + box.Bottom;
-            // Lifted off the ground a little, so uneven ground under a 3 m box doesn't read as rock; support is still
-            // looked for 0.5 m below the lifted feet. The voxel samples only: the entity origin check would count props
-            // the overlap below already finds, and full clearance asks for a collider check Kiln may not be able to give.
-            const double Lift = 0.25;
+            // The feet a little above the ground, so uneven ground under a 3 m box doesn't read as rock. Headroom only:
+            // the ground is GroundBelow's, and corner support refused every slope (NoVoxelSupport).
+            const double Lift = 0.3;
             var body = Queries.CheckBodyPlacement(new BodyPlacementRequest(new WorldPosition(x, bottom + Lift, z), box.HalfWidth, box.HalfDepth,
                 Math.Max(box.Height - Lift, RoomBox.MinHalf))
             {
-                RequiredCoverage = BodyPlacementCoverage.VoxelSupportSamples | BodyPlacementCoverage.VoxelHeadroomSamples,
+                RequiredCoverage = BodyPlacementCoverage.VoxelHeadroomSamples,
             });
             if (body.Status == BodyPlacementStatus.Blocked) return (false, $"rock or ground in the way: {body.Reason}");
             if (body.Status != BodyPlacementStatus.Candidate) return (null, $"{body.Status}: {body.Reason}");
             var overlap = Build.PropsOverlapping(new WorldPosition(x - box.HalfWidth, bottom, z - box.HalfDepth),
-                new WorldPosition(x + box.HalfWidth, bottom + box.Height, z + box.HalfDepth), PropExtent.Model, PropFilter.All);
+                new WorldPosition(x + box.HalfWidth, bottom + box.Height, z + box.HalfDepth), PropExtent.Collider, PropFilter.All);
             if (overlap.Matches.FirstOrDefault(m => !justRemoved.Contains(m.Prop.Entity)) is { } other) return (false, $"{other.DisplayName} is in the way");
-            if (overlap.Complete) return (true, "");
-            // A dedicated server's game data has no models, so Kiln can't size props there and the body check's answer
-            // stands. Anywhere else an unfinished answer may be hiding a prop.
-            if (!Client.IsDedicatedServer) return (null, overlap.Reason);
-            if (!toldPropsUnseen)
-            {
-                toldPropsUnseen = true;
-                Log.Info("packs: props aren't checked for room on this server (Kiln can't see their size)");
-            }
+            // The pack's ghost was free before the game placed it, so what Kiln couldn't measure stood clear of it.
+            if (!overlap.Complete) Log.Info($"packs: things near {modId}:{piece.Prop} couldn't all be measured: {overlap.Reason}; the pack's ghost checked them");
             return (true, "");
         }
         catch (Exception ex) when (ex is KilnUnavailableException or BuildException or InvalidOperationException or ArgumentException)
@@ -544,26 +529,34 @@ public sealed partial class LivingLegendsMod
         return !given.IsCompleted || given.Result;
     }
 
+    // An owed pack is tried every second, so each reason it fails is logged once until a give goes through.
+    readonly Dictionary<(string PlayerKey, string ModId, string Pack), string> packNotGiven = [];
+
     // Whether the whole pack reached the bag, known once the game has run the give.
     async Task<bool> GivePackConfirmed(string playerKey, string modId, string pack)
     {
-        if (BlockId(modId, pack) is not { } id) return false;
+        var owed = (playerKey, modId, pack);
+        bool NotGiven(string why)
+        {
+            if (packNotGiven.GetValueOrDefault(owed) != why) Log.Warn($"items: {modId}:{pack} not given to {playerKey}: {why}");
+            packNotGiven[owed] = why;
+            return false;
+        }
+
+        if (BlockId(modId, pack) is not { } id) return NotGiven("the pack is not a registered prop");
         try
         {
-            if (Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == playerKey) is not { } player) return false;
+            if (Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == playerKey) is not { } player)
+                return NotGiven("that player isn't in the game");
             var given = await Items.Give(player.Entity, new ItemId(id), 1, options: GiveOptions.AllOrNothing);
-            if (given.Status != ItemsStatus.Done)
-            {
-                Log.Warn($"items: {modId}:{pack} for {player.Name}: {given.Status} {given.Message}");
-                return false;
-            }
+            if (given.Status != ItemsStatus.Done) return NotGiven($"{given.Status} {given.Message}");
+            packNotGiven.Remove(owed);
             Log.Info($"items: gave 1 {modId}:{pack} to {player.Name}");
             return true;
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
-            Log.Warn($"items: {modId}:{pack} not given to {playerKey}: {ex.Message}");
-            return false;
+            return NotGiven(ex.Message);
         }
     }
 
@@ -662,98 +655,6 @@ public sealed partial class LivingLegendsMod
         {
             Log.Warn($"items: drop '{shown}' refused: {ex.Message}");
         }
-    }
-}
-
-// One prop core spawned and attached to a player's pelvis. Kept out of LivingLegendsMod's own fields and methods: a Kiln
-// runtime older than the SDK's has no attachments, and core must still load there (TestKit 0.2.0-dev.31.33 is one).
-sealed class HipHold(AttachmentHandle handle, EntityId prop)
-{
-    // The pelvis joint's axes are x up, y the wearer's left and z forward. The model hangs from its origin at the right
-    // edge of the belt, a little forward and below the joint, where a belt lantern sits. Not yet seen in a game.
-    static readonly Vector3 HipOffset = new(-0.05f, -0.26f, 0.04f);
-    // A glTF's up is +y; this turns it to the joint's up (+x) and leaves its +z facing forward.
-    static readonly Quaternion HipTurn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2);
-
-    readonly long hungAt = Environment.TickCount64;
-    bool toldPending;
-
-    public EntityId Prop => prop;
-
-    public bool IsOn => handle.Current.Status is AttachmentStatus.Pending or AttachmentStatus.Active;
-
-    public string Reason => handle.Current.Reason.ToString();
-
-    // "Active", or "Ended: NotOwner" when Kiln gives a reason.
-    public string Status
-    {
-        get
-        {
-            var now = handle.Current;
-            return now.Reason == AttachmentReason.None ? now.Status.ToString() : $"{now.Status}: {now.Reason}";
-        }
-    }
-
-    // True once, when Kiln has held the request pending for 5 seconds.
-    public bool StillPending()
-    {
-        if (toldPending || handle.Current.Status != AttachmentStatus.Pending || Environment.TickCount64 - hungAt < 5000) return false;
-        toldPending = true;
-        return true;
-    }
-
-    // Spawns the prop's own entity at the player and attaches it to their pelvis; no hold, and why, when Kiln can't.
-    public static (HipHold? Hold, string Why) Hang(uint propId, EntityId player)
-    {
-        try
-        {
-            // The server's own slot numbers, by name: Kiln's Slot enum need not agree with them (attachments.md).
-            var (pelvis, why) = HipSlot.Find(GameTypes.Find("keen::AttachmentSlot")?.EnumValues, "Pelvis");
-            if (pelvis is not { } slot) return (null, why);
-            if (Build.TemplateOf(propId) is not { } template) return (null, $"no template places 0x{propId:x8}");
-            if (Players.PositionOf(player) is not { } at) return (null, "the player's position isn't known");
-            // Never saved: a crash or an autosave would otherwise leave a stray prop in the world.
-            var spawned = Spawn.TryEntity(template, at, 0, new SpawnOptions { Flags = SpawnFlags.Transient });
-            if (!spawned.Ok) return (null, $"the prop wasn't spawned: {spawned.Reason}");
-            if (Attachments.Capture(EntityRef.Of(player)) is not { } parent || Attachments.Capture(spawned.Entity) is not { } child)
-            {
-                Spawn.Destroy(spawned.Entity.Id);
-                return (null, "Kiln could not capture the player or the prop");
-            }
-            var start = Attachments.Attach(new AttachmentRelation(parent, child, AttachmentTarget.Point(slot),
-                new AttachmentOffset(HipOffset, HipTurn), InheritScale: false));
-            if (start.Handle is not { } handle)
-            {
-                Spawn.Destroy(spawned.Entity.Id);
-                return (null, $"Kiln refused the attachment: {start.Reason}");
-            }
-            return (new HipHold(handle, spawned.Entity.Id), "");
-        }
-        catch (KilnUnavailableException ex) { return (null, ex.Message); }
-    }
-
-    public void End()
-    {
-        handle.End();
-        // Without spawn.destroy the prop stays where it was spawned.
-        try { Spawn.Destroy(prop); }
-        catch (KilnUnavailableException) { }
-    }
-}
-
-// A slot of keen::AttachmentSlot by its name, from the values the running game reports.
-static class HipSlot
-{
-    public static (byte? Slot, string Why) Find(IReadOnlyList<(string Name, long Value)>? values, string name)
-    {
-        if (values is null) return (null, "the game has no keen::AttachmentSlot here");
-        var found = values.Where(v => v.Name == name).ToList();
-        if (found.Count == 0) return (null, $"keen::AttachmentSlot has no {name}");
-        if (found.Count > 1) return (null, $"keen::AttachmentSlot has {name} twice");
-        var value = found[0].Value;
-        // A point slot is one of the server's 36.
-        if (value is < 0 or > 35) return (null, $"keen::AttachmentSlot's {name} is {value}, not a slot from 0 to 35");
-        return ((byte)value, "");
     }
 }
 

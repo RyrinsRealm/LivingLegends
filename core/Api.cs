@@ -67,11 +67,12 @@ public static class Legends
     // to Kiln as its own, under each mod's fixed GUIDs.
     public static ItemPipeline Items { get; } = new();
 
-    // One prop of a mod's own, with a Model of its own, hung at a player's hip while the mod says so (contract 1.5,
-    // Has("hip-models")). Tick thread.
-    public static HipModels Hip { get; } = new(Items,
-        (modId, player, prop) => Core?.AttachAtHip(modId, player, prop) ?? false,
-        (modId, player) => Core?.DetachFromHip(modId, player) ?? false);
+    // Core's place at a player's hip, living-legends:hip: one body part of a Living mod's own data files at a time, while
+    // the mod says so (contract 1.5, Has("hip-models")). Tick thread.
+    public static HipModels Hip { get; } = new(
+        (player, part) => Core is null ? (false, "Living Legends isn't running") : LivingLegendsMod.SetHip(player, part),
+        player => Core is null ? (false, "Living Legends isn't running") : LivingLegendsMod.ClearHip(player),
+        player => Core is null ? null : LivingLegendsMod.HipWorn(player));
 
     // Whether another Living mod is here, and the yes/no and word values each mod shares (contract 1.5, Has("links")).
     // A mod shares in its OnLoad; a value is read live on the tick thread, and only where the world runs.
