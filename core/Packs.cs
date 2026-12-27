@@ -100,7 +100,8 @@ public sealed class CampPacks
     const string TooSteep = "The ground here is too steep to unpack.";
     const string CantCheck = "Couldn't check for room here; try again.";
     const string CantNow = "This pack can't be unpacked right now.";
-    const string HaveCamp = "You already have a camp set up.";
+    // Said while the earlier pack is waiting or owed, when there may be no camp at all.
+    const string LastPackUnsettled = "Your last camp pack is still being sorted out; try again in a moment.";
     // How far a piece's ground may be above or below the pack's own spot, in metres.
     const double Steepest = 0.6;
     // Retry calls (one a second) a pack waits for Kiln before it goes back.
@@ -179,11 +180,15 @@ public sealed class CampPacks
     // and stays owed if it can't be given now.
     internal void Use(List<Camp> saved)
     {
+        // A give the closing world never answered would otherwise hold its pack back for good. Taken before the loop,
+        // so the gives it starts aren't started twice.
+        var unanswered = waiting.Where(w => w.Giving).ToList();
         foreach (var w in waiting.ToList())
         {
             w.GivenBackBecause ??= ": the world's camps were read again";
             _ = GiveOwed(w);
         }
+        foreach (var w in unanswered) w.Giving = false;
         camps = saved;
         watched.Clear();
         giving.Clear();
@@ -216,7 +221,7 @@ public sealed class CampPacks
         if (waiting.Any(w => w.ModId == modId && w.PlayerKey == playerKey))
         {
             _ = GiveOwed(asked);
-            return NotUnpacked(name, playerKey, HaveCamp, "an earlier pack of theirs is still waiting or owed");
+            return NotUnpacked(name, playerKey, LastPackUnsettled, "an earlier pack of theirs is still waiting or owed");
         }
 
         var (pieces, chat, why) = Survey(spec, asked);
