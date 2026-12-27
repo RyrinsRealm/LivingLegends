@@ -100,6 +100,7 @@ public sealed class CampPacks
     const string TooSteep = "The ground here is too steep to unpack.";
     const string CantCheck = "Couldn't check for room here; try again.";
     const string CantNow = "This pack can't be unpacked right now.";
+    const string HaveCamp = "You already have a camp set up.";
     // How far a piece's ground may be above or below the pack's own spot, in metres.
     const double Steepest = 0.6;
     // Retry calls (one a second) a pack waits for Kiln before it goes back.
@@ -158,6 +159,10 @@ public sealed class CampPacks
         // Ends the "given back" log line; null writes no line unless a give failed first.
         public string? GivenBackBecause { get; set; }
         public string Name => $"{ModId}:{Pack}";
+
+        // By reference: two packs put down on the same spot are still two packs to give back.
+        public bool Equals(Waiting? other) => ReferenceEquals(this, other);
+        public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
     }
 
     readonly List<Waiting> waiting = [];
@@ -201,17 +206,23 @@ public sealed class CampPacks
             refusal = CantNow;
         }
         if (!removeAt(modId, pack, x, y, z)) return NotUnpacked(name, playerKey, CantNow, "the pack could not be taken up");
+        var asked = new Waiting(modId, pack, playerKey, x, y, z, facing, inBase);
         if (refusal is not null)
         {
-            giveBack(playerKey, modId, pack);
+            _ = GiveOwed(asked);
             return NotUnpacked(name, playerKey, refusal, $"the mod said: {refusal}");
         }
+        // A waiting pack is no camp yet, so the mod's Check can't count it: a second one now could end as a second camp.
+        if (waiting.Any(w => w.ModId == modId && w.PlayerKey == playerKey))
+        {
+            _ = GiveOwed(asked);
+            return NotUnpacked(name, playerKey, HaveCamp, "an earlier pack of theirs is still waiting or owed");
+        }
 
-        var asked = new Waiting(modId, pack, playerKey, x, y, z, facing, inBase);
         var (pieces, chat, why) = Survey(spec, asked);
         if (chat is not null)
         {
-            giveBack(playerKey, modId, pack);
+            _ = GiveOwed(asked);
             return NotUnpacked(name, playerKey, chat, why);
         }
         if (pieces is null)
