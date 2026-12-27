@@ -3,9 +3,9 @@
 # The tent and the sleeping bag are the ones legends-items-proof 0.2.0-test.10 shipped, exported from Living Lethargy's
 # camp_kit.blend (git show 7dad341:proof/LegendsItemsProof/models/proof-tent.glb > tent.glb, and the same for
 # proof-bedroll.glb). Never feed it its own output: every run stretches again.
-# Writes proof-tent.glb (3.6 m long, its back closed with its own fabric), proof-bedroll.glb (1 m by 3 m along x, the
-# way the game's Camp Bed lies: its placement box is 2.8 m along x and 1 m along z) and proof-pack.glb (a rolled bundle,
-# made here from nothing).
+# Writes proof-tent.glb (3.2 m wide, 4.2 m long, 2.8 m at the ridge over 1.2 m side walls, its back closed with its own
+# fabric), proof-bedroll.glb (1 m by 3 m along x, the way the game's Camp Bed lies: its placement box is 2.8 m along x
+# and 1 m along z) and proof-pack.glb (a rolled bundle, made here from nothing).
 import json
 import math
 import struct
@@ -13,7 +13,7 @@ import sys
 import zlib
 from pathlib import Path
 
-TENT_LENGTH = 3.6
+TENT_LENGTH, TENT_WIDTH, RIDGE, WALL = 4.2, 3.2, 2.8, 1.2
 BAG_LENGTH, BAG_WIDTH = 3.0, 1.0
 FLOAT, USHORT = 5126, 5123
 
@@ -130,10 +130,27 @@ def tent(source, target):
     low, high = min(p[2] for p in points), max(p[2] for p in points)
     stretch = TENT_LENGTH / (high - low)
     middle = (low + high) / 2
+    centre = (min(p[0] for p in points) + max(p[0] for p in points)) / 2
+    half = (max(p[0] for p in points) - min(p[0] for p in points)) / 2
+    top = max(p[1] for p in points)
+    raise_fabric = walls(half, top)
+    # The poles splay out past the fabric at the ground, so they stand inside it as a frame at each end, the same
+    # shape made smaller.
+    sticks = gltf["meshes"][next(i for i, m in enumerate(gltf["meshes"]) if m["name"].startswith("Sticks"))]["primitives"][0]
+    stick_points, _, _ = vectors(gltf, blob, sticks["attributes"]["POSITION"])
+    pole_wide = (TENT_WIDTH / 2) / max(abs(p[0] - centre) for p in stick_points)
+    pole_high = RIDGE / max(p[1] for p in stick_points)
     for mesh in gltf["meshes"]:
         primitive = mesh["primitives"][0]
-        remap(gltf, blob, primitive["attributes"]["POSITION"], lambda p: (p[0], p[1], (p[2] - middle) * stretch))
-        remap(gltf, blob, primitive["attributes"]["NORMAL"], lambda n: unit((n[0], n[1], n[2] / stretch)))
+        if primitive is sticks:
+            shape = lambda p: ((p[0] - centre) * pole_wide, p[1] * pole_high)
+        else:
+            shape = lambda p: raise_fabric(p[0] - centre, p[1])
+        before, _, _ = vectors(gltf, blob, primitive["attributes"]["POSITION"])
+        normals, start, step = vectors(gltf, blob, primitive["attributes"]["NORMAL"])
+        for i, (p, n) in enumerate(zip(before, normals)):
+            struct.pack_into("<3f", blob, start + step * i, *bent(shape, p, n, stretch))
+        remap(gltf, blob, primitive["attributes"]["POSITION"], lambda p: (*shape(p), (p[2] - middle) * stretch))
 
     # The back panel follows the fabric's A-frame: the highest fabric at each 0.1 m across, a little inside it.
     points, _, _ = vectors(gltf, blob, fabric["attributes"]["POSITION"])
@@ -156,6 +173,44 @@ def tent(source, target):
         triangles += [(a, b, d), (a, d, c)]
     add_mesh(gltf, blob, "Tent_Back", fabric["material"], panel, [(0.0, 0.0, 1.0)] * len(panel), [cloth] * len(panel), triangles)
     write(target, gltf, blob)
+
+
+def bent(shape, p, n, stretch):
+    # A normal goes through the inverse transpose of the shape's slope at the point. Where the shape pins points to an
+    # edge it has no slope, and the old normal is kept.
+    e = 1e-4
+    (x0, y0), (x1, y1), (x2, y2) = shape(p), shape((p[0] + e, p[1], p[2])), shape((p[0], p[1] + e, p[2]))
+    a, b, c, d = (x1 - x0) / e, (x2 - x0) / e, (y1 - y0) / e, (y2 - y0) / e
+    det = a * d - b * c
+    if abs(det) < 1e-6:
+        return unit((n[0], n[1], n[2] / stretch))
+    return unit(((d * n[0] - c * n[1]) / det, (-b * n[0] + a * n[1]) / det, n[2] / stretch))
+
+
+def walls(half, top):
+    """The A-frame tent's fabric (half its width at the ground, top at the ridge) raised into 1.2 m side walls under a
+    roof up to the new ridge. Heights map in two straight pieces split where the walls end along the fabric, and each
+    height is widened to the new shape there, so the ridge and the hem keep their places in the fabric."""
+    new_half = TENT_WIDTH / 2
+    roof = math.hypot(new_half, RIDGE - WALL)
+    split = top * WALL / (WALL + roof)
+    climb = (RIDGE - WALL) / (top - split)
+
+    def raise_point(x, y):
+        old = half * (1 - y / top)
+        if y <= split:
+            height = y * WALL / split
+            wide = new_half / old
+        else:
+            height = WALL + (y - split) * climb
+            # The roof's slope over the fabric's: the same at every height, so also past the ridge.
+            wide = (climb * top) / half * new_half / (RIDGE - WALL)
+        x = x * wide
+        # Ropes and hems a little outside the fabric stay on it, so nothing stands out past the walls.
+        edge = 1.01 * (new_half if height <= WALL else new_half * (RIDGE - height) / (RIDGE - WALL))
+        return (max(-edge, min(edge, x)) if edge > 0 else 0.0, min(height, RIDGE))
+
+    return raise_point
 
 
 def bag(source, target):
