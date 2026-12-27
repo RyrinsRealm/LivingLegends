@@ -107,14 +107,16 @@ public sealed partial class LivingLegendsMod
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException) { return (false, ex.Message); }
     };
 
-    // The full name of the part in core's place. A part of a mod that isn't loaded now isn't in Kiln's list, so it goes
-    // by the name the save gives it.
+    // The full name of the part in core's place. Kiln keeps only the item of a worn part and lists full names for loaded
+    // mods' parts alone, so one whose mod isn't loaded reads as unknown, with Kiln's name and item id for it. Every place
+    // is searched: a part made for another place can be put in this one.
     static readonly Func<EntityId, string?> WornAtHip = [Experimental("KILNX037")] (EntityId player) =>
     {
         try
         {
             if (!BodyPlaces.Of(player).TryGetValue(HipPlace, out var worn)) return null;
-            return BodyPlaces.PartsFor(HipPlace).FirstOrDefault(p => p.Id == worn.Part)?.BlockKey ?? worn.DisplayName;
+            return BodyPlaces.All.SelectMany(p => p.Parts).FirstOrDefault(p => p.Id == worn.Part)?.BlockKey
+                ?? $"unknown part (mod not loaded): {worn.DisplayName} {worn.Part}";
         }
         catch (Exception ex) when (ex is InvalidOperationException or KilnUnavailableException) { return null; }
     };
