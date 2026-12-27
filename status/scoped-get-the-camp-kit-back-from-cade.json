@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Scoped: get the camp kit back from Cade",
   "step": "Scoped",
-  "state": "waiting",
-  "line": "Spec ready: approve it?",
+  "state": "working",
+  "line": "Spec approved and locked; Part 1 build waits for test.4 to merge",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYMKdGQX3PvGYHotFgSShaW9",
-  "updated": "2026-12-27T01:14:51.830Z"
+  "updated": "2026-12-27T01:56:30.103Z"
 }
