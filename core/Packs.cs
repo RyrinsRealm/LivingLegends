@@ -147,10 +147,16 @@ public sealed class CampPacks
     // (offline): each piece stands at the pack's height plus its own Y.
     public Func<string, CampPiece, double?>? Ground { get; set; }
 
-    // A pack taken up whose room Kiln couldn't tell yet: Retry asks again.
+    // A pack taken up whose room Kiln couldn't tell yet: Retry asks again. Owed: it is going back to the player, and
+    // stays listed until the give is confirmed.
     sealed record Waiting(string ModId, string Pack, string PlayerKey, double X, double Y, double Z, double Facing, bool InBase)
     {
         public int Tries { get; set; }
+        public bool Owed { get; set; }
+        public bool Giving { get; set; }
+        public bool ToldNotGiven { get; set; }
+        // Ends the "given back" log line; null writes no line unless a give failed first.
+        public string? GivenBackBecause { get; set; }
         public string Name => $"{ModId}:{Pack}";
     }
 
@@ -164,15 +170,15 @@ public sealed class CampPacks
     // read from a save isn't here.
     readonly Dictionary<Camp, (int Calls, HashSet<CampPiece> Told)> watched = new(ReferenceEqualityComparer.Instance);
 
-    // A world's save was read, or the world ended: its camps from now on. A pack still waiting for Kiln goes back first.
+    // A world's save was read, or the world ended: its camps from now on. A pack still waiting for Kiln goes back first,
+    // and stays owed if it can't be given now.
     internal void Use(List<Camp> saved)
     {
-        foreach (var w in waiting)
+        foreach (var w in waiting.ToList())
         {
-            giveBack(w.PlayerKey, w.ModId, w.Pack);
-            Log?.Invoke($"packs: {w.Name} for {w.PlayerKey} given back: the world's camps were read again");
+            w.GivenBackBecause ??= ": the world's camps were read again";
+            _ = GiveOwed(w);
         }
-        waiting.Clear();
         camps = saved;
         watched.Clear();
         giving.Clear();
@@ -224,24 +230,28 @@ public sealed class CampPacks
         var settled = new List<(string, bool, string)>();
         foreach (var w in waiting.ToList())
         {
+            if (w.Owed)
+            {
+                _ = GiveOwed(w);
+                continue;
+            }
             w.Tries++;
             if (items.Registered(w.ModId, "pack", w.Pack) is not { Spec: PackSpec spec })
             {
-                waiting.Remove(w);
-                giveBack(w.PlayerKey, w.ModId, w.Pack);
+                _ = GiveOwed(w);
                 settled.Add((w.PlayerKey, false, NotUnpacked(w.Name, w.PlayerKey, CantNow, "it is not a registered pack").Message));
                 continue;
             }
             var (pieces, chat, why) = Survey(spec, w);
             if (pieces is null && chat is null && w.Tries < Tries) continue;
-            waiting.Remove(w);
             if (pieces is not null)
             {
+                waiting.Remove(w);
                 var (ok, message) = PutDown(spec, w, pieces);
                 settled.Add((w.PlayerKey, ok, message));
                 continue;
             }
-            giveBack(w.PlayerKey, w.ModId, w.Pack);
+            _ = GiveOwed(w);
             settled.Add(chat is not null
                 ? (w.PlayerKey, false, NotUnpacked(w.Name, w.PlayerKey, chat, why).Message)
                 : (w.PlayerKey, false, NotUnpacked(w.Name, w.PlayerKey, CantCheck, $"still can't tell after {Tries} s: {why}").Message));
@@ -301,7 +311,7 @@ public sealed class CampPacks
                 continue;
             }
             foreach (var down in placed) removeAt(modId, down.Prop, down.X, down.Y, down.Z);
-            giveBack(playerKey, modId, pack);
+            _ = GiveOwed(at);
             return NotUnpacked(name, playerKey, NoRoom, $"piece {i + 1} ({piece.Prop}) would not go down");
         }
 
@@ -313,6 +323,28 @@ public sealed class CampPacks
         Tell(spec.Unpacked, camp, "Unpacked");
         return (true, line);
     }
+
+    // Puts a taken-up pack back in its player's bag. A give the game hasn't answered isn't started a second time.
+    async Task GiveOwed(Waiting w)
+    {
+        if (!waiting.Contains(w)) waiting.Add(w);
+        w.Owed = true;
+        if (w.Giving) return;
+        w.Giving = true;
+        var given = await Give(w.PlayerKey, w.ModId, w.Pack);
+        w.Giving = false;
+        if (!given)
+        {
+            if (!w.ToldNotGiven) Log?.Invoke($"packs: {w.Name} for {w.PlayerKey} still owed: the pack couldn't be put in their bag, tried again every second");
+            w.ToldNotGiven = true;
+            return;
+        }
+        waiting.Remove(w);
+        if (w.ToldNotGiven || w.GivenBackBecause is not null) Log?.Invoke($"packs: {w.Name} for {w.PlayerKey} given back{w.GivenBackBecause}");
+    }
+
+    Task<bool> Give(string playerKey, string modId, string pack) =>
+        GiveConfirmed?.Invoke(playerKey, modId, pack) ?? Task.FromResult(giveBack(playerKey, modId, pack));
 
     (bool Ok, string Message) NotUnpacked(string name, string playerKey, string chat, string why)
     {
@@ -418,8 +450,7 @@ public sealed class CampPacks
     {
         var name = $"{camp.ModId}:{camp.Pack}";
         giving.Add(camp);
-        var given = await (GiveConfirmed?.Invoke(camp.PlayerKey, camp.ModId, camp.Pack)
-                           ?? Task.FromResult(giveBack(camp.PlayerKey, camp.ModId, camp.Pack)));
+        var given = await Give(camp.PlayerKey, camp.ModId, camp.Pack);
         giving.Remove(camp);
         if (!given)
         {

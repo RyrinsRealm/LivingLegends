@@ -528,26 +528,34 @@ public sealed partial class LivingLegendsMod
         return !given.IsCompleted || given.Result;
     }
 
+    // An owed pack is tried every second, so each reason it fails is logged once until a give goes through.
+    readonly Dictionary<(string PlayerKey, string ModId, string Pack), string> packNotGiven = [];
+
     // Whether the whole pack reached the bag, known once the game has run the give.
     async Task<bool> GivePackConfirmed(string playerKey, string modId, string pack)
     {
-        if (BlockId(modId, pack) is not { } id) return false;
+        var owed = (playerKey, modId, pack);
+        bool NotGiven(string why)
+        {
+            if (packNotGiven.GetValueOrDefault(owed) != why) Log.Warn($"items: {modId}:{pack} not given to {playerKey}: {why}");
+            packNotGiven[owed] = why;
+            return false;
+        }
+
+        if (BlockId(modId, pack) is not { } id) return NotGiven("the pack is not a registered prop");
         try
         {
-            if (Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == playerKey) is not { } player) return false;
+            if (Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == playerKey) is not { } player)
+                return NotGiven("that player isn't in the game");
             var given = await Items.Give(player.Entity, new ItemId(id), 1, options: GiveOptions.AllOrNothing);
-            if (given.Status != ItemsStatus.Done)
-            {
-                Log.Warn($"items: {modId}:{pack} for {player.Name}: {given.Status} {given.Message}");
-                return false;
-            }
+            if (given.Status != ItemsStatus.Done) return NotGiven($"{given.Status} {given.Message}");
+            packNotGiven.Remove(owed);
             Log.Info($"items: gave 1 {modId}:{pack} to {player.Name}");
             return true;
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
-            Log.Warn($"items: {modId}:{pack} not given to {playerKey}: {ex.Message}");
-            return false;
+            return NotGiven(ex.Message);
         }
     }
 
