@@ -312,67 +312,8 @@ public class Core130FixTests
 
     static string[] Lines(string text) => text.Split('\n');
 
-    // ---- The hip (rule 6)
-
-    [Fact]
-    public void HipFindsThePelvisSlotByName()
-    {
-        var find = MethodOf(TypeNamed("LivingLegends.HipSlot"), "Find", typeof(IReadOnlyList<(string, long)>), typeof(string));
-        (byte? Slot, string Why) Find(IReadOnlyList<(string, long)>? values)
-        {
-            var answer = find.Invoke(null, [values, "Pelvis"])!;
-            return ((byte?)Member(answer, "Item1"), (string)Member(answer, "Item2")!);
-        }
-
-        Assert.Equal(((byte?)7, ""), Find([("Root", 0), ("Head", 1), ("Chest", 2), ("Pelvis", 7)]));
-        Assert.Equal(((byte?)null, "keen::AttachmentSlot has no Pelvis"), Find([("Root", 0), ("Head", 1), ("pelvis", 3)]));
-        Assert.Equal(((byte?)null, "the game has no keen::AttachmentSlot here"), Find(null));
-        Assert.Equal(((byte?)null, "keen::AttachmentSlot has Pelvis twice"), Find([("Pelvis", 3), ("Pelvis", 4)]));
-        Assert.Equal(((byte?)null, "keen::AttachmentSlot's Pelvis is 40, not a slot from 0 to 35"), Find([("Pelvis", 40)]));
-        Assert.Equal(((byte?)null, "keen::AttachmentSlot's Pelvis is -1, not a slot from 0 to 35"), Find([("Pelvis", -1)]));
-
-        var sources = AllSources();
-        Assert.Contains("GameTypes.Find(\"keen::AttachmentSlot\")", sources);
-        Assert.Contains("HipSlot.Find(", sources);
-        Assert.DoesNotContain("PelvisSlot = 3", sources); // the guessed number of test.1
-        Assert.DoesNotContain("HipOffset = new(0.2f, 0, 0)", sources); // up the spine in the pelvis joint's frame
-    }
-
-    sealed class FakeHip
-    {
-        public readonly List<(string ModId, EntityId Player, uint Prop)> Attached = [];
-
-        public bool Attach(string modId, EntityId player, uint prop)
-        {
-            Attached.Add((modId, player, prop));
-            return true;
-        }
-
-        public bool Detach(string modId, EntityId player) => true;
-    }
-
-    [Fact]
-    public void HipSaysWhyKilnEndedAHold()
-    {
-        var kiln = new FakeKiln();
-        var pipeline = Pipeline(kiln);
-        Registered(pipeline, Proof, ModelProp("proof-lantern-hip"));
-        var fake = new FakeHip();
-        var hip = New(ApiType("HipModels"), [PipelineType, typeof(Func<string, EntityId, uint, bool>), typeof(Func<string, EntityId, bool>)],
-            pipeline, (Func<string, EntityId, uint, bool>)fake.Attach, (Func<string, EntityId, bool>)fake.Detach);
-        var me = new EntityId(7);
-        Assert.True(Answer(Invoke(hip, "Show", [typeof(string), typeof(EntityId), typeof(string)], Proof, me, "proof-lantern-hip")).Ok);
-
-        SetMember(hip, "EndedWhy", (Func<string, EntityId, string>)((_, _) => "ParentDied"));
-        var keep = MethodOf(hip.GetType(), "Keep", typeof(Func<string, EntityId, bool>));
-        var lines = ((IEnumerable<string>)keep.Invoke(hip, [(Func<string, EntityId, bool>)((_, _) => false)])!).ToList();
-        Assert.Equal([$"hip: Kiln ended {Proof}:proof-lantern-hip on {me}: ParentDied", $"hip: {Proof}:proof-lantern-hip on {me} again"], lines);
-        Assert.Equal(2, fake.Attached.Count);
-
-        // Still held: nothing to say.
-        Assert.Empty((IEnumerable<string>)keep.Invoke(hip, [(Func<string, EntityId, bool>)((_, _) => true)])!);
-        Assert.Contains(".Current.Reason", AllSources()); // Kiln's own reason, read from the handle
-    }
+    // ---- The hip (rule 6): the pelvis slot and Kiln's attachments left core in core-1.3-fix3 (a place of core's own
+    // holds the part now, Core130Fix3Tests).
 
     // ---- A game item on the ground (rule 7)
 
@@ -424,7 +365,7 @@ public class Core130FixTests
         Assert.Matches(new Regex("Include=\"living-legends\" Version=\"(&gt;|>)=1\\.3\\.0-test\\.([2-9]|[1-9][0-9])\""), project);
 
         var core = ReadModFile("core", "LivingLegends.csproj");
-        Assert.Contains("Sdk=\"Kiln.Sdk/0.2.0-dev.33.4\"", core); // core stays on the Kiln every Living mod has
+        // Core's own Kiln.Sdk moved to 33.34 in core-1.3-fix3: Core130Fix3Tests.CoreIsOnKiln33_34WithAHipPlace.
         Assert.StartsWith("1.3.0", VersionOfCore());
         Assert.NotEqual("1.3.0-test.1", VersionOfCore());
 

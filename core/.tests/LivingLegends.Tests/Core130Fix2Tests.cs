@@ -16,40 +16,40 @@ namespace LivingLegends.Tests;
 // New types and members are reached by name, so one the build hasn't made yet reads "missing: <what>".
 public class Core130Fix2Tests
 {
-    static readonly Guid LanternGuid = Guid.Parse("52423ab7-e2ff-440e-96d9-4cdb4fc10b8f");
+    internal static readonly Guid LanternGuid = Guid.Parse("52423ab7-e2ff-440e-96d9-4cdb4fc10b8f");
     const string Torch = "Tool_Torch01";
     const string CampBed = "Prop_Decoration_Comfort1_T0_Bed_Cot";
     const string Pack = "proof-pack";
     const string NoRoom = "There's no room to unpack here.";
 
-    static Type LightType => ApiType("HeldLightSpec");
+    internal static Type LightType => ApiType("HeldLightSpec");
 
-    static object Light(params (string Name, object? Value)[] values) => Spec(LightType, values);
+    internal static object Light(params (string Name, object? Value)[] values) => Spec(LightType, values);
 
-    static object Lantern(params (string Name, object? Value)[] more) =>
+    internal static object Lantern(params (string Name, object? Value)[] more) =>
         Spec(ItemSpecType, [("Guid", LanternGuid), ("Name", "LegendsProof_Lantern"), ("LooksLike", Torch), ("DisplayName", "Proof Lantern 10"),
             ("Description", "A test lantern."), ("Model", "models/proof-lantern.glb"), ("Icon", "icons/proof-lantern.png"),
             ("Light", Light(("BurnSeconds", 1800), ("Vfx", "proof-light-10"))), .. more]);
 
-    static object PartInline(object? part) => part is null ? null! : part.GetType().GetProperty("Inline") is { } inline ? inline.GetValue(part)! : part;
+    internal static object PartInline(object? part) => part is null ? null! : part.GetType().GetProperty("Inline") is { } inline ? inline.GetValue(part)! : part;
 
-    static object VisualOf(object block)
+    internal static object VisualOf(object block)
     {
         var visual = PartInline(Member(block, "Visual"));
         if (visual is null) Missing("a VisualBlock in the block's Visual");
         return visual;
     }
 
-    static ItemBlock ItemBlockOf(object spec)
+    internal static ItemBlock ItemBlockOf(object spec)
     {
         var block = InvokeStatic(PipelineType, "ToBlock", [typeof(string), ItemSpecType], Proof, spec) as ItemBlock;
         if (block is null) Missing("ItemPipeline.ToBlock(string modId, ItemSpec spec) returning an ItemBlock");
         return block;
     }
 
-    static string? VfxName(object visual) => ((VfxRef?)Member(visual, "Vfx"))?.Name;
+    internal static string? VfxName(object visual) => ((VfxRef?)Member(visual, "Vfx"))?.Name;
 
-    static void Refused(object pipeline, object spec, string field, FakeKiln kiln)
+    internal static void Refused(object pipeline, object spec, string field, FakeKiln kiln)
     {
         var asked = (kiln.Items.Count, kiln.ItemBlocks.Count);
         var (ok, message) = Register(pipeline, Proof, spec);
@@ -59,12 +59,12 @@ public class Core130Fix2Tests
         Assert.Equal(asked, (kiln.Items.Count, kiln.ItemBlocks.Count)); // Kiln was never asked
     }
 
-    static string ProofFolder() => Path.Combine(ModFolder(), "proof", "LegendsItemsProof");
+    internal static string ProofFolder() => Path.Combine(ModFolder(), "proof", "LegendsItemsProof");
 
-    static string ProofCode() => string.Join("\n", Directory.GetFiles(ProofFolder(), "*.cs", SearchOption.AllDirectories)
+    internal static string ProofCode() => string.Join("\n", Directory.GetFiles(ProofFolder(), "*.cs", SearchOption.AllDirectories)
         .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")).Select(File.ReadAllText));
 
-    static string ProofFile(params string[] parts)
+    internal static string ProofFile(params string[] parts)
     {
         var path = Path.Combine([ProofFolder(), .. parts]);
         if (!File.Exists(path)) Missing($"proof/LegendsItemsProof/{string.Join('/', parts)}");
@@ -72,7 +72,7 @@ public class Core130Fix2Tests
     }
 
     // The proof's registration of the spec with that Name, up to the next registration.
-    static string SpecBlock(string code, string name)
+    internal static string SpecBlock(string code, string name)
     {
         var at = code.IndexOf($"Name = \"{name}\"", StringComparison.Ordinal);
         if (at < 0) Missing($"the proof's spec with Name = \"{name}\"");
@@ -82,7 +82,7 @@ public class Core130Fix2Tests
     }
 
     // Every "new <Type> { A = 1, B = -0.5 }" in the text, its numbers by name (left out: 0) and its strings by name.
-    static List<Dictionary<string, object>> Initializers(string text, string type)
+    internal static List<Dictionary<string, object>> Initializers(string text, string type)
     {
         var found = new List<Dictionary<string, object>>();
         foreach (Match m in Regex.Matches(text, $@"new {type}\s*\{{([^}}]*)\}}"))
@@ -97,10 +97,10 @@ public class Core130Fix2Tests
         return found;
     }
 
-    static double Number(Dictionary<string, object> fields, string name) => fields.TryGetValue(name, out var n) ? (double)n : 0;
+    internal static double Number(Dictionary<string, object> fields, string name) => fields.TryGetValue(name, out var n) ? (double)n : 0;
 
     // A model's bounds in its own axes, node transforms applied, read from the .glb's JSON chunk (accessor min and max).
-    static (Vector3 Min, Vector3 Max) Bounds(params string[] parts)
+    internal static (Vector3 Min, Vector3 Max) Bounds(params string[] parts)
     {
         var path = Path.Combine([ProofFolder(), .. parts]);
         if (!File.Exists(path)) Missing($"proof/LegendsItemsProof/{string.Join('/', parts)}");
@@ -137,10 +137,10 @@ public class Core130Fix2Tests
         return (min, max);
     }
 
-    static Vector3 Vec(JsonElement a) => new(a[0].GetSingle(), a[1].GetSingle(), a[2].GetSingle());
+    internal static Vector3 Vec(JsonElement a) => new(a[0].GetSingle(), a[1].GetSingle(), a[2].GetSingle());
 
     // glTF's column-major matrix read in order is System.Numerics' row-vector matrix.
-    static Matrix4x4 Local(JsonElement node)
+    internal static Matrix4x4 Local(JsonElement node)
     {
         if (node.TryGetProperty("matrix", out var m))
         {
@@ -156,7 +156,7 @@ public class Core130Fix2Tests
     }
 
     // The body of the method whose declaration has this text: its braces, or an expression body up to its semicolon.
-    static string Body(string text, string declaration)
+    internal static string Body(string text, string declaration)
     {
         var at = text.IndexOf(declaration, StringComparison.Ordinal);
         if (at < 0) Missing($"a method {declaration.TrimEnd('(')}) in core's sources");
@@ -173,7 +173,7 @@ public class Core130Fix2Tests
         return "";
     }
 
-    static string SourceWith(string text)
+    internal static string SourceWith(string text)
     {
         var (_, found) = CoreSources().FirstOrDefault(s => s.Text.Contains(text, StringComparison.Ordinal));
         if (found is null) Missing($"a core source with {text}");
@@ -296,59 +296,12 @@ public class Core130Fix2Tests
         Assert.DoesNotContain(Directory.GetFiles(Path.Combine(ProofFolder(), "blocks"), "*.json"), f => File.ReadAllText(f).Contains("\"bodyPlaces\""));
     }
 
-    // ---- The hip (rules 5 and 6)
-
-    [Fact]
-    public void HipCallsKilnOnlyFromCoresTick()
-    {
-        var parts = SourceWith("bool AttachAtHip(");
-        // Kiln ended a hold made inside the proof's command with NotOwner; these run inside another mod's call.
-        foreach (var declaration in new[] { "bool AttachAtHip(", "bool DetachFromHip(" })
-        {
-            var body = Body(parts, declaration);
-            foreach (var call in new[] { "HipHold.Hang(", "Attachments.", "Spawn.", ".End()" })
-                Assert.DoesNotContain(call, body);
-        }
-
-        var keep = Body(parts, "void KeepHip(");
-        Assert.DoesNotContain("if (Legends.Hip.All.Count == 0) return;", keep); // a hold to end outlives the last entry
-        var hangers = new List<string>();
-        for (var at = parts.IndexOf("HipHold.Hang(", StringComparison.Ordinal); at >= 0; at = parts.IndexOf("HipHold.Hang(", at + 1, StringComparison.Ordinal))
-        {
-            var declared = Regex.Matches(parts[..at], @"^    [^\s/][^\n;=]*?\b(\w+)\([^\n;]*\)\s*$", RegexOptions.Multiline).LastOrDefault();
-            if (declared is not null) hangers.Add(declared.Groups[1].Value);
-        }
-        // KeepHip hangs the hold itself or through a method it calls.
-        Assert.True(keep.Contains("HipHold.Hang(", StringComparison.Ordinal) || hangers.Any(h => h != "KeepHip" && keep.Contains($"{h}(", StringComparison.Ordinal)));
-
-        var sources = AllSources();
-        Assert.Contains(" hung on ", sources);
-        Assert.Contains("from core's tick", sources);
-    }
-
-    [Fact]
-    public void HipCommandSaysWhatKilnHolds()
-    {
-        var report = MethodOf(ApiType("HipModels"), "Report", typeof(string), typeof(string), typeof(EntityId), typeof(string),
-            typeof((double, double, double)?), typeof((double, double, double)?));
-        var me = new EntityId(7);
-        string Line(string status, (double, double, double)? prop, (double, double, double)? you) =>
-            (string)report.Invoke(null, [Proof, "proof-lantern-hip", me, status, prop, you])!;
-
-        var head = $"hip: {Proof}:proof-lantern-hip on {me}: ";
-        Assert.Equal($"{head}Active; prop at 1.5,2,3; you at 1,1,3; 1.12 m apart", Line("Active", (1.5, 2, 3), (1, 1, 3)));
-        Assert.Equal($"{head}Ended: NotOwner; prop at unknown; you at 1,1,3", Line("Ended: NotOwner", null, (1, 1, 3)));
-        Assert.Equal($"{head}asked, not hung yet; prop at unknown; you at unknown", Line("asked, not hung yet", null, null));
-        Assert.Equal($"{head}Pending; prop at 1.23,0.5,10; you at 1.23,0.5,12; 2 m apart", Line("Pending", (1.234567, 0.5, 10), (1.234567, 0.5, 12)));
-
-        var hip = CommandThere("legends hip");
-        Assert.NotEqual("Admin", PermissionOf(hip));
-        Assert.Contains("HipModels.Report(", AllSources());
-    }
+    // ---- The hip (rules 5 and 6): core-1.3-fix3 put the part in a place of core's own, so Kiln's attachments, core's
+    // tick for them and `legends hip`'s positions went. Core130Fix3Tests has the hip now.
 
     // ---- Camps (rules 9 to 12)
 
-    sealed class FakeWorld
+    internal sealed class FakeWorld
     {
         public readonly List<(string ModId, string Piece, string Pack, double X, double Y, double Z, double Facing)> Placed = [];
         public readonly List<(string ModId, string Prop, double X, double Y, double Z)> Removed = [];
@@ -378,7 +331,7 @@ public class Core130Fix2Tests
     }
 
     // The proof's camp: a tent, a bedroll 0.2 m into it and a campfire 4 m in front.
-    static (CampPacks Packs, List<Camp> Camps, FakeWorld World, List<string> Log) Camping(Func<PackPlace, string?>? check = null,
+    internal static (CampPacks Packs, List<Camp> Camps, FakeWorld World, List<string> Log) Camping(Func<PackPlace, string?>? check = null,
         Action<Camp>? packedUp = null)
     {
         var pipeline = (ItemPipeline)Pipeline(new FakeKiln());
@@ -401,12 +354,12 @@ public class Core130Fix2Tests
         return (packs, camps, world, log);
     }
 
-    static (bool Ok, string Message) PackUp(CampPacks packs, string player) => Answer(Invoke(packs, "PackUp", [typeof(string)], player));
+    internal static (bool Ok, string Message) PackUp(CampPacks packs, string player) => Answer(Invoke(packs, "PackUp", [typeof(string)], player));
 
-    static (bool Ok, string Message) PackUp(CampPacks packs, Camp camp, string player) =>
+    internal static (bool Ok, string Message) PackUp(CampPacks packs, Camp camp, string player) =>
         Answer(Invoke(packs, "PackUp", [typeof(Camp), typeof(string)], camp, player));
 
-    static List<string> Watch(CampPacks packs) => ((IEnumerable<string>)Invoke(packs, "Watch", [])!).ToList();
+    internal static List<string> Watch(CampPacks packs) => ((IEnumerable<string>)Invoke(packs, "Watch", [])!).ToList();
 
     [Fact]
     public void CampPacksUpByPromptOrCommand()
@@ -481,16 +434,8 @@ public class Core130Fix2Tests
         Assert.Contains($"packs: {Proof}:{Pack} not unpacked for p1: no room for piece 3 (proof-campfire): rock", log);
         Assert.Empty(packs.Of(Proof));
 
-        // Kiln not being able to tell, or the check throwing, refuses too.
-        asked.Clear();
-        answer = _ => (null, "ground not loaded");
-        Assert.Equal((false, NoRoom), packs.Unpack(Proof, Pack, "p1", 10, 0, 20, 0, false));
-        Assert.Contains($"packs: {Proof}:{Pack} not unpacked for p1: Kiln can't tell whether piece 1 (proof-tent) has room: ground not loaded", log);
-        answer = _ => throw new InvalidOperationException("no world step");
-        Assert.Equal((false, NoRoom), packs.Unpack(Proof, Pack, "p1", 10, 0, 20, 0, false));
-        Assert.Contains($"packs: {Proof}:{Pack} not unpacked for p1: Kiln can't tell whether piece 1 (proof-tent) has room: no world step", log);
-        Assert.Empty(world.Placed);
-        Assert.Equal(3, world.Given.Count);
+        // Kiln not being able to tell waits and asks again since core-1.3-fix3: Core130Fix3Tests.UnpackAsksAgainWhenKilnCantTell.
+        Assert.Single(world.Given);
 
         asked.Clear();
         answer = _ => (true, "");
@@ -613,27 +558,12 @@ public class Core130Fix2Tests
         Assert.InRange(Math.Max(bagSize.X, bagSize.Z), 2.95f, 3.05f);
         Assert.InRange(bagSize.Y, 0.02f, 0.3f);
 
-        var (tentMin, tentMax) = Bounds("models", "proof-tent.glb");
-        Assert.InRange(tentMax.Z - tentMin.Z, 3.5f, 3.8f);
-        Assert.InRange(tentMax.Y - tentMin.Y, 2.0f, 2.4f);
-
-        var boxes = Initializers(SpecBlock(code, "proof-tent"), "BoxSpec")
-            .Select(b => (Number(b, "X"), Number(b, "Y"), Number(b, "Z"), Number(b, "Width"), Number(b, "Height"), Number(b, "Depth")))
-            .Order().ToList();
-        Assert.Equal(new[]
-        {
-            (-1.3, 0.5, 0.0, 0.4, 1.0, 3.5), (0.0, 1.03, -1.75, 3.0, 2.06, 0.1), (0.0, 2.0, 0.0, 2.0, 0.12, 3.5), (1.3, 0.5, 0.0, 0.4, 1.0, 3.5),
-        }, boxes);
-
+        // The tent's size, colliders and the pack's piece spots changed in core-1.3-fix3: Core130Fix3Tests.ProofTentIsTallEnoughToStandIn.
         var pieces = Initializers(code, "PieceSpec").Where(p => p.ContainsKey("Prop"))
             .GroupBy(p => (string)p["Prop"]).ToDictionary(g => g.Key, g => g.First());
-        foreach (var prop in new[] { "proof-tent", "proof-bedroll", "proof-campfire" })
-            if (!pieces.ContainsKey(prop)) Missing($"a PieceSpec for {prop} in the proof's pack");
-        Assert.Equal((0.0, 0.0, 0.0, 0.0), (Number(pieces["proof-tent"], "X"), Number(pieces["proof-tent"], "Y"), Number(pieces["proof-tent"], "Z"), Number(pieces["proof-tent"], "Facing")));
-        Assert.Equal((-0.6, 0.0, -0.15), (Number(pieces["proof-bedroll"], "X"), Number(pieces["proof-bedroll"], "Y"), Number(pieces["proof-bedroll"], "Z")));
+        if (!pieces.TryGetValue("proof-bedroll", out var bedroll)) Missing("a PieceSpec for proof-bedroll in the proof's pack");
         // Along the tent's length, whichever way the bag's model runs.
-        Assert.Contains(Number(pieces["proof-bedroll"], "Facing"), alongZ ? new[] { 0.0, 180.0 } : new[] { 90.0, 270.0 });
-        Assert.Equal((0.0, 0.0, 4.3, 0.0), (Number(pieces["proof-campfire"], "X"), Number(pieces["proof-campfire"], "Y"), Number(pieces["proof-campfire"], "Z"), Number(pieces["proof-campfire"], "Facing")));
+        Assert.Contains(Number(bedroll, "Facing"), alongZ ? new[] { 0.0, 180.0 } : new[] { 90.0, 270.0 });
     }
 
     // ---- Numbers and docs (rules 15 and 16)
@@ -648,7 +578,8 @@ public class Core130Fix2Tests
         var project = ProofFile("LegendsItemsProof.csproj");
         Assert.DoesNotContain("<Version>0.2.0-test.10</Version>", project);
         Assert.Matches(new Regex("<Version>0\\.2\\.0-test\\.[0-9]+</Version>"), project);
-        Assert.Matches(new Regex("Include=\"living-legends\" Version=\"(&gt;|>)=1\\.3\\.0-test\\.3\""), project);
+        // core-1.3-fix3 moves it on to test.4.
+        Assert.Matches(new Regex("Include=\"living-legends\" Version=\"(&gt;|>)=1\\.3\\.0-test\\.([3-9]|[1-9][0-9])\""), project);
         Assert.DoesNotContain("Visuals", Regex.Match(project, "<KilnServices>(.*)</KilnServices>").Groups[1].Value);
 
         var contract = ReadModFile("integration", "CONTRACT.md");
@@ -656,7 +587,7 @@ public class Core130Fix2Tests
             Assert.Contains(text, contract);
 
         var commands = KilnCommands();
-        foreach (var text in new[] { "`legends hip`", "legends camps pack [player name]", "1.3.0-test.3", "from core's tick", " is gone ", "(stands)" })
+        foreach (var text in new[] { "`legends hip`", "legends camps pack [player name]", "1.3.0-test.3", " is gone ", "(stands)" })
             Assert.Contains(text, commands);
         Assert.DoesNotContain("| `proof belt", commands);
 
