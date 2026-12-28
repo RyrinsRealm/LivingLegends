@@ -236,6 +236,10 @@ Legends.Items.Register(Id, new PropSpec
   let it be placed. The game's ghost goes red where it isn't. Kiln centres the box on the prop's origin and has no
   field to move it, so a camp pack whose box should cover its camp sets its pieces around the pack (see Camp packs).
   Null keeps the look's own. Refused naming the field: `PlacingSize.Width`, `PlacingSize.Height`, `PlacingSize.Depth`.
+- **How many hits it takes** (`PackPiece`, beds and props, false when left out): set it to true on every piece of a camp
+  pack, and on nothing else. A marked piece gets 65,535 health, the most the game's field holds. An unmarked bed or prop
+  with a `Model` gets 50, as much as the game's standing banner, and one without a `Model` keeps its look's own. You
+  can't set any other number. See Camp packs for why a piece needs it.
 - Core refuses a bad value before Kiln is asked, and the refusal names the field: `Comfort.Amount`, `Recipe.Station`,
   `Model`, `Icon`, `Lies.X`, and so on. `legends items show <mod>:<name>` answers every field core handed Kiln for a
   bed or prop.
@@ -451,19 +455,22 @@ Legends.Items.Register(Id, new PackSpec
 - Give the pack a `PlacingSize` that covers the whole camp, and set the pieces around the pack (Kiln centres the box on
   it): the game's ghost then shows where the camp fits before the player places it.
 - Each piece stands on its own ground: core finds the ground under the piece's spot and sets the piece on it, plus its
-  `Y`. Ground more than 0.6 m above or below the pack's spot refuses the whole unpack: nothing is placed, the pack
+  `Y`. Ground more than 1 m above or below the pack's spot refuses the whole unpack: nothing is placed, the pack
   goes back in the player's bag and the player reads `The ground here is too steep to unpack.` A roof or an overhang within
   1.5 m above the pack counts as the ground, and so reads as too steep.
 - Core checks for room before any piece goes down: each piece's solid boxes (`Colliders`), or its item's own placement
   box for a piece without them, standing on its ground, must be clear of rock and terrain, and of every other prop and
   wall by their solid boxes. For rock and terrain core casts a ray up through the piece's box at its middle and four corners,
-  each from 0.3 m above the ground under it to the box's top; a corner whose ground is more than 0.6 m above or below
+  each from 0.3 m above the ground under it to the box's top; a corner whose ground is more than 0.75 m above or below
   the piece's is no room (a boulder's top or a hole isn't ground). The rays see rock and ground only: rock under 0.3 m
   high, or narrower than the box and standing between the five spots, isn't seen. No room refuses the whole unpack: nothing is placed, the pack goes back in the player's
   bag and the player reads `There's no room to unpack here.` The log says which piece and why. When Kiln couldn't
   measure everything near a piece, core asks each thing standing in the piece's space on its own: one whose solid boxes
-  meet the space, or that Kiln can't measure, is in the way (`<name> is in the way`). The world's scattered plants, things
-  named `Scatter_` (ferns, bushes, grass), are never in the way and may poke through a tent's floor; rocks still are.
+  meet the space, or that Kiln can't measure, is in the way (`<name> is in the way`). The world's plants (ferns, grass,
+  flowers, crops, bushes, the ones players pick twigs from too) are never in the way and may poke through a tent's floor.
+  Trees and stumps are in the way, and so are tree-sized plants (palms, bamboo, cactuses), rocks and every other pickup.
+  Kiln has no group for plants and the game names its trees `Scatter_` things too, so core goes by the words in the
+  thing's name, and a name it doesn't know is in the way.
 - When Kiln can't tell yet (the ground isn't read, the check has to wait a step), the unpack waits: nothing is placed,
   the player is told nothing, and core asks again once a second for up to 5 seconds. Then it unpacks, refuses as
   above, or gives the pack back and the player reads `Couldn't check for room here; try again.` A piece with no room, or on
@@ -499,7 +506,11 @@ Legends.Items.Register(Id, new PackSpec
   off, as every placed thing is. `legends camps` lists the camps, each piece marked `(stands)`, `(gone)` or
   `(can't tell)`, then one `owed: <mod>:<pack> to <player key>` line per pack owed.
 - A camp's pieces can't be broken: core holds each one in Kiln's god mode, in and outside a base, and sets it again
-  when a piece loads in again (a rejoin, a hot reload). A camp that loses a piece anyway (the game, something core
+  when a piece loads in again (a rejoin, a hot reload). Kiln refuses god mode on a piece until its first hit has landed,
+  so that hit does count: mark every piece `PackPiece = true`, and it has the health to still be standing when god mode
+  takes hold about a second later. The log says `could not be made unbreakable` once before a piece's first hit and
+  `can't be broken now` after it. A pack with a piece you didn't mark still registers, and the log says `items:
+  <mod>:<piece> is a piece of <pack> but isn't marked PackPiece, so hits can break it`. A camp that loses a piece anyway (the game, something core
   didn't see) is packed up for you once that piece reads gone 3 seconds in a row with a player near: the rest comes up,
   core forgets the camp, tells `PackedUp`, and the pack goes in the player's bag, or is owed to their next join when
   their bag is full. The player reads `Your camp lost its <piece name>, so it was packed up for you.`

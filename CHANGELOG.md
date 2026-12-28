@@ -68,9 +68,14 @@ follow [Semantic Versioning](https://semver.org/).
   gone. `HeldLightSpec.GroundModel` is how it lies on the ground, as the item `<Name>_Ground` core defines beside it. Such an item goes to Kiln as an item block that keeps its GUID, and your
   recipes name it as before. An item with a model and no light stays a copy of its `LooksLike`. A prop with a model of
   its own goes to Kiln without its look, so its `Colliders` are taken. `legends test drop` takes a game item's name too.
+- For mod makers: mark each piece of a camp pack with `PackPiece`, so hits can't break it. `legends test unfill` takes
+  back only the Twigs `legends test fill` put in.
 - For mod makers: `legends test fill` and `legends test unfill` fill a bag and empty it again, to try a full bag;
   `legends test camps lose` takes one piece of a camp away, to try a lost piece; `legends camps` lists packs owed to
   players.
+
+### Changed
+- A camp goes up on more uneven ground: up to 1 m between its pieces, and 0.75 m under one piece.
 
 ### Fixed
 - Packing up a camp with a full bag no longer takes the camp down and loses the pack. Nothing comes up and you're told
@@ -86,6 +91,10 @@ follow [Semantic Versioning](https://semver.org/).
 - Camp messages now show on the line under your XP, so you see them even with the server's text chat off.
 - Ferns, bushes and grass no longer stop a camp from unpacking. Rocks still do.
 - A camp is refused next to anything core can't measure, instead of going up into it.
+- A camp's tent, bag and fire now survive their first hit. In test.6 one swing still knocked the tent down.
+- Furniture a Living mod adds with a model of its own is as strong as the game's. It used to break at one hit.
+- A twig bush no longer stops a camp from unpacking.
+- Trees and stumps stop a camp again, so a tent can't go up through one.
 
 ## [1.2.1] - 2026-12-23
 
