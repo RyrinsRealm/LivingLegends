@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Scoped: fix the test.6 faults",
   "step": "Scoped",
-  "state": "waiting",
-  "line": "Question 4 of 4: the fire in the ghost",
+  "state": "working",
+  "line": "Writing the spec and its offline tests",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYPqVn6GFfPMgRTBwrPPxvT1",
-  "updated": "2026-12-28T17:53:35.432Z"
+  "updated": "2026-12-28T17:54:12.376Z"
 }
