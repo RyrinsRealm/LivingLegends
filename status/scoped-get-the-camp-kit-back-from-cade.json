@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Scoped: get the camp kit back from Cade",
   "step": "Scoped",
-  "state": "waiting",
-  "line": "Build done locally; one locked test has a bug, needs OK to fix",
+  "state": "working",
+  "line": "test.6: build, lint, 217 tests pass; in review",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYMKdGQX3PvGYHotFgSShaW9",
-  "updated": "2026-12-28T15:56:42.878Z"
+  "updated": "2026-12-28T16:11:39.136Z"
 }
