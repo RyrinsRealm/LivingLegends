@@ -137,7 +137,7 @@ public sealed class LegendsItemsProofMod : Mod
         {
             hipVisual = Blocks.Define("proof-hip-visual", new CreatureVisualBlock
             {
-                Model = "models/proof-lantern-hip",
+                Model = "proof-hip-visual",
                 Point = "Pelvis",
                 Offset = new Vector3(-0.05f, -0.26f, 0.04f),
                 Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2),
