@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Scoped: fix camps unpacking on the server",
   "step": "Scoped",
-  "state": "waiting",
-  "line": "Changed fix4 spec (raised pieces) waits on Marshall's re-approval",
+  "state": "working",
+  "line": "Build PR 97: checks pass (201 of 201), second review running",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYVFKfHqWwF1jVACpoaH27PY",
-  "updated": "2026-12-28T02:36:04.442Z"
+  "updated": "2026-12-28T02:43:06.529Z"
 }
