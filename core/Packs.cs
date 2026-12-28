@@ -10,7 +10,7 @@ public sealed class PackSpec
     public string Pack { get; init; } = "";
     // 1 to 8, each one of the mod's registered beds or props, never the pack.
     public IReadOnlyList<PieceSpec> Pieces { get; init; } = [];
-    // Asked before the pack unpacks: a text back refuses, and the player reads it in chat. Null: always fine.
+    // Asked before the pack unpacks: a text back refuses, and the player reads it on the line under their XP. Null: always fine.
     public Func<PackPlace, string?>? Check { get; init; }
     public Action<Camp>? Unpacked { get; init; }
     public Action<Camp>? PackedUp { get; init; }
