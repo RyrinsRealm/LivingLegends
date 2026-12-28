@@ -8,12 +8,11 @@
     <KilnModName>Living Legends items proof</KilnModName>
     <AssemblyName>LegendsItemsProof</AssemblyName>
     <RootNamespace>LegendsItemsProof</RootNamespace>
-    <Version>0.2.0-test.13</Version>
+    <Version>0.2.0-test.14</Version>
     <Description>Test only: a Larder-shaped item with its own picture, a 1.1 bed, a bedroll with its own model and picture, a tent you walk into, a campfire, three lanterns you hold like a torch, a bread with a picture of its own, a lantern at the hip, shared values and a camp pack, all through Living Legends core.</Description>
     <KilnSide>both</KilnSide>
-    <!-- Its test commands: the chat commands and players by name; Blocks and World for the creature visual at the hip and
-         the tick that puts it back. -->
-    <KilnServices>Chat;Players;Blocks;World</KilnServices>
+    <!-- Its test commands: the chat commands and players by name. -->
+    <KilnServices>Chat;Players</KilnServices>
     <!-- Its PNGs and models never travel to players: each game reads them from its own copy of the mod, and
          the launcher cooks the model from assets/cook.json on each PC (kiln cook on a server).
          The cook also writes assets/assets.json and blocks/*.materials.json, and a .kiln is read-only, so they ship
@@ -25,7 +24,7 @@
     <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))=/legends-items-proof/</PathMap>
   </PropertyGroup>
   <ItemGroup>
-    <KilnDependency Include="living-legends" Version="&gt;=1.3.0-test.4" />
+    <KilnDependency Include="living-legends" Version="&gt;=1.3.0-test.5" />
   </ItemGroup>
   <!-- Compile-only: Kiln hands the mod the loaded core's LivingLegends.dll, so core is built in a process of its own and
        referenced as a DLL, never packed with the proof. -->

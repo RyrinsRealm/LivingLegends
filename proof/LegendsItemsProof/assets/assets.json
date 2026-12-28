@@ -74,20 +74,6 @@
       ]
     },
     {
-      "kind": "resource",
-      "guid": "e0979080-f18a-5b0b-8980-8cca5cfc9c6e",
-      "type": "keen::RenderModel",
-      "part": 0,
-      "file": "cooked/proof-hip-visual.bin",
-      "mode": "new",
-      "patch": [
-        {
-          "offset": 272,
-          "blob": "cooked/proof-lantern-hip.blob"
-        }
-      ]
-    },
-    {
       "kind": "blob",
       "file": "cooked/proof-lantern-ground.blob"
     },
