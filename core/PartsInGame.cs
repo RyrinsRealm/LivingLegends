@@ -420,7 +420,7 @@ public sealed partial class LivingLegendsMod
             (bool? Room, string Why)? unsure = null;
             foreach (var sample in RoomBox.Samples(x, z, box.HalfWidth, box.HalfDepth))
             {
-                var room = RockAt(sample, piece.Y, bottom + box.Height);
+                var room = RockAt(sample, piece.Ground, bottom + box.Height);
                 if (room.Room is false) return room;
                 if (room.Room is null) unsure ??= room;
             }

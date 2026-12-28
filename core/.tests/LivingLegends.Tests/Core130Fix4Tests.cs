@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Kiln;
+using LivingLegends.Api;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
 using static LivingLegends.Tests.CoreShape101;
@@ -89,6 +91,48 @@ public class Core130Fix4Tests
         Assert.Null(Ray(10, 8.5, 12.8));
         // Kiln throws on a ray whose ends are the same, so a ray is never shorter than the box's least half.
         Assert.Equal((10.9, 10.95), Ray(10, 10.6, 10.2));
+    }
+
+    [Fact]
+    public void RoomMeasuresFromTheGroundNotARaisedPiece()
+    {
+        var pipeline = (ItemPipeline)Pipeline(new FakeKiln());
+        Registered(pipeline, Proof, ModelProp("proof-tent"));
+        Registered(pipeline, Proof, Bed("proof-bedroll"));
+        Registered(pipeline, Proof, Prop("proof-campfire", Bonfire));
+        Registered(pipeline, Proof, Prop("proof-pack", Banner, ("OutsideBase", true)));
+        // A bed up on a platform and a fire set down in a pit: a piece's Y moves it off its ground.
+        var (ok, message) = pipeline.Register(Proof, new PackSpec
+        {
+            Pack = "proof-pack",
+            Pieces = [new PieceSpec { Prop = "proof-tent" }, new PieceSpec { Prop = "proof-bedroll", Y = 1 }, new PieceSpec { Prop = "proof-campfire", Y = -0.4, Z = 4 }],
+        });
+        Assert.True(ok, message);
+
+        // Unpack turns a throw inside Room into "can't tell", so a missing member is caught here instead.
+        var groundOf = typeof(CampPiece).GetProperty("Ground", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        if (groundOf?.PropertyType != typeof(double)) Missing("CampPiece.Ground (a double), the ground under the piece's spot");
+
+        var world = new FakeWorld();
+        var packs = new CampPacks(pipeline, [], world.Place, world.RemoveAt, world.GiveBack);
+        var roomSaw = new List<(string Prop, double Y, double Ground)>();
+        packs.Room = (_, piece) =>
+        {
+            roomSaw.Add((piece.Prop, Math.Round(piece.Y, 3), Math.Round((double)groundOf!.GetValue(piece)!, 3)));
+            return (true, "");
+        };
+
+        // Offline there is no Ground answer, so the pack's own height is the ground.
+        Assert.True(packs.Unpack(Proof, "proof-pack", "p1", 0, 5, 0, 0, false).Ok);
+        Assert.Equal([("proof-tent", 5.0, 5.0), ("proof-bedroll", 6.0, 5.0), ("proof-campfire", 4.6, 5.0)], roomSaw);
+
+        roomSaw.Clear();
+        packs.Ground = (_, _) => 5.2;
+        Assert.True(packs.Unpack(Proof, "proof-pack", "p2", 20, 5, 0, 0, false).Ok);
+        Assert.Equal([("proof-tent", 5.2, 5.2), ("proof-bedroll", 6.2, 5.2), ("proof-campfire", 4.8, 5.2)], roomSaw);
+
+        // The corners are measured against that ground, not against the raised piece.
+        Assert.Contains("RockAt(sample, piece.Ground,", AllSources());
     }
 
     // ---- The dropped lantern (rule 3)
