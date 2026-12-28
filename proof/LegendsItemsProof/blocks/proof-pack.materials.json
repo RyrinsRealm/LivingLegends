@@ -5,7 +5,14 @@
     "proof-pack.proof-pack-stone": {
       "albedo": "assets/cooked/materials/proof-pack/proof-pack-stone.png",
       "roughness": 0.95,
-      "metallic": 0.0
+      "metallic": 0.0,
+      "doubleSided": true
+    },
+    "proof-pack.proof-pack-wood": {
+      "albedo": "assets/cooked/materials/proof-pack/proof-pack-wood.png",
+      "roughness": 0.95,
+      "metallic": 0.0,
+      "doubleSided": true
     },
     "proof-pack.Ropes": {
       "albedo": "assets/cooked/materials/proof-pack/Image_2_001.png",

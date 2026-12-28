@@ -61,6 +61,7 @@ public sealed class LegendsItemsProofMod : Mod
             SkipsNight = false,
             Comfort = new ComfortSpec { Category = "bed", Amount = 3 },
             OutsideBase = true,
+            PackPiece = true,
             Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 1)] },
         });
         // The game has no tent, and a banner has no comfort of its own, so whatever comfort it shows is this one.
@@ -89,6 +90,7 @@ public sealed class LegendsItemsProofMod : Mod
                 ]
                 : null,
             Comfort = new ComfortSpec { Category = "carpet", Amount = 2 },
+            PackPiece = true,
             Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 2)] },
         });
         // Warmer than the bonfire it looks like (its own warmth is 2).
@@ -100,6 +102,7 @@ public sealed class LegendsItemsProofMod : Mod
             Description = "A test campfire from legends-items-proof. Stand beside it to keep warm.",
             Comfort = new ComfortSpec { Category = "hearth", Amount = 4, Range = 8, Warmth = 3 },
             OutsideBase = true,
+            PackPiece = true,
             Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 3)] },
         });
 
@@ -185,6 +188,18 @@ public sealed class LegendsItemsProofMod : Mod
             Model = "models/proof-lantern-hip.glb",
             Icon = "icons/proof-lantern.png",
         });
+        // Something with a model of its own that is no camp piece, to hit until it breaks: it should last as long as the
+        // game's banner.
+        Legends.Items.Register(Id, new PropSpec
+        {
+            Name = "proof-lamp",
+            LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
+            DisplayName = "Proof Lamp",
+            Description = "A test lamp from legends-items-proof. It gives no light; hit it to see how long it lasts.",
+            Model = "models/proof-lantern-ground.glb",
+            Icon = "icons/proof-lantern.png",
+            OutsideBase = true,
+        });
     }
 
     void RegisterPack()
@@ -193,7 +208,7 @@ public sealed class LegendsItemsProofMod : Mod
 
         // Its model is the whole camp as it stands from the pack's spot, not a rolled bundle (models-src/camp.py): the
         // game draws a prop's model as its ghost, so placing it shows the tent, the bag inside and a ring of stones
-        // where the fire goes, and not the banner it starts from.
+        // with crossed logs where the fire goes, and not the banner it starts from.
         Legends.Items.Register(Id, new PropSpec
         {
             Name = "proof-pack",
