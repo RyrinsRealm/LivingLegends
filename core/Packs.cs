@@ -10,7 +10,7 @@ public sealed class PackSpec
     public string Pack { get; init; } = "";
     // 1 to 8, each one of the mod's registered beds or props, never the pack.
     public IReadOnlyList<PieceSpec> Pieces { get; init; } = [];
-    // Asked before the pack unpacks: a text back refuses, and the player reads it in chat. Null: always fine.
+    // Asked before the pack unpacks: a text back refuses, and the player reads it on the line under their XP. Null: always fine.
     public Func<PackPlace, string?>? Check { get; init; }
     public Action<Camp>? Unpacked { get; init; }
     public Action<Camp>? PackedUp { get; init; }
@@ -66,6 +66,15 @@ public sealed class CampPiece
     internal double Ground { get; set; }
 }
 
+// A pack owed back to a player whose camp the game took away, kept with the world's Living Legends save until it is in
+// their bag (settable for that).
+public sealed class OwedPack
+{
+    public string PlayerKey { get; set; } = "";
+    public string ModId { get; set; } = "";
+    public string Pack { get; set; } = "";
+}
+
 public sealed partial class ItemPipeline
 {
     const int MaxPieces = 8;
@@ -111,8 +120,12 @@ public sealed class CampPacks
     // Retry calls (one a second) a pack waits for Kiln before it goes back.
     const int Tries = 5;
     const string OnItsWay = "The pack is on its way to your bag.";
+    const string MakeRoom = "Make room in your bag to pack up this camp.";
+    const string CantCheckBag = "Couldn't check your bag; try again.";
     // How near a picked-up prop must be to where core put a piece down for it to be that piece.
     const double Near = 0.5;
+    // Lost calls (one a second) in a row a piece must read gone before its camp counts as having lost it.
+    const int GoneReads = 3;
 
     readonly ItemPipeline items;
     readonly Func<string, string, string, double, double, double, double, bool> place;
@@ -153,16 +166,43 @@ public sealed class CampPacks
     // null is Kiln not able to tell. Null (offline): each piece stands at the pack's height plus its own Y.
     public Func<string, CampPiece, double?>? Ground { get; set; }
 
+    // Asked with the player's key, the mod's id and the pack before a pack goes to a player: true it would go into their
+    // bag, false it wouldn't, null Kiln can't tell. Why is for the log. Null (offline): it fits.
+    public Func<string, string, string, Task<(bool? Fits, string Why)>>? Fits { get; set; }
+
+    // Packs owed back to players, the list the world's save keeps.
+    public List<OwedPack> Owed { get; set; } = [];
+
+    // Owed packs a join is giving right now, so a quick second join doesn't give one twice.
+    readonly HashSet<OwedPack> givingOwed = new(ReferenceEqualityComparer.Instance);
+
+    // Camps with every piece up and the pack's give unanswered, oldest first.
+    readonly List<PackingUp> packingUp = [];
+
+    sealed class PackingUp(Camp camp)
+    {
+        public Camp Camp => camp;
+        // Set when the world ended with this give unanswered, as for a Waiting pack.
+        public (OwedPack Owed, List<OwedPack> List)? OwedAtEnd { get; set; }
+    }
+
+    // How many Lost calls in a row each piece has read gone.
+    readonly Dictionary<CampPiece, int> goneReads = new(ReferenceEqualityComparer.Instance);
+
     // A pack taken up whose room Kiln couldn't tell yet: Retry asks again. Owed: it is going back to the player, and
     // stays listed until the give is confirmed.
     sealed record Waiting(string ModId, string Pack, string PlayerKey, double X, double Y, double Z, double Facing, bool InBase)
     {
         public int Tries { get; set; }
         public bool Owed { get; set; }
+        // A lost camp's pack while the trial give is open: listed so the world's end still owes it, not yet to be given.
+        public bool Asking { get; set; }
         public bool Giving { get; set; }
         public bool ToldNotGiven { get; set; }
         // Ends the "given back" log line; null writes no line unless a give failed first.
         public string? GivenBackBecause { get; set; }
+        // Set when the world ended with this give unanswered: the pack it became on the saved list, and that list.
+        public (OwedPack Owed, List<OwedPack> List)? OwedAtEnd { get; set; }
         public string Name => $"{ModId}:{Pack}";
 
         // By reference: two packs put down on the same spot are still two packs to give back.
@@ -196,6 +236,39 @@ public sealed class CampPacks
         camps = saved;
         watched.Clear();
         giving.Clear();
+        goneReads.Clear();
+    }
+
+    // The world is ending: every pack still waiting for Kiln or on its way to a bag goes on the saved Owed list instead, so
+    // the next join gives it. A camp that was packing up leaves the saved camps, or the next start would owe it again.
+    // No give starts here. The answer is how many it owed.
+    internal int WorldEnded()
+    {
+        var ended = waiting.ToList();
+        var packing = packingUp.ToList();
+        waiting.Clear();
+        packingUp.Clear();
+        const string why = "the world ended before it reached their bag";
+        foreach (var w in ended)
+        {
+            var owed = Owe(w.PlayerKey, w.ModId, w.Pack, why);
+            // The game may still carry out a give it hasn't answered; if it says yes, the pack isn't owed after all.
+            if (w.Giving) w.OwedAtEnd = (owed, Owed);
+        }
+        foreach (var p in packing)
+        {
+            camps.Remove(p.Camp);
+            p.OwedAtEnd = (Owe(p.Camp.PlayerKey, p.Camp.ModId, p.Camp.Pack, why), Owed);
+        }
+        return ended.Count + packing.Count;
+    }
+
+    OwedPack Owe(string playerKey, string modId, string pack, string why)
+    {
+        var owed = new OwedPack { PlayerKey = playerKey, ModId = modId, Pack = pack };
+        Owed.Add(owed);
+        Log?.Invoke($"packs: {modId}:{pack} owed to {playerKey}: {why}");
+        return owed;
     }
 
     // A player placed the pack at x, y, z facing that way. The answer's message is the chat line when the swap fails
@@ -250,6 +323,7 @@ public sealed class CampPacks
         var settled = new List<(string, bool, string)>();
         foreach (var w in waiting.ToList())
         {
+            if (w.Asking) continue;
             if (w.Owed)
             {
                 _ = GiveOwed(w);
@@ -353,10 +427,18 @@ public sealed class CampPacks
     {
         if (!waiting.Contains(w)) waiting.Add(w);
         w.Owed = true;
+        w.Asking = false;
         if (w.Giving) return;
         w.Giving = true;
         var given = await Give(w.PlayerKey, w.ModId, w.Pack);
         w.Giving = false;
+        if (w.OwedAtEnd is { } end)
+        {
+            if (!given) return;
+            end.List.Remove(end.Owed);
+            Log?.Invoke($"packs: {w.Name} given back to {w.PlayerKey} as the world ended, so it is no longer owed");
+            return;
+        }
         if (!given)
         {
             if (!w.ToldNotGiven) Log?.Invoke($"packs: {w.Name} for {w.PlayerKey} still owed: the pack couldn't be put in their bag, tried again every second");
@@ -369,6 +451,23 @@ public sealed class CampPacks
 
     Task<bool> Give(string playerKey, string modId, string pack) =>
         GiveConfirmed?.Invoke(playerKey, modId, pack) ?? Task.FromResult(giveBack(playerKey, modId, pack));
+
+    async Task<(bool? Fits, string Why)> AskFits(string playerKey, string modId, string pack)
+    {
+        if (Fits is not { } fits) return (true, "");
+        // Core's own Kiln call: whatever it throws, Kiln couldn't tell, and the pack stays where it is.
+        try { return await fits(playerKey, modId, pack); }
+        catch (Exception ex) { return (null, ex.Message); }
+    }
+
+    // What players call a mod's prop or bed ("Proof Camp Pack"), or its name when it has none here.
+    string Shown(string modId, string name) =>
+        (items.Registered(modId, "prop", name) ?? items.Registered(modId, "bed", name))?.Spec switch
+        {
+            PropSpec { DisplayName.Length: > 0 } prop => prop.DisplayName,
+            BedSpec { DisplayName.Length: > 0 } bed => bed.DisplayName,
+            _ => name,
+        };
 
     (bool Ok, string Message) NotUnpacked(string name, string playerKey, string chat, string why)
     {
@@ -432,8 +531,9 @@ public sealed class CampPacks
         else answered(false, "You have no camp to pack up.");
     }
 
-    // Every piece still standing comes up, then the pack goes back. What won't come up, or a pack that can't be given,
-    // keeps the camp listed with what is left, and the next PackUp tries again from there.
+    // Asks whether the pack fits the bag first: a full one leaves the whole camp standing. Then every piece still
+    // standing comes up and the pack goes back. What won't come up, or a pack that can't be given, keeps the camp listed
+    // with what is left, and the next PackUp tries again from there.
     internal void PackUp(Camp camp, string playerKey, Action<bool, string> answered)
     {
         if (!camps.Contains(camp))
@@ -451,7 +551,35 @@ public sealed class CampPacks
             answered(false, OnItsWay);
             return;
         }
+        _ = PackUpIfItFits(camp, playerKey, answered);
+    }
+
+    async Task PackUpIfItFits(Camp camp, string playerKey, Action<bool, string> answered)
+    {
         var name = $"{camp.ModId}:{camp.Pack}";
+        // Kiln's trial give answers a step later; meanwhile a second try is told the pack is on its way.
+        giving.Add(camp);
+        var (fits, why) = await AskFits(playerKey, camp.ModId, camp.Pack);
+        giving.Remove(camp);
+        if (fits == false)
+        {
+            Log?.Invoke($"packs: {name} not packed up for {playerKey}: their bag is full");
+            answered(false, MakeRoom);
+            return;
+        }
+        if (fits is null)
+        {
+            Log?.Invoke($"packs: {name} not packed up for {playerKey}: Kiln can't tell whether the pack fits their bag: {why}");
+            answered(false, CantCheckBag);
+            return;
+        }
+        // The world's camps may have been read again while Kiln answered.
+        if (!camps.Contains(camp))
+        {
+            answered(false, "You have no camp to pack up.");
+            return;
+        }
+
         var taken = 0;
         foreach (var piece in camp.Pieces.ToList())
         {
@@ -474,7 +602,10 @@ public sealed class CampPacks
     {
         var name = $"{camp.ModId}:{camp.Pack}";
         giving.Add(camp);
+        var packing = new PackingUp(camp);
+        packingUp.Add(packing);
         var given = await Give(camp.PlayerKey, camp.ModId, camp.Pack);
+        packingUp.Remove(packing);
         giving.Remove(camp);
         if (!given)
         {
@@ -482,8 +613,16 @@ public sealed class CampPacks
             answered(false, "The pack couldn't be put in your bag.");
             return;
         }
-        camps.Remove(camp);
-        watched.Remove(camp);
+        if (packing.OwedAtEnd is { } end)
+        {
+            end.List.Remove(end.Owed);
+            Log?.Invoke($"packs: {name} given back to {camp.PlayerKey} as the world ended, so it is no longer owed");
+        }
+        else
+        {
+            camps.Remove(camp);
+            watched.Remove(camp);
+        }
         var line = $"packs: {name} packed up by {camp.PlayerKey}: {taken} pieces taken up";
         Log?.Invoke(line);
         if (items.Registered(camp.ModId, "pack", camp.Pack) is { Spec: PackSpec spec }) Tell(spec.PackedUp, camp, "PackedUp");
@@ -534,17 +673,168 @@ public sealed class CampPacks
     public IReadOnlyList<Camp> Of(string modId, string? playerKey = null) =>
         camps.Where(c => c.ModId == modId && (playerKey is null || c.PlayerKey == playerKey)).ToList();
 
-    // At each world start: the game doesn't keep props placed outside a base, so neither does core. The answer is how
-    // many camps it forgot.
-    public int WorldStarted() => camps.RemoveAll(c => !c.InBase);
+    // At each world start: the game doesn't keep props placed outside a base, so neither does core, and each of those
+    // camps' packs is owed back to its player, also one whose mod isn't here now. The answer is how many camps it forgot.
+    public int WorldStarted()
+    {
+        var gone = camps.Where(c => !c.InBase).ToList();
+        foreach (var c in gone) Owe(c.PlayerKey, c.ModId, c.Pack, "its camp outside a base is gone after the restart");
+        camps.RemoveAll(c => !c.InBase);
+        return gone.Count;
+    }
+
+    // A player is in the game after not being in it: each pack owed to them goes in their bag if it fits. The answer is
+    // the lines for that player.
+    public async Task<IReadOnlyList<string>> Joined(string playerKey)
+    {
+        var lines = new List<string>();
+        var full = false;
+        // The list this world's save holds now, even if the world ends while Kiln answers.
+        var owedList = Owed;
+        foreach (var owed in owedList.Where(o => o.PlayerKey == playerKey && !givingOwed.Contains(o)).ToList())
+        {
+            var waits = $"packs: {owed.ModId}:{owed.Pack} owed to {playerKey} waits";
+            if (items.Registered(owed.ModId, "pack", owed.Pack) is null)
+            {
+                Log?.Invoke($"{waits}: {owed.ModId} has no pack {owed.Pack} here");
+                continue;
+            }
+            givingOwed.Add(owed);
+            try
+            {
+                var (fits, why) = await AskFits(playerKey, owed.ModId, owed.Pack);
+                if (fits == false)
+                {
+                    full = true;
+                    Log?.Invoke($"{waits}: their bag is full");
+                    continue;
+                }
+                if (fits is null)
+                {
+                    Log?.Invoke($"{waits}: Kiln can't tell whether it fits their bag: {why}");
+                    continue;
+                }
+                if (!await Give(playerKey, owed.ModId, owed.Pack))
+                {
+                    Log?.Invoke($"{waits}: the pack couldn't be put in their bag");
+                    continue;
+                }
+            }
+            finally { givingOwed.Remove(owed); }
+            owedList.Remove(owed);
+            Log?.Invoke($"packs: {owed.ModId}:{owed.Pack} given back to {playerKey}: owed since a restart");
+            lines.Add($"Your {Shown(owed.ModId, owed.Pack)} is back in your bag.");
+        }
+        if (full) lines.Add(MakeRoom);
+        return lines;
+    }
+
+    // Once a second while a world runs: a camp whose piece read gone on 3 calls in a row lost it some way core didn't
+    // see (a hit, the game), so core packs it up and gives or owes the pack. The answer is the lines for its player.
+    public async Task<IReadOnlyList<(string PlayerKey, string Line)>> Lost()
+    {
+        var lines = new List<(string, string)>();
+        if (Stands is not { } stands) return lines;
+        var packedUp = new List<(Camp Camp, CampPiece Piece)>();
+        // Taken off the list before any await, so the next second's call can't find the same camp again.
+        foreach (var camp in camps.ToList())
+        {
+            if (camp.Pieces.Count == 0 || giving.Contains(camp)) continue;
+            var reads = camp.Pieces.Select(p => (Piece: p, Stands: stands(camp.ModId, p))).ToList();
+            CampPiece? lost = null;
+            foreach (var (piece, standing) in reads)
+            {
+                // Null is nobody near or offline, never a loss.
+                var gone = standing == false ? goneReads.GetValueOrDefault(piece) + 1 : 0;
+                goneReads[piece] = gone;
+                if (gone >= GoneReads) lost ??= piece;
+            }
+            if (lost is null) continue;
+            if (TakeUpTheRest(camp, lost, reads)) packedUp.Add((camp, lost));
+        }
+        // Every GiveLost lists its pack before its first await, so no camp's pack waits unlisted behind another's answer.
+        var gives = packedUp.Select(p => GiveLost(p.Camp, p.Piece)).ToList();
+        foreach (var told in await Task.WhenAll(gives)) lines.AddRange(told);
+        return lines;
+    }
+
+    bool TakeUpTheRest(Camp camp, CampPiece lost, List<(CampPiece Piece, bool? Stands)> reads)
+    {
+        var name = $"{camp.ModId}:{camp.Pack}";
+        var stuck = new List<CampPiece>();
+        var taken = 0;
+        foreach (var (piece, standing) in reads)
+        {
+            if (standing == false) continue;
+            if (removeAt(camp.ModId, piece.Prop, piece.X, piece.Y, piece.Z)) taken++;
+            else stuck.Add(piece);
+        }
+        foreach (var piece in camp.Pieces) goneReads.Remove(piece);
+        if (stuck.Count > 0)
+        {
+            camp.Pieces = stuck;
+            Log?.Invoke($"packs: {name} for {camp.PlayerKey} lost its {lost.Prop}; {string.Join(", ", stuck.Select(p => p.Prop))} would not come up, "
+                        + "so the camp stays listed with what is left");
+            return false;
+        }
+        camps.Remove(camp);
+        watched.Remove(camp);
+        Log?.Invoke($"packs: {name} for {camp.PlayerKey} lost its {lost.Prop}, so it was packed up: {taken} pieces taken up");
+        if (items.Registered(camp.ModId, "pack", camp.Pack) is { Spec: PackSpec spec }) Tell(spec.PackedUp, camp, "PackedUp");
+        return true;
+    }
+
+    async Task<List<(string, string)>> GiveLost(Camp camp, CampPiece lost)
+    {
+        var key = camp.PlayerKey;
+        var lostLine = $"Your camp lost its {Shown(camp.ModId, lost.Prop)}, so it was packed up for you.";
+        var comesBack = $"Your {Shown(camp.ModId, camp.Pack)} comes back the next time you join.";
+        var because = $"its camp lost its {lost.Prop}";
+        var w = new Waiting(camp.ModId, camp.Pack, key, camp.X, camp.Y, camp.Z, camp.Facing, camp.InBase)
+        {
+            Asking = true,
+            GivenBackBecause = $": {because}",
+        };
+        waiting.Add(w);
+        var (fits, why) = await AskFits(key, camp.ModId, camp.Pack);
+        // The world ended (the pack is on its saved list) or its camps were read again (the pack is being given): a late
+        // answer has nothing left to do.
+        if (!w.Asking || !waiting.Contains(w)) return [(key, lostLine)];
+        if (fits == true)
+        {
+            // A failed give is tried again each second, and one still open at the world's end is owed.
+            _ = GiveOwed(w);
+            return [(key, lostLine)];
+        }
+        waiting.Remove(w);
+        if (fits == false)
+        {
+            Owe(key, camp.ModId, camp.Pack, $"{because} and their bag is full");
+            return [(key, lostLine), (key, MakeRoom), (key, comesBack)];
+        }
+        Owe(key, camp.ModId, camp.Pack, $"{because} and Kiln can't tell whether it fits their bag: {why}");
+        return [(key, lostLine), (key, comesBack)];
+    }
+
+    // Test: takes up one piece (from 1) of the player's newest camp and leaves the camp listed whole, so Lost finds it gone.
+    internal (bool Ok, string Message) Lose(string playerKey, int piece)
+    {
+        if (camps.LastOrDefault(c => c.PlayerKey == playerKey) is not { } camp) return (false, $"test: {playerKey} has no camp");
+        if (piece < 1 || piece > camp.Pieces.Count) return (false, $"test: {playerKey}'s camp has no piece {piece}");
+        var p = camp.Pieces[piece - 1];
+        if (!removeAt(camp.ModId, p.Prop, p.X, p.Y, p.Z)) return (false, $"test: piece {piece} ({p.Prop}) of {playerKey}'s camp didn't come up");
+        return (true, $"test: took up piece {piece} ({p.Prop}) of {playerKey}'s camp without packing up");
+    }
 
     // The `legends camps` answer, lines joined by \n. With Stands, each piece is marked (stands), (gone) or (can't tell).
+    // Packs owed come after the camps.
     public string List()
     {
         var lines = new List<string> { $"camps: {camps.Count}" };
         foreach (var c in camps)
             lines.Add($"{c.ModId}:{c.Pack} for {c.PlayerKey} at {N(c.X)},{N(c.Y)},{N(c.Z)} facing {N(c.Facing)}, "
                       + $"{(c.InBase ? "in a base" : "outside a base")}: {string.Join(", ", c.Pieces.Select(p => Marked(c, p)))}");
+        foreach (var o in Owed) lines.Add($"owed: {o.ModId}:{o.Pack} to {o.PlayerKey}");
         return string.Join("\n", lines);
     }
 
