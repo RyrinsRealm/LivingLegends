@@ -2,10 +2,37 @@
   "format": 1,
   "comment": "Made by tools/modelcook from proof-pack.glb. Change the glTF and cook again, or copy a block to a file of your own and name it in the recipe.",
   "materials": {
-    "proof-pack.proof-pack": {
-      "albedo": "assets/cooked/materials/proof-pack/proof-pack.png",
-      "roughness": 0.9,
+    "proof-pack.proof-pack-stone": {
+      "albedo": "assets/cooked/materials/proof-pack/proof-pack-stone.png",
+      "roughness": 0.95,
       "metallic": 0.0
+    },
+    "proof-pack.Ropes": {
+      "albedo": "assets/cooked/materials/proof-pack/Image_2_001.png",
+      "roughness": 0.8211145401000977,
+      "metallic": 0,
+      "normal": "assets/cooked/materials/proof-pack/Image_3.png",
+      "doubleSided": true
+    },
+    "proof-pack.Stick": {
+      "albedo": "assets/cooked/materials/proof-pack/Image_0_003.png",
+      "roughness": 0.8211145401000977,
+      "metallic": 0,
+      "normal": "assets/cooked/materials/proof-pack/Image_1.001.png",
+      "doubleSided": true
+    },
+    "proof-pack.Tent.001": {
+      "albedo": "assets/cooked/materials/proof-pack/Image_4.png",
+      "metallicRoughness": "assets/cooked/materials/proof-pack/Image_5.png",
+      "metallic": 0,
+      "normal": "assets/cooked/materials/proof-pack/Image_6.png",
+      "doubleSided": true
+    },
+    "proof-pack.Material_0.001": {
+      "albedo": "assets/cooked/materials/proof-pack/Image_0.002.png",
+      "roughness": 1,
+      "metallic": 1,
+      "kind": "metal"
     }
   }
 }

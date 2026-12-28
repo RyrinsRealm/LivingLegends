@@ -191,8 +191,9 @@ public sealed class LegendsItemsProofMod : Mod
     {
         if (!Legends.Has("packs")) return;
 
-        // A rolled bundle of its own (models-src/camp.py), 0.42 m high and 0.84 m long, so it places as itself and not
-        // as the banner it starts from.
+        // Its model is the whole camp as it stands from the pack's spot, not a rolled bundle (models-src/camp.py): the
+        // game draws a prop's model as its ghost, so placing it shows the tent, the bag inside and a ring of stones
+        // where the fire goes, and not the banner it starts from.
         Legends.Items.Register(Id, new PropSpec
         {
             Name = "proof-pack",

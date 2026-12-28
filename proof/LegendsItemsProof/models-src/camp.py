@@ -5,7 +5,10 @@
 # proof-bedroll.glb). Never feed it its own output: every run stretches again.
 # Writes proof-tent.glb (3.2 m wide, 4.2 m long, 2.8 m at the ridge over 1.2 m side walls, its back closed with its own
 # fabric), proof-bedroll.glb (1 m by 3 m along x, the way the game's Camp Bed lies: its placement box is 2.8 m along x
-# and 1 m along z) and proof-pack.glb (a rolled bundle, made here from nothing).
+# and 1 m along z) and proof-pack.glb: the whole camp as it stands from the pack's spot, since the game draws a prop's
+# model as its ghost. That is the tent and bag just written, where the proof's PieceSpecs put them, and a ring of eight
+# stones standing in for the fire (the campfire piece has the game's bonfire look, no model of the proof's own):
+# 3.2 m wide, z -3.7 (the tent's back) to 3.5, 2.8 m high.
 import json
 import math
 import struct
@@ -232,87 +235,136 @@ def png(width, height, rgba):
             + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
 
 
-CANVAS, CANVAS_DARK = (150, 128, 88), (126, 106, 70)
-STRAP = (74, 50, 32)
+STONE, STONE_DARK = (128, 124, 116), (96, 92, 86)
+# Where the proof's PieceSpecs put the tent and the bag, from the pack's spot; the fire's middle.
+TENT_AT, BAG_AT, BAG_FACING, FIRE_Z = (0.0, 0.0, -1.6), (-0.8, 0.0, -2.1), 270, 3.0
 
 
-def pack_texture():
-    # 64 by 64: the top half canvas with a weave of faint lines, bottom left a leather strap, bottom right the rolled end.
-    size = 64
+def stone_texture():
+    # 16 by 16 grey with darker flecks, so the ring reads as stone.
+    size = 16
     pixels = bytearray()
     for y in range(size):
         for x in range(size):
-            if y < 32:
-                colour = CANVAS_DARK if y % 4 == 0 else CANVAS
-            elif x < 32:
-                colour = STRAP
-            else:
-                r = math.hypot(x - 47.5, y - 47.5)
-                colour = CANVAS_DARK if int(r) % 3 == 0 else CANVAS
-            pixels += bytes(colour) + b"\xff"
+            pixels += bytes(STONE_DARK if (x * 7 + y * 3) % 5 == 0 else STONE) + b"\xff"
     return png(size, size, pixels)
 
 
-def cylinder(x0, x1, radius, sides, u, v, points, normals, uvs, triangles):
-    # Along x, its axis at y = radius so it sits on the ground; u and v are the texture's region for it.
-    first = len(points)
-    for i in range(sides + 1):
-        a = 2 * math.pi * i / sides
-        ny, nz = math.cos(a), math.sin(a)
-        for x, uu in ((x0, u[0]), (x1, u[1])):
-            points.append((x, radius + radius * ny, radius * nz))
-            normals.append((0.0, ny, nz))
-            uvs.append((uu, v[0] + (v[1] - v[0]) * i / sides))
-    for i in range(sides):
-        a, b, c, d = first + 2 * i, first + 2 * i + 1, first + 2 * i + 2, first + 2 * i + 3
-        triangles += [(a, c, b), (b, c, d)]
+def copy_view(gltf, blob, data):
+    blob += b"\0" * (-len(blob) % 4)
+    gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)})
+    blob += data
+    return len(gltf["bufferViews"]) - 1
 
 
-def cap(x, radius, sides, facing, points, normals, uvs, triangles):
-    # The rolled end, its rings from the texture's bottom right quarter.
-    centre = len(points)
-    points.append((x, radius, 0.0))
-    normals.append((facing, 0.0, 0.0))
-    uvs.append((0.742, 0.742))
-    for i in range(sides):
-        a = 2 * math.pi * i / sides
-        points.append((x, radius + radius * math.cos(a), radius * math.sin(a)))
-        normals.append((facing, 0.0, 0.0))
-        uvs.append((0.742 + 0.24 * math.cos(a), 0.742 + 0.24 * math.sin(a)))
-    for i in range(sides):
-        a, b = centre + 1 + i, centre + 1 + (i + 1) % sides
-        triangles.append((centre, a, b) if facing > 0 else (centre, b, a))
+def retextured(value, offset):
+    # A material with every texture index moved past the textures already there.
+    if isinstance(value, dict):
+        return {k: (v + offset if k == "index" else retextured(v, offset)) for k, v in value.items()}
+    return value
 
 
-def pack(target):
-    radius, half, sides = 0.2, 0.42, 24
-    points, normals, uvs, triangles = [], [], [], []
-    cylinder(-half, half, radius, sides, (0.05, 0.95), (0.02, 0.48), points, normals, uvs, triangles)
-    for middle in (-0.22, 0.22):
-        cylinder(middle - 0.03, middle + 0.03, radius + 0.008, sides, (0.05, 0.45), (0.55, 0.95), points, normals, uvs, triangles)
-    cap(-half, radius, sides, -1.0, points, normals, uvs, triangles)
-    cap(half, radius, sides, 1.0, points, normals, uvs, triangles)
+def place(gltf, blob, source, point, normal):
+    """Every mesh of the .glb at source added to gltf, with its materials, textures and images, its points moved by
+    point and its normals by normal. Baked into the vertices: its nodes carry no transform (tent and bag write none)."""
+    part, data = read(source)
+    first_image, first_texture, first_material = len(gltf["images"]), len(gltf["textures"]), len(gltf["materials"])
+    first_sampler = len(gltf["samplers"])
+    for image in part.get("images", []):
+        view = part["bufferViews"][image["bufferView"]]
+        at = view.get("byteOffset", 0)
+        gltf["images"].append({**image, "bufferView": copy_view(gltf, blob, data[at:at + view["byteLength"]])})
+    gltf["samplers"] += part.get("samplers", [])
+    for texture in part.get("textures", []):
+        moved = {**texture, "source": texture["source"] + first_image}
+        if "sampler" in texture:
+            moved["sampler"] = texture["sampler"] + first_sampler
+        gltf["textures"].append(moved)
+    gltf["materials"] += [retextured(m, first_texture) for m in part.get("materials", [])]
+    floats = lambda rows: b"".join(struct.pack("<%df" % len(r), *r) for r in rows)
+    for node in part["nodes"]:
+        mesh = part["meshes"][node["mesh"]]
+        primitives = []
+        for primitive in mesh["primitives"]:
+            attributes = {}
+            for name, index in primitive["attributes"].items():
+                rows, _, _ = vectors(part, data, index)
+                bounds = None
+                if name == "POSITION":
+                    rows = [point(p) for p in rows]
+                    bounds = ([min(r[k] for r in rows) for k in range(3)], [max(r[k] for r in rows) for k in range(3)])
+                elif name == "NORMAL":
+                    rows = [normal(n) for n in rows]
+                attributes[name] = append(gltf, blob, floats(rows), 34962, FLOAT, "VEC%d" % len(rows[0]), len(rows), bounds)
+            accessor = part["accessors"][primitive["indices"]]
+            view = part["bufferViews"][accessor["bufferView"]]
+            at = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+            size = {USHORT: 2, 5125: 4}[accessor["componentType"]]
+            indices = append(gltf, blob, bytes(data[at:at + size * accessor["count"]]), 34963, accessor["componentType"], "SCALAR", accessor["count"])
+            primitives.append({"attributes": attributes, "indices": indices, "material": primitive["material"] + first_material})
+        gltf["meshes"].append({"name": mesh["name"], "primitives": primitives})
+        gltf["nodes"].append({"name": node["name"], "mesh": len(gltf["meshes"]) - 1})
+        gltf["scenes"][0]["nodes"].append(len(gltf["nodes"]) - 1)
 
-    image = pack_texture()
+
+def moved_by(offset, degrees=0):
+    # Turned about +y the way core turns a piece (x' = x cos + z sin, z' = -x sin + z cos), then moved.
+    sin, cos = math.sin(math.radians(degrees)), math.cos(math.radians(degrees))
+    turn_y = lambda v: (v[0] * cos + v[2] * sin, v[1], -v[0] * sin + v[2] * cos)
+    return (lambda p: tuple(a + b for a, b in zip(turn_y(p), offset))), (lambda n: unit(turn_y(n)))
+
+
+def stones(points, normals, uvs, triangles):
+    # Eight rough blocks round the fire's middle, each 0.16 m along the ring, 0.16 m out and 0.12 m high, so the ring is
+    # 1 m across. Each block's top is a little smaller than its foot.
+    ring, along, out, high = 0.42, 0.08, 0.08, 0.12
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        centre = (ring * math.sin(a), FIRE_Z + ring * math.cos(a))
+        across, radial = (math.cos(a), -math.sin(a)), (math.sin(a), math.cos(a))
+        corners = []
+        for y, shrink in ((0.0, 1.0), (high, 0.7)):
+            for s_along, s_out in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                x = centre[0] + (s_along * along * across[0] + s_out * out * radial[0]) * shrink
+                z = centre[1] + (s_along * along * across[1] + s_out * out * radial[1]) * shrink
+                corners.append((x, y, z))
+        for face in ((4, 5, 6, 7), (0, 3, 2, 1), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+            quad = [corners[k] for k in face]
+            u = [quad[1][k] - quad[0][k] for k in range(3)]
+            v = [quad[3][k] - quad[0][k] for k in range(3)]
+            n = unit((u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]))
+            first = len(points)
+            points += quad
+            normals += [n] * 4
+            uvs += [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+            triangles += [(first, first + 2, first + 1), (first, first + 3, first + 2)]
+
+
+def pack(target, tent_model, bag_model):
+    image = stone_texture()
     gltf = {
         "asset": {"version": "2.0", "generator": "legends-items-proof camp.py"},
         "scene": 0,
         "scenes": [{"nodes": []}],
         "nodes": [],
         "meshes": [],
-        "materials": [{"name": "proof-pack", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.9}}],
+        "materials": [{"name": "proof-pack-stone", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.95}}],
         "textures": [{"sampler": 0, "source": 0}],
         "samplers": [{"magFilter": 9729, "minFilter": 9987}],
-        "images": [{"name": "proof-pack", "mimeType": "image/png", "bufferView": 0}],
+        "images": [{"name": "proof-pack-stone", "mimeType": "image/png", "bufferView": 0}],
         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(image)}],
         "accessors": [],
     }
     blob = bytearray(image)
-    add_mesh(gltf, blob, "proof-pack", 0, points, normals, uvs, triangles)
+    place(gltf, blob, tent_model, *moved_by(TENT_AT))
+    place(gltf, blob, bag_model, *moved_by(BAG_AT, BAG_FACING))
+    points, normals, uvs, triangles = [], [], [], []
+    stones(points, normals, uvs, triangles)
+    add_mesh(gltf, blob, "proof-pack-fire-ring", 0, points, normals, uvs, triangles)
     write(target, gltf, blob)
 
 
 tent_source, bag_source, folder = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 tent(tent_source, folder / "proof-tent.glb")
 bag(bag_source, folder / "proof-bedroll.glb")
-pack(folder / "proof-pack.glb")
+pack(folder / "proof-pack.glb", folder / "proof-tent.glb", folder / "proof-bedroll.glb")
