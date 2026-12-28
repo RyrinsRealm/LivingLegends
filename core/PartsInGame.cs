@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Kiln;
 using LivingLegends.Api;
 
@@ -786,7 +787,7 @@ public sealed partial class LivingLegendsMod
     [Command("legends test fill", Description = "Test: fills every empty slot of a player's bag (yours with no name) with one Twigs each, so a full bag can be tried: legends test fill [player name]", Permission = CommandPermission.Admin)]
     Task TestFillCommand(CommandContext c, [Greedy] string text = "") => Answered(c, () => FillBag(c, text));
 
-    [Command("legends test unfill", Description = "Test: takes every Twigs out of a player's bag (yours with no name), after legends test fill: legends test unfill [player name]", Permission = CommandPermission.Admin)]
+    [Command("legends test unfill", Description = "Test: takes back the Twigs legends test fill put in a player's bag (yours with no name) and leaves the player's own: legends test unfill [player name]", Permission = CommandPermission.Admin)]
     Task TestUnfillCommand(CommandContext c, [Greedy] string text = "") => Answered(c, () => UnfillBag(c, text));
 
     // The gives and takes answer a step later; the command's reply waits for them.
@@ -800,10 +801,15 @@ public sealed partial class LivingLegendsMod
         if (Items.Read(p.Entity) is not { } bag) return $"test: {p.Name}'s bag can't be read";
         var empty = bag.FreeSlots();
         if (empty == 0) return Logged($"test: {p.Name}'s bag has no empty slot");
+        if (Items.Lookup(Twigs) is not { } twigs) return $"test: {Twigs} is not an item here";
+        // The world may close while the gives are answered; the count belongs to the one they started in.
+        var state = State;
+        var had = bag.Count(twigs.Id);
         var filled = 0;
         // One give per slot, unstacked, so each Twigs takes a slot of its own.
         for (var i = 0; i < empty; i++)
             if ((await Items.Give(p.Entity, Twigs, 1, options: GiveOptions.NoMerge)).Status == ItemsStatus.Done) filled++;
+        state.FilledTwigs.Add(Legends.PlayerKey(p.Entity), had, filled);
         return Logged($"test: filled {filled} empty slots of {p.Name}'s bag with Twigs");
     }
 
@@ -813,10 +819,14 @@ public sealed partial class LivingLegendsMod
         if (!Capabilities.Is("kiln.items")) return $"test: no bags here: {Capabilities.Why("kiln.items")}";
         if (PlayerNamed(c, text) is not { } p) return NoSuchPlayer(text);
         if (Items.Lookup(Twigs) is not { } twigs) return $"test: {Twigs} is not an item here";
-        var count = Items.Read(p.Entity)?.Count(twigs.Id) ?? 0;
+        var state = State;
+        var key = Legends.PlayerKey(p.Entity);
+        if (state.FilledTwigs.ToTakeBack(key, Items.Read(p.Entity)?.Count(twigs.Id) ?? 0) is not { } count)
+            return Logged($"test: core has no count of Twigs put in {p.Name}'s bag, so it took none");
         if (count == 0) return Logged($"test: {p.Name} has no Twigs to take back");
         var taken = await Items.Take(p.Entity, twigs.Id, count);
         if (taken.Status != ItemsStatus.Done) return Logged($"test: Twigs not taken back from {p.Name}: {taken.Status} {taken.Message}");
+        state.FilledTwigs.Forget(key);
         return Logged($"test: took back {count} Twigs from {p.Name}");
     }
 
@@ -899,20 +909,65 @@ public sealed partial class LivingLegendsMod
 // The one upright box along the world's axes that holds every box of a piece turned about +y by its facing, the way
 // CampPacks turns a piece's offset, for core's room rays and the overlap check: X and Z are its centre from the piece's
 // spot, Bottom its lowest y.
-static class RoomBox
+static partial class RoomBox
 {
     // Core's own clamps on a box. A ray is never shorter than MinHalf, since Kiln throws on one whose ends are the same.
     public const double MinHalf = 0.05;
     public const double MaxHalf = 8;
     public const double MaxHeight = 16;
 
-    // The world's scattered plants (ferns, bushes, grass), by template or by the name players read: Kiln has no plant
-    // group for props. "Scatter Grassland Ripfern C" is one.
-    public static bool IsScatter(string templateName, string displayName) =>
-        templateName.StartsWith("Scatter_", StringComparison.OrdinalIgnoreCase) || displayName.StartsWith("Scatter ", StringComparison.OrdinalIgnoreCase);
+    static readonly string[] TreeEnds = ["tree", "trees", "palm", "pine", "mangrove", "stump", "trunk", "cactus"];
+    static readonly string[] TreeStarts = ["bamboo", "banana", "yucca"];
+    static readonly string[] PlantEnds = ["fern", "grass", "bush", "flower", "plant", "berry", "berries", "mushroom", "mushrooms"];
+    static readonly HashSet<string> Plants =
+    [
+        "artichoke", "bean", "cabbage", "pomegranate", "thyme", "wolfsbane", "gentian", "hazelnut", "beets", "chamomille",
+        "flax", "indigo", "nettle", "saffron", "aloe", "corn", "tomato", "pepper", "rooibos", "sage", "sugarcane", "pumpkin",
+        "lycopodium", "reed", "cattails", "papyrus", "gunnera", "algae", "taro", "ginger", "rice", "shiitake", "stjohnswort",
+        "lily", "daylily", "claw", "coffee",
+    ];
+
+    // Whether a thing is one of the world's plants, which stay where they are when a camp goes up, by its template or by
+    // the name players read: Kiln has no plant group for props, and the game's Scatter_ templates hold its trees and
+    // stumps too. A name this doesn't know is in the way: a refusal is safe, going up through a tree is not.
+    public static bool IsScatter(string templateName, string displayName)
+    {
+        var (template, shown) = (Words(templateName), Words(displayName));
+        return !IsTree(template) && !IsTree(shown) && (IsPlant(templateName, template) || IsPlant(displayName, shown));
+    }
+
+    // "Scatter_Loot_Wetland_Above_MangroveTree_01_a" becomes scatter, loot, wetland, above, mangrove, tree, a. Tall Trees is
+    // a region's name and says nothing about the thing.
+    static List<string> Words(string name)
+    {
+        var words = new List<string>();
+        foreach (var match in Word().EnumerateMatches(name))
+        {
+            var word = name.Substring(match.Index, match.Length).ToLowerInvariant();
+            if (word == "trees" && words is [.., "tall"]) words.RemoveAt(words.Count - 1);
+            else words.Add(word);
+        }
+        return words;
+    }
+
+    [GeneratedRegex("[A-Z]+(?![a-z])|[A-Z]?[a-z]+")]
+    private static partial Regex Word();
+
+    static bool EndsIn(string word, string[] ends) => ends.Any(e => word.EndsWith(e, StringComparison.Ordinal));
+
+    static bool IsTree(List<string> words) => words.Any(w => EndsIn(w, TreeEnds) || TreeStarts.Any(s => w.StartsWith(s, StringComparison.Ordinal)));
+
+    static bool IsPlant(string name, List<string> words)
+    {
+        // A bush twigs are picked from is a pickup to the game: LootPickup_Material_Wood_BushLeafless_Twigs_a.
+        if (name.StartsWith("LootPickup_Material_Wood_Bush", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("Pickup Material Wood Bush", StringComparison.OrdinalIgnoreCase))
+            return words.Contains("twigs");
+        return words is ["scatter", ..] && words.Any(w => Plants.Contains(w) || EndsIn(w, PlantEnds));
+    }
 
     // A sample's ground this far above or below the piece's is a boulder's top or a hole, not ground to stand on.
-    const double MostOff = 0.6;
+    const double MostOff = 0.75;
     const double Lift = 0.3;
 
     // The middle, then the corners round the box.
@@ -925,7 +980,7 @@ static class RoomBox
         ("corner 4", x - halfWidth, z + halfDepth),
     ];
 
-    // Rounded to 3 places first: 10.8 - 10.2 is a little more than 0.6 in doubles.
+    // Rounded to 3 places first: a corner 0.75 m off can come out a little more in doubles.
     public static (double From, double To)? Ray(double pieceGround, double sampleGround, double top)
     {
         if (Math.Abs(Math.Round(sampleGround - pieceGround, 3)) > MostOff) return null;

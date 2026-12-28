@@ -45,6 +45,32 @@ public sealed class LegendState
     // Packs owed back to players (Legends.Packs.Owed): a camp outside a base gone at a restart, one that lost a piece
     // with a full bag, or a pack still on its way when the world ended. Each goes in its player's bag at their next join.
     public List<OwedPack> PacksOwed { get; set; } = [];
+    // What legends test fill put in each bag, for legends test unfill after a restart too.
+    public FilledTwigs FilledTwigs { get; set; } = new();
+}
+
+// By player key: the Twigs a player had before the first fill, and how many fill has put in since. Twigs all look the
+// same to Kiln, so the count is the only way to leave the player's own.
+public sealed class FilledTwigs
+{
+    public Dictionary<string, int> Had { get; set; } = new();
+    public Dictionary<string, int> Put { get; set; } = new();
+
+    public void Add(string playerKey, int had, int put)
+    {
+        Had.TryAdd(playerKey, had);
+        Put[playerKey] = Put.GetValueOrDefault(playerKey) + put;
+    }
+
+    // Null with no count for that player.
+    public int? ToTakeBack(string playerKey, int now) =>
+        Had.TryGetValue(playerKey, out var had) ? Math.Clamp(now - had, 0, Put.GetValueOrDefault(playerKey)) : null;
+
+    public void Forget(string playerKey)
+    {
+        Had.Remove(playerKey);
+        Put.Remove(playerKey);
+    }
 }
 
 // A Sidekick's trip home that was under way when the world was saved.
