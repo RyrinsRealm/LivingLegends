@@ -42,6 +42,9 @@ public sealed class LegendState
     // Every camp a Living mod's pack unpacked here (Legends.Packs), so one in a base still packs up as one after a
     // restart. Those outside a base are forgotten at each start, as the game forgets their props.
     public List<Camp> Camps { get; set; } = [];
+    // Packs owed back to players (Legends.Packs.Owed): a camp outside a base gone at a restart, one that lost a piece
+    // with a full bag, or a pack still on its way when the world ended. Each goes in its player's bag at their next join.
+    public List<OwedPack> PacksOwed { get; set; } = [];
 }
 
 // A Sidekick's trip home that was under way when the world was saved.
