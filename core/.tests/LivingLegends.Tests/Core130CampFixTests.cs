@@ -244,7 +244,8 @@ public class Core130CampFixTests
         var core = VersionOfCore();
         Assert.StartsWith("1.3.0", core);
         Assert.DoesNotContain(core, new[] { "1.3.0-test.1", "1.3.0-test.2", "1.3.0-test.3", "1.3.0-test.4", "1.3.0-test.5" });
-        Assert.Contains("<Version>0.2.0-test.15</Version>", ProofFile("LegendsItemsProof.csproj"));
+        var proof = Regex.Match(ProofFile("LegendsItemsProof.csproj"), @"<Version>0\.2\.0-test\.(\d+)</Version>");
+        Assert.True(proof.Success && int.Parse(proof.Groups[1].Value) >= 15, "the proof is before 0.2.0-test.15");
 
         var contract = ReadModFile("integration", "CONTRACT.md");
         foreach (var text in new[] { "can't be broken", "packed up for you", "+XP line", "Scatter_" })

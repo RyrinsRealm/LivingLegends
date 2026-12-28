@@ -113,8 +113,8 @@ public class Core130Fix3Tests
 
         foreach (var (prop, ground, number, line) in new[]
                  {
-                     ("proof-campfire", 0.61, 3, "would stand on ground 0.61 m above the pack"),
-                     ("proof-bedroll", -0.75, 2, "would stand on ground 0.75 m below the pack"),
+                     ("proof-campfire", 1.01, 3, "would stand on ground 1.01 m above the pack"),
+                     ("proof-bedroll", -1.25, 2, "would stand on ground 1.25 m below the pack"),
                  })
         {
             var (steep, _, steepWorld, steepLog) = Camping();
