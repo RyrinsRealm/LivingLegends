@@ -94,6 +94,9 @@ public sealed class BedSpec
     public SpotSpec? Lies { get; init; }
     // True: it places outside a base too. False: only inside one. Null: as the look places.
     public bool? OutsideBase { get; init; }
+    // True on a piece of a camp pack: it gets the most health there is. Kiln takes each piece before its PackSpec is
+    // registered, so the piece has to say it itself.
+    public bool PackPiece { get; init; }
 
     internal BedSpec WithRecipe(BlockRecipeSpec recipe) => new()
     {
@@ -109,6 +112,7 @@ public sealed class BedSpec
         Icon = Icon,
         Lies = Lies,
         OutsideBase = OutsideBase,
+        PackPiece = PackPiece,
     };
 }
 
@@ -130,6 +134,8 @@ public sealed class PropSpec
     // The box that must be free to place it, centred on the prop's origin (Kiln has no offset for it), so a camp pack's
     // pieces are best set around the pack. The game's ghost goes red where it isn't free. Null keeps the look's own.
     public SizeSpec? PlacingSize { get; init; }
+    // As a bed's: true on a piece of a camp pack.
+    public bool PackPiece { get; init; }
 
     internal PropSpec WithRecipe(BlockRecipeSpec recipe) => new()
     {
@@ -144,6 +150,7 @@ public sealed class PropSpec
         OutsideBase = OutsideBase,
         Colliders = Colliders,
         PlacingSize = PlacingSize,
+        PackPiece = PackPiece,
     };
 }
 
@@ -392,6 +399,7 @@ public sealed partial class ItemPipeline
         Placement = Placement(spec.OutsideBase),
         SpawnPoint = spec.SpawnPoint ?? true,
         SkipsNight = spec.SkipsNight ?? true,
+        TweakPlaced = Health(spec.PackPiece, spec.Model),
     };
 
     // One box goes in Collider; Kiln takes two or more in Colliders and never both.
@@ -407,7 +415,19 @@ public sealed partial class ItemPipeline
         Placement = Placement(spec.OutsideBase, spec.PlacingSize),
         Collider = spec.Colliders is [var one] ? Collider(one) : null,
         Colliders = spec.Colliders is { Count: > 1 } boxes ? boxes.Select(Collider).ToList() : null,
+        TweakPlaced = Health(spec.PackPiece, spec.Model),
     };
+
+    static readonly Field<ushort> MaxHealth = new("templates", "Destructible.maxHealth");
+
+    // Set on the template Kiln makes for the block, never on the game's own. A prop with a model of its own starts from a
+    // clay vase with 1 health, so it gets the standing banner's 50. A camp piece gets the most the field holds: Kiln
+    // refuses god mode until the first hit has landed, and the piece must still stand after it.
+    static FieldValues Health(bool packPiece, string? model)
+    {
+        if (packPiece) return new FieldValues { { MaxHealth, ushort.MaxValue } };
+        return model is null ? new FieldValues() : new FieldValues { { MaxHealth, (ushort)50 } };
+    }
 
     static BoxCollider Collider(BoxSpec box) => new()
     {

@@ -84,7 +84,16 @@ public sealed partial class ItemPipeline
     public (bool Ok, string Message) Register(string modId, PackSpec spec)
     {
         var why = CheckMod(modId) ?? CheckPack(modId, spec);
-        return Register(modId, "pack", spec.Pack, Guid.Empty, spec, why);
+        var known = why is null && Registered(modId, "pack", spec.Pack) is not null;
+        var answer = Register(modId, "pack", spec.Pack, Guid.Empty, spec, why);
+        if (!answer.Ok || known) return answer;
+        foreach (var piece in spec.Pieces.Select(p => p.Prop).Distinct())
+        {
+            var made = Registered(modId, "prop", piece) ?? Registered(modId, "bed", piece);
+            if (made?.Spec is PropSpec { PackPiece: true } or BedSpec { PackPiece: true }) continue;
+            Log?.Invoke($"items: {modId}:{piece} is a piece of {spec.Pack} but isn't marked PackPiece, so hits can break it");
+        }
+        return answer;
     }
 
     string? CheckPack(string modId, PackSpec spec)
@@ -116,7 +125,7 @@ public sealed class CampPacks
     // Said while the earlier pack is waiting or owed, when there may be no camp at all.
     const string LastPackUnsettled = "Your last camp pack is still being sorted out; try again in a moment.";
     // How far a piece's ground may be above or below the pack's own spot, in metres.
-    const double Steepest = 0.6;
+    const double Steepest = 1;
     // Retry calls (one a second) a pack waits for Kiln before it goes back.
     const int Tries = 5;
     const string OnItsWay = "The pack is on its way to your bag.";
@@ -378,7 +387,7 @@ public sealed class CampPacks
                     unknown ??= $"Kiln can't tell where the ground is under {which}";
                     continue;
                 }
-                // Rounded so a pack's own height in floats doesn't turn 0.6 exactly into a little more.
+                // Rounded so a pack's own height in floats doesn't turn 1 exactly into a little more.
                 var rise = Math.Round(h - at.Y, 3);
                 if (Math.Abs(rise) > Steepest)
                     return (null, TooSteep, $"{which} would stand on ground {N(Math.Abs(rise))} m {(rise > 0 ? "above" : "below")} the pack");
