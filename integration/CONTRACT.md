@@ -296,10 +296,12 @@ Legends.Items.Register(Id, new ItemSpec
   block it. The light is also what puts your model in the hand. A `Light` needs a `Model`, and a bad value is refused naming
   the field (`Light.Vfx`, `Light.GroundModel`) with Kiln never asked; another mod's VFX (`other-mod:name`) is refused
   too. A light of your own data file means `clients: mod`.
-- **On the ground** a held light lies as its own model-only item, `<Name>_Ground` (`LivingLanterns_Lantern_Ground`),
-  which core defines beside it from `GroundModel` (a glTF in your folder, with its own cook step, its origin at its
-  base so it stands up), or from `Model` when `GroundModel` is null. Nobody is given, crafts or sees it in
-  `legends items`: the item's look names it as what it lies as.
+- **On the ground** a held light core drops (`legends test drop`, `Spawn.Item`) stands as its own model-only item,
+  `<Name>_Ground` (`LivingLanterns_Lantern_Ground`), which core defines beside it from `GroundModel` (a glTF in your
+  folder, with its own cook step, its origin at its base so it stands up), or from `Model` when `GroundModel` is null.
+  Nobody is given, crafts or sees it in `legends items`: the item's look names it as what it lies as. One a player
+  drops from the bag the game's way lies as the game's torch, and picks up as itself: the torch's own pickup draws it,
+  and Kiln gives a mod no way to change that (core 1.3.0-test.4 tried clearing it, which changed nothing).
 - **A model without a light** stays a copy of `LooksLike`, as in 1.3.0-test.1: it keeps the starter's item entity, so
   what your mod stores on the item (Kiln's `InstanceData`) stays, and the model is set as its equipment model only: on
   the ground and in the hand it looks like its starter, as core 1.3.0-test.1 showed. An item block without a light
@@ -454,7 +456,10 @@ Legends.Items.Register(Id, new PackSpec
   1.5 m above the pack counts as the ground, and so reads as too steep.
 - Core checks for room before any piece goes down: each piece's solid boxes (`Colliders`), or its item's own placement
   box for a piece without them, standing on its ground, must be clear of rock and terrain, and of every other prop and
-  wall by their solid boxes. No room refuses the whole unpack: nothing is placed, the pack goes back in the player's
+  wall by their solid boxes. For rock and terrain core casts a ray up through the piece's box at its middle and four corners,
+  each from 0.3 m above the ground under it to the box's top; a corner whose ground is more than 0.6 m above or below
+  the piece's is no room (a boulder's top or a hole isn't ground). The rays see rock and ground only: rock under 0.3 m
+  high, or narrower than the box and standing between the five spots, isn't seen. No room refuses the whole unpack: nothing is placed, the pack goes back in the player's
   bag and chat says `There's no room to unpack here.` The log says which piece and why. Things Kiln couldn't all
   measure don't refuse it: the pack's ghost checked them, and the log says so.
 - When Kiln can't tell yet (the ground isn't read, the check has to wait a step), the unpack waits: nothing is placed,
