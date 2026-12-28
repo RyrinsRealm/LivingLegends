@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Test: core 1.3.0-test.7 solo",
   "step": "Test",
-  "state": "working",
-  "line": "Setting up the solo test of core 1.3.0-test.7",
+  "state": "waiting",
+  "line": "Backup done; waiting for Marshall to install the two zips and load the solo world",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYN1i8srMfJtn712UJGxJEdB",
-  "updated": "2026-12-28T18:17:27.900Z"
+  "updated": "2026-12-28T18:18:20.430Z"
 }
