@@ -330,11 +330,12 @@ public sealed partial class ItemPipeline
     // game id: stacks already in saves stay this item. Kiln names a cooked model <mod>:model:<path without its
     // extension> (models.md), so "models/lantern.glb" is the cook step "models/lantern". A tool shows its model in the
     // hand only once the look has a Vfx, which the light is; Kiln reads its plain name as a VFX of the mod the block is
-    // defined for. On the ground it lies as its ground item (GroundOf).
+    // defined for. Dropped by core it stands as its ground item (GroundOf); dropped from the bag it lies as the game's
+    // torch, which the torch's own pickup draws, and clearing that pickup changed nothing in a game.
     public static ItemBlock ToBlock(string modId, ItemSpec spec)
     {
         var model = spec.Model!;
-        var block = new ItemBlock
+        return new ItemBlock
         {
             Name = spec.DisplayName,
             Description = TextOrNull(spec.Description),
@@ -350,11 +351,9 @@ public sealed partial class ItemPipeline
             Tool = spec.Light is { } light
                 ? new ToolBlock { Harvests = ToolClass.Torch, Durability = light.BurnSeconds, BreaksInto = light.BurnsOutInto is { } burnt ? burnt : (ItemRef?)null }
                 : null,
+            // Nothing of the torch's own fields is changed. Kiln skips a null tweak as it does an empty one.
+            Tweak = null!,
         };
-        if (spec.Light is null) return block;
-        // The torch's own pickup brings its model and flame, so a light dropped from the bag lay as the game's torch.
-        // With none the game's plain pickup draws Dropped. "none" is how the game's data writes an empty reference.
-        return block with { Tweak = new FieldValues { { new Field<string>("items", "overridePickupEntity"), "none" } } };
     }
 
     // A held light's look on the ground: a model-only item beside it, which Kiln gives an id of its own. A tool lying on
