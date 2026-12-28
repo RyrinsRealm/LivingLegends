@@ -58,8 +58,8 @@ follow [Semantic Versioning](https://semver.org/).
 - For mod makers: core 1.3.0 is built on Kiln.Sdk 0.2.0-dev.33.34 and needs Kiln 0.2.0-dev.33.34 or newer on every PC
   and server.
 - A Living mod can now add a light you hold: it shows the mod's own model in your hand, lights the ground all round you
-  from the first start of the game, burns down while you hold it, and stands on the ground as its own model when you
-  drop it. No Living mod's lantern is one yet, so the Belt Lantern still looks like the wooden
+  from the first start of the game and burns down while you hold it. Dropped by core it stands on the ground as its own
+  model; one you drop from your bag lies as the game's torch, and picks up as itself. No Living mod's lantern is one yet, so the Belt Lantern still looks like the wooden
   club in your hand and on the ground.
 - `legends items` now says which worlds really have each thing (`registered in server`), or why none does, so a thing
   the game never took no longer reads as registered.

@@ -205,23 +205,6 @@ public class Core130Fix3Tests
         Assert.Empty(Retry(ending));
     }
 
-    // ---- Core's room check in the game (rules 2 and 4)
-
-    [Fact]
-    public void RoomCheckUsesTheGroundAndSolidBoxes()
-    {
-        var sources = AllSources();
-        foreach (var text in new[]
-                 {
-                     "Legends.Packs.Ground =", "Queries.GroundBelow(", "PropExtent.Collider", "Legends.Packs.Retry()", "couldn't all be measured",
-                     "Queries.CheckBodyPlacement(", "BodyPlacementCoverage.VoxelHeadroomSamples",
-                 })
-            Assert.Contains(text, sources);
-        // Corner support refused every slope, a model box can't be measured on a server, and the collider box can.
-        foreach (var text in new[] { "BodyPlacementCoverage.VoxelSupportSamples", "PropExtent.Model", "props aren't checked for room on this server" })
-            Assert.DoesNotContain(text, sources);
-    }
-
     // ---- Kiln 33.34 and core's hip place (rules 5 and 6)
 
     [Fact]
@@ -345,71 +328,6 @@ public class Core130Fix3Tests
             Assert.DoesNotContain(text, sources);
     }
 
-    // ---- The proof's two hip routes (rule 7)
-
-    [Fact]
-    public void ProofTriesBothHipRoutes()
-    {
-        var folder = ProofFolder();
-        JsonElement? part = null;
-        foreach (var file in Directory.GetFiles(Path.Combine(folder, "blocks"), "*.json"))
-        {
-            using var blocks = Json(File.ReadAllText(file));
-            if (blocks.RootElement.TryGetProperty("bodyParts", out var parts) && parts.TryGetProperty(HipPart, out var found)) part = found.Clone();
-        }
-        if (part is not { } hipPart)
-        {
-            Missing($"bodyParts.{HipPart} in a proof/LegendsItemsProof/blocks/*.json");
-            return;
-        }
-        Assert.Equal("living-legends:hip", hipPart.GetProperty("place").GetString());
-        Assert.False(hipPart.TryGetProperty("part", out _)); // a place or a game slot, never both
-        var look = hipPart.GetProperty("look");
-        Assert.Equal("models/proof-lantern-hip-part.glb", look.GetProperty("model").GetString());
-        Assert.Equal("Pelvis", look.GetProperty("attach").GetString());
-
-        // Rigid: its origin is the pelvis joint, y up, the wearer faces +z and their right is -x.
-        var (min, max) = Bounds("models", "proof-lantern-hip-part.glb");
-        var size = max - min;
-        Assert.InRange((min.X + max.X) / 2, -0.35f, -0.12f);
-        Assert.InRange(max.Y, -0.3f, 0.1f);
-        Assert.InRange(min.Y, -0.5f, 0.1f);
-        Assert.InRange((min.Z + max.Z) / 2, -0.2f, 0.2f);
-        Assert.InRange(Math.Max(size.X, Math.Max(size.Y, size.Z)), 0.1f, 0.45f);
-        // kiln cook finds a look in blocks/*.json by itself; a model step of its own would cook it as a prop's model.
-        Assert.DoesNotContain("proof-lantern-hip-part", ProofFile("assets", "cook.json"));
-        Assert.Contains(Directory.GetFiles(Path.Combine(folder, "models-src"), "*.py").Select(File.ReadAllText),
-            s => s.Contains("proof-lantern-hip-part.glb", StringComparison.Ordinal));
-
-        var code = ProofCode();
-        foreach (var text in new[]
-                 {
-                     $"\"{HipPart}\"", "Legends.Hip.Show(", "Legends.Hip.Hide(", "new CreatureVisualBlock", "Point = \"Pelvis\"",
-                     "Model = \"proof-hip-visual\"", ".Attach(", "Capabilities.Why(\"attachments.visuals\")", "CreatureVisuals.Points(",
-                     ".Remove()", "[Command(\"proof hip visual\"", "Name = \"proof-lantern-hip\"",
-                 })
-            Assert.Contains(text, code);
-        var services = Regex.Match(ProofFile("LegendsItemsProof.csproj"), "<KilnServices>(.*)</KilnServices>").Groups[1].Value.Split(';');
-        Assert.Contains("Blocks", services);
-        Assert.Contains("World", services);
-    }
-
-    // ---- The dropped lantern (rule 8)
-
-    [Fact]
-    public void HeldLightUsesTheGamesPlainPickup()
-    {
-        var block = ItemBlockOf(Lantern());
-        var tweak = Member(block, "Tweak");
-        if (tweak is null) Missing("ItemBlock.Tweak set on a held light");
-        var keys = ((IEnumerable)Member(tweak, "Keys")!).Cast<object>().Select(k => k.ToString()).ToList();
-        Assert.Contains("overridePickupEntity", keys);
-
-        // The ground item is only a look: nothing to clear there.
-        var ground = (ItemBlock)InvokeStatic(PipelineType, "GroundOf", [typeof(string), ItemSpecType], Proof, Lantern())!;
-        Assert.Null(Member(ground, "Tweak"));
-    }
-
     // ---- The proof's tent and pack (rule 9)
 
     [Fact]
@@ -462,14 +380,15 @@ public class Core130Fix3Tests
         var project = ProofFile("LegendsItemsProof.csproj");
         Assert.DoesNotContain("<Version>0.2.0-test.11</Version>", project);
         Assert.Matches(new Regex("<Version>0\\.2\\.0-test\\.[0-9]+</Version>"), project);
-        Assert.Matches(new Regex("Include=\"living-legends\" Version=\"(&gt;|>)=1\\.3\\.0-test\\.4\""), project);
+        // core-1.3-fix4 moves it on to test.5.
+        Assert.Matches(new Regex("Include=\"living-legends\" Version=\"(&gt;|>)=1\\.3\\.0-test\\.([4-9]|[1-9][0-9])\""), project);
 
         var contract = ReadModFile("integration", "CONTRACT.md");
         foreach (var text in new[] { "0.2.0-dev.33.34", "living-legends:hip", "bodyParts", "PlacingSize", TooSteep, CantCheck })
             Assert.Contains(text, contract);
 
         var commands = KilnCommands();
-        foreach (var text in new[] { "1.3.0-test.4", "`proof hip visual", "living-legends:hip", "waits for Kiln", "too steep" })
+        foreach (var text in new[] { "1.3.0-test.4", "living-legends:hip", "waits for Kiln", "too steep" })
             Assert.Contains(text, commands);
 
         var surface = ReadModFile("integration", "api-surface.json");

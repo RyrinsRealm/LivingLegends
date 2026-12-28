@@ -1,7 +1,8 @@
 # Remakes the proof's lantern models from the upright box lantern (origin at its base, y up, 0.321 m tall):
 #   python -I lanterns.py <upright lantern .glb> <models folder>
 # Writes proof-lantern.glb (for the hand), proof-lantern-ground.glb (standing on the ground), proof-lantern-hip.glb
-# (the creature visual on the pelvis) and proof-lantern-hip-part.glb (the body part in core's hip place).
+# (the proof-lantern-hip prop, kept for test worlds holding one) and proof-lantern-hip-part.glb (the body part in core's
+# hip place). proof-lantern-ground.glb is the upright lantern unchanged, so it serves as the source too.
 import json
 import struct
 import sys
@@ -28,16 +29,17 @@ def ground(p):
 
 
 def hip(p):
-    # Upright, hanging from the top of its handle: the creature visual's Rotation turns its +y to the pelvis joint's up.
+    # Upright, hanging from the top of its handle, as core hung it at the hip up to 1.3.0-test.3.
     x, y, z = p
     return (x, y - TOP, z)
 
 
 def hip_part(p):
     # A rigid part drawn from the pelvis joint: y up, the wearer facing +z and their right at -x. The lantern hangs at
-    # the right of the belt, a little forward, its handle's top about level with the joint.
+    # the right of the belt, a little forward, its handle's top about level with the joint. At 0.22 out it sat half
+    # inside the leg; 0.30 puts its inner edge where its middle was.
     x, y, z = p
-    return (x - 0.22, y - TOP / 2 - 0.15, z + 0.05)
+    return (x - 0.30, y - TOP / 2 - 0.15, z + 0.05)
 
 
 def read(path):
