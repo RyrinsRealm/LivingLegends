@@ -385,7 +385,7 @@ public class Core130Fix3Tests
         foreach (var text in new[]
                  {
                      $"\"{HipPart}\"", "Legends.Hip.Show(", "Legends.Hip.Hide(", "new CreatureVisualBlock", "Point = \"Pelvis\"",
-                     "Model = \"models/proof-lantern-hip\"", ".Attach(", "Capabilities.Why(\"attachments.visuals\")", "CreatureVisuals.Points(",
+                     "Model = \"proof-hip-visual\"", ".Attach(", "Capabilities.Why(\"attachments.visuals\")", "CreatureVisuals.Points(",
                      ".Remove()", "[Command(\"proof hip visual\"", "Name = \"proof-lantern-hip\"",
                  })
             Assert.Contains(text, code);
