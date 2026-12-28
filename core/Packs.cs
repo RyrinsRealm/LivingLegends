@@ -176,6 +176,16 @@ public sealed class CampPacks
     // Owed packs a join is giving right now, so a quick second join doesn't give one twice.
     readonly HashSet<OwedPack> givingOwed = new(ReferenceEqualityComparer.Instance);
 
+    // Camps with every piece up and the pack's give unanswered, oldest first.
+    readonly List<PackingUp> packingUp = [];
+
+    sealed class PackingUp(Camp camp)
+    {
+        public Camp Camp => camp;
+        // Set when the world ended with this give unanswered, as for a Waiting pack.
+        public (OwedPack Owed, List<OwedPack> List)? OwedAtEnd { get; set; }
+    }
+
     // How many Lost calls in a row each piece has read gone.
     readonly Dictionary<CampPiece, int> goneReads = new(ReferenceEqualityComparer.Instance);
 
@@ -229,19 +239,28 @@ public sealed class CampPacks
         goneReads.Clear();
     }
 
-    // The world is ending: every pack still waiting for Kiln or on its way back goes on the saved Owed list instead, so
-    // the next join gives it. No give starts here. The answer is how many it owed.
+    // The world is ending: every pack still waiting for Kiln or on its way to a bag goes on the saved Owed list instead, so
+    // the next join gives it. A camp that was packing up leaves the saved camps, or the next start would owe it again.
+    // No give starts here. The answer is how many it owed.
     internal int WorldEnded()
     {
         var ended = waiting.ToList();
+        var packing = packingUp.ToList();
         waiting.Clear();
+        packingUp.Clear();
+        const string why = "the world ended before it reached their bag";
         foreach (var w in ended)
         {
-            var owed = Owe(w.PlayerKey, w.ModId, w.Pack, "the world ended before it reached their bag");
+            var owed = Owe(w.PlayerKey, w.ModId, w.Pack, why);
             // The game may still carry out a give it hasn't answered; if it says yes, the pack isn't owed after all.
             if (w.Giving) w.OwedAtEnd = (owed, Owed);
         }
-        return ended.Count;
+        foreach (var p in packing)
+        {
+            camps.Remove(p.Camp);
+            p.OwedAtEnd = (Owe(p.Camp.PlayerKey, p.Camp.ModId, p.Camp.Pack, why), Owed);
+        }
+        return ended.Count + packing.Count;
     }
 
     OwedPack Owe(string playerKey, string modId, string pack, string why)
@@ -583,7 +602,10 @@ public sealed class CampPacks
     {
         var name = $"{camp.ModId}:{camp.Pack}";
         giving.Add(camp);
+        var packing = new PackingUp(camp);
+        packingUp.Add(packing);
         var given = await Give(camp.PlayerKey, camp.ModId, camp.Pack);
+        packingUp.Remove(packing);
         giving.Remove(camp);
         if (!given)
         {
@@ -591,8 +613,16 @@ public sealed class CampPacks
             answered(false, "The pack couldn't be put in your bag.");
             return;
         }
-        camps.Remove(camp);
-        watched.Remove(camp);
+        if (packing.OwedAtEnd is { } end)
+        {
+            end.List.Remove(end.Owed);
+            Log?.Invoke($"packs: {name} given back to {camp.PlayerKey} as the world ended, so it is no longer owed");
+        }
+        else
+        {
+            camps.Remove(camp);
+            watched.Remove(camp);
+        }
         var line = $"packs: {name} packed up by {camp.PlayerKey}: {taken} pieces taken up";
         Log?.Invoke(line);
         if (items.Registered(camp.ModId, "pack", camp.Pack) is { Spec: PackSpec spec }) Tell(spec.PackedUp, camp, "PackedUp");
