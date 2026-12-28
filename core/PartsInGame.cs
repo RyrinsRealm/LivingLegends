@@ -802,14 +802,15 @@ public sealed partial class LivingLegendsMod
         var empty = bag.FreeSlots();
         if (empty == 0) return Logged($"test: {p.Name}'s bag has no empty slot");
         if (Items.Lookup(Twigs) is not { } twigs) return $"test: {Twigs} is not an item here";
-        // The world may close while the gives are answered; the count belongs to the one they started in.
+        // The world may close, or the player leave, while the gives are answered; the count belongs to who they started with.
         var state = State;
+        var key = Legends.PlayerKey(p.Entity);
         var had = bag.Count(twigs.Id);
         var filled = 0;
         // One give per slot, unstacked, so each Twigs takes a slot of its own.
         for (var i = 0; i < empty; i++)
             if ((await Items.Give(p.Entity, Twigs, 1, options: GiveOptions.NoMerge)).Status == ItemsStatus.Done) filled++;
-        state.FilledTwigs.Add(Legends.PlayerKey(p.Entity), had, filled);
+        state.FilledTwigs.Add(key, had, filled);
         return Logged($"test: filled {filled} empty slots of {p.Name}'s bag with Twigs");
     }
 
@@ -819,11 +820,17 @@ public sealed partial class LivingLegendsMod
         if (!Capabilities.Is("kiln.items")) return $"test: no bags here: {Capabilities.Why("kiln.items")}";
         if (PlayerNamed(c, text) is not { } p) return NoSuchPlayer(text);
         if (Items.Lookup(Twigs) is not { } twigs) return $"test: {Twigs} is not an item here";
+        if (Items.Read(p.Entity) is not { } bag) return $"test: {p.Name}'s bag can't be read";
         var state = State;
         var key = Legends.PlayerKey(p.Entity);
-        if (state.FilledTwigs.ToTakeBack(key, Items.Read(p.Entity)?.Count(twigs.Id) ?? 0) is not { } count)
+        if (state.FilledTwigs.ToTakeBack(key, bag.Count(twigs.Id)) is not { } count)
             return Logged($"test: core has no count of Twigs put in {p.Name}'s bag, so it took none");
-        if (count == 0) return Logged($"test: {p.Name} has no Twigs to take back");
+        if (count == 0)
+        {
+            // Fill's are used up. An old count would take the player's own once they pick up more.
+            state.FilledTwigs.Forget(key);
+            return Logged($"test: {p.Name} has no Twigs to take back");
+        }
         var taken = await Items.Take(p.Entity, twigs.Id, count);
         if (taken.Status != ItemsStatus.Done) return Logged($"test: Twigs not taken back from {p.Name}: {taken.Status} {taken.Message}");
         state.FilledTwigs.Forget(key);
