@@ -1,9 +1,9 @@
 {
   "thread": "core-cade-kit",
-  "approved": "2026-12-28T15:41:28.494Z",
+  "approved": "2026-12-28T16:10:44.257Z",
   "approvedBy": "Marshall",
-  "card": "cmsg_01EAd3pWUrccBpbVD9TKXAxYLZbAWaZ9pdcC2grMFfunhm",
-  "answer": "Approve and build",
+  "card": "cmsg_01EAd3pWUrccBpbVD9TKXAxYHHUGj65UPXJjhU7sqAu8Sq",
+  "answer": "Fix that line",
   "files": {
     ".modkit/specs/core-cade-kit/SPEC.md": "fb511855c6eded1eca6eedf64c54a98d5927d874662f7aba6803c810d5a6de19",
     "core/.tests/LivingLegends.Tests/Core101Tests.cs": "890df37ae41d85469d2a0e761e51a8a466b8627dae657791b3273ef2edaa229c",
@@ -15,7 +15,7 @@
     "core/.tests/LivingLegends.Tests/Core120FixTests.cs": "7362f002ce1c21ab729d75e9a237a3e2f7801e1f3363b8f32cd3a2e5493f5988",
     "core/.tests/LivingLegends.Tests/Core120SettingsTests.cs": "9633df07f5c35421ccdd270bc0ea58033e5e7d80e20a60decf1060417c42ff72",
     "core/.tests/LivingLegends.Tests/Core120Tests.cs": "9d2cb8e0b3c41efcd3075b85f5daa04a59d45864ac935a18df00bf21759cf2d0",
-    "core/.tests/LivingLegends.Tests/Core130CampFixTests.cs": "7e0b240939ad75cba2199eafb9355730fd0a93b90e427c21d215d115d0fc3aee",
+    "core/.tests/LivingLegends.Tests/Core130CampFixTests.cs": "dfdcc2638b3e395155d200febc4ab280108a824580539b2b335d7dc03010044a",
     "core/.tests/LivingLegends.Tests/Core130DocsTests.cs": "933d357a3b0842d07798bf393dd2f343053907599eab53dbdbe6ea2f3de427a8",
     "core/.tests/LivingLegends.Tests/Core130Fix2Tests.cs": "9db2d59ac25da7be3c9299a6d90249dfd512f7a6c23540fd049acfa822fb213d",
     "core/.tests/LivingLegends.Tests/Core130Fix3Tests.cs": "4f4f88c70f8d487f59cc47209d3561ac29560e0613b00452f6f6b8c387750ca0",

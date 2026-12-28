@@ -89,7 +89,7 @@ public class Core130CampFixTests
         // Nobody near (Kiln can't tell) is never a loss, and one read that isn't gone starts the count again.
         var gone = new HashSet<string>();
         bool? nobodyNear = null;
-        SetMember(packs, "Stands", (Func<string, CampPiece, bool?>)((_, piece) => nobodyNear ?? !gone.Contains(piece.Prop)));
+        SetMember(packs, "Stands", (Func<string, CampPiece, bool?>)((_, piece) => nobodyNear is null ? null : !gone.Contains(piece.Prop)));
         for (var i = 0; i < 5; i++) Assert.Empty(Lost(packs));
         nobodyNear = false;
         gone.Add("proof-tent");
