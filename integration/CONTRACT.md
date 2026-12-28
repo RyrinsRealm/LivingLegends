@@ -446,13 +446,13 @@ Legends.Items.Register(Id, new PackSpec
   `Pieces[0].Prop`, `Pieces[0].X`, and so on. `legends items` lists it as `<mod>:<pack> pack 0x<id> registered`; it
   isn't counted in `Items: N from M mods`.
 - When a player places the pack, core asks your `Check` (null: always fine). A text back refuses: the pack goes back in
-  their bag and they read the text in chat. Otherwise core takes the pack up and places each piece at the pack's spot
+  their bag and they read the text under their +XP line. Otherwise core takes the pack up and places each piece at the pack's spot
   plus its offset turned by the pack's facing, each one dismantling into the pack, then tells `Unpacked` the `Camp`.
 - Give the pack a `PlacingSize` that covers the whole camp, and set the pieces around the pack (Kiln centres the box on
   it): the game's ghost then shows where the camp fits before the player places it.
 - Each piece stands on its own ground: core finds the ground under the piece's spot and sets the piece on it, plus its
   `Y`. Ground more than 0.6 m above or below the pack's spot refuses the whole unpack: nothing is placed, the pack
-  goes back in the player's bag and chat says `The ground here is too steep to unpack.` A roof or an overhang within
+  goes back in the player's bag and the player reads `The ground here is too steep to unpack.` A roof or an overhang within
   1.5 m above the pack counts as the ground, and so reads as too steep.
 - Core checks for room before any piece goes down: each piece's solid boxes (`Colliders`), or its item's own placement
   box for a piece without them, standing on its ground, must be clear of rock and terrain, and of every other prop and
@@ -460,8 +460,10 @@ Legends.Items.Register(Id, new PackSpec
   each from 0.3 m above the ground under it to the box's top; a corner whose ground is more than 0.6 m above or below
   the piece's is no room (a boulder's top or a hole isn't ground). The rays see rock and ground only: rock under 0.3 m
   high, or narrower than the box and standing between the five spots, isn't seen. No room refuses the whole unpack: nothing is placed, the pack goes back in the player's
-  bag and chat says `There's no room to unpack here.` The log says which piece and why. Things Kiln couldn't all
-  measure don't refuse it: the pack's ghost checked them, and the log says so.
+  bag and the player reads `There's no room to unpack here.` The log says which piece and why. When Kiln couldn't
+  measure everything near a piece, core asks each thing standing in the piece's space on its own: one whose solid boxes
+  meet the space, or that Kiln can't measure, is in the way (`<name> is in the way`). The world's scattered plants, things
+  named `Scatter_` (ferns, bushes, grass), are never in the way and may poke through a tent's floor; rocks still are.
 - When Kiln can't tell yet (the ground isn't read, the check has to wait a step), the unpack waits: nothing is placed,
   the player is told nothing, and core asks again once a second for up to 5 seconds. Then it unpacks, refuses as
   above, or gives the pack back and chat says `Couldn't check for room here; try again.` A piece with no room, or on
@@ -471,7 +473,8 @@ Legends.Items.Register(Id, new PackSpec
   bag, the player not in the game) is tried again once a second while a world runs. The log says `packs: <mod>:<pack> for
   <player key> still owed: the pack couldn't be put in their bag, tried again every second`, with `items: <mod>:<pack>
   not given to <player key>: <why>` once for each new reason, and `packs: <mod>:<pack> for <player key> given back` when
-  it lands. An owed pack is kept in memory only, so a restart of the game or server loses it.
+  it lands. A pack still owed this way when the world ends goes on the owed list below, so it comes back at the
+  player's next join.
 - One at a time: while a player's pack of your mod is waiting or owed, their next one is refused, even when your `Check`
   let it through. It goes back the same way, chat says `Your last camp pack is still being sorted out; try again in a
   moment.` and the log says `packs: <mod>:<pack> not unpacked for <player key>: an earlier pack of theirs is still
@@ -480,15 +483,29 @@ Legends.Items.Register(Id, new PackSpec
   chat says `There's no room to unpack here.` When the pack itself can't be taken up, nothing is placed and chat says
   `This pack can't be unpacked right now.` A `Check` that throws counts as that refusal.
 - A camp packs up from the "Pack up" prompt core puts on its first piece (press E on the tent), or with
-  `legends camps pack [player name]` (admin): every piece still standing comes up, the pack goes back in the player's
-  bag, core forgets the camp and tells `PackedUp`. Only the camp's own player packs it up. A piece that won't come up,
-  or a bag with no room for the pack, keeps the camp listed with what is left, and the next try goes on from there.
+  `legends camps pack [player name]` (admin). Core first asks Kiln whether the pack fits the player's bag (a trial give
+  that changes nothing). A full bag refuses: nothing comes up and the player reads `Make room in your bag to pack up
+  this camp.` When Kiln can't tell, the same with `Couldn't check your bag; try again.` Otherwise every piece still
+  standing comes up, the pack goes back in the player's bag, core forgets the camp and tells `PackedUp`. Only the camp's
+  own player packs it up. A piece that won't come up, or a bag that filled up meanwhile, keeps the camp listed with what
+  is left, and the next try goes on from there.
 - When a player picks up any piece the game's own way, the game gives them the pack, core takes up the other pieces,
   forgets the camp and tells `PackedUp`. `Legends.Packs.Of(modId, playerKey)` gives a mod's camps, one player's or all.
 - Core keeps each camp with the world, so one inside a base still packs up as one after a restart. The game keeps
-  nothing placed outside a base, so at each world start core forgets every camp outside a base. On a world you host, a
-  camp is lost with its mod turned off, as every placed thing is. `legends camps` lists the camps, each piece marked
-  `(stands)`, `(gone)` or `(can't tell)`.
+  nothing placed outside a base, so at each world start core forgets every camp outside a base, and its pack is owed
+  back to its player: it goes in their bag at their next join, with `Your <pack name> is back in your bag.` A full bag
+  keeps it owed (`Make room in your bag to pack up this camp.`) and core tries again at each join after. A pack of a
+  mod that isn't here stays owed until the mod is back. On a world you host, a camp in a base is lost with its mod turned
+  off, as every placed thing is. `legends camps` lists the camps, each piece marked `(stands)`, `(gone)` or
+  `(can't tell)`, then one `owed: <mod>:<pack> to <player key>` line per pack owed.
+- A camp's pieces can't be broken: core holds each one in Kiln's god mode, in and outside a base, and sets it again
+  when a piece loads in again (a rejoin, a hot reload). A camp that loses a piece anyway (the game, something core
+  didn't see) is packed up for you once that piece reads gone 3 seconds in a row with a player near: the rest comes up,
+  core forgets the camp, tells `PackedUp`, and the pack goes in the player's bag, or is owed to their next join when
+  their bag is full. The player reads `Your camp lost its <piece name>, so it was packed up for you.`
+- Every line core shows a player about a camp is on the game's own line under the +XP line, where pickups show, so a
+  server's text chat off doesn't hide it. A game that can't draw that line gets Kiln's toast, and a player without Kiln
+  gets chat (Kiln's chat fallback).
 
 ## Recipes that use your placeable things
 
