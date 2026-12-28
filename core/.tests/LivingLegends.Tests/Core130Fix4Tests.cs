@@ -213,12 +213,16 @@ public class Core130Fix4Tests
     [Fact]
     public void DocsDescribeTheFourthFix()
     {
-        Assert.Equal("1.3.0-test.5", VersionOfCore());
+        // Narrowed by core-cade-kit rule 20, Marshall's OK 2026-12-28: test.5 or later, not exactly test.5.
+        var core = Regex.Match(VersionOfCore(), @"^1\.3\.0-test\.(\d+)$");
+        Assert.True(core.Success && int.Parse(core.Groups[1].Value) >= 5, $"core {VersionOfCore()} is before 1.3.0-test.5");
         Assert.Contains("Sdk=\"Kiln.Sdk/0.2.0-dev.33.34\"", ReadModFile("core", "LivingLegends.csproj"));
 
         var project = ProofFile("LegendsItemsProof.csproj");
-        Assert.Contains("<Version>0.2.0-test.14</Version>", project);
-        Assert.Matches(new Regex("Include=\"living-legends\" Version=\"(&gt;|>)=1\\.3\\.0-test\\.5\""), project);
+        var proof = Regex.Match(project, @"<Version>0\.2\.0-test\.(\d+)</Version>");
+        Assert.True(proof.Success && int.Parse(proof.Groups[1].Value) >= 14, "the proof is before 0.2.0-test.14");
+        var needs = Regex.Match(project, "Include=\"living-legends\" Version=\"(?:&gt;|>)=1\\.3\\.0-test\\.(\\d+)\"");
+        Assert.True(needs.Success && int.Parse(needs.Groups[1].Value) >= 5, "the proof's core dependency is before >=1.3.0-test.5");
 
         var contract = ReadModFile("integration", "CONTRACT.md");
         foreach (var text in new[] { "lies as the game's torch", "its middle and four corners" })

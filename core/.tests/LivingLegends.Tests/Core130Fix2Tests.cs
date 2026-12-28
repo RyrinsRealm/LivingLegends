@@ -536,12 +536,8 @@ public class Core130Fix2Tests
         var scripts = Directory.GetFiles(Path.Combine(ProofFolder(), "models-src"), "*.py").Select(File.ReadAllText);
         Assert.Contains(scripts, s => s.Contains("proof-pack.glb", StringComparison.Ordinal));
 
-        // Knee high and small, sitting on the ground.
-        var (min, max) = Bounds("models", "proof-pack.glb");
-        var size = max - min;
-        Assert.InRange(min.Y, -0.02f, 0.02f);
-        Assert.InRange(size.Y, 0.3f, 0.6f);
-        Assert.InRange(Math.Max(size.X, size.Z), 0.1f, 1.2f);
+        // Narrowed by core-cade-kit rule 20, Marshall's OK 2026-12-28: the bounds check is gone;
+        // Core130CampFixTests.ProofPackShowsTheWholeCamp checks the pack's new size.
     }
 
     [Fact]
