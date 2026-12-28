@@ -3,7 +3,7 @@
   "thread": "Scoped: fix camps unpacking on the server",
   "step": "Scoped",
   "state": "waiting",
-  "line": "Question 1 of 6: how core checks for rock above a camp",
+  "line": "Question 2 of 6: where each rock ray starts",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYVFKfHqWwF1jVACpoaH27PY",
-  "updated": "2026-12-28T02:05:49.912Z"
+  "updated": "2026-12-28T02:08:29.567Z"
 }
