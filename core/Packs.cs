@@ -185,6 +185,8 @@ public sealed class CampPacks
     {
         public int Tries { get; set; }
         public bool Owed { get; set; }
+        // A lost camp's pack while the trial give is open: listed so the world's end still owes it, not yet to be given.
+        public bool Asking { get; set; }
         public bool Giving { get; set; }
         public bool ToldNotGiven { get; set; }
         // Ends the "given back" log line; null writes no line unless a give failed first.
@@ -302,6 +304,7 @@ public sealed class CampPacks
         var settled = new List<(string, bool, string)>();
         foreach (var w in waiting.ToList())
         {
+            if (w.Asking) continue;
             if (w.Owed)
             {
                 _ = GiveOwed(w);
@@ -405,6 +408,7 @@ public sealed class CampPacks
     {
         if (!waiting.Contains(w)) waiting.Add(w);
         w.Owed = true;
+        w.Asking = false;
         if (w.Giving) return;
         w.Giving = true;
         var given = await Give(w.PlayerKey, w.ModId, w.Pack);
@@ -718,7 +722,9 @@ public sealed class CampPacks
             if (lost is null) continue;
             if (TakeUpTheRest(camp, lost, reads)) packedUp.Add((camp, lost));
         }
-        foreach (var (camp, piece) in packedUp) lines.AddRange(await GiveLost(camp, piece));
+        // Every GiveLost lists its pack before its first await, so no camp's pack waits unlisted behind another's answer.
+        var gives = packedUp.Select(p => GiveLost(p.Camp, p.Piece)).ToList();
+        foreach (var told in await Task.WhenAll(gives)) lines.AddRange(told);
         return lines;
     }
 
@@ -754,13 +760,23 @@ public sealed class CampPacks
         var lostLine = $"Your camp lost its {Shown(camp.ModId, lost.Prop)}, so it was packed up for you.";
         var comesBack = $"Your {Shown(camp.ModId, camp.Pack)} comes back the next time you join.";
         var because = $"its camp lost its {lost.Prop}";
+        var w = new Waiting(camp.ModId, camp.Pack, key, camp.X, camp.Y, camp.Z, camp.Facing, camp.InBase)
+        {
+            Asking = true,
+            GivenBackBecause = $": {because}",
+        };
+        waiting.Add(w);
         var (fits, why) = await AskFits(key, camp.ModId, camp.Pack);
+        // The world ended (the pack is on its saved list) or its camps were read again (the pack is being given): a late
+        // answer has nothing left to do.
+        if (!w.Asking || !waiting.Contains(w)) return [(key, lostLine)];
         if (fits == true)
         {
-            // Test.4's give: a failed one is tried again each second, and one still open at the world's end is owed.
-            _ = GiveOwed(new Waiting(camp.ModId, camp.Pack, key, camp.X, camp.Y, camp.Z, camp.Facing, camp.InBase) { GivenBackBecause = $": {because}" });
+            // A failed give is tried again each second, and one still open at the world's end is owed.
+            _ = GiveOwed(w);
             return [(key, lostLine)];
         }
+        waiting.Remove(w);
         if (fits == false)
         {
             Owe(key, camp.ModId, camp.Pack, $"{because} and their bag is full");

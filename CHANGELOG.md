@@ -18,15 +18,15 @@ follow [Semantic Versioning](https://semver.org/).
 - Press E on a camp's tent and choose "Pack up": every piece comes up and the pack goes back in your bag. Only the
   player who set the camp up can pack it. An admin can do the same with `legends camps pack [player name]`.
 - A camp won't unpack into rock, a wall or another thing. Core checks the room for every piece before any of them goes
-  down; when there isn't any, nothing is placed, the pack goes back in your bag and chat says "There's no room to
+  down; when there isn't any, nothing is placed, the pack goes back in your bag and you're told "There's no room to
   unpack here." This works on a dedicated server too.
 - A camp pack that goes back to you but can't get into your bag, for example because it's full, stays owed to you. Core
-  tries again every second until it's in. Until that pack is sorted out, another one from the same mod is refused and chat says "Your last camp pack is still being sorted out; try
+  tries again every second until it's in. Until that pack is sorted out, another one from the same mod is refused and you're told "Your last camp pack is still being sorted out; try
   again in a moment."
 - While you place a camp pack, its outline covers the whole camp, so you can see where the tent, bedroll and campfire
   will fit before you put it down.
 - A camp unpacks on a gentle slope, each piece sitting on the ground under it. On ground that's too steep nothing goes
-  down, the pack goes back in your bag and chat says "The ground here is too steep to unpack." When the game can't
+  down, the pack goes back in your bag and you're told "The ground here is too steep to unpack." When the game can't
   tell yet whether there's room, core asks again for a few seconds before it gives up and says "Couldn't check for room
   here; try again."
 - A camp inside a base stays over a restart and still packs up as one. A camp outside a base is gone after a restart,

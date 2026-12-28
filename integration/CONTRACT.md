@@ -466,7 +466,7 @@ Legends.Items.Register(Id, new PackSpec
   named `Scatter_` (ferns, bushes, grass), are never in the way and may poke through a tent's floor; rocks still are.
 - When Kiln can't tell yet (the ground isn't read, the check has to wait a step), the unpack waits: nothing is placed,
   the player is told nothing, and core asks again once a second for up to 5 seconds. Then it unpacks, refuses as
-  above, or gives the pack back and chat says `Couldn't check for room here; try again.` A piece with no room, or on
+  above, or gives the pack back and the player reads `Couldn't check for room here; try again.` A piece with no room, or on
   ground too steep, refuses at once whatever Kiln can't tell about another. A pack still waiting when the world's
   camps are read again, or the world ends, goes back to its player.
 - A refused pack that goes back stays owed until the game confirms it is in the player's bag. A give that fails (a full
@@ -476,11 +476,11 @@ Legends.Items.Register(Id, new PackSpec
   it lands. A pack still owed this way when the world ends goes on the owed list below, so it comes back at the
   player's next join.
 - One at a time: while a player's pack of your mod is waiting or owed, their next one is refused, even when your `Check`
-  let it through. It goes back the same way, chat says `Your last camp pack is still being sorted out; try again in a
+  let it through. It goes back the same way, the player reads `Your last camp pack is still being sorted out; try again in a
   moment.` and the log says `packs: <mod>:<pack> not unpacked for <player key>: an earlier pack of theirs is still
   waiting or owed`.
 - All or nothing: when a piece won't go down, core takes up what it placed, the pack goes back in the player's bag, and
-  chat says `There's no room to unpack here.` When the pack itself can't be taken up, nothing is placed and chat says
+  the player reads `There's no room to unpack here.` When the pack itself can't be taken up, nothing is placed and the player reads
   `This pack can't be unpacked right now.` A `Check` that throws counts as that refusal.
 - A camp packs up from the "Pack up" prompt core puts on its first piece (press E on the tent), or with
   `legends camps pack [player name]` (admin). Core first asks Kiln whether the pack fits the player's bag (a trial give
