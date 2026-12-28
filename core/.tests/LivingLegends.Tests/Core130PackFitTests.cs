@@ -10,7 +10,7 @@ using static LivingLegends.Tests.CoreShapeKit;
 
 namespace LivingLegends.Tests;
 
-// Core 1.3.0-test.5: a camp pack is never lost to a full bag or a restart (spec: .modkit/specs/core-cade-kit/SPEC.md,
+// Core 1.3.0-test.6: a camp pack is never lost to a full bag or a restart (spec: .modkit/specs/core-cade-kit/SPEC.md,
 // part 1). New members are reached by name, so one the build hasn't made yet reads "missing: <what>".
 public class Core130PackFitTests
 {
@@ -178,7 +178,7 @@ public class Core130PackFitTests
     {
         var core = VersionOfCore();
         Assert.StartsWith("1.3.0", core);
-        Assert.DoesNotContain(core, new[] { "1.3.0-test.1", "1.3.0-test.2", "1.3.0-test.3", "1.3.0-test.4" });
+        Assert.DoesNotContain(core, new[] { "1.3.0-test.1", "1.3.0-test.2", "1.3.0-test.3", "1.3.0-test.4", "1.3.0-test.5" });
 
         var contract = ReadModFile("integration", "CONTRACT.md");
         foreach (var text in new[] { MakeRoom, "owed", "next join" })
@@ -186,7 +186,7 @@ public class Core130PackFitTests
         Assert.StartsWith("# Living Legends integration contract 1.5", contract);
 
         var commands = KilnCommands();
-        foreach (var text in new[] { "1.3.0-test.5", "`legends test fill [player name]`", "`legends test unfill [player name]`", "owed: <mod>:<pack> to <player key>", "their bag is full" })
+        foreach (var text in new[] { "1.3.0-test.6", "`legends test fill [player name]`", "`legends test unfill [player name]`", "owed: <mod>:<pack> to <player key>", "their bag is full" })
             Assert.Contains(text, commands);
 
         var surface = ReadModFile("integration", "api-surface.json");
