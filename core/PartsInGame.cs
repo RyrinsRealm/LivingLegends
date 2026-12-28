@@ -287,13 +287,13 @@ public sealed partial class LivingLegendsMod
         const double Reach = 0.5;
         try
         {
-            if (Build.TemplateOf(id) is not { } template) return null;
             var at = new WorldPosition(piece.X, piece.Y, piece.Z);
-            if (Build.Props(new WorldPosition(at.X - Reach, at.Y - Reach, at.Z - Reach), new WorldPosition(at.X + Reach, at.Y + Reach, at.Z + Reach), PropFilter.All)
-                .Any(p => p.Template == template && p.Position.DistanceTo(at) <= Reach))
-                return true;
-            // Build.Props lists only loaded props, so a piece it doesn't list is gone only where a player keeps the world loaded.
-            return PlayerNear(at) ? false : null;
+            // Build.Props lists only loaded props, and only a player keeps the world loaded. This runs every second for
+            // every piece of every camp, so with nobody near, Kiln isn't asked about props at all.
+            if (!PlayerNear(at)) return null;
+            if (Build.TemplateOf(id) is not { } template) return null;
+            return Build.Props(new WorldPosition(at.X - Reach, at.Y - Reach, at.Z - Reach), new WorldPosition(at.X + Reach, at.Y + Reach, at.Z + Reach), PropFilter.All)
+                .Any(p => p.Template == template && p.Position.DistanceTo(at) <= Reach);
         }
         catch (Exception ex) when (ex is KilnUnavailableException or BuildException or InvalidOperationException) { return null; }
     }
