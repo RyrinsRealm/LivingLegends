@@ -169,3 +169,72 @@ option: The switch and the unlock command only; the full bag is filled by hand i
 why: It decides the switch name and default, the test-only commands the build must make, their offline tests, and the in-game steps.
 kiln-limit: no (core's `legends switch` and `legends items give` exist; KILN-COMMANDS.md Living Legends section)
 standing: living-legends-project-rules (every system starts off)
+
+## Q12
+question: Your rule is that tents can't be destroyed: in test.5 one torch swing broke the tent outside your base. How should test.6 protect a camp?
+suggested: Core puts Kiln's god mode on every piece of every camp, tent, bag and fire, in and outside a base, and puts it back each time a piece loads in again (Kiln drops it when the piece unloads). test.6 gets its own step: you hit the tent, the bag and the fire with a torch and a weapon, in and outside your base. Kiln documents this for any entity but nobody has tried it on a placed thing, so the step is the proof. If a piece still breaks, the step fails and comes back to you before release
+option: The same, and core also cancels every hit on a camp piece as it comes in. Kiln then makes every hit in the world, on every player and creature, wait one game step while core listens
+option: Hold: a small proof build of the proof mod tries god mode first, and test.6 waits for it
+option: Drop it from test.6: tents stay breakable in test.6 and the camp pack doesn't release until Kiln documents a way
+why: It decides whether core holds god mode on the pieces (and puts it back on each load), whether it listens to every hit, and the new hit step with its PASS.
+kiln-limit: yes (checked: Kiln services\combat.md, `Combat.SetInvulnerable(entity)` drops damage hits "per mod; ends when the mod unloads", lab-tested on a creature only; 31.32 notes, a hold on an entity that is gone is released, so it is set again on load; `EntityHurtEvent.Cancel()` is documented, and "while anything subscribes to EntityHurtEvent, Kiln holds every game hit one step"; whether a hit on a placed thing reaches either is not documented (the game hits a placed thing through its `Destructible` part, docs\re\combat.md `applyHitToEntity`); emf-lua-api.md, a placed thing gets health at its first hit and is removed at 0. Not tried by anyone on a prop. Kiln 0.2.0-dev.33.40, SDK 33.34) Offer: limit to what holds in the step, hold for a proof build, or drop
+standing: no-native-plugins (no plugin of our own, only Kiln's API); kiln-limits-check-capability-index
+big: yes
+
+## Q13
+question: If a piece of a camp is gone anyway (broken, or removed some way core didn't see), what should core do? In test.5 the bag and fire stayed, the Pack up prompt went with the tent, core still counted the camp, and only an admin's `legends camps pack` cleared it.
+suggested: Each second, as now just after an unpack, core checks every camp a player is near. When a piece is gone, core takes up the pieces left, forgets the camp, and gives the pack back the way a pack-up does: it checks the bag first, and if the bag is full the pack is owed and comes back at your next join (the Q1 list). kiln.log names the piece that went, and you're told "Your camp lost its <piece>, so it was packed up for you." A test-only command takes a piece away without packing up, for its step, since god mode (Q12) should stop a torch
+option: Forget the camp and take up what's left, but give no pack back: the pack is lost, as the tent was
+option: No change: an admin's `legends camps pack` stays the only way to clear it
+why: It decides whether core watches camps all the time (not only just after an unpack), a third way a pack becomes owed beside rules 4 and 7, a new line for the player, a test-only command and its step.
+kiln-limit: no (checked: core PartsInGame.cs `PieceStands`, which uses `Build.Props` and says gone only when a player is near (Kiln lists only loaded props, services\build.md); seen working in test.5 step N, where the tent was gone and core's log had it. Kiln's `EntityLeaveLevelEvent` (services\gameplay.md) also fires when things unload, so it can't tell broken from out of range; not used)
+standing: legends-item-pipeline (a camp of a mod that is off is lost; no pack owed for it)
+big: yes
+
+## Q14
+question: Core's lines to the player go to chat, and with the server's text chat off you saw none of them. Where should they go?
+suggested: Every line core shows a player about a camp (no room, too steep, full bag, the pack's mod's own "You already have a camp set up.", "is back in your bag", Q13's line) goes as one of Kiln's notices on the game's own HUD line under the +XP line. Kiln puts it in chat only for a player whose game can't show notices, and kiln.log has it either way. The steps say "the line under your XP says ..." in place of "chat says"; one step runs with the server's text chat off
+option: Kiln's notice in the bottom right corner (the same notice, Kiln's own corner box, not the game's HUD)
+option: Both: a notice and the chat line every time, so with text chat on you see it twice
+option: Keep chat only, and CONTRACT.md tells server owners to turn text chat on
+why: It decides how rules 2, 5 and 6 deliver their lines, the unpack refusals' delivery, and every step's PASS that now reads "chat says".
+kiln-limit: yes (checked: Kiln services\chat.md, clients only show text chat with `enableTextChat` on; services\notices.md, `Notices.ShowAt(player, text, NoticePlace.GameLine, ...)` since 0.2.0-dev.31.35 with a chat fallback, and its "Not seen in a real game" list covers every path to a player; Kiln's corner toast drawn by a client mod (`Hud.Toast`) was seen in your game in the Landmarks 1.0.0-test.17 run; a server's notice (`Notices`), to the host or to a joined player, and the HUD line are untried. Core already calls `Notices.Show` for its test buffs) Offer: try it in test.6 with its own step, hold for a proof build, or drop (keep chat)
+standing: release-test-setups (the chat-off step runs on the server; solo has its own chat)
+big: yes
+
+## Q15
+question: Core's room check lets a camp go up next to things Kiln couldn't measure, on the idea that "the pack's ghost checked them". By a wall the pack's outline stayed blue and the game placed it, so the ghost checks nothing past the roll. What should core do with a thing it can't measure?
+suggested: Core asks Kiln about each placed thing near a piece on its own. One whose size Kiln can't read, standing inside that piece's space, counts as in the way ("<its name> is in the way"); the rest are measured as now. The "ghost checked them" wording goes. Step P's PASS changes to what test.5 saw: by a wall the outline may stay blue, core refuses with "There's no room to unpack here." and the pack is back in your bag. No camp stands in a wall
+option: Anything Kiln can't measure makes the answer "can't tell" and the camp is refused. In test.5, 23 room checks had something unmeasured nearby, so nearly every camp would be refused
+option: Keep it as it is: a camp can go up into a thing Kiln couldn't measure (none has been seen to), written up
+why: It decides `RoomFor`'s handling of unmeasured things (a per-thing check), the log wording, a new offline test, and step P's PASS.
+kiln-limit: no for the per-thing check (checked: Kiln services\prop-geometry-and-attachments.md, an overlap query is incomplete when any loaded thing is unknown "wherever the prop stands", while `Build.PropColliderBounds(entity)` answers for one thing with `ColliderKnown`; in SDK 33.34; test.5 kiln-1.log, 23 "couldn't all be measured: a prop's parts could not be followed" lines; MODDING-LIMITS row 367, the pack's placing box: test.5 step P showed it doesn't hold the ghost back by a wall. Untried per thing)
+standing: none
+big: yes
+
+## Q16
+question: You want the whole camp to show as a ghost while you place the pack. Today only the roll shows. Should test.6 do it, or later?
+suggested: Prove it in test.6 with the proof's stand-ins. The game draws a pack's own model as its ghost (you saw the roll in test.5 step J), so the proof's pack gets one model of the tent, bag and fire as they stand in the camp; core changes nothing. Its step: you place the pack and see the whole camp, turning with you. Lethargy 1.1's real kit then makes its pack model the same way. The game's box around that model also becomes the pack's own collision for the moment it stands before core swaps in the pieces
+option: Later, in Lethargy 1.1 with the real kit's models: test.6 keeps the roll
+option: Later, in core 1.4.0
+why: It decides whether the proof mod changes in test.6 (rule 10 says it doesn't), the new model, and a placing step.
+kiln-limit: no (checked: test.5 step J PASS, the pack's own model drawn while placing, seen in your game; Kiln modding\world-blocks.md, a prop with a model of its own collides as the box around its meshes unless `Collider` says otherwise. A ghost this big is untried, and a dedicated server draws none: the ghost is drawn by your game)
+standing: none
+
+## Q17
+question: Outside a base, only core's Pack up shows on the tent, not the game's Pick up, and core's is a tap where the game's is a hold. In a base both show and both work. What should test.6 do?
+suggested: Keep core's Pack up as the way to pack up outside a base, as a tap: Kiln's prompts have no hold. Step N's PASS changes to: in a base the game's Pick up works, outside it core's Pack up does. A Kiln ask for a hold on prompts is drafted for you to send or not
+option: In a base, show only the game's Pick up (core adds its Pack up outside a base only), so the tent never has two prompts
+option: Hold the camp pack until Kiln has a held prompt
+why: It decides where core puts its prompt, step N's PASS, and whether a Kiln ask is drafted.
+kiln-limit: yes (checked: Kiln modding\offers.md, `OfferOptions` has `Sequence` (the hand movement, `OfferSequences.Touch`), `RangeMeters`, `LowPriority`, `BuildMode`, `Reach` and `From`, and no hold, Kiln 0.2.0-dev.33.40; why the game's Pick up doesn't show outside a base isn't in Kiln's docs. Seen in test.5 steps L and N) Offer: limit to the tap, hold for Kiln, or drop the prompt
+standing: living-legends-project-rules (ask before any outside send)
+
+## Q18
+question: A fern (Scatter Grassland Ripfern C) and a bush counted as in the way and refused two unpacks. Should plants block a camp?
+suggested: No: the world's scattered plants (things named Scatter_, such as ferns, bushes and grass) don't count as in the way. They stay where they are, so one can poke through the tent's floor. Rocks (Destructible Resource Stone) and everything else still count
+option: Only low plants pass (under 0.5 m by Kiln's box); bushes still block
+option: Plants still block, as now
+why: It decides which things the room check skips, an offline test, and a step on a ferny spot.
+kiln-limit: no (checked: test.5 kiln-1.log 22:21, "Scatter Grassland Ripfern C is in the way" and "Scatter Grassland Above Bush is in the way"; 22:29 a "Destructible Resource Stone Grassland" refused correctly; Kiln gives no plant group for props (services\build.md filters), so the name is what tells them apart)
+standing: none

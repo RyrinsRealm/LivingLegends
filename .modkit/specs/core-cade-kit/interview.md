@@ -138,3 +138,96 @@ plan: Q11
 ### Q11 · 2026-12-26 20:01 -05:00 · answered
 answer: Core switch remake, off on all worlds; legends test remake unlock/reset, legends test fill; legends camps lists packs owed and plans given
 by: picks
+
+### Q12 · 2026-12-27 22:54 -05:00 · asked
+question: How should test.6 protect a camp so tents can't be destroyed?
+suggested: God mode on every piece, in and outside a base, set again each load; a hit step is the proof
+option: The same, and core cancels every hit on a camp piece
+option: Hold for a small proof build first
+option: Drop it from test.6
+why: It decides whether core holds god mode on the pieces, whether it listens to every hit, and the new hit step.
+kiln-limit: yes
+plan: Q12
+big: yes
+
+### Q12 · 2026-12-27 23:14 -05:00 · answered
+answer: God mode on every piece, in and outside a base, set again each load; a hit step is the proof
+by: Owner
+
+### Q13 · 2026-12-27 23:14 -05:00 · asked
+question: If a camp piece is gone anyway, what should core do?
+suggested: Core takes up what's left, forgets the camp and gives the pack back (owed if the bag is full), and tells you
+option: Forget the camp and take up what's left, no pack back
+option: No change: only an admin's legends camps pack clears it
+why: It decides whether core watches camps all the time, a third way a pack becomes owed, a new line and a test command.
+plan: Q13
+big: yes
+
+### Q13 · 2026-12-28 09:09 -05:00 · answered
+answer: Core takes up what's left, forgets the camp and gives the pack back (owed if the bag is full), and tells you
+by: Owner
+
+### Q14 · 2026-12-28 09:09 -05:00 · asked
+question: Where should core's camp lines go, since text chat off hid them?
+suggested: Kiln's notice on the game's HUD line under +XP, chat fallback, kiln.log kept; one step with text chat off
+option: Kiln's notice in the bottom right corner
+option: Both a notice and the chat line
+option: Chat only; CONTRACT.md tells owners to turn chat on
+why: It decides how rules 2, 5 and 6 deliver their lines and every step that reads chat says.
+kiln-limit: yes
+plan: Q14
+big: yes
+
+### Q14 · 2026-12-28 09:10 -05:00 · answered
+answer: Kiln's notice on the game's HUD line under +XP, chat fallback, kiln.log kept; one step with text chat off
+by: Owner
+
+### Q15 · 2026-12-28 09:10 -05:00 · asked
+question: What should the room check do with a thing Kiln can't measure?
+suggested: Ask Kiln about each nearby thing; one it can't measure inside a piece's space counts as in the way
+option: Anything unmeasured makes it can't tell and refuses
+option: Keep it as is, written up
+why: It decides RoomFor's handling of unmeasured things, a new offline test and step P's PASS.
+plan: Q15
+big: yes
+
+### Q15 · 2026-12-28 09:12 -05:00 · answered
+answer: Ask Kiln about each nearby thing; one it can't measure inside a piece's space counts as in the way
+by: Owner
+
+### Q16 · 2026-12-28 09:12 -05:00 · asked
+question: Should the whole-camp ghost while placing be in test.6 or later?
+suggested: Prove it in test.6: the proof pack gets one model of the tent, bag and fire; core changes nothing
+option: Later, in Lethargy 1.1 with the real kit
+option: Later, in core 1.4.0
+why: It decides whether the proof mod changes in test.6, the new model and a placing step.
+plan: Q16
+
+### Q16 · 2026-12-28 09:12 -05:00 · answered
+answer: Prove it in test.6: the proof pack gets one model of the tent, bag and fire; core changes nothing
+by: picks
+
+### Q17 · 2026-12-28 09:12 -05:00 · asked
+question: Outside a base only core's tap Pack up shows; what should test.6 do?
+suggested: Keep core's Pack up as a tap outside a base; step N's PASS changes; a Kiln ask for a hold is drafted for you
+option: In a base show only the game's Pick up
+option: Hold the camp pack until Kiln has a held prompt
+why: It decides where core puts its prompt, step N's PASS and whether a Kiln ask is drafted.
+kiln-limit: yes
+plan: Q17
+
+### Q17 · 2026-12-28 09:12 -05:00 · answered
+answer: Keep core's Pack up as a tap outside a base; step N's PASS changes; a Kiln ask for a hold is drafted for you
+by: picks
+
+### Q18 · 2026-12-28 09:12 -05:00 · asked
+question: Should plants block a camp?
+suggested: No: Scatter_ plants don't count as in the way; rocks and everything else still do
+option: Only low plants pass, bushes still block
+option: Plants still block, as now
+why: It decides which things the room check skips, an offline test and a step.
+plan: Q18
+
+### Q18 · 2026-12-28 09:12 -05:00 · answered
+answer: No: Scatter_ plants don't count as in the way; rocks and everything else still do
+by: picks
