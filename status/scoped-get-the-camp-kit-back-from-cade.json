@@ -3,7 +3,7 @@
   "thread": "Scoped: get the camp kit back from Cade",
   "step": "Scoped",
   "state": "waiting",
-  "line": "Build can't start as the spec stands: needs a split and the test.4 test to finish",
+  "line": "Split ready: OK it, and test.5 builds when the test.4 round ends",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYMKdGQX3PvGYHotFgSShaW9",
-  "updated": "2026-12-28T00:58:06.225Z"
+  "updated": "2026-12-28T01:02:23.429Z"
 }
