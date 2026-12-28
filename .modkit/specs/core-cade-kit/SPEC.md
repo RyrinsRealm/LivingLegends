@@ -195,14 +195,15 @@ here names it.
    `legends test camps lose <piece number> [player name]` row and the test.6 line's new log lines (written with this
    spec, marked "spec'd, not built yet"; the build takes the marks off). CHANGELOG.md's [Unreleased] gets the plan's
    lines below.
-20. (1.3.0-test.6, open: needs Marshall's OK before approval) Older tests this build can't pass unchanged. They are locked
-   by the test.5 spec and the second fix spec, so this spec doesn't edit them and asks first:
+20. (1.3.0-test.6, Marshall approved 2026-12-28; both tests are narrowed as listed) Older tests this build can't pass
+   unchanged. They are locked by the test.5 spec and the second fix spec; Marshall OK'd narrowing them on 2026-12-28, and
+   each narrowed spot says so in a comment:
    - `Core130Fix4Tests.DocsDescribeTheFourthFix` pins `Assert.Equal("1.3.0-test.5", VersionOfCore())`, the proof's
      `<Version>0.2.0-test.14</Version>` and its dependency `>=1.3.0-test.5"`. Rule 10 (core 1.3.0-test.6, there since
-     before Q12) and rule 17 (proof 0.2.0-test.15) both fail it. Narrowing asked for: core `1.3.0-test.5` or later on
+     before Q12) and rule 17 (proof 0.2.0-test.15) both fail it. Narrowed to: core `1.3.0-test.5` or later on
      1.3.0, the proof `0.2.0-test.14` or later, the dependency `>=1.3.0-test.5` or later.
    - `Core130Fix2Tests.ProofPackIsARolledBundle` wants `proof-pack.glb` knee high (0.3 to 0.6 m) and at most 1.2 m long.
-     Rule 17 (Q16) makes it the whole camp. Narrowing asked for: the bounds part goes (this spec's
+     Rule 17 (Q16) makes it the whole camp. Narrowed: the bounds part is gone (this spec's
      `ProofPackShowsTheWholeCamp` checks the new bounds); the model, icon and cook lines stay.
 
 ### CHANGELOG [Unreleased] plan (the build writes these; this spec doesn't touch CHANGELOG.md)
@@ -282,7 +283,7 @@ game.
 - Any native plugin or DLL.
 - A pack owed at the world's end in a game (rule 7): Kiln's room answer can't be made to wait on purpose, so it is
   checked offline only.
-- The older tests rule 20 lists: not edited by this spec; they wait on Marshall's OK.
+- The older tests rule 20 lists: narrowed by this spec with Marshall's OK (2026-12-28), as rule 20 lists.
 - CHANGELOG.md itself: the build writes it from the plan above.
 - Cade's remake: spec core-cade-remake, core 1.4.0.
 
@@ -308,7 +309,7 @@ project: core/.tests/LivingLegends.Tests
 - DocsDescribeTheCampFix: (rules 10 and 19) core past test.5, the proof at 0.2.0-test.15, and CONTRACT.md, KILN-COMMANDS.md, api-surface.json and CHANGELOG [Unreleased] describe test.6's camp fixes
 
 These fifteen are Part 1; a Part 1 build makes them pass. Every other existing test must pass unchanged, except the two
-rule 20 names, which wait on Marshall's OK. Part 2's eight tests moved with it to spec `core-cade-remake`.
+rule 20 names, which this spec narrowed with Marshall's OK (rule 20). Part 2's eight tests moved with it to spec `core-cade-remake`.
 
 ### In game
 Test.6 has two rounds: one on the dedicated server, joined from the PC, and one solo on the PC, each step on both unless
