@@ -127,7 +127,7 @@ game's plain pickup, and the proof's tent is big enough to stand in.
      `Legends.Hip.Show(Id, <player>, "proof-hip-lantern")` and `Legends.Hip.Hide`. The prop `proof-lantern-hip` stays
      registered, so a test world holding one keeps it.
    - (b) A creature visual. In `OnLoad` the proof defines `Blocks.Define("proof-hip-visual", new CreatureVisualBlock {
-     Model = "models/proof-lantern-hip", Point = "Pelvis", Offset = new Vector3(-0.05f, -0.26f, 0.04f), Rotation =
+     Model = "proof-hip-visual", Point = "Pelvis", Offset = new Vector3(-0.05f, -0.26f, 0.04f), Rotation =
      Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2) })` (core's old hip offset and turn, in the joint's
      axes). `proof hip visual on|off|status [player name]` (Admin): `on` calls `.Attach(<player's entity>)` from the tick
      thread and logs `proof: hip visual asked on <player>: <Status>`, or for a null answer `proof: hip visual not
