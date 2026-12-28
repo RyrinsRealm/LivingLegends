@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Scoped: fix camps unpacking on the server",
   "step": "Scoped",
-  "state": "waiting",
-  "line": "Question 4 of 6: lantern dropped from the bag",
+  "state": "working",
+  "line": "Writing the fix4 spec and its failing tests",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYVFKfHqWwF1jVACpoaH27PY",
-  "updated": "2026-12-28T02:09:58.054Z"
+  "updated": "2026-12-28T02:11:41.910Z"
 }
