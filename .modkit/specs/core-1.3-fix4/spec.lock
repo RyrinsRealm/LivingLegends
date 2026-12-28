@@ -1,11 +1,11 @@
 {
   "thread": "core-1.3-fix4",
-  "approved": "2026-12-28T02:20:55.151Z",
+  "approved": "2026-12-28T02:42:22.755Z",
   "approvedBy": "Marshall",
-  "card": "cmsg_01EAd3pWUrccBpbVD9TKXAxYVYyKRi5NMSdQmEEqsPx5vK",
+  "card": "cmsg_01EAd3pWUrccBpbVD9TKXAxYJFPtVmXnBHunGE6VdWgM83",
   "answer": "Approve and build",
   "files": {
-    ".modkit/specs/core-1.3-fix4/SPEC.md": "e44c13d99b7e629886c2d788595d0f130e142ade1bad7cc263a1a8321b196fcf",
+    ".modkit/specs/core-1.3-fix4/SPEC.md": "ae72fc91f2133a52d6649aae433a5cb16ef5be9d388635af20c22852d31e85c9",
     "core/.tests/LivingLegends.Tests/Core101Tests.cs": "befaad7c481c01db44f07e9d4d6796c8754b548e352771377ad624dad9ca0df3",
     "core/.tests/LivingLegends.Tests/Core102Tests.cs": "9fbcbec24dd0ae7d9f8cc56a2c3e82ade6079999488e8ab417ca06703021b1fd",
     "core/.tests/LivingLegends.Tests/Core103Tests.cs": "ee720ba907402bbbdf909e62e03d2954991062e9094e632173a71f7ddd548c49",
@@ -18,7 +18,7 @@
     "core/.tests/LivingLegends.Tests/Core130DocsTests.cs": "933d357a3b0842d07798bf393dd2f343053907599eab53dbdbe6ea2f3de427a8",
     "core/.tests/LivingLegends.Tests/Core130Fix2Tests.cs": "576c139a8bd77ebb73ce035cd4c1331e3925115460ad19a8b22e604a2775089b",
     "core/.tests/LivingLegends.Tests/Core130Fix3Tests.cs": "4f4f88c70f8d487f59cc47209d3561ac29560e0613b00452f6f6b8c387750ca0",
-    "core/.tests/LivingLegends.Tests/Core130Fix4Tests.cs": "199700d10ebff6da9b52edf6a197f909a10bd0df37b271921de5be16afd9854f",
+    "core/.tests/LivingLegends.Tests/Core130Fix4Tests.cs": "9f882e98ab62756a14c5826a9110263bd5822579175122592392e7fde0759647",
     "core/.tests/LivingLegends.Tests/Core130FixTests.cs": "ad9df3d5339b56b769f7c0a00a779d2be53a6c41ff18535271c13ce8d5075600",
     "core/.tests/LivingLegends.Tests/Core130LinksTests.cs": "bf7ae9314baf9e31952b70bd2e03f8767c2bd2cc7460386e940dd9b9384d412f",
     "core/.tests/LivingLegends.Tests/Core130ModelsTests.cs": "b7839a5fc992843ca79ab0a39735b69714a2ef71012c283ae77975f30a4a7ff1",

@@ -1,4 +1,3 @@
-using System.Numerics;
 using Kiln;
 using LivingLegends.Api;
 
@@ -19,20 +18,6 @@ public sealed class LegendsItemsProofMod : Mod
     readonly Dictionary<string, bool> lit = [];
     string weather = "dry";
     bool linked;
-
-    // The second way to the hip, tried beside core's place: the proof lantern as a creature visual on the player's
-    // pelvis. A visual ends with the body and isn't saved, so each player who asked for one is kept here by key, and
-    // the tick asks again after a rejoin or a death.
-    CreatureVisualHandle? hipVisual;
-    readonly Dictionary<string, HipVisual> hipVisuals = [];
-    ulong steps;
-
-    sealed class HipVisual
-    {
-        public EntityId Player;
-        public CreatureVisualAttachment? Visual;
-        public bool ToldNull;
-    }
 
     public override void OnLoad()
     {
@@ -126,87 +111,6 @@ public sealed class LegendsItemsProofMod : Mod
         RegisterModels();
         RegisterPack();
         ShareValues();
-        DefineHipVisual();
-    }
-
-    // Core's old hip offset and turn, in the pelvis joint's axes (x up, y the wearer's left, z forward): the model hangs
-    // from its origin at the right edge of the belt, its glTF +y turned to the joint's up.
-    void DefineHipVisual()
-    {
-        try
-        {
-            hipVisual = Blocks.Define("proof-hip-visual", new CreatureVisualBlock
-            {
-                Model = "proof-hip-visual",
-                Point = "Pelvis",
-                Offset = new Vector3(-0.05f, -0.26f, 0.04f),
-                Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI / 2),
-            });
-            Context.Tick.Pre += OnPre;
-        }
-        catch (Exception ex) when (ex is KilnUnavailableException or ArgumentException or InvalidOperationException)
-        {
-            Log.Warn($"proof: no hip visual here: {ex.Message}");
-        }
-    }
-
-    public override void OnUnload()
-    {
-        foreach (var asked in hipVisuals.Values) asked.Visual?.Remove();
-        hipVisuals.Clear();
-    }
-
-    // Once a second: a player whose visual ended (a rejoin gives a new body, a death ends it) gets it asked for again.
-    void OnPre(in TickInfo tick)
-    {
-        if (hipVisuals.Count == 0 || ++steps % 60 != 0) return;
-        foreach (var (key, asked) in hipVisuals)
-        {
-            if (Current(key) is not { } p) continue;
-            if (asked.Visual is { Status: not AttachmentStatus.Ended } && p.Entity == asked.Player) continue;
-            AskHipVisual(p, asked, "asked again on");
-        }
-    }
-
-    static Player? Current(string key)
-    {
-        try { return Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == key); }
-        catch (KilnUnavailableException) { return null; }
-    }
-
-    // A null answer is logged once until it attaches, so a player Kiln refuses doesn't fill the log each second.
-    string AskHipVisual(Player p, HipVisual asked, string what)
-    {
-        asked.Player = p.Entity;
-        // Kiln off reads as Kiln's null: the line below says why.
-        try { asked.Visual = hipVisual!.Attach(EntityRef.Of(p.Entity)); }
-        catch (KilnUnavailableException) { asked.Visual = null; }
-        if (asked.Visual is { } visual)
-        {
-            asked.ToldNull = false;
-            return Tell($"proof: hip visual {what} {p.Name}: {visual.Status}");
-        }
-        var line = $"proof: hip visual not attached to {p.Name}: Kiln answered null; points {PointsOf(p)}; attachments.visuals: "
-                   + (Capabilities.Is("attachments.visuals") ? "yes" : Capabilities.Why("attachments.visuals"));
-        if (asked.ToldNull) return line;
-        asked.ToldNull = true;
-        return Tell(line);
-    }
-
-    static string PointsOf(Player p)
-    {
-        try
-        {
-            var points = CreatureVisuals.Points(EntityRef.Of(p.Entity), new Dictionary<string, BodyAttachmentPoint>());
-            return points.Count > 0 ? string.Join(", ", points) : "none";
-        }
-        catch (KilnUnavailableException ex) { return $"none ({ex.Message})"; }
-    }
-
-    string Tell(string line)
-    {
-        Log.Info(line);
-        return line;
     }
 
     void RegisterModels()
@@ -361,30 +265,6 @@ public sealed class LegendsItemsProofMod : Mod
         var (_, message) = word == "on" ? Legends.Hip.Show(Id, p.Entity, "proof-hip-lantern") : Legends.Hip.Hide(Id, p.Entity);
         Log.Info(message);
         return message;
-    }
-
-    [Command("proof hip visual", Description = "Test: the proof lantern as a creature visual on a player's pelvis: proof hip visual on|off|status [player name]", Permission = CommandPermission.Admin)]
-    string HipVisualCommand(CommandContext c, [Greedy] string text = "")
-    {
-        var (word, player, why) = WordAndPlayer(c, text, ["on", "off", "status"]);
-        if (player is not { } p) return why;
-        if (hipVisual is null) return Tell("proof: no hip visual here (its block wasn't defined)");
-        var key = Legends.PlayerKey(p.Entity);
-        hipVisuals.TryGetValue(key, out var asked);
-        switch (word)
-        {
-            case "on":
-                asked?.Visual?.Remove();
-                asked = new HipVisual();
-                hipVisuals[key] = asked;
-                return AskHipVisual(p, asked, "asked on");
-            case "off":
-                asked?.Visual?.Remove();
-                hipVisuals.Remove(key);
-                return Tell($"proof: hip visual off {p.Name}");
-            default:
-                return Tell(asked?.Visual is { } visual ? $"proof: hip visual on {p.Name}: {visual.Status}" : $"proof: no hip visual asked for {p.Name}");
-        }
     }
 
     [Command("proof lit", Description = "Test: sets the shared value proof-lit for a player: proof lit on|off [player name]", Permission = CommandPermission.Admin)]

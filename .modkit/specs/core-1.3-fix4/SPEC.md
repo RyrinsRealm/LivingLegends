@@ -17,8 +17,8 @@ the creature-visual way and moves its hip lantern 8 cm out from the leg, and Lan
 1. The third fix spec's rule 4, first bullet, replaced (Q1, Q2): core's `Room` (`RoomFor` in `PartsInGame.cs`) no
    longer asks Kiln's body check. It takes the piece's box as now (`RoomBox.Around` of its colliders, or its item's
    placement box from `Build.CheckPlacement`), with `x = piece.X + box.X`, `z = piece.Z + box.Z`, the piece's ground
-   `piece.Y` (as `Room` gets it: the ground under its spot plus its `PieceSpec.Y`) and the box's top `piece.Y +
-   box.Bottom + box.Height`, and checks five samples of it, in this order, on the tick thread as now:
+   `piece.Ground` (below) and the box's top `piece.Y + box.Bottom + box.Height` (`piece.Y` as `Room` gets it: the
+   ground under its spot plus its `PieceSpec.Y`), and checks five samples of it, in this order, on the tick thread as now:
    - `RoomBox.Samples(double x, double z, double halfWidth, double halfDepth)` (static, pure, in `RoomBox`, any
      visibility; returns `IReadOnlyList<(string Name, double X, double Z)>`): `("the middle", x, z)`, `("corner 1", x -
      halfWidth, z - halfDepth)`, `("corner 2", x + halfWidth, z - halfDepth)`, `("corner 3", x + halfWidth, z +
@@ -26,6 +26,11 @@ the creature-visual way and moves its hip lantern 8 cm out from the leg, and Lan
    - The ground under each sample: `Queries.GroundBelow(new WorldPosition(sample X, piece.Y + 1.5, sample Z), 3)`, as the
      third fix spec's `Ground` asks it. A hit is its y; an `Ok` answer with no hit is `piece.Y - 1.5`; an answer that
      isn't `Ok` is can't tell, `(null, "Kiln can't find the ground at <sample>: <Reason>")`.
+     `piece.Ground` (`CampPiece.Ground`, a `double` property of any visibility, set by the unpack before `Room` is
+     asked) is the ground under the piece's spot without its `PieceSpec.Y`: `Ground`'s answer, or the pack's own y when
+     `Ground` is null (offline). The GroundBelow above starts from `piece.Ground + 1.5` and an `Ok` answer with no hit is
+     `piece.Ground - 1.5`, and `RoomBox.Ray` gets `piece.Ground` as its `pieceGround` (`RockAt(sample, piece.Ground, ...)`
+     in `PartsInGame.cs`), so a piece a mod sets up or down with its `Y` keeps the 0.6 m limit against its real ground.
    - `RoomBox.Ray(double pieceGround, double sampleGround, double top)` (static, pure, in `RoomBox`; returns `(double
      From, double To)?`): null when the sample's ground is more than 0.6 m above or below the piece's (the difference
      rounded to 3 places, so 0.6 exactly is fine), else `From = sampleGround + 0.3` and `To = Math.Max(top, From +
@@ -152,6 +157,7 @@ names here.
 ### Offline
 project: core/.tests/LivingLegends.Tests
 - RoomCheckCastsItsOwnRays: core's room check uses GroundBelow, VoxelLineOfSightBetween, RoomBox.Samples and RoomBox.Ray and says "rock or ground in the way at", keeps Ground, Retry and the collider overlap, and has no body check, door option or model overlap
+- RoomMeasuresFromTheGroundNotARaisedPiece: a piece with a `PieceSpec.Y` reaches `Room` with `CampPiece.Ground` the ground under its spot (the pack's y offline, `Ground`'s answer in the game) and `Y` that ground plus its offset, and `RockAt` is given `piece.Ground`
 - RoomRaysStartOnEachSamplesOwnGround: RoomBox.Samples gives the middle and four corners in order; RoomBox.Ray runs from 0.3 m above the sample's ground to the box's top, 0.6 m up or down is fine (in doubles too), more is null, and no ray is shorter than MinHalf
 - HeldLightKeepsTheTorchsPickup: a held light's item block has no Tweak and overridePickupEntity is gone from core
 - ProofKeepsOnlyCoresHipPlace: the proof has no creature visual, hip visual command, cook step, assets entry or materials file for it, its services are Chat and Players, KILN-COMMANDS.md has no proof hip visual row, and core's place, proof hip and the hip prop stay

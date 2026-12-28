@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Kiln;
@@ -12,7 +13,7 @@ namespace LivingLegends;
 public sealed partial class LivingLegendsMod
 {
     IDisposable? buildEvents;
-    // Packs placed, waiting for core's tick: Kiln's body check runs only in the tick's Pre or Post handler.
+    // Packs placed, waiting for core's tick: Kiln's rays run only in the tick's Pre or Post handler.
     readonly ConcurrentQueue<BuildEvent> unpacksDue = new();
     // While a pack unpacks: where core put each piece down this tick, so taking it up again doesn't wait on a search,
     // and the pack's own prop core took up, which may still stand for a step and must not count against the room.
@@ -402,8 +403,8 @@ public sealed partial class LivingLegendsMod
     }
 
     // Whether a piece has room where it would go, standing on its ground: its boxes, or its item's placement box, clear
-    // of rock and terrain (the body check), and of every other prop and wall by its solid boxes. Tick thread: the
-    // unpack runs from OnPre and Retry from the tick.
+    // of rock and terrain (a ray up at its middle and each corner), and of every other prop and wall by its solid boxes.
+    // Tick thread: the unpack runs from OnPre and Retry from the tick.
     (bool? Room, string Why) RoomFor(string modId, CampPiece piece)
     {
         var found = Legends.Items.Registered(modId, "prop", piece.Prop) ?? Legends.Items.Registered(modId, "bed", piece.Prop);
@@ -414,16 +415,16 @@ public sealed partial class LivingLegendsMod
             var x = piece.X + box.X;
             var z = piece.Z + box.Z;
             var bottom = piece.Y + box.Bottom;
-            // The feet a little above the ground, so uneven ground under a 3 m box doesn't read as rock. Headroom only:
-            // the ground is GroundBelow's, and corner support refused every slope (NoVoxelSupport).
-            const double Lift = 0.3;
-            var body = Queries.CheckBodyPlacement(new BodyPlacementRequest(new WorldPosition(x, bottom + Lift, z), box.HalfWidth, box.HalfDepth,
-                Math.Max(box.Height - Lift, RoomBox.MinHalf))
+            // Kiln 33.40 won't check headroom without corner support, which refused every gentle slope, so core casts
+            // its own rays. A no-room sample settles it; a can't-tell one waits on the rest.
+            (bool? Room, string Why)? unsure = null;
+            foreach (var sample in RoomBox.Samples(x, z, box.HalfWidth, box.HalfDepth))
             {
-                RequiredCoverage = BodyPlacementCoverage.VoxelHeadroomSamples,
-            });
-            if (body.Status == BodyPlacementStatus.Blocked) return (false, $"rock or ground in the way: {body.Reason}");
-            if (body.Status != BodyPlacementStatus.Candidate) return (null, $"{body.Status}: {body.Reason}");
+                var room = RockAt(sample, piece.Ground, bottom + box.Height);
+                if (room.Room is false) return room;
+                if (room.Room is null) unsure ??= room;
+            }
+            if (unsure is { } cantTell) return cantTell;
             var overlap = Build.PropsOverlapping(new WorldPosition(x - box.HalfWidth, bottom, z - box.HalfDepth),
                 new WorldPosition(x + box.HalfWidth, bottom + box.Height, z + box.HalfDepth), PropExtent.Collider, PropFilter.All);
             if (overlap.Matches.FirstOrDefault(m => !justRemoved.Contains(m.Prop.Entity)) is { } other) return (false, $"{other.DisplayName} is in the way");
@@ -432,6 +433,34 @@ public sealed partial class LivingLegendsMod
             return (true, "");
         }
         catch (Exception ex) when (ex is KilnUnavailableException or BuildException or InvalidOperationException or ArgumentException)
+        {
+            return (null, ex.Message);
+        }
+    }
+
+    // One sample of a piece's box: its own ground, as GroundUnder finds it, then a voxel ray from just above that ground
+    // to the box's top. A ray that starts inside rock or ground is a hit at once, hence the lift.
+    static (bool? Room, string Why) RockAt((string Name, double X, double Z) sample, double pieceGround, double top)
+    {
+        try
+        {
+            var down = Queries.GroundBelow(new WorldPosition(sample.X, pieceGround + 1.5, sample.Z), 3);
+            if (!down.Ok) return (null, $"Kiln can't find the ground at {sample.Name}: {down.Reason}");
+            var ground = down.Hit is { } hit ? hit.Position.Y : pieceGround - 1.5;
+            if (RoomBox.Ray(pieceGround, ground, top) is not { } ray)
+            {
+                var off = Math.Round(Math.Abs(ground - pieceGround), 2).ToString(CultureInfo.InvariantCulture);
+                return (false, $"the ground at {sample.Name} is {off} m {(ground > pieceGround ? "above" : "below")} the piece's");
+            }
+            var sight = Queries.VoxelLineOfSightBetween(new WorldPosition(sample.X, ray.From, sample.Z), new WorldPosition(sample.X, ray.To, sample.Z));
+            // Visible is also false when Kiln couldn't read the line, so Ok comes first.
+            if (!sight.Ok) return (null, $"Kiln can't tell about rock at {sample.Name}: {sight.Reason}");
+            if (sight.Visible) return (true, "");
+            if (sight.Obstruction is not { } rock) return (false, $"rock or ground in the way at {sample.Name}");
+            var up = Math.Round(rock.Position.Y - ground, 2).ToString(CultureInfo.InvariantCulture);
+            return (false, $"rock or ground in the way at {sample.Name} ({up} m up)");
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
         {
             return (null, ex.Message);
         }
@@ -659,14 +688,36 @@ public sealed partial class LivingLegendsMod
 }
 
 // The one upright box along the world's axes that holds every box of a piece turned about +y by its facing, the way
-// CampPacks turns a piece's offset, for Kiln's body check: X and Z are its centre from the piece's spot, Bottom its
-// lowest y.
+// CampPacks turns a piece's offset, for core's room rays and the overlap check: X and Z are its centre from the piece's
+// spot, Bottom its lowest y.
 static class RoomBox
 {
-    // Kiln's limits on a body's box (BodyPlacementRequest).
+    // Core's own clamps on a box. A ray is never shorter than MinHalf, since Kiln throws on one whose ends are the same.
     public const double MinHalf = 0.05;
     public const double MaxHalf = 8;
     public const double MaxHeight = 16;
+
+    // A sample's ground this far above or below the piece's is a boulder's top or a hole, not ground to stand on.
+    const double MostOff = 0.6;
+    const double Lift = 0.3;
+
+    // The middle, then the corners round the box.
+    public static IReadOnlyList<(string Name, double X, double Z)> Samples(double x, double z, double halfWidth, double halfDepth) =>
+    [
+        ("the middle", x, z),
+        ("corner 1", x - halfWidth, z - halfDepth),
+        ("corner 2", x + halfWidth, z - halfDepth),
+        ("corner 3", x + halfWidth, z + halfDepth),
+        ("corner 4", x - halfWidth, z + halfDepth),
+    ];
+
+    // Rounded to 3 places first: 10.8 - 10.2 is a little more than 0.6 in doubles.
+    public static (double From, double To)? Ray(double pieceGround, double sampleGround, double top)
+    {
+        if (Math.Abs(Math.Round(sampleGround - pieceGround, 3)) > MostOff) return null;
+        var from = sampleGround + Lift;
+        return (from, Math.Max(top, from + MinHalf));
+    }
 
     public static (double X, double Z, double HalfWidth, double HalfDepth, double Bottom, double Height) Around(IReadOnlyList<BoxSpec> boxes, double facing)
     {

@@ -3,6 +3,6 @@
   "vfx": {
     "proof-light-10": { "light": { "radius": 10, "brightness": 2, "color": "#ffa040", "flicker": 0.1, "fadeIn": 0.5, "fadeOut": 0.5 } },
     "proof-light-14": { "light": { "radius": 14, "brightness": 3, "color": "#ffa040", "flicker": 0.1, "fadeIn": 0.5, "fadeOut": 0.5 } },
-    "proof-light-18": { "light": { "radius": 18, "brightness": 4, "color": "#ffa040", "flicker": 0.1, "fadeIn": 0.5, "fadeOut": 0.5 } }
+    "proof-light-18": { "light": { "radius": 20, "brightness": 4, "color": "#ffa040", "flicker": 0.1, "fadeIn": 0.5, "fadeOut": 0.5 } }
   }
 }

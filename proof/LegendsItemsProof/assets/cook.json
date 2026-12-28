@@ -7,7 +7,6 @@
     { "op": "model", "gltf": "../models/proof-tent.glb", "mode": "new", "materials": "gltf", "name": "models/proof-tent", "stem": "proof-tent" },
     { "op": "model", "gltf": "../models/proof-lantern.glb", "mode": "new", "materials": "gltf", "name": "models/proof-lantern", "stem": "proof-lantern" },
     { "op": "model", "gltf": "../models/proof-lantern-hip.glb", "mode": "new", "materials": "gltf", "name": "models/proof-lantern-hip", "stem": "proof-lantern-hip" },
-    { "op": "model", "gltf": "../models/proof-lantern-hip.glb", "mode": "new", "materials": "gltf", "name": "proof-hip-visual", "stem": "proof-hip-visual" },
     { "op": "model", "gltf": "../models/proof-lantern-ground.glb", "mode": "new", "materials": "gltf", "name": "models/proof-lantern-ground", "stem": "proof-lantern-ground" },
     { "op": "model", "gltf": "../models/proof-pack.glb", "mode": "new", "materials": "gltf", "name": "models/proof-pack", "stem": "proof-pack" }
   ]

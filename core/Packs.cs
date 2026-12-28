@@ -60,6 +60,10 @@ public sealed class CampPiece
     public double Y { get; set; }
     public double Z { get; set; }
     public double Facing { get; set; }
+
+    // The ground under the piece's spot, without its PieceSpec.Y: the room check measures slopes from here, not from a
+    // piece a mod raised or sank.
+    internal double Ground { get; set; }
 }
 
 public sealed partial class ItemPipeline
@@ -285,6 +289,7 @@ public sealed class CampPacks
         for (var i = 0; i < spec.Pieces.Count; i++)
         {
             var piece = At(spec.Pieces[i], at.X, at.Y, at.Z, at.Facing);
+            piece.Ground = at.Y;
             var which = $"piece {i + 1} ({piece.Prop})";
             pieces.Add(piece);
             if (Ground is { } ground)
@@ -303,6 +308,7 @@ public sealed class CampPacks
                 var rise = Math.Round(h - at.Y, 3);
                 if (Math.Abs(rise) > Steepest)
                     return (null, TooSteep, $"{which} would stand on ground {N(Math.Abs(rise))} m {(rise > 0 ? "above" : "below")} the pack");
+                piece.Ground = h;
                 piece.Y = h + spec.Pieces[i].Y;
             }
             if (Room is not { } room) continue;
