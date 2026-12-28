@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Scoped: fix camps unpacking on the server",
   "step": "Scoped",
-  "state": "working",
-  "line": "Building core 1.3.0-test.5 (spec core-1.3-fix4 approved)",
+  "state": "waiting",
+  "line": "Build PR 97 passes its checks; one review finding needs Marshall's call on a spec change",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYVFKfHqWwF1jVACpoaH27PY",
-  "updated": "2026-12-28T02:21:02.896Z"
+  "updated": "2026-12-28T02:31:56.607Z"
 }
