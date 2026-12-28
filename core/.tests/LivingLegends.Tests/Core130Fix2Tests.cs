@@ -267,7 +267,8 @@ public class Core130Fix2Tests
                 Missing($"the light block proof-light-{radius} in blocks/proof-lights.json");
                 return;
             }
-            Assert.Equal(radius, light.GetProperty("radius").GetDouble());
+            // core-1.3-fix4 takes Lantern 18's light to 20 m and keeps its name.
+            Assert.Contains(light.GetProperty("radius").GetDouble(), radius == 18 ? new[] { 18.0, 20.0 } : new[] { (double)radius });
             Assert.Equal(brightness, light.GetProperty("brightness").GetDouble());
             Assert.Equal("#ffa040", light.GetProperty("color").GetString()?.ToLowerInvariant());
             Assert.Equal(0.1, light.GetProperty("flicker").GetDouble(), 3);
@@ -452,7 +453,8 @@ public class Core130Fix2Tests
         Assert.Equal(0, never);
 
         var sources = AllSources();
-        foreach (var text in new[] { "Legends.Packs.Room", "RoomBox.Around(", "Queries.CheckBodyPlacement(", "Build.PropsOverlapping(", "Build.CheckPlacement(" })
+        // core-1.3-fix4 casts the rock rays itself instead of Kiln's body check.
+        foreach (var text in new[] { "Legends.Packs.Room", "RoomBox.Around(", "Build.PropsOverlapping(", "Build.CheckPlacement(" })
             Assert.Contains(text, sources);
     }
 
