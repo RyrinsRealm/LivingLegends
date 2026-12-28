@@ -43,6 +43,7 @@ public sealed partial class LivingLegendsMod
         Legends.Packs.Stands = PieceStands;
         Legends.Packs.GiveConfirmed = GivePackConfirmed;
         Legends.Packs.Ground = GroundUnder;
+        Legends.Packs.Fits = PackFits;
         Legends.Hip.Log = Log.Info;
         if (!Capabilities.Is("gameplay.build"))
         {
@@ -72,6 +73,7 @@ public sealed partial class LivingLegendsMod
     void LoadCamps()
     {
         Legends.Packs.Use(State.Camps);
+        Legends.Packs.Owed = State.PacksOwed;
         prompts.Clear();
         if (AppDomain.CurrentDomain.GetData(CampsWorldKey) is not true)
         {
@@ -86,7 +88,14 @@ public sealed partial class LivingLegendsMod
         Legends.Hip.Clear();
         unpacksDue.Clear();
         prompts.Clear();
+        playersIn.Clear();
+        unbreakableTold.Clear();
+        breakableTold.Clear();
+        // Before the camps are let go and while Owed is still the save's list, which a server's shutdown save writes.
+        var owed = Legends.Packs.WorldEnded();
+        if (owed > 0) Log.Info($"packs: {owed} packs still on their way are owed to their players at their next join");
         Legends.Packs.Use([]);
+        Legends.Packs.Owed = [];
     }
 
     // ---- The hip
@@ -176,12 +185,99 @@ public sealed partial class LivingLegendsMod
         while (unpacksDue.TryDequeue(out var e)) Guard("packs", () => UnpackAt(e));
     }
 
-    // Each second: pieces gone soon after unpacking, and prompts for camps without one.
+    // Each second: pieces gone soon after unpacking, camps that lost a piece, prompts for camps without one, god mode on
+    // pieces that loaded in again, and owed packs for players who just joined.
     void KeepCamps()
     {
         RetryUnpacks();
         foreach (var line in Legends.Packs.Watch()) Log.Info(line);
-        foreach (var camp in Legends.Packs.All) KeepPrompt(camp);
+        _ = TellLost();
+        foreach (var camp in Legends.Packs.All)
+        {
+            KeepPrompt(camp);
+            KeepUnbreakable(camp);
+        }
+        GiveOwedToJoined();
+    }
+
+    async Task TellLost()
+    {
+        foreach (var (playerKey, line) in await Legends.Packs.Lost()) TellPlayer(playerKey, line);
+    }
+
+    // Players in the game at the last second, by key: one who wasn't has just joined (or loaded the world).
+    readonly HashSet<string> playersIn = [];
+
+    void GiveOwedToJoined()
+    {
+        List<Player> inGame;
+        try { inGame = Players.All.Where(p => p.InGame).ToList(); }
+        catch (KilnUnavailableException) { return; }
+        var keys = new HashSet<string>();
+        foreach (var p in inGame)
+        {
+            var key = Legends.PlayerKey(p.Entity);
+            keys.Add(key);
+            if (!playersIn.Contains(key)) _ = TellJoined(p.Entity, key);
+        }
+        playersIn.Clear();
+        playersIn.UnionWith(keys);
+    }
+
+    async Task TellJoined(EntityId player, string playerKey)
+    {
+        foreach (var line in await Legends.Packs.Joined(playerKey)) TellPlayer(player, line);
+    }
+
+    // Entities core made unbreakable, or logged as not, so each is logged once. Kiln lets go of an entity that unloads,
+    // and the piece comes back as a new one.
+    readonly HashSet<EntityId> unbreakableTold = [];
+    readonly HashSet<EntityId> breakableTold = [];
+
+    // Only where a player is near: Build.Props lists loaded props alone.
+    void KeepUnbreakable(Camp camp)
+    {
+        foreach (var piece in camp.Pieces)
+        {
+            var at = new WorldPosition(piece.X, piece.Y, piece.Z);
+            if (BlockId(camp.ModId, piece.Prop) is not { } id) continue;
+            try
+            {
+                if (!PlayerNear(at)) continue;
+            }
+            catch (KilnUnavailableException) { return; }
+            if (PropNear(id, at) is { } prop) MakeUnbreakable(camp, piece, prop.Entity);
+        }
+    }
+
+    // Right after its pieces went down, on the entities Build.PlaceProp answered.
+    void MakePlacedUnbreakable(Camp camp)
+    {
+        foreach (var piece in camp.Pieces)
+        {
+            var mine = justPlaced.FindIndex(p => p.ModId == camp.ModId && p.Prop == piece.Prop && p.X == piece.X && p.Y == piece.Y && p.Z == piece.Z);
+            if (mine >= 0) MakeUnbreakable(camp, piece, justPlaced[mine].Entity);
+        }
+    }
+
+    // Kiln's god mode drops every hit on the piece before it lands. A hold that didn't take is tried again the next second.
+    void MakeUnbreakable(Camp camp, CampPiece piece, EntityId entity)
+    {
+        var name = $"packs: {camp.ModId}:{camp.Pack}'s {piece.Prop} for {camp.PlayerKey}";
+        string why;
+        try
+        {
+            if (Combat.IsInvulnerable(entity)) return;
+            Combat.SetInvulnerable(entity, true);
+            if (Combat.IsInvulnerable(entity))
+            {
+                if (unbreakableTold.Add(entity)) Log.Info($"{name} can't be broken now");
+                return;
+            }
+            why = "Kiln's god mode didn't take";
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException) { why = ex.Message; }
+        if (breakableTold.Add(entity)) Log.Info($"{name} could not be made unbreakable: {why}");
     }
 
     // Whether a piece's own prop still stands within 0.5 m of where core put it down; null when Kiln can't say.
@@ -236,7 +332,11 @@ public sealed partial class LivingLegendsMod
         try
         {
             (ok, message) = Legends.Packs.Unpack(pack.ModId, pack.Name, playerKey, at.X, at.Y, at.Z, facing, inBase);
-            if (ok && Legends.Packs.Of(pack.ModId, playerKey).LastOrDefault() is { } camp) PromptPackUp(camp);
+            if (ok && Legends.Packs.Of(pack.ModId, playerKey).LastOrDefault() is { } camp)
+            {
+                MakePlacedUnbreakable(camp);
+                PromptPackUp(camp);
+            }
         }
         finally
         {
@@ -258,7 +358,11 @@ public sealed partial class LivingLegendsMod
         {
             settled = Legends.Packs.Retry();
             foreach (var (playerKey, ok, _) in settled)
-                if (ok && Legends.Packs.All.LastOrDefault(c => c.PlayerKey == playerKey) is { } camp) PromptPackUp(camp);
+                if (ok && Legends.Packs.All.LastOrDefault(c => c.PlayerKey == playerKey) is { } camp)
+                {
+                    MakePlacedUnbreakable(camp);
+                    PromptPackUp(camp);
+                }
         }
         finally
         {
@@ -267,23 +371,32 @@ public sealed partial class LivingLegendsMod
             justRemoved.Clear();
         }
         foreach (var (playerKey, ok, message) in settled)
-        {
-            if (ok) continue;
-            Player? player;
-            try { player = Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == playerKey); }
-            catch (KilnUnavailableException) { player = null; }
-            if (player is not null) TellPlayer(player.Entity, message);
-            else Log.Info($"packs: '{message}' was not shown in chat: {playerKey} isn't in the game");
-        }
+            if (!ok) TellPlayer(playerKey, message);
     }
 
+    void TellPlayer(string playerKey, string message)
+    {
+        Player? player;
+        try { player = Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == playerKey); }
+        catch (KilnUnavailableException) { player = null; }
+        if (player is not null) TellPlayer(player.Entity, message);
+        else Log.Info($"packs: '{message}' was not shown: {playerKey} isn't in the game");
+    }
+
+    // On the game's own line under the +XP line, which shows with a server's text chat off. A game that can't draw it
+    // gets Kiln's toast, and a player without Kiln gets chat.
     void TellPlayer(EntityId player, string message)
     {
         try
         {
-            if (!Chat.Tell(player, message)) Log.Info($"packs: '{message}' was not shown in chat");
+            var shown = Notices.ShowAt(player, message, NoticePlace.GameLine, ToastKind.Info, 8, true);
+            if (shown.Ok) Log.Info($"packs: told {Players.Find(player)?.Name ?? player.ToString()} ({shown.Delivery}): {message}");
+            else Log.Info($"packs: '{message}' was not shown: {shown.Reason}");
         }
-        catch (KilnUnavailableException ex) { Log.Info($"packs: '{message}' was not shown in chat: {ex.Message}"); }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
+        {
+            Log.Info($"packs: '{message}' was not shown: {ex.Message}");
+        }
     }
 
     // A prompt lives on the tent's entity: a camp read from a save has none yet, and Kiln drops one when the entity goes
@@ -425,11 +538,24 @@ public sealed partial class LivingLegendsMod
                 if (room.Room is null) unsure ??= room;
             }
             if (unsure is { } cantTell) return cantTell;
-            var overlap = Build.PropsOverlapping(new WorldPosition(x - box.HalfWidth, bottom, z - box.HalfDepth),
-                new WorldPosition(x + box.HalfWidth, bottom + box.Height, z + box.HalfDepth), PropExtent.Collider, PropFilter.All);
-            if (overlap.Matches.FirstOrDefault(m => !justRemoved.Contains(m.Prop.Entity)) is { } other) return (false, $"{other.DisplayName} is in the way");
-            // The pack's ghost was free before the game placed it, so what Kiln couldn't measure stood clear of it.
-            if (!overlap.Complete) Log.Info($"packs: things near {modId}:{piece.Prop} couldn't all be measured: {overlap.Reason}; the pack's ghost checked them");
+            var (min, max) = (new WorldPosition(x - box.HalfWidth, bottom, z - box.HalfDepth), new WorldPosition(x + box.HalfWidth, bottom + box.Height, z + box.HalfDepth));
+            var overlap = Build.PropsOverlapping(min, max, PropExtent.Collider, PropFilter.All);
+            // A plant stays where it is and may poke through the tent's floor.
+            bool Counts(PlacedProp p) => !justRemoved.Contains(p.Entity) && !RoomBox.IsScatter(p.TemplateName, p.DisplayName);
+            if (overlap.Matches.FirstOrDefault(m => Counts(m.Prop)) is { } other) return (false, $"{other.DisplayName} is in the way");
+            if (overlap.Complete) return (true, "");
+            // The pack's placing box doesn't keep the ghost off a wall (test.5), so whatever Kiln couldn't measure in the
+            // piece's space is asked on its own, and one it still can't measure is in the way.
+            Log.Info($"packs: things near {modId}:{piece.Prop} couldn't all be measured: {overlap.Reason}; each thing in its space was asked on its own");
+            var space = new WorldAabb(min, max);
+            var matched = overlap.Matches.Select(m => m.Prop.Entity).ToHashSet();
+            foreach (var near in Build.Props(min, max, PropFilter.All))
+            {
+                if (matched.Contains(near.Entity) || !Counts(near)) continue;
+                if (Build.PropColliderBounds(near.Entity) is not { } measured) continue;
+                if (measured.ColliderKnown && (measured.Collider is not { } collider || !collider.Intersects(space))) continue;
+                return (false, $"{near.DisplayName} is in the way");
+            }
             return (true, "");
         }
         catch (Exception ex) when (ex is KilnUnavailableException or BuildException or InvalidOperationException or ArgumentException)
@@ -561,6 +687,28 @@ public sealed partial class LivingLegendsMod
     // An owed pack is tried every second, so each reason it fails is logged once until a give goes through.
     readonly Dictionary<(string PlayerKey, string ModId, string Pack), string> packNotGiven = [];
 
+    // A trial give the game rolls back: whether one pack would go into the player's bag now. Null is Kiln not able to tell.
+    async Task<(bool? Fits, string Why)> PackFits(string playerKey, string modId, string pack)
+    {
+        if (BlockId(modId, pack) is not { } id) return (null, "the pack is not a registered prop");
+        try
+        {
+            if (Players.All.FirstOrDefault(p => p.InGame && Legends.PlayerKey(p.Entity) == playerKey) is not { } player)
+                return (null, "that player isn't in the game");
+            var trial = await Items.Give(player.Entity, new ItemId(id), 1, options: GiveOptions.AllOrNothing | GiveOptions.DryRun);
+            return trial.Status switch
+            {
+                ItemsStatus.Done => (true, ""),
+                ItemsStatus.NoRoom or ItemsStatus.Partial => (false, trial.Status.ToString()),
+                _ => (null, $"{trial.Status} {trial.Message}"),
+            };
+        }
+        catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
+        {
+            return (null, ex.Message);
+        }
+    }
+
     // Whether the whole pack reached the bag, known once the game has run the give.
     async Task<bool> GivePackConfirmed(string playerKey, string modId, string pack)
     {
@@ -615,6 +763,67 @@ public sealed partial class LivingLegendsMod
         else return "legends test packs fail <piece number>|off (a piece number is 1 to 8)";
         Log.Info(answer);
         return answer;
+    }
+
+    [Command("legends test camps", Description = "Test: takes up one piece (1 to 8, the pack's order) of a player's newest camp (yours with no name) without packing up, so core finds the camp lost a piece: legends test camps lose <piece number> [player name]", Permission = CommandPermission.Admin)]
+    string TestCampsCommand(CommandContext c, [Greedy] string text = "")
+    {
+        const string Usage = "legends test camps lose <piece number> [player name]";
+        if (!Ready) return Idle;
+        var parts = text.Trim().Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2 || !parts[0].Equals("lose", StringComparison.OrdinalIgnoreCase)) return Usage;
+        if (!int.TryParse(parts[1], out var n) || n is < 1 or > 8) return $"{Usage} (a piece number is 1 to 8, not {parts[1]})";
+        var name = parts.Length > 2 ? parts[2] : "";
+        if (PlayerNamed(c, name) is not { } p) return $"{Usage}: {NoSuchPlayer(name)}";
+        var (_, answer) = Legends.Packs.Lose(Legends.PlayerKey(p.Entity), n);
+        Log.Info(answer);
+        return answer;
+    }
+
+    // Test.6 fills a bag on purpose with something cheap that is easy to take back out again.
+    const string Twigs = "Material_T1_Twigs";
+
+    [Command("legends test fill", Description = "Test: fills every empty slot of a player's bag (yours with no name) with one Twigs each, so a full bag can be tried: legends test fill [player name]", Permission = CommandPermission.Admin)]
+    Task TestFillCommand(CommandContext c, [Greedy] string text = "") => Answered(c, () => FillBag(c, text));
+
+    [Command("legends test unfill", Description = "Test: takes every Twigs out of a player's bag (yours with no name), after legends test fill: legends test unfill [player name]", Permission = CommandPermission.Admin)]
+    Task TestUnfillCommand(CommandContext c, [Greedy] string text = "") => Answered(c, () => UnfillBag(c, text));
+
+    // The gives and takes answer a step later; the command's reply waits for them.
+    static async Task Answered(CommandContext c, Func<Task<string>> run) => c.Reply(await run());
+
+    async Task<string> FillBag(CommandContext c, string text)
+    {
+        if (!Ready) return Idle;
+        if (!Capabilities.Is("kiln.items")) return $"test: no bags here: {Capabilities.Why("kiln.items")}";
+        if (PlayerNamed(c, text) is not { } p) return NoSuchPlayer(text);
+        if (Items.Read(p.Entity) is not { } bag) return $"test: {p.Name}'s bag can't be read";
+        var empty = bag.FreeSlots();
+        if (empty == 0) return Logged($"test: {p.Name}'s bag has no empty slot");
+        var filled = 0;
+        // One give per slot, unstacked, so each Twigs takes a slot of its own.
+        for (var i = 0; i < empty; i++)
+            if ((await Items.Give(p.Entity, Twigs, 1, options: GiveOptions.NoMerge)).Status == ItemsStatus.Done) filled++;
+        return Logged($"test: filled {filled} empty slots of {p.Name}'s bag with Twigs");
+    }
+
+    async Task<string> UnfillBag(CommandContext c, string text)
+    {
+        if (!Ready) return Idle;
+        if (!Capabilities.Is("kiln.items")) return $"test: no bags here: {Capabilities.Why("kiln.items")}";
+        if (PlayerNamed(c, text) is not { } p) return NoSuchPlayer(text);
+        if (Items.Lookup(Twigs) is not { } twigs) return $"test: {Twigs} is not an item here";
+        var count = Items.Read(p.Entity)?.Count(twigs.Id) ?? 0;
+        if (count == 0) return Logged($"test: {p.Name} has no Twigs to take back");
+        var taken = await Items.Take(p.Entity, twigs.Id, count);
+        if (taken.Status != ItemsStatus.Done) return Logged($"test: Twigs not taken back from {p.Name}: {taken.Status} {taken.Message}");
+        return Logged($"test: took back {count} Twigs from {p.Name}");
+    }
+
+    string Logged(string line)
+    {
+        Log.Info(line);
+        return line;
     }
 
     // ---- Mod links
@@ -696,6 +905,11 @@ static class RoomBox
     public const double MinHalf = 0.05;
     public const double MaxHalf = 8;
     public const double MaxHeight = 16;
+
+    // The world's scattered plants (ferns, bushes, grass), by template or by the name players read: Kiln has no plant
+    // group for props. "Scatter Grassland Ripfern C" is one.
+    public static bool IsScatter(string templateName, string displayName) =>
+        templateName.StartsWith("Scatter_", StringComparison.OrdinalIgnoreCase) || displayName.StartsWith("Scatter ", StringComparison.OrdinalIgnoreCase);
 
     // A sample's ground this far above or below the piece's is a boulder's top or a hole, not ground to stand on.
     const double MostOff = 0.6;

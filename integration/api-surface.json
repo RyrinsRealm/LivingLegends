@@ -70,9 +70,13 @@
         "Func<string, CampPiece, (bool?, string)> Room { get; set; }",
         "Func<string, CampPiece, bool?> Stands { get; set; }",
         "Func<string, CampPiece, double?> Ground { get; set; }",
+        "Func<string, string, string, Task<(bool?, string)>> Fits { get; set; }",
         "IReadOnlyList<(string, bool, string)> Retry()",
         "IReadOnlyList<Camp> Of(string modId, string playerKey = null)",
         "IReadOnlyList<string> Watch()",
+        "List<OwedPack> Owed { get; set; }",
+        "Task<IReadOnlyList<(string, string)>> Lost()",
+        "Task<IReadOnlyList<string>> Joined(string playerKey)",
         "int WorldStarted()",
         "int? FailPiece { get; set; }",
         "string List()"
@@ -275,6 +279,16 @@
         "string Here(string modId)",
         "string List(string playerKey)",
         "string Read(string modId, string name, string playerKey = null)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.OwedPack",
+      "kind": "sealed class",
+      "members": [
+        "OwedPack()",
+        "string ModId { get; set; }",
+        "string Pack { get; set; }",
+        "string PlayerKey { get; set; }"
       ]
     },
     {
