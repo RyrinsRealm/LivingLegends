@@ -3,7 +3,7 @@
   "thread": "Scoped: fix camps unpacking on the server",
   "step": "Scoped",
   "state": "waiting",
-  "line": "Build PR 97 passes its checks; one review finding needs Marshall's call on a spec change",
+  "line": "Changed fix4 spec (raised pieces) waits on Marshall's re-approval",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYVFKfHqWwF1jVACpoaH27PY",
-  "updated": "2026-12-28T02:31:56.607Z"
+  "updated": "2026-12-28T02:36:04.442Z"
 }
