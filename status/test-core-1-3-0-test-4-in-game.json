@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Test: core 1.3.0-test.4 in game",
   "step": "Test",
-  "state": "waiting",
-  "line": "Server test done, 10 pass 5 fail 11 not run. OK the camp room check fix?",
+  "state": "working",
+  "line": "Server test done; retest waits on the camp fix thread",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYEiHHrsq3D4ytGV5Bouu29G",
-  "updated": "2026-12-28T01:54:48.507Z"
+  "updated": "2026-12-28T01:58:12.486Z"
 }
