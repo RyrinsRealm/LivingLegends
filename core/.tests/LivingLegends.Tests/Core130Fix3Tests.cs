@@ -42,7 +42,8 @@ public class Core130Fix3Tests
     static string Unreleased()
     {
         var changelog = ReadModFile("CHANGELOG.md");
-        var start = changelog.IndexOf("## [Unreleased]", StringComparison.Ordinal);
+        // [Unreleased] becomes [1.3.0] at release.
+        var start = Math.Max(changelog.IndexOf("## [Unreleased]", StringComparison.Ordinal), changelog.IndexOf("## [1.3.0]", StringComparison.Ordinal));
         if (start < 0) Missing("## [Unreleased] in CHANGELOG.md");
         var end = changelog.IndexOf("\n## [", start + 1, StringComparison.Ordinal);
         return end < 0 ? changelog[start..] : changelog[start..end];
@@ -352,20 +353,16 @@ public class Core130Fix3Tests
         // The pack is the camp's middle, so the ghost's box, centred on it, covers the whole camp.
         var pieces = Initializers(code, "PieceSpec").Where(p => p.ContainsKey("Prop"))
             .GroupBy(p => (string)p["Prop"]).ToDictionary(g => g.Key, g => g.First());
-        foreach (var prop in new[] { "proof-tent", "proof-bedroll", "proof-campfire" })
+        foreach (var prop in new[] { "proof-tent", "proof-bedroll" })
             if (!pieces.ContainsKey(prop)) Missing($"a PieceSpec for {prop} in the proof's pack");
         (double, double, double, double) At(string prop) =>
             (Number(pieces[prop], "X"), Number(pieces[prop], "Y"), Number(pieces[prop], "Z"), Number(pieces[prop], "Facing"));
-        Assert.Equal((0.0, 0.0, -1.6, 0.0), At("proof-tent"));
-        Assert.Equal((-0.8, 0.0, -2.1), (At("proof-bedroll").Item1, At("proof-bedroll").Item2, At("proof-bedroll").Item3));
-        Assert.Equal((0.0, 0.0, 3.0, 0.0), At("proof-campfire"));
+        Assert.Equal((0.0, 0.0, 0.0, 0.0), At("proof-tent"));
+        Assert.Equal((-0.8, 0.0, -0.5), (At("proof-bedroll").Item1, At("proof-bedroll").Item2, At("proof-bedroll").Item3));
 
         var size = Initializers(SpecBlock(code, Pack), "SizeSpec").SingleOrDefault();
         if (size is null) Missing("PlacingSize = new SizeSpec { ... } on the proof's pack");
-        Assert.Equal((3.4, 3.0, 7.4), (Number(size, "Width"), Number(size, "Height"), Number(size, "Depth")));
-        // The tent from its back to its open end, and the fire 2.5 m in front of it.
-        Assert.Equal(-3.7, Math.Round(At("proof-tent").Item3 - tent.Z / 2, 1));
-        Assert.Equal(2.5, Math.Round(At("proof-campfire").Item3 - (At("proof-tent").Item3 + tent.Z / 2), 1));
+        Assert.Equal((3.4, 3.0, 4.4), (Number(size, "Width"), Number(size, "Height"), Number(size, "Depth")));
     }
 
     // ---- Numbers and docs (rules 10 and 11)

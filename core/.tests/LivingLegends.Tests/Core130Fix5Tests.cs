@@ -1,4 +1,3 @@
-using System.Numerics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Kiln;
@@ -91,7 +90,7 @@ public class Core130Fix5Tests
     public void ProofMarksItsPiecesAndHasALamp()
     {
         var code = ProofCode();
-        foreach (var piece in new[] { "proof-tent", "proof-bedroll", "proof-campfire" })
+        foreach (var piece in new[] { "proof-tent", "proof-bedroll" })
             Assert.Contains("PackPiece = true", SpecBlock(code, piece));
         Assert.DoesNotContain("PackPiece", SpecBlock(code, Pack));
 
@@ -183,87 +182,6 @@ public class Core130Fix5Tests
 
         foreach (var ground in new[] { 10.81, 10.95, 9.45 }) Assert.NotNull(Ray(ground));
         foreach (var ground in new[] { 11.21, 9.19 }) Assert.Null(Ray(ground));
-    }
-
-    // ---- The fire in the ghost (rule 9)
-
-    sealed record Part(List<Vector3> Points, List<Vector3> Normals, List<int> Corners, JsonElement Material);
-
-    // One mesh of the proof's pack model by name, its node's transform applied.
-    static Part MeshOf(JsonElement root, byte[] file, string name)
-    {
-        var blob = 28 + BitConverter.ToInt32(file, 12);
-        var node = root.GetProperty("nodes").EnumerateArray().FirstOrDefault(n =>
-            n.TryGetProperty("mesh", out var m) && root.GetProperty("meshes")[m.GetInt32()].GetProperty("name").GetString() == name);
-        if (node.ValueKind == JsonValueKind.Undefined) Missing($"the mesh {name} in models/proof-pack.glb");
-        var primitive = root.GetProperty("meshes")[node.GetProperty("mesh").GetInt32()].GetProperty("primitives")[0];
-
-        (int Start, int Stride, int Count, int Kind) Rows(int index, int width)
-        {
-            var accessor = root.GetProperty("accessors")[index];
-            var view = root.GetProperty("bufferViews")[accessor.GetProperty("bufferView").GetInt32()];
-            int Of(JsonElement e, string field, int otherwise) => e.TryGetProperty(field, out var n) ? n.GetInt32() : otherwise;
-            return (blob + Of(view, "byteOffset", 0) + Of(accessor, "byteOffset", 0), Of(view, "byteStride", width),
-                accessor.GetProperty("count").GetInt32(), accessor.GetProperty("componentType").GetInt32());
-        }
-        List<Vector3> Vectors(string attribute)
-        {
-            var (start, stride, count, _) = Rows(primitive.GetProperty("attributes").GetProperty(attribute).GetInt32(), 12);
-            return Enumerable.Range(0, count).Select(i => start + i * stride)
-                .Select(at => new Vector3(BitConverter.ToSingle(file, at), BitConverter.ToSingle(file, at + 4), BitConverter.ToSingle(file, at + 8))).ToList();
-        }
-
-        const int UShort = 5123;
-        var indices = primitive.GetProperty("indices").GetInt32();
-        var (from, _, corners, kind) = Rows(indices, 0);
-        var world = Local(node);
-        return new Part(
-            Vectors("POSITION").Select(p => Vector3.Transform(p, world)).ToList(),
-            Vectors("NORMAL").Select(n => Vector3.TransformNormal(n, world)).ToList(),
-            Enumerable.Range(0, corners).Select(i => kind == UShort ? BitConverter.ToUInt16(file, from + i * 2) : (int)BitConverter.ToUInt32(file, from + i * 4)).ToList(),
-            root.GetProperty("materials")[primitive.GetProperty("material").GetInt32()]);
-    }
-
-    [Fact]
-    public void GhostShowsTheFire()
-    {
-        var file = File.ReadAllBytes(Path.Combine(ProofFolder(), "models", "proof-pack.glb"));
-        using var gltf = JsonDocument.Parse(file.AsMemory(20, BitConverter.ToInt32(file, 12)));
-        using var cooked = JsonDocument.Parse(ProofFile("blocks", "proof-pack.materials.json"));
-        var ring = MeshOf(gltf.RootElement, file, "proof-pack-fire-ring");
-        var logs = MeshOf(gltf.RootElement, file, "proof-pack-fire-logs");
-
-        foreach (var (name, part) in new[] { ("ring", ring), ("logs", logs) })
-        {
-            // Lit from the side it is seen from: each triangle's normals point the way its corners wind, and the whole
-            // shape winds outwards (a closed shape that winds inwards has a negative volume).
-            var volume = 0f;
-            foreach (var t in part.Corners.Chunk(3))
-            {
-                var (a, b, c) = (part.Points[t[0]], part.Points[t[1]], part.Points[t[2]]);
-                var facing = Vector3.Cross(b - a, c - a);
-                Assert.True(t.All(i => Vector3.Dot(facing, part.Normals[i]) > 0), $"a triangle of the {name} at {a} has a normal pointing inwards");
-                volume += Vector3.Dot(a, Vector3.Cross(b, c));
-            }
-            Assert.True(volume > 0, $"the {name} is inside out");
-
-            Assert.True(part.Material.TryGetProperty("doubleSided", out var both) && both.GetBoolean(), $"the {name}'s material is drawn from one side only");
-            // The game draws the cooked material, so the model was cooked again too.
-            var material = $"proof-pack.{part.Material.GetProperty("name").GetString()}";
-            Assert.True(cooked.RootElement.GetProperty("materials").TryGetProperty(material, out var made), $"{material} isn't cooked");
-            Assert.True(made.TryGetProperty("doubleSided", out var cookedBoth) && cookedBoth.GetBoolean(), $"{material} is cooked one-sided");
-
-            // Round the fire's spot, 3 m in front of the pack, and standing on the ground.
-            Assert.InRange((part.Points.Min(p => p.X) + part.Points.Max(p => p.X)) / 2, -0.15f, 0.15f);
-            Assert.InRange((part.Points.Min(p => p.Z) + part.Points.Max(p => p.Z)) / 2, 2.85f, 3.15f);
-            Assert.InRange(part.Points.Min(p => p.Y), -0.02f, 0.02f);
-        }
-        Assert.InRange(ring.Points.Max(p => p.Y), 0.3f, 0.5f);
-        Assert.InRange(ring.Points.Max(p => p.X) - ring.Points.Min(p => p.X), 0.9f, 1.4f);
-        Assert.InRange(logs.Points.Max(p => p.Y), 1.8f, 2.2f);
-        // Crossed logs lean, so they are wider than one upright post.
-        Assert.InRange(logs.Points.Max(p => p.X) - logs.Points.Min(p => p.X), 0.4f, 1.2f);
-        Assert.InRange(logs.Points.Max(p => p.Z) - logs.Points.Min(p => p.Z), 0.4f, 1.2f);
     }
 
     // ---- Unfill (rule 10)

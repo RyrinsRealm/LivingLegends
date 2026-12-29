@@ -115,7 +115,8 @@ static class CoreShapeKit
     public static string UnreleasedChangelog()
     {
         var changelog = ReadModFile("CHANGELOG.md");
-        var start = changelog.IndexOf("## [Unreleased]", StringComparison.Ordinal);
+        // [Unreleased] becomes [1.3.0] at release.
+        var start = Math.Max(changelog.IndexOf("## [Unreleased]", StringComparison.Ordinal), changelog.IndexOf("## [1.3.0]", StringComparison.Ordinal));
         if (start < 0) Missing("## [Unreleased] in CHANGELOG.md");
         var end = changelog.IndexOf("\n## [", start + 1, StringComparison.Ordinal);
         return end < 0 ? changelog[start..] : changelog[start..end];

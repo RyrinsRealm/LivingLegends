@@ -223,17 +223,16 @@ public class Core130CampFixTests
     {
         var pack = SpecBlock(ProofCode(), Pack);
         Assert.Contains("Model = \"models/proof-pack.glb\"", pack);
-        Assert.Contains("PlacingSize = new SizeSpec { Width = 3.4, Height = 3, Depth = 7.4 }", pack);
+        Assert.Contains("PlacingSize = new SizeSpec { Width = 3.4, Height = 3, Depth = 4.4 }", pack);
         Assert.Contains("\"name\": \"models/proof-pack\"", ProofFile("assets", "cook.json"));
 
-        // The tent from its back at z -3.7, the bag inside it, a ring of stones where the fire stands at z 3.
+        // The tent, its middle on the pack's spot, with the bag inside it.
         var (min, max) = Bounds("models", "proof-pack.glb");
         Assert.InRange(min.Y, -0.02f, 0.02f);
         Assert.InRange(max.Y, 2.7f, 2.9f);
         Assert.InRange(max.X - min.X, 3.1f, 3.3f);
-        Assert.InRange(min.Z, -3.8f, -3.6f);
-        Assert.InRange(max.Z, 3.4f, 3.8f);
-        Assert.Contains("fire", ProofFile("models-src", "camp.py"));
+        Assert.InRange(min.Z, -2.2f, -2.0f);
+        Assert.InRange(max.Z, 2.0f, 2.2f);
     }
 
     // ---- Numbers and docs (rules 10 and 19)
