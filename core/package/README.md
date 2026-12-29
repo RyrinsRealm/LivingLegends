@@ -1,4 +1,4 @@
-# Living Legends 1.3.0
+# Living Legends 1.4.0
 
 The core mod for the Living series of Enshrouded mods. Every Living mod (Living Larder, Living Lethargy and the
 rest) needs it. On its own it adds no villagers, items or jobs. It holds the settings every Living mod shares, and
@@ -20,6 +20,11 @@ Everything starts off, on new worlds and old ones. Nothing changes in your world
   recipe and look. Their recipes are listed whenever the mod is installed, even while its switch is off.
 - Models of the Living mods' own, in your hand, on the ground and at your hip; tents you walk into; and camp packs
   that unpack into a camp where you place them and pack up again with E on the tent.
+- Your own story in each world: your own side in the feud and your own story flags, kept in the world's save, so
+  two friends on one world can be on different sides.
+- Villagers whose lines follow your own side and story. With others near, a villager says only what fits everyone
+  there, unless you turn on greetings and goodbyes picked for each player.
+- For mod makers: integration contract 1.6, which the Living mods build against.
 - A short welcome the first time you join a world, and What's new after core updates (off unless you turn it on).
 
 ## Player guide
@@ -34,7 +39,9 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 - Open the Living Legends page in the Insert menu (Kiln's menu; F8 opens it too).
 - It shows only the Living mods you have installed. Each mod has its own switch.
 - Changes are saved as soon as you make them.
-- Kiln's own Settings > Living Legends screen has Lines, What's new and the world's Intensity (Gentle, Normal or
+- A Living mod with many settings can put them in groups that open and close, with a search box above them.
+- Kiln's own Settings > Living Legends screen has Lines, greetings and goodbyes picked for each player, What's new
+  and the world's Intensity (Gentle, Normal or
   Harsh). A change there works the same as on the page.
 
 ### 2. Intensity
@@ -91,22 +98,40 @@ and the items the Living mods add. Every switch starts off. Install it alongside
   bag is full then, the pack waits for a later join.
 - If you host a world and a camp's mod is turned off, the camp is lost, as every placed thing from that mod is.
 
-### 6. Welcome and What's new
+### 6. Your own story (1.4.0)
+
+- Each player has their own side in the feud (none, light or shadow) and their own story flags in each world. A Living
+  mod's story sets them; they stay with the world, even while you're away.
+- The first time you join on 1.4.0, the flags you had and the world's side come over to you, once. A flag cleared after
+  that stays cleared.
+- A villager's lines can follow your own side and story. A bubble over his head is seen by everyone near, so it only
+  shows when it fits every player within 40 m.
+- Greetings and goodbyes picked for each player (off at first, on the page and on Kiln's Settings screen): a villager
+  whose lines follow your story greets you and says goodbye by yours, even with a friend of the other side beside you.
+  Only players with Kiln see these; a player without Kiln sees the game's own lines.
+- Lines through Living Legends have a priority from 1 to 10. A more important line is never cut short by a smaller
+  one. A mod that speaks without going through Living Legends (Living Larder's hunger greetings) is outside that.
+
+### 7. Welcome and What's new
 
 - The first time you join a world, a short welcome walks you through the settings.
 - What's new shows a few lines once after Living Legends updates. It is off until you turn it on.
 
-### 7. Commands
+### 8. Commands
 
 - `legends items` lists every item, recipe and bed the Living mods added, and whether it is in the game.
 - `legends camps` lists the camps in your world, whose they are and whether they're in a base.
 - `legends camps pack [player name]` (admin) packs up that player's newest camp.
 - `legends links` shows what the Living mods tell each other, and `legends links here <mod id>` whether a Living mod
   is running.
+- `legends story [player name]` (admin) shows a player's own side and story flags.
 - `legends set`, `legends intensity`, `legends switch` and `legends page` are listed under Commands below.
 
 ## Known issues
 
+- Going back to 1.3.0 after playing on 1.4.0: your flags are as they were before 1.4.0, and core 1.3.0 drops what
+  1.4.0 kept for each player (your own side and the flags set since) the next time it saves. Nothing else in the save
+  is touched. Back up your world before you go back.
 - Some small trees only give twigs. Core takes them for bushes, so a camp can go up through one. If that happens, pack
   the camp up and place it somewhere else.
 
@@ -118,7 +143,7 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 ## Installation
 
 1. Open the Kiln launcher.
-2. Drag `LivingLegends-1.3.0.zip` into it.
+2. Drag `LivingLegends-1.4.0.zip` into it.
 3. Start the game.
 
 Upgrading: drag the new zip in the same way. Your settings are kept.
@@ -140,6 +165,9 @@ Remove Living Legends in the Kiln launcher. Remove every Living mod that needs i
 - `legends camps` lists the camps the Living mods' packs made in this world.
 - `legends camps pack [player name]` (admin) packs up that player's newest camp, or yours with no name.
 - `legends links` lists the values the Living mods share. `legends links here <mod id>` says whether a mod is here.
+- `legends story [player name]` (admin) shows a player's own side, their story flags and whether 1.3.0's were copied.
+- `legends side light|shadow|none [player name]` (admin) sets a player's own side; `legends side world
+  light|shadow|none` the old world side.
 
 ## License
 

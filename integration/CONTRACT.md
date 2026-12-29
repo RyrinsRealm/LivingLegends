@@ -1,9 +1,9 @@
-# Living Legends integration contract 1.5
+# Living Legends integration contract 1.6
 
 What a Living mod may count on from Living Legends core, and what core asks of it in return. Core 1.0.2 is the first
 core that keeps contract 1.0, core 1.0.3 the first that keeps 1.1, core 1.0.4 the first that keeps 1.2, core 1.1.0 the
-first that keeps 1.3, core 1.2.0 the first that keeps 1.4, core 1.3.0 the first that keeps 1.5. Each one only adds to
-the one before: a mod built for 1.0 to 1.4 runs on a 1.5 core unchanged.
+first that keeps 1.3, core 1.2.0 the first that keeps 1.4, core 1.3.0 the first that keeps 1.5, core 1.4.0 the first
+that keeps 1.6. Each one only adds to the one before: a mod built for 1.0 to 1.5 runs on a 1.6 core unchanged.
 
 ## The only door
 
@@ -23,7 +23,8 @@ if (!Legends.Supports("1.4", "<your mod id>")) return;
 Ask for the lowest contract the mod needs: `"1.0"` for a mod with only switches, `"1.1"` for one that uses choices,
 numbers or text lists, `"1.2"` for one with its own intensity, `"1.3"` for one that adds items, `"1.4"` for one that
 adds props or uses the bed fields 1.4 brought, `"1.5"` for one that uses an item model, the hip, colliders, mod links
-or a camp pack.
+or a camp pack, `"1.6"` for one that reads a player's own side, sets a flag for a player who is away, speaks at
+a priority or on a condition, groups its settings or reads the survivor keys.
 
 When the answer is false, the mod registers nothing (no welcome steps, no settings, no commands, no events) and stays
 off. Core tells the host once, in chat and as a warning in kiln.log:
@@ -31,10 +32,12 @@ off. Core tells the host once, in chat and as a warning in kiln.log:
 
 A core supports a contract with its own major number and a minor number no higher than its own: core with 1.5 runs a mod
 built for 1.0, never one built for 2.0. `Legends.Contract` is the contract this core keeps. `Legends.Has(name)` answers
-whether a capability beyond the contract is there: in 1.5 `items`, `props`, `item-models`, `hip-models`, `colliders`,
-`links` and `packs` are true, and every other name false. A mod that uses a 1.5 part asks for the contract and for that
-part: `Legends.Supports("1.5", Id) && Legends.Has("links")`. `legends contract` answers
-`contract: 1.5; items: yes; props: yes; item-models: yes; hip-models: yes; colliders: yes; links: yes; packs: yes`.
+whether a capability beyond the contract is there: in 1.6 `items`, `props`, `item-models`, `hip-models`, `colliders`,
+`links`, `packs`, `story`, `player-lines`, `speech-priority`, `setting-groups` and `villager-keys` are true, and every
+other name false. A mod that uses a 1.5 part asks for the contract and for that part:
+`Legends.Supports("1.5", Id) && Legends.Has("links")`, and a 1.6 part the same way:
+`Legends.Supports("1.6", Id) && Legends.Has("story")`. `legends contract` answers
+`contract: 1.6; items: yes; props: yes; item-models: yes; hip-models: yes; colliders: yes; links: yes; packs: yes; story: yes; player-lines: yes; speech-priority: yes; setting-groups: yes; villager-keys: yes`.
 
 ## Settings
 
@@ -526,6 +529,95 @@ A recipe's input may be one of your own placeable things, by the name Kiln gives
 (`<mod id>.<name>`, `legends-items-proof.proof-bedroll`), or another Living mod's item by its name. Core 1.3.0's test is
 the first to try it; until it passes, nothing else says it works.
 
+## Story flags and sides
+
+Each player has a story in each world: story flags (64-bit numbers by name, 0 when never set) and a side in the feud,
+`"none"`, `"light"` or `"shadow"`. Core keeps them in the world's save under the player's key (`Legends.PlayerKey`),
+with no cap on names, so a flag can be set for a player who is away. Core is the only writer:
+
+```csharp
+var key = Legends.PlayerKey(player);
+var step = Legends.Flags.Get(key, "lore.step");      // 0 until set
+Legends.SetFlag(key, "lore.step", step + 1);         // false while no world runs; 0 takes it out of the save
+var side = Legends.SideOf(key);                       // "none", "light" or "shadow"
+Legends.SetSide(key, "light");                        // false for any other side, with the reason in kiln.log
+```
+
+A flag name is lower-case letters, digits, `.`, `_` and `-`, starting with a letter (`StoryFlags.IsValidName`); a bad
+one throws. `Legends.Flags.Names` lists every name a player has in the world. `Legends.Side` is the old world side,
+kept for mods built before 1.6 and for old chapters; core changes it only with `legends side world`.
+
+Core 1.3.0 kept flags as Kiln ModValues and one side per world. Each player's old flags and the world's side are
+copied into their own story once, the next time they join on core 1.4.0 (or when the world's data opens with them in
+it). What 1.4.0 already holds wins, and a flag cleared after the copy never comes back. Until a player's copy has run,
+their flags read 0 and their side `"none"`. Core writes no ModValue for a story flag any more, so don't read
+`living-legends:flag.<name>` from Kiln: it holds what 1.3.0 left.
+
+## Lines for each player
+
+A `when` block in a chapter (`docs\legends-format.md`) can read the player's own story: `side:<side>` is the player's
+own side, `story:<flag>` holds when the flag isn't 0, `!story:<flag>` when it is 0, `story:<flag>=<n>` and
+`story:<flag>>=<n>` compare it. `flag:<name>` and `!flag:<name>` still read the world's flags.
+
+A bubble over a villager is seen by every player near him. So chatter, lines about neighbours and the goodbye bubble
+use a per-player block only when it holds for every player within 40 m of that villager, and never with nobody near.
+While the host's `playerlines` switch is on, a villager with a per-player block gets his greetings and goodbyes picked
+by Kiln for each player (`SpeechPick.By`), Kiln clients only; a line with `{player}` is left out of those, since Kiln
+shows one text in every player's game. With the switch off, greetings and goodbyes go by everyone near too.
+
+## Speech priority
+
+Every line through core has a priority from 1 to 10. A chapter sets it with `"priority"` on a villager (5 when left
+out) and on a `when` block (the villager's when left out); a file with a priority outside 1 to 10 isn't loaded. A pool
+holds only its top-priority lines that hold, and a bubble from core is never cut off by a lower one from core.
+
+```csharp
+Legends.Say("carpenter01", "The roof will hold.", 8);                 // false while a higher line of core's shows
+Legends.Say("carpenter01", "Back from the Shroud?", 5, "story:lore.step>=2");
+```
+
+`Legends.DefaultSpeechPriority` is 5, and the 1.0 call `Say(villagerKey, line)` speaks at 5. A bad priority or
+condition answers false, with a `say: <key> p<n> not said: <why>` line in kiln.log; neither throws. Core's own
+greetings stay at Kiln's priority 5. A mod that calls Kiln's `Npcs` itself (Living Larder's hunger greetings at 10) is
+outside core's ranking, and a newer `Npcs.Say` from any mod ends core's bubble whatever its priority.
+
+## Legends.Say and talk topics
+
+`Legends.Say` is one bubble over the copy of that villager nearest a player within 40 m, for 6 s, seen by everyone
+near. It is not a talk topic. Talk topics are Kiln's `Npcs.Topics` or `dialogues` data, which a mod adds itself;
+Kiln shares a villager's 16 places between mods.
+
+## Survivor keys
+
+`Legends.Villagers` is the table chapters use, read-only: `Legends.Villagers.KeyOf(npcId)` gives the villager key of a
+game NpcId (null for none), `NameOf(key)` the survivor's name (null for an unknown key), `NpcIdsOf(key)` every NpcId
+of that key (a crafter has a copy per base) and `All` the 28 keys. Nothing a mod gets back changes the table. A mod's
+own NPCs have no keys yet.
+
+## Setting groups
+
+A long block on the Living Legends page can put its settings under headings that open and close:
+
+```csharp
+Legends.Settings.Register(Id, "Living Larder",
+[
+    Setting.Switch("spoilage", () => config.Value.Spoilage, on => { config.Value.Spoilage = on; config.Save(); }),
+    Setting.Number("beef-days", 1, 30, 1, () => config.Value.BeefDays, d => { config.Value.BeefDays = d; config.Save(); }).In("Meat"),
+    Setting.Number("carrot-days", 1, 30, 1, () => config.Value.CarrotDays, d => { config.Value.CarrotDays = d; config.Save(); }).In("Vegetables"),
+]);
+```
+
+A group name is letters, digits, spaces, `'`, `&` and `-`, 1 to 40 characters; anything else, and grouping the mod's
+own intensity, throws `ArgumentException`. The page shows the intensity first, then the settings with no group, then
+one heading per group, closed at first. A block with a group, or with 10 or more settings, has a search box above it.
+`Settings.GroupsOf(modId)`, `NamesIn(modId, group)` and `Find(modId, text)` read them, and `legends set <mod>:<name>`
+and every other call still reach a setting by its name. The manifest lists the groups under `settings.groups`.
+
+## Your own commands
+
+Each mod registers its own console commands with Kiln (`[Command]` or `Commands.Register`); they go when the mod
+unloads. Core adds no registration; `legends set <mod>:<name>` already sets any registered setting.
+
 ## Describe the mod
 
 Keep `legends.module.json` beside the mod's project file. It is source only and never goes in the mod's zip. Its
@@ -534,7 +626,7 @@ fields are in `module-manifest.schema.json`, all but `provides` and `shares` req
 - `moduleId`: the mod's Kiln id, `living-<name>`.
 - `displayName`: the mod's name as players see it.
 - `version`: `<major>.<minor>.<patch>`, with an optional `-<pre>`.
-- `contract`: the lowest contract the mod needs, `"1.0"` to `"1.5"`. A mod with choices, numbers or text lists needs
+- `contract`: the lowest contract the mod needs, `"1.0"` to `"1.6"`. A mod with choices, numbers or text lists needs
   `"1.1"`, one with its own intensity `"1.2"`, one that adds items `"1.3"`, one that adds props or uses 1.4's bed
   fields `"1.4"`, one that uses an item model, the hip, colliders, mod links or a camp pack `"1.5"`.
 - `comesAfter`: the Living mod whose welcome steps come before this mod's, or `null`.
@@ -543,6 +635,8 @@ fields are in `module-manifest.schema.json`, all but `provides` and `shares` req
 - `settings`: the `title` and `switches` the mod passes to `Legends.Settings.Register`, from contract 1.1 its
   `choices` (`name`, `states`), `numbers` (`name`, `min`, `max`, `step`) and `textLists` (names), and from contract
   1.2 `"intensity": true` when it registers `Setting.Intensity`. No other setting may be called `intensity`.
+  From contract 1.6, `groups`: `{ "name": "Meat", "settings": ["beef-days", "pork-days"] }` per group, each name one
+  of the mod's own settings (not its intensity) and in one group only. A manifest with `groups` asks for `"1.6"`.
 - `provides`: what the mod adds, so other Living mods can find something to work with. It is optional, and so is each
   list in it. It arrived with contract 1.5 and core 1.3.0, and a mod on any contract from 1.0 may fill it in
   without changing its `contract` or its core dependency. Update it whenever you add something.
@@ -568,12 +662,19 @@ Step ids and setting names are lower-case letters, digits and hyphens, and uniqu
 The mod lists `living-legends` as a required dependency: at `>=1.0.2` for contract 1.0, at `>=1.0.3` for a mod that
 uses choices, numbers or text lists, at `>=1.0.4` for one with its own intensity, at `>=1.1.0` for one that asks for
 contract 1.3 and adds items, at `>=1.2.0` for one that asks for contract 1.4 and adds props, at `>=1.3.0` for one that
-asks for contract 1.5 (`<KilnDependency Include="living-legends" Version=">=1.3.0" />`). On an older core Kiln itself
+asks for contract 1.5, and at `>=1.4.0` for one that asks for contract 1.6
+(`<KilnDependency Include="living-legends" Version=">=1.4.0" />`). On an older core Kiln itself
 refuses to load the mod, says why in kiln.log and on its Mods page, and nothing crashes. The validator checks the
 version.
 
 Core 1.3.0 needs Kiln 0.2.0-dev.33.34 or newer on every PC and server. An older Kiln can't load it, so every Living
 mod stays off there, and on a world you host they lose their placed things as any mod turned off does.
+
+## Not in 1.6
+
+No conditions joined with and or or in one `when` block. No keys for a mod's own NPCs in the survivor table. Villagers
+don't walk to a spot for a mod yet. A bubble can't differ per player (Kiln shows one per villager), so only greetings
+and goodbyes are picked for each player. Everything under Not in 1.5 still holds.
 
 ## Not in 1.5
 
