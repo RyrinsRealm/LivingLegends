@@ -36,7 +36,7 @@ follow [Semantic Versioning](https://semver.org/).
 - A camp inside a base stays over a restart and still packs up as one. The game takes a camp outside a base at a
   restart, as it does everything placed outside a base, and its pack is back in your bag the next time you join. If your
   bag is full then, it waits and tries again each time you join.
-- A camp pack that goes back to you but can't get into your bag, for example because it's full, stays owed to you. Core
+- A camp pack that didn't unpack and can't get back into your bag, for example because it's full, stays owed to you. Core
   tries again every second until it's in, and if the world closes first you get it the next time you join. Until that
   pack is sorted out, another one from the same mod is refused and you're told "Your last camp pack is still being
   sorted out; try again in a moment."

@@ -11,7 +11,7 @@ public static class WhatsNewNotes
         "A Living mod's tent can be solid only where its walls are, so you walk in through the front and lie down inside.",
         "A camp pack unpacks where you place it into a tent with a bedroll inside. To pack up your camp, press E on the tent (\"Pack up\") and you get the pack back. An admin can also use legends camps pack. Don't count on picking the pieces up by hand, as the game can refuse it.",
         "If your bag is full when you pack up, nothing comes up and you read \"Make room in your bag to pack up this camp.\" A camp's messages show on the line under your XP, not in chat.",
-        "Before anything goes down, each piece's spot is checked for rock, walls, trees, furniture and other things, on a dedicated server too. If one has no room, or it can't be checked, nothing is placed and the pack goes back in your bag: \"There's no room to unpack here.\" Ferns, grass and bushes don't count.",
+        "Before anything goes down, each piece's spot is checked for rock, walls, trees, furniture and other things, on a dedicated server too. If one has no room, nothing is placed, the pack goes back in your bag and you read \"There's no room to unpack here.\" Ferns, grass and bushes don't count.",
         "Hits can't break a camp's tent or bedroll.",
         "The game takes away anything placed outside a base when the world next starts. A camp out there goes too, but its pack is back in your bag the next time you join. If your bag is full then, it waits for a later join. A camp inside a base stays and still packs up as one.",
         "If you host a world and turn off the mod a camp came from, the camp is lost, as every placed thing is.",
