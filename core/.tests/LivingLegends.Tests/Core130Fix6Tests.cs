@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 using static LivingLegends.Tests.CoreShape130;
@@ -27,8 +28,7 @@ public class Core130Fix6Tests
     [Fact]
     public void DocsDescribeTheSixthFix()
     {
-        var core = Regex.Match(VersionOfCore(), @"^1\.3\.0(?:-test\.(\d+))?$");
-        Assert.InRange(!core.Success ? 0 : core.Groups[1].Success ? int.Parse(core.Groups[1].Value) : int.MaxValue, 8, int.MaxValue);
+        CoreIsAtLeastTest("1.3.0", 8);
 
         var contract = OneLine(ReadModFile("integration", "CONTRACT.md"));
         Assert.Contains("more than 1 m above or below the piece's", contract);

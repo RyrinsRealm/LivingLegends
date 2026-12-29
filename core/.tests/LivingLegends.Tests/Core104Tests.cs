@@ -2,6 +2,7 @@ using System.Reflection;
 using LivingLegends.Api;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 
@@ -295,11 +296,11 @@ public class Core104Tests
     [Fact]
     public void ContractIs12AndAcceptsOldMods()
     {
-        Assert.Equal("1.5", StaticValue(typeof(Legends), "Contract"));
+        ContractIsAtLeast("1.5");
         foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5" }) Assert.True(Legends.Supports(old, "living-old"));
-        Assert.False(Legends.Supports("1.6", "living-future"));
+        Assert.False(Legends.Supports(NextContract(), "living-future"));
         Assert.False(Legends.Supports("2.0", "living-later"));
-        Assert.StartsWith("1.3.0", VersionOfCore());
+        CoreIsAtLeast("1.3.0");
 
         if (typeof(Legends).GetMethod("IntensityOf", [typeof(string)]) is not { } of || of.ReturnType != typeof(Intensity))
             Missing("static Intensity Legends.IntensityOf(string modId)");
@@ -312,7 +313,7 @@ public class Core104Tests
     public void ApiSurfaceListsIntensityTypes()
     {
         var surface = ReadModFile("integration", "api-surface.json");
-        Assert.Contains("\"contract\": \"1.5\"", surface);
+        SurfaceIsAtLeast(surface, "1.5");
         Assert.Contains("LivingLegends.Api.IntensityChoice", surface);
         Assert.Contains("LivingLegends.Api.IntensityLinks", surface);
         Assert.Contains("static Setting Intensity(", surface);
@@ -324,7 +325,7 @@ public class Core104Tests
     public void DocsDescribeLinked()
     {
         var contract = ReadModFile("integration", "CONTRACT.md");
-        Assert.StartsWith("# Living Legends integration contract 1.5", contract);
+        ContractDocIsAtLeast(contract, "1.5");
         Assert.Contains("Linked", contract);
         Assert.Contains("IntensityChanged", contract);
 

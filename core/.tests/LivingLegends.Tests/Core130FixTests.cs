@@ -5,6 +5,7 @@ using Kiln;
 using LivingLegends.Api;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 using static LivingLegends.Tests.CoreShape130;
@@ -366,7 +367,7 @@ public class Core130FixTests
 
         var core = ReadModFile("core", "LivingLegends.csproj");
         // Core's own Kiln.Sdk moved to 33.34 in core-1.3-fix3: Core130Fix3Tests.CoreIsOnKiln33_34WithAHipPlace.
-        Assert.StartsWith("1.3.0", VersionOfCore());
+        CoreIsAtLeast("1.3.0");
         Assert.NotEqual("1.3.0-test.1", VersionOfCore());
 
         // The belt (places of your own) left the proof in core-1.3-fix2: this game build can't draw it with Kiln 33.35.

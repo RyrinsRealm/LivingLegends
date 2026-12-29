@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 using static LivingLegends.Tests.CoreShape130;
@@ -107,7 +108,7 @@ public class Core130DocsTests
     public void SchemaDescribesShares()
     {
         var schema = JsonNode.Parse(ReadModFile("integration", "module-manifest.schema.json"))!.AsObject();
-        Assert.Contains("contract 1.5", schema["title"]?.GetValue<string>() ?? "");
+        VersionIsAtLeast(Regex.Match(schema["title"]?.GetValue<string>() ?? "", @"contract (\d+\.\d+)").Groups[1].Value, "1.5", "the schema's title");
         var shares = schema["properties"]?["shares"];
         if (shares is null) Missing("shares in module-manifest.schema.json");
         Assert.DoesNotContain("shares", schema["required"]!.AsArray().Select(r => r!.GetValue<string>()));
@@ -163,7 +164,7 @@ public class Core130DocsTests
     public void DocsDescribe130()
     {
         var contract = ReadModFile("integration", "CONTRACT.md");
-        Assert.StartsWith("# Living Legends integration contract 1.5", contract);
+        ContractDocIsAtLeast(contract, "1.5");
         foreach (var text in new[]
                  {
                      "core 1.3.0 the first that keeps 1.5", "Model = \"models/", "Colliders =", "new BoxSpec", "Legends.Hip.Show(",
@@ -193,7 +194,7 @@ public class Core130DocsTests
     public void PlayerGuideCovers130()
     {
         var readme = ReadModFile("core", "package", "README.md");
-        Assert.StartsWith("# Living Legends 1.3.0", readme);
+        VersionIsAtLeast(Regex.Match(readme, @"^# Living Legends (\d+\.\d+\.\d+)").Groups[1].Value, "1.3.0", "the README's title");
         var start = readme.IndexOf("\n## Player guide", StringComparison.Ordinal);
         if (start < 0) Missing("## Player guide in core/package/README.md");
         var end = readme.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
@@ -227,7 +228,7 @@ public class Core130DocsTests
         Assert.Contains(forPlayers, l => l.Contains("tent", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(forPlayers, l => l.Contains("model", StringComparison.OrdinalIgnoreCase));
 
-        Assert.Equal("1.3.0", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
+        VersionIsAtLeast((string?)StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"), "1.3.0", "What's new");
         var notes = (IReadOnlyList<string>)StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Lines")!;
         Assert.Contains(notes, l => l.StartsWith("For mod makers: integration contract 1.5", StringComparison.Ordinal));
         Assert.Contains(notes, l => l.Contains("pack", StringComparison.OrdinalIgnoreCase));

@@ -4,6 +4,7 @@ using Kiln;
 using LivingLegends.Api;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 using static LivingLegends.Tests.CoreShape130;
@@ -16,7 +17,7 @@ public class Core130ModelsTests
 {
     static readonly Guid LanternGuid = Guid.Parse("52423ab7-e2ff-440e-96d9-4cdb4fc10b8f");
     static readonly string[] Parts = ["items", "props", "item-models", "hip-models", "colliders", "links", "packs"];
-    const string ContractAnswer = "contract: 1.5; items: yes; props: yes; item-models: yes; hip-models: yes; colliders: yes; links: yes; packs: yes";
+    const string ContractAnswer = "items: yes; props: yes; item-models: yes; hip-models: yes; colliders: yes; links: yes; packs: yes";
 
     static object Lantern(params (string Name, object? Value)[] more) =>
         Item(LanternGuid, "LegendsProof_Lantern", [("Model", "models/proof-lantern.glb"), ("Icon", "icons/proof-lantern.png"), .. more]);
@@ -46,14 +47,14 @@ public class Core130ModelsTests
     [Fact]
     public void ContractIs15WithTheNewParts()
     {
-        Assert.Equal("1.5", StaticValue(typeof(Legends), "Contract"));
+        ContractIsAtLeast("1.5");
         foreach (var old in new[] { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5" }) Assert.True(Legends.Supports(old, "living-old"));
-        Assert.False(Legends.Supports("1.6", "living-future"));
+        Assert.False(Legends.Supports(NextContract(), "living-future"));
         Assert.False(Legends.Supports("2.0", "living-later"));
-        Assert.StartsWith("1.3.0", VersionOfCore());
+        CoreIsAtLeast("1.3.0");
         foreach (var part in Parts) Assert.True(Legends.Has(part), part);
         foreach (var other in new[] { "stations", "", "Links", "models", "provides" }) Assert.False(Legends.Has(other), other);
-        Assert.Equal("1.3.0", StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"));
+        VersionIsAtLeast((string?)StaticValue(TypeNamed("LivingLegends.WhatsNewNotes"), "Version"), "1.3.0", "What's new");
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public class Core130ModelsTests
     {
         var sources = AllSources();
         foreach (var part in Parts.Skip(2)) Assert.Contains($"{part}: ", sources);
-        Assert.Contains(ContractAnswer, KilnCommands());
+        ContractAnswerIsAtLeast(KilnCommands(), "1.5", ContractAnswer);
     }
 
     // ---- Item models (rules 5 to 8)

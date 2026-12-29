@@ -4,6 +4,7 @@ using Kiln;
 using LivingLegends.Api;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 
@@ -402,8 +403,8 @@ public class Core120FixTests
     [Fact]
     public void VersionAndDocsSayWhatChanged()
     {
-        Assert.StartsWith("1.3.0", VersionOfCore());
-        Assert.Equal("1.5", StaticValue(typeof(Legends), "Contract"));
+        CoreIsAtLeast("1.3.0");
+        ContractIsAtLeast("1.5");
         var surface = ReadModFile("integration", "api-surface.json");
         foreach (var name in new[] { "NightKeeper", "ClockAction", "BedsById", "HoldTheNight" })
             Assert.DoesNotContain(name, surface);
