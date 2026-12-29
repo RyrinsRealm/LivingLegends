@@ -6,15 +6,12 @@
 # Writes proof-tent.glb (3.2 m wide, 4.2 m long, 2.8 m at the ridge over 1.2 m side walls, its back closed with its own
 # fabric), proof-bedroll.glb (1 m by 3 m along x, the way the game's Camp Bed lies: its placement box is 2.8 m along x
 # and 1 m along z) and proof-pack.glb: the whole camp as it stands from the pack's spot, since the game draws a prop's
-# model as its ghost. That is the tent and bag just written, where the proof's PieceSpecs put them, and a ring of eight
-# stones round crossed logs standing in for the fire (the campfire piece has the game's bonfire look, no model of the
-# proof's own). The logs are 2 m high so tall grass, or ground a metre higher there, doesn't hide them:
-# 3.2 m wide, z -3.7 (the tent's back) to 3.5, 2.8 m high.
+# model as its ghost. That is the tent and bag just written, where the proof's PieceSpecs put them, with the tent's middle
+# on the pack's spot: 3.2 m wide, z -2.1 (the tent's back) to 2.1, 2.8 m high.
 import json
 import math
 import struct
 import sys
-import zlib
 from pathlib import Path
 
 TENT_LENGTH, TENT_WIDTH, RIDGE, WALL = 4.2, 3.2, 2.8, 1.2
@@ -229,27 +226,8 @@ def bag(source, target):
     write(target, gltf, blob)
 
 
-def png(width, height, rgba):
-    rows = b"".join(b"\0" + bytes(rgba[y * width * 4:(y + 1) * width * 4]) for y in range(height))
-    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
-
-
-STONE, STONE_DARK = (128, 124, 116), (96, 92, 86)
-WOOD, WOOD_DARK = (122, 86, 54), (88, 60, 38)
-# Where the proof's PieceSpecs put the tent and the bag, from the pack's spot; the fire's middle.
-TENT_AT, BAG_AT, BAG_FACING, FIRE_Z = (0.0, 0.0, -1.6), (-0.8, 0.0, -2.1), 270, 3.0
-
-
-def flecked(colour, dark):
-    # 16 by 16 of the colour with darker flecks, so the ring reads as stone and the logs as wood.
-    size = 16
-    pixels = bytearray()
-    for y in range(size):
-        for x in range(size):
-            pixels += bytes(dark if (x * 7 + y * 3) % 5 == 0 else colour) + b"\xff"
-    return png(size, size, pixels)
+# Where the proof's PieceSpecs put the tent and the bag, from the pack's spot.
+TENT_AT, BAG_AT, BAG_FACING = (0.0, 0.0, 0.0), (-0.8, 0.0, -0.5), 270
 
 
 def copy_view(gltf, blob, data):
@@ -316,54 +294,7 @@ def moved_by(offset, degrees=0):
     return (lambda p: tuple(a + b for a, b in zip(turn_y(p), offset))), (lambda n: unit(turn_y(n)))
 
 
-def add_solid(shape, foot, top):
-    # A closed solid between two rings of corners, both running from +z towards +x. Its corners wind counter-clockwise
-    # seen from outside and its normals point outwards; pointing inwards, a side is lit from behind.
-    points, normals, uvs, triangles = shape
-    count = len(foot)
-    sides = [(foot[i], foot[(i + 1) % count], top[(i + 1) % count], top[i]) for i in range(count)]
-    for face in [*sides, tuple(top), tuple(reversed(foot))]:
-        u, v = [[face[k][axis] - face[0][axis] for axis in range(3)] for k in (1, 2)]
-        n = unit((u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]))
-        first = len(points)
-        points += face
-        normals += [n] * len(face)
-        around = [2 * math.pi * i / len(face) + math.pi / 4 for i in range(len(face))]
-        uvs += [(0.5 + 0.5 * math.cos(a), 0.5 + 0.5 * math.sin(a)) for a in around]
-        triangles += [(first, first + i, first + i + 1) for i in range(1, len(face) - 1)]
-
-
-def stones():
-    # Eight rough blocks round the fire's middle, each 0.16 m along the ring, 0.16 m out and 0.4 m high, so the ring is
-    # 1 m across. Each block's top is a little smaller than its foot.
-    ring, half, high = 0.42, 0.08, 0.4
-    shape = [], [], [], []
-    for i in range(8):
-        a = 2 * math.pi * i / 8
-        block = lambda y, size: [
-            ((ring + out * size) * math.sin(a) + along * size * math.cos(a), y, FIRE_Z + (ring + out * size) * math.cos(a) - along * size * math.sin(a))
-            for along, out in ((-half, half), (half, half), (half, -half), (-half, -half))]
-        add_solid(shape, block(0.0, 1.0), block(high, 0.7))
-    return shape
-
-
-def logs():
-    # Four logs 0.12 m thick, their feet 0.28 m out from the fire's middle inside the ring's stones, each leaning over
-    # the middle so they cross at 1.3 m and end at 2 m.
-    radius, feet, tips, high = 0.06, 0.28, -0.16, 2.0
-    shape = [], [], [], []
-    for i in range(4):
-        a = 2 * math.pi * (i + 0.5) / 4
-        end = lambda y, out: [
-            (out * math.sin(a) + radius * math.sin(b), y, FIRE_Z + out * math.cos(a) + radius * math.cos(b))
-            for b in (2 * math.pi * k / 6 for k in range(6))]
-        add_solid(shape, end(0.0, feet), end(high, tips))
-    return shape
-
-
 def pack(target, tent_model, bag_model):
-    # Both seen from either side, as the tent's cloth is.
-    fire = [("proof-pack-stone", flecked(STONE, STONE_DARK)), ("proof-pack-wood", flecked(WOOD, WOOD_DARK))]
     blob = bytearray()
     gltf = {
         "asset": {"version": "2.0", "generator": "legends-items-proof camp.py"},
@@ -371,21 +302,15 @@ def pack(target, tent_model, bag_model):
         "scenes": [{"nodes": []}],
         "nodes": [],
         "meshes": [],
-        "materials": [
-            {"name": name, "doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": i}, "metallicFactor": 0.0, "roughnessFactor": 0.95}}
-            for i, (name, _) in enumerate(fire)],
-        "textures": [{"sampler": 0, "source": i} for i in range(len(fire))],
-        "samplers": [{"magFilter": 9729, "minFilter": 9987}],
+        "materials": [],
+        "textures": [],
+        "samplers": [],
         "images": [],
         "bufferViews": [],
         "accessors": [],
     }
-    for name, image in fire:
-        gltf["images"].append({"name": name, "mimeType": "image/png", "bufferView": copy_view(gltf, blob, image)})
     place(gltf, blob, tent_model, *moved_by(TENT_AT))
     place(gltf, blob, bag_model, *moved_by(BAG_AT, BAG_FACING))
-    add_mesh(gltf, blob, "proof-pack-fire-ring", 0, *stones())
-    add_mesh(gltf, blob, "proof-pack-fire-logs", 1, *logs())
     write(target, gltf, blob)
 
 

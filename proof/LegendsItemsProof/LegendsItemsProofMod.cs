@@ -93,7 +93,8 @@ public sealed class LegendsItemsProofMod : Mod
             PackPiece = true,
             Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 2)] },
         });
-        // Warmer than the bonfire it looks like (its own warmth is 2).
+        // Warmer than the bonfire it looks like (its own warmth is 2). An item of its own and no piece of the camp pack:
+        // a fire in front of the tent made the pack's ghost 7 m long, and it swung about on a slope.
         Legends.Items.Register(Id, new PropSpec
         {
             Name = "proof-campfire",
@@ -102,7 +103,6 @@ public sealed class LegendsItemsProofMod : Mod
             Description = "A test campfire from legends-items-proof. Stand beside it to keep warm.",
             Comfort = new ComfortSpec { Category = "hearth", Amount = 4, Range = 8, Warmth = 3 },
             OutsideBase = true,
-            PackPiece = true,
             Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 3)] },
         });
 
@@ -207,33 +207,32 @@ public sealed class LegendsItemsProofMod : Mod
         if (!Legends.Has("packs")) return;
 
         // Its model is the whole camp as it stands from the pack's spot, not a rolled bundle (models-src/camp.py): the
-        // game draws a prop's model as its ghost, so placing it shows the tent, the bag inside and a ring of stones
-        // with crossed logs where the fire goes, and not the banner it starts from.
+        // game draws a prop's model as its ghost, so placing it shows the tent and the bag inside, and not the banner it
+        // starts from.
         Legends.Items.Register(Id, new PropSpec
         {
             Name = "proof-pack",
             LooksLike = "Prop_Decoration_Ancients_Banner_Standing_01",
             DisplayName = "Proof Camp Pack",
-            Description = "A test camp pack from legends-items-proof. Place it and it turns into a tent, a bedroll and a campfire.",
+            Description = "A test camp pack from legends-items-proof. Place it and it turns into a tent with a bedroll inside.",
             Model = "models/proof-pack.glb",
             Icon = "icons/proof-pack.png",
             OutsideBase = true,
             Recipe = new BlockRecipeSpec { Station = "hand", Inputs = [(Twigs, 1)] },
-            // From the tent's back to the far side of the fire: the game's ghost shows where the whole camp fits.
-            PlacingSize = new SizeSpec { Width = 3.4, Height = 3, Depth = 7.4 },
+            // The tent, 3.2 m by 2.8 m by 4.2 m, with 0.1 m to spare at each side and end.
+            PlacingSize = new SizeSpec { Width = 3.4, Height = 3, Depth = 4.4 },
         });
-        // Centred on the pack, which is the camp's middle, since its placing box is centred on it: the tent from z -3.7
-        // (its back) to 0.5 (its open end). The bag lies along the tent's left side (x -1.3 to -0.3), head to the closed
-        // back, leaving a 1 m walkway beside the ridge; it runs along x, so it turns 270 to lie along the tent. The
-        // campfire is 2.5 m in front of the open end.
+        // The tent's middle is the pack's spot, since the placing box is centred on it and the game turns and leans the
+        // ghost about it: the tent runs from z -2.1 (its back) to 2.1 (its open end). The bag lies along the tent's left
+        // side (x -1.3 to -0.3), head to the closed back, leaving a 1 m walkway beside the ridge; it runs along x, so it
+        // turns 270 to lie along the tent.
         Legends.Items.Register(Id, new PackSpec
         {
             Pack = "proof-pack",
             Pieces =
             [
-                new PieceSpec { Prop = "proof-tent", X = 0, Y = 0, Z = -1.6, Facing = 0 },
-                new PieceSpec { Prop = "proof-bedroll", X = -0.8, Y = 0, Z = -2.1, Facing = 270 },
-                new PieceSpec { Prop = "proof-campfire", X = 0, Y = 0, Z = 3, Facing = 0 },
+                new PieceSpec { Prop = "proof-tent", X = 0, Y = 0, Z = 0, Facing = 0 },
+                new PieceSpec { Prop = "proof-bedroll", X = -0.8, Y = 0, Z = -0.5, Facing = 270 },
             ],
             Check = place => Legends.Packs.Of(Id, place.PlayerKey).Count > 0 ? "You already have a camp set up." : null,
             Unpacked = camp => Log.Info($"proof: camp unpacked for {camp.PlayerKey} at {camp.X:0.##},{camp.Y:0.##},{camp.Z:0.##}"),
