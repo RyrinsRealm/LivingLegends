@@ -23,6 +23,10 @@ public sealed partial class Setting
     [GeneratedRegex(@"^[\p{L}\p{Nd} _'-]+$")]
     private static partial Regex ListName();
 
+    // A group name: "Meat", "Fish & seafood", "Cade's tools". Trimmed first.
+    [GeneratedRegex(@"^[\p{L}\p{Nd} '&-]{1,40}$")]
+    private static partial Regex GroupName();
+
     public string Name { get; }
 
     // "switch", "choice", "number", "textlist" or "intensity".
@@ -34,6 +38,9 @@ public sealed partial class Setting
     public double Min { get; }
     public double Max { get; }
     public double Step { get; }
+
+    // The heading it shows under on the page (contract 1.6); null for none, which shows above every group.
+    public string? Group { get; private set; }
 
     // Null for a switch a mod registered without callbacks: the page names it and points to the mod's own settings.
     readonly Func<string>? read;
@@ -133,6 +140,18 @@ public sealed partial class Setting
         });
     }
 
+    // Puts the setting under a heading on the page, closed at first. Nothing else changes: legends set and every call
+    // still reach it by its name. The mod's own intensity always goes first, in no group.
+    public Setting In(string group)
+    {
+        if (Kind == "intensity") throw new ArgumentException("a mod's own intensity goes first, in no group", nameof(group));
+        var name = group?.Trim() ?? "";
+        if (!GroupName().IsMatch(name))
+            throw new ArgumentException($"'{group}' is not a group name (letters, digits, spaces, ', & and -, 1 to 40 characters)", nameof(group));
+        Group = name;
+        return this;
+    }
+
     internal bool Readable => read is not null;
 
     // False for a switch the mod changes only in its own settings.
@@ -203,6 +222,20 @@ public sealed class SettingsRegistry
 
     // A mod's setting names in page order; empty for a mod that registered none.
     public IReadOnlyList<string> NamesOf(string modId) => PageOf(modId)?.Settings.Select(s => s.Name).ToList() ?? [];
+
+    // A mod's group names in the order its settings first use them.
+    public IReadOnlyList<string> GroupsOf(string modId) =>
+        PageOf(modId)?.Settings.Select(s => s.Group).OfType<string>().Distinct().ToList() ?? [];
+
+    // The names in one of a mod's groups, in page order.
+    public IReadOnlyList<string> NamesIn(string modId, string group) =>
+        PageOf(modId)?.Settings.Where(s => s.Group == group).Select(s => s.Name).ToList() ?? [];
+
+    // The page's search box: the names that hold the text, any case, in page order. Empty text finds them all.
+    public IReadOnlyList<string> Find(string modId, string text) =>
+        PageOf(modId)?.Settings.Where(s => Matches(s.Name, text)).Select(s => s.Name).ToList() ?? [];
+
+    internal static bool Matches(string name, string text) => name.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase);
 
     // "switch", "choice", "number", "textlist" or "intensity"; null when the mod has no such setting.
     public string? KindOf(string modId, string name) => PageOf(modId)?.Find(name)?.Kind;

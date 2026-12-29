@@ -22,11 +22,15 @@ public sealed class VillagerLines
     public List<string> Idle { get; set; } = [];
     public Dictionary<string, List<string>> About { get; set; } = new();
     public List<WhenLines> When { get; set; } = [];
+    // 1 to 10. A pool holds only its top-priority lines, and a bubble of core's is never cut off by a lower one.
+    public int Priority { get; set; } = 5;
 }
 
 public sealed class WhenLines
 {
     public string If { get; set; } = "";
+    // Null: the villager's.
+    public int? Priority { get; set; }
     public List<string> Greetings { get; set; } = [];
     public List<string> Farewells { get; set; } = [];
     public List<string> Idle { get; set; } = [];
@@ -90,6 +94,10 @@ public sealed class Chapters
     internal static void Validate(LegendsFile data)
     {
         if (data.Format != 1) throw new JsonException($"unsupported legends format {data.Format}");
+        static void Priority(int priority, string field)
+        {
+            if (priority is < 1 or > 10) throw new JsonException($"{field} {priority} is not 1 to 10");
+        }
         static void Entries<T>(IEnumerable<T>? values, string field)
         {
             if (values is null || values.Any(x => x is null)) throw new JsonException($"null entry in {field}");
@@ -101,12 +109,14 @@ public sealed class Chapters
             Entries(v.Farewells, "farewells");
             Entries(v.Idle, "idle");
             foreach (var lines in v.About.Values) Entries(lines, "about");
+            Priority(v.Priority, "priority");
             Entries(v.When, "when");
             foreach (var w in v.When)
             {
                 Entries(w.Greetings, "when.greetings");
                 Entries(w.Farewells, "when.farewells");
                 Entries(w.Idle, "when.idle");
+                if (w.Priority is { } own) Priority(own, "when.priority");
             }
         }
     }
@@ -121,6 +131,8 @@ public sealed class Chapters
             have.Greetings.AddRange(v.Greetings);
             have.Farewells.AddRange(v.Farewells);
             have.Idle.AddRange(v.Idle);
+            // A later chapter's when blocks keep its own priority; its base lines join the first chapter's at that one's.
+            foreach (var w in v.When) w.Priority ??= v.Priority;
             have.When.AddRange(v.When);
             foreach (var (other, lines) in v.About)
             {

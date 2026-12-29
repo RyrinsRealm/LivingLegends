@@ -44,6 +44,7 @@ public sealed partial class LivingLegendsMod : Mod
     Intensity knownShared;
     bool knownLines;
     bool knownWhatsNew;
+    bool knownPlayerLines;
     // Core's test switches, in its data folder: no Kiln screen lists them.
     TestSwitches switches = null!;
     internal IntensityLinks Links { get; private set; } = null!;
@@ -94,6 +95,7 @@ public sealed partial class LivingLegendsMod : Mod
         knownShared = world.Value.Intensity;
         knownLines = config.Value.Lines;
         knownWhatsNew = config.Value.WhatsNew;
+        knownPlayerLines = config.Value.PlayerLines;
         world.Changed += OnWorldFileChanged;
         config.Changed += OnMainFileChanged;
         Legends.Core = this;
@@ -149,9 +151,12 @@ public sealed partial class LivingLegendsMod : Mod
         State = WorldData.Get<LegendState>("legends");
         worldData = true;
         LoadCamps();
-        if (!Legends.Counters.UseModValues(State.Counters))
-            Log.Warn("world data: Kiln's stats.own row is off, so story flags and welcome marks last only until the world closes");
+        oldFlagsReadable = Legends.Counters.UseModValues(State.Counters);
+        if (!oldFlagsReadable)
+            Log.Warn("world data: Kiln's stats.own row is off, so welcome marks last only until the world closes, and core 1.3.0's "
+                     + "story flags wait to be copied");
         Log.Info($"world data: side {State.Side}, {State.Flags.Count} flags");
+        CopyStoriesInGame();
     }
 
     void ReleaseWorld()
@@ -168,18 +173,21 @@ public sealed partial class LivingLegendsMod : Mod
     void OnServerStopping(ServerStoppingEvent e)
     {
         ClearGreetings();
-        started = worldData = welcomeChecked = false;
+        started = worldData = welcomeChecked = oldFlagsReadable = false;
         State = new();
         Legends.Counters.UseMemory();
+        bubbles.Clear();
         idleAt.Clear();
         farewellOwed.Clear();
         welcomeOwed.Clear();
         whatsNewOwed.Clear();
         standInOwed.Clear();
+        groupsTestOwed.Clear();
         itemsOwed.Clear();
         itemsSent = "";
         // The stand-in is a test of one world; the next world starts without it.
         if (standInOn) RemoveStandIn();
+        if (groupsTestOn) RemoveGroupsTest();
         noticesSent.Clear();
         AppDomain.CurrentDomain.SetData(CampsWorldKey, null);
         EndParts();
@@ -256,7 +264,8 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
     // Core's stand-in mod counts as loaded while `legends test intensity on` has it on the page.
-    internal bool IsLoaded(string modId) => (modId == StandIn && standInOn) || Mods.All.Any(m => m.Id == modId && m.IsLoaded);
+    internal bool IsLoaded(string modId) => (modId == StandIn && standInOn) || (modId == GroupsTest && groupsTestOn)
+        || Mods.All.Any(m => m.Id == modId && m.IsLoaded);
 
     // Add-on settings are read here on the tick thread, where their mods expect to be called.
     void ShowOptions(string saved)
@@ -266,12 +275,13 @@ public sealed partial class LivingLegendsMod : Mod
             .Select(p => new PageView(p.ModId, p.Title, p.Settings.Select(s => ViewOf(p, s)).ToList()))
             .ToList();
         // A joined game runs no world: it shows the host's [Synced] values and cannot change them.
-        options.Show(new OptionsView(Links.Shared, config.Value.Lines, config.Value.WhatsNew, pages, saved,
+        options.Show(new OptionsView(Links.Shared, config.Value.Lines, config.Value.PlayerLines, config.Value.WhatsNew, pages, saved,
             OptionsAccess.ReadOnlyNote(started), ItemsLine()));
     }
 
     SettingView ViewOf(SettingsRegistry.Page page, Setting setting) =>
-        new(setting.Name, setting.Kind, ReadSetting(page, setting), setting.Writable, setting.States, setting.Min, setting.Max, setting.Step);
+        new(setting.Name, setting.Kind, ReadSetting(page, setting), setting.Writable, setting.States, setting.Min, setting.Max, setting.Step,
+            setting.Group);
 
     // An add-on's callback that throws, whatever it throws, is its fault, not the page's: the setting shows as unreadable.
     string? ReadSetting(SettingsRegistry.Page page, Setting setting)
@@ -321,11 +331,16 @@ public sealed partial class LivingLegendsMod : Mod
         var changed = new List<string>();
         if (e.Has("lines") && config.Value.Lines != knownLines) changed.Add("lines");
         if (e.Has("whatsNew") && config.Value.WhatsNew != knownWhatsNew) changed.Add("whatsNew");
-        var lines = ScreenChangeLines(changed, e.Source, config.Value.Lines, config.Value.WhatsNew);
+        var lines = ScreenChangeLines(changed, e.Source, config.Value.Lines, config.Value.WhatsNew).ToList();
         knownLines = config.Value.Lines;
         knownWhatsNew = config.Value.WhatsNew;
+        var playerLines = e.Has("playerLines") && config.Value.PlayerLines != knownPlayerLines
+            && e.Source is ConfigChangeSource.Api or ConfigChangeSource.File;
+        knownPlayerLines = config.Value.PlayerLines;
+        if (playerLines)
+            lines.Add($"options: playerlines {OnOff(config.Value.PlayerLines)} (from {(e.Source == ConfigChangeSource.Api ? "Kiln's Settings" : "the settings file")})");
         if (lines.Count == 0) return;
-        if (!config.Value.Lines) ClearGreetings();
+        if (!config.Value.Lines || playerLines) ClearGreetings();
         foreach (var line in lines) Log.Info(line);
         ShowOptions(SavedNote());
     }
@@ -391,7 +406,19 @@ public sealed partial class LivingLegendsMod : Mod
         Log.Info($"options: whatsnew {OnOff(on)}");
     }
 
-    // "lines", "whatsnew", or "<mod id>:<switch>" for an add-on's. The answer is for the page's log line and the command.
+    // From the page and `legends switch playerlines`, on the tick thread. Every villager picks his lines again.
+    internal void SetPlayerLines(bool on)
+    {
+        config.Value.PlayerLines = on;
+        knownPlayerLines = on;
+        ClearGreetings();
+        config.Save();
+        ShowOptions(SavedNote());
+        Log.Info($"options: playerlines {OnOff(on)}");
+    }
+
+    // "lines", "whatsnew", "playerlines", or "<mod id>:<switch>" for an add-on's. The answer is for the page's log line
+    // and the command.
     internal string SetSwitch(string name, bool on)
     {
         if (name == "lines")
@@ -403,6 +430,11 @@ public sealed partial class LivingLegendsMod : Mod
         {
             SetWhatsNew(on);
             return $"whatsnew {OnOff(on)}";
+        }
+        if (name == "playerlines")
+        {
+            SetPlayerLines(on);
+            return $"playerlines {OnOff(on)}";
         }
         var cut = name.IndexOf(':');
         if (cut < 1 || !IsLoaded(name[..cut]) || Legends.Settings.KindOf(name[..cut], name[(cut + 1)..]) != "switch")
@@ -447,11 +479,12 @@ public sealed partial class LivingLegendsMod : Mod
                 if (!set) return Refused(target, text, $"{target} not set: {message}");
                 ShowOptions(SavedNote());
                 return (true, $"{target} is now {Links.Shared}");
-            case "lines" or "whatsnew":
+            case "lines" or "whatsnew" or "playerlines":
                 if (text.ToLowerInvariant() is not ("on" or "off")) return Refused(target, text, $"{target} not set: '{text}' is not on or off");
                 var on = text.Equals("on", StringComparison.OrdinalIgnoreCase);
                 if (name == "lines") SetLines(on);
-                else SetWhatsNew(on);
+                else if (name == "whatsnew") SetWhatsNew(on);
+                else SetPlayerLines(on);
                 return (true, $"{target} is now {OnOff(on)}");
             default:
                 return Refused(target, text, $"{target} not set: Living Legends has no setting {name}");
@@ -571,31 +604,6 @@ public sealed partial class LivingLegendsMod : Mod
         Guard("lines", () => VillagerLinesNow());
     }
 
-    void VillagerLinesNow()
-    {
-        List<Villager> all;
-        var players = new List<(Player P, WorldPosition At)>();
-        try
-        {
-            all = Villagers.List().ToList();
-            foreach (var p in Players.All)
-                if (PosOf(p) is { } pp) players.Add((p, pp));
-        }
-        catch (KilnUnavailableException) { return; }
-        if (players.Count == 0) return;
-
-        foreach (var v in all)
-        {
-            if (v.Position is not { } at || VillagerKeys.KeyOf(v.NpcId) is not { } key) continue;
-            if (!chapters.Villagers.TryGetValue(key, out var lines)) continue;
-            var near = players.Where(x => x.At.DistanceTo(at) <= TalkRange).OrderBy(x => x.At.DistanceTo(at)).ToList();
-            if (near.Count == 0) continue;
-            KeepGreeting(v, lines, near[0].P, near.Count > 1);
-            MaybeIdle(v, lines, near[0].P, near.Count > 1);
-        }
-        Farewells(all, players);
-    }
-
     // A joined game runs no world, so no world tick: its page opens, takes its changes and refreshes on the client's
     // own steps instead. A game that runs the world does all of that in OnPre.
     void OnClientTick(in TickInfo tick)
@@ -616,175 +624,6 @@ public sealed partial class LivingLegendsMod : Mod
     {
         try { return Players.PositionOf(p.Entity) ?? p.Position; }
         catch (KilnUnavailableException) { return p.Position; }
-    }
-
-    // ---- Lines
-
-    // The lines that apply now: the base lists plus every `when` block whose condition holds.
-    IEnumerable<string> Pool(VillagerLines v, Func<WhenLines, List<string>> pick, List<string> plain) =>
-        plain.Concat(v.When.Where(w => Holds(w.If)).SelectMany(pick));
-
-    bool Holds(string cond)
-    {
-        cond = cond.Trim();
-        if (cond.StartsWith("side:")) return State.Side == cond[5..];
-        if (cond.StartsWith("!flag:")) return !State.Flags.Contains(cond[6..]);
-        if (cond.StartsWith("flag:")) return State.Flags.Contains(cond[5..]);
-        return false;
-    }
-
-    internal static string Fill(string line, Player p) => line.Replace("{player}", p.Name ?? "Flameborn");
-
-    // A bubble is one per villager, and every player near him sees it: with more than one player in talk range, a line
-    // that names one of them is wrong for the others.
-    internal static bool Names(string line) => line.Contains("{player}", StringComparison.Ordinal);
-
-    static string? PickOne(IEnumerable<string> pool)
-    {
-        var list = pool as IList<string> ?? pool.ToList();
-        return list.Count == 0 ? null : list[Random.Shared.Next(list.Count)];
-    }
-
-    // crowd: more than one player in talk range. Then only lines without {player}; with none, the game's own greeting
-    // this round. A greeting that names a player is picked again as soon as a second player comes near.
-    void KeepGreeting(Villager v, VillagerLines lines, Player p, bool crowd)
-    {
-        if (!speechOn) return;
-        var have = greetingUntil.TryGetValue(v.Entity, out var g);
-        // A greeting naming a player is picked again when a crowd gathers or another player is now the nearest (#40).
-        var named = have && g.Named && (crowd || g.For != p.Entity);
-        if (have && Step < g.Until && !named) return;
-        try
-        {
-            if (PickOne(Pool(v: lines, w => w.Greetings, lines.Greetings).Where(l => !crowd || !Names(l))) is not { } line)
-            {
-                if (named) { Npcs.Speech(v.Entity).Clear(); greetingUntil.Remove(v.Entity); }
-                return;
-            }
-            if (!Npcs.CanSpeak(v.Entity)) return;
-            var s = Npcs.Speech(v.Entity);
-            s.Priority = SpeechPriority;
-            var r = s.Replace(Fill(line, p));
-            if (!r.Ok)
-            {
-                // Tried again in 10 s rather than left unsaid for the whole 45 (#40).
-                Log.Warn($"greeting refused for {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId)!)}: {r.Reason}");
-                greetingUntil[v.Entity] = (Step + 10 * StepsPerSecond, false, p.Entity);
-                return;
-            }
-            greetingUntil[v.Entity] = (Step + 45 * StepsPerSecond, Names(line), p.Entity);
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
-        {
-            Log.Warn($"greeting failed: {ex.Message}; greetings off this session");
-            speechOn = false;
-        }
-    }
-
-    void ClearGreetings()
-    {
-        foreach (var npc in greetingUntil.Keys)
-        {
-            try { Npcs.Speech(npc).Clear(); }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException) { }
-        }
-        greetingUntil.Clear();
-    }
-
-    void MaybeIdle(Villager v, VillagerLines lines, Player p, bool crowd)
-    {
-        if (idleAt.TryGetValue(v.Entity, out var at) && Step < at) return;
-        idleAt[v.Entity] = Step + (ulong)Random.Shared.Next(60, 150) * StepsPerSecond;
-        if (Random.Shared.NextDouble() > 0.4) return;
-        // Now and then a line about a neighbour who is in the same base.
-        IEnumerable<string> pool = Pool(lines, w => w.Idle, lines.Idle);
-        if (lines.About.Count > 0 && Random.Shared.NextDouble() < 0.3)
-        {
-            // Same base only: two villagers 40 m apart can live in neighbouring bases (#40).
-            var home = BaseOf(v.Entity);
-            var here = Villagers.List().Where(o => o.Entity != v.Entity && o.Position is { } op && v.Position is { } vp && op.DistanceTo(vp) < 40
-                                                   && BaseOf(o.Entity) == home)
-                .Select(o => VillagerKeys.KeyOf(o.NpcId)).Where(k => k is not null && lines.About.ContainsKey(k)).ToList();
-            if (here.Count > 0) pool = lines.About[here[Random.Shared.Next(here.Count)]!];
-        }
-        if (PickOne(pool.Where(l => !crowd || !Names(l))) is { } line) Say(v, Fill(line, p), p);
-    }
-
-    static BaseId? BaseOf(EntityId e)
-    {
-        try { return Bases.Of(e)?.Id; }
-        catch (KilnUnavailableException) { return null; }
-    }
-
-    [Subscribe]
-    void OnInteract(InteractEvent e)
-    {
-        if (!Ready || !e.ByPlayer) return;
-        // Talking to a villager: a farewell is owed when the player walks off within a minute.
-        Guard("farewells", () =>
-        {
-            if (Villagers.Of(e.Host) is { } v) farewellOwed[(v.Entity, e.Guest)] = Step + 60 * StepsPerSecond;
-        });
-    }
-
-    void Farewells(List<Villager> all, List<(Player P, WorldPosition At)> players)
-    {
-        foreach (var (owed, until) in farewellOwed.ToList())
-        {
-            if (Step > until) { farewellOwed.Remove(owed); continue; }
-            var v = all.FirstOrDefault(x => x.Entity == owed.Npc);
-            var (p, pp) = players.FirstOrDefault(x => x.P.Entity == owed.Player);
-            if (v?.Position is not { } vp || p is null) continue;
-            if (pp.DistanceTo(vp) < 8) continue;
-            farewellOwed.Remove(owed);
-            if (VillagerKeys.KeyOf(v.NpcId) is { } key && chapters.Villagers.TryGetValue(key, out var lines)
-                && PickOne(Pool(lines, w => w.Farewells, lines.Farewells)) is { } line)
-                Say(v, Fill(line, p), p);
-        }
-    }
-
-    internal bool Say(Villager v, string line, Player listener)
-    {
-        var why = "speech is off";
-        if (speechOn)
-        {
-            try
-            {
-                var r = Npcs.Say(v.Entity, line, TimeSpan.FromSeconds(6));
-                if (r.Ok) return true;
-                why = r.Reason ?? "refused";
-            }
-            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException) { why = ex.Message; }
-        }
-        // No chat fallback: nobody sees chat in a solo world (#9), and a notice per idle line would bury real ones.
-        var key = VillagerKeys.KeyOf(v.NpcId);
-        Log.Info($"unsaid ({(key is null ? "villager" : VillagerKeys.NameOf(key))} to {listener.Name}, {why}): {line}");
-        return false;
-    }
-
-    // Legends.Say: the copy of that villager nearest to any player, within 40 m, speaks to that player.
-    internal bool SayAs(string key, string line)
-    {
-        if (!Ready) return false;
-        List<Villager> all;
-        List<Player> players;
-        try
-        {
-            all = Villagers.List().Where(v => v.Position is not null && VillagerKeys.KeyOf(v.NpcId) == key).ToList();
-            players = Players.All.ToList();
-        }
-        catch (KilnUnavailableException) { return false; }
-        (Villager V, Player P, double D)? best = null;
-        foreach (var p in players)
-        {
-            if (PosOf(p) is not { } pp) continue;
-            foreach (var v in all)
-            {
-                var d = v.Position!.Value.DistanceTo(pp);
-                if (d < 40 && (best is null || d < best.Value.D)) best = (v, p, d);
-            }
-        }
-        return best is { } b && Say(b.V, Fill(line, b.P), b.P);
     }
 
     // Something for one player to read now: a toast on the host's screen or a joined Kiln player's, nothing in chat.
@@ -857,18 +696,7 @@ public sealed partial class LivingLegendsMod : Mod
     [Command("legends reload", Description = "Read every chapter's legends/*.json again", Permission = CommandPermission.Admin)]
     string Reload(CommandContext c) { LoadChapters(); return Status(c); }
 
-    [Command("legends side", Description = "Test: set the feud side: legends side light|shadow|none", Permission = CommandPermission.Admin)]
-    string SetSide(CommandContext c, [Greedy] string text = "")
-    {
-        if (!Ready) return Idle;
-        var side = text.Trim().ToLowerInvariant();
-        if (side is not ("light" or "shadow" or "none")) return "Use light, shadow or none.";
-        State.Side = side;
-        ClearGreetings();
-        return $"Side is now {side}.";
-    }
-
-    [Command("legends flag", Description = "Test: set or clear a story flag: legends flag <name> on|off", Permission = CommandPermission.Admin)]
+    [Command("legends flag", Description = "Test: set or clear a world flag: legends flag <name> on|off", Permission = CommandPermission.Admin)]
     string Flag(CommandContext c, [Greedy] string text = "")
     {
         if (!Ready) return Idle;
@@ -919,6 +747,7 @@ public sealed partial class LivingLegendsMod : Mod
             $"{Id}:intensity {Links.Shared} (choice: Gentle, Normal, Harsh)",
             $"{Id}:lines {OnOff(config.Value.Lines)} (switch)",
             $"{Id}:whatsnew {OnOff(config.Value.WhatsNew)} (switch)",
+            $"{Id}:playerlines {OnOff(config.Value.PlayerLines)} (switch)",
         };
         foreach (var page in Legends.Settings.Loaded(IsLoaded))
             foreach (var setting in page.Settings)
@@ -947,7 +776,12 @@ public sealed partial class LivingLegendsMod : Mod
 
     string ListSwitches()
     {
-        var rows = new List<string> { $"lines {OnOff(config.Value.Lines)}", $"whatsnew {OnOff(config.Value.WhatsNew)}" };
+        var rows = new List<string>
+        {
+            $"lines {OnOff(config.Value.Lines)}",
+            $"playerlines {OnOff(config.Value.PlayerLines)}",
+            $"whatsnew {OnOff(config.Value.WhatsNew)}",
+        };
         foreach (var page in Legends.Settings.Loaded(IsLoaded))
             foreach (var setting in page.Settings.Where(s => s.Kind == "switch"))
                 rows.Add($"{page.ModId}:{setting.Name} {(!setting.Readable ? "(its own settings)" : ReadSetting(page, setting) ?? "(unreadable)")}");
@@ -1033,7 +867,9 @@ public sealed partial class LivingLegendsMod : Mod
     {
         static string Has(string part) => Legends.Has(part) ? "yes" : "no";
         var line = $"contract: {Legends.Contract}; items: {Has("items")}; props: {Has("props")}; item-models: {Has("item-models")}; "
-                   + $"hip-models: {Has("hip-models")}; colliders: {Has("colliders")}; links: {Has("links")}; packs: {Has("packs")}";
+                   + $"hip-models: {Has("hip-models")}; colliders: {Has("colliders")}; links: {Has("links")}; packs: {Has("packs")}; "
+                   + $"story: {Has("story")}; player-lines: {Has("player-lines")}; speech-priority: {Has("speech-priority")}; "
+                   + $"setting-groups: {Has("setting-groups")}; villager-keys: {Has("villager-keys")}";
         Log.Info(line);
         return line;
     }
@@ -1090,37 +926,6 @@ public sealed partial class LivingLegendsMod : Mod
         if (Caller(c) is not { } p) return NotAPlayer;
         Legends.Welcome.MarkSeen(Legends.PlayerKey(p.Entity));
         return "Welcome marked seen.";
-    }
-
-    [Command("legends flags check", Description = "Test: every story flag of every player in the world: legends flags check [flag]", Permission = CommandPermission.Admin)]
-    string FlagsCheck(CommandContext c, [Greedy] string text = "")
-    {
-        if (!Ready) return Idle;
-        var only = text.Trim();
-        var names = only.Length > 0 ? [only] : Legends.Flags.Names;
-        if (names.Count == 0) return "No story flags set in this world yet. legends flags set <flag> <value> sets one for you.";
-        List<Player> players;
-        try { players = Players.All.Where(p => p.InGame).ToList(); }
-        catch (KilnUnavailableException) { return "Kiln can't list players here."; }
-        if (players.Count == 0) return "Nobody is in the world.";
-        return string.Join("\n", players.Select(p =>
-        {
-            var key = Legends.PlayerKey(p.Entity);
-            return $"{p.Name} ({key}): {string.Join(", ", names.Select(n => $"{n}={Legends.Flags.Get(key, n)}"))}";
-        }));
-    }
-
-    [Command("legends flags set", Description = "Test: sets one of your story flags through the add-ons' door: legends flags set <flag> <value>", Permission = CommandPermission.Admin)]
-    string FlagsSet(CommandContext c, [Greedy] string text = "")
-    {
-        if (!Ready) return Idle;
-        if (Caller(c) is not { } p) return NotAPlayer;
-        var parts = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length != 2 || !long.TryParse(parts[1], out var value)) return "legends flags set <flag> <value>";
-        if (!StoryFlags.IsValidName(parts[0])) return "A flag name is lower-case letters, digits, '.', '_' and '-', starting with a letter.";
-        return Legends.SetFlag(Legends.PlayerKey(p.Entity), parts[0], value)
-            ? $"{parts[0]} = {value} for {p.Name}."
-            : $"{parts[0]} not set; kiln.log says why.";
     }
 
     [Command("legends near", Description = "Villagers within 40 m of you: key, distance, and whether a chapter has lines for them")]

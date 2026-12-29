@@ -26,6 +26,12 @@ public sealed class LegendsConfig
     [Comment("Villagers greet you, chat now and then and say goodbye, with lines from the Living Legends chapters.")]
     public bool Lines { get; set; }
 
+    // Kiln asks the host for each player's greeting and goodbye of a villager whose lines follow a player's own story.
+    // Off: those go by what holds for everyone near, as chatter does.
+    [Synced]
+    [Comment("Greetings and goodbyes picked for each player")]
+    public bool PlayerLines { get; set; }
+
     [Synced]
     [Comment("After a Living Legends update, each player sees a short What's new window once.")]
     public bool WhatsNew { get; set; }

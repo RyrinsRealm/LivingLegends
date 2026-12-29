@@ -39,6 +39,7 @@ public sealed partial class LivingLegendsMod
                 .RegisterJson<OpenWhatsNewMessage>(OnOpenWhatsNew, NetDirection.ToClient)
                 .RegisterJson<WhatsNewSeenMessage>(OnWhatsNewSeenMessage, NetDirection.ToServer)
                 .RegisterJson<StandInMessage>(OnStandInMessage, NetDirection.ToClient)
+                .RegisterJson<GroupsTestMessage>(OnGroupsTestMessage, NetDirection.ToClient)
                 .RegisterJson<ItemsMessage>(OnItemsMessage, NetDirection.ToClient);
         }
         catch (Exception ex) when (ex is KilnUnavailableException or InvalidOperationException or ArgumentException)
@@ -50,12 +51,15 @@ public sealed partial class LivingLegendsMod
     [Subscribe]
     void OnPlayerJoined(PlayerJoinedEvent e)
     {
-        if (!Ready || e.Player.Entity == Client.LocalPlayer) return;
+        if (!Ready) return;
+        CopyStory(e.Player);
+        if (e.Player.Entity == Client.LocalPlayer) return;
         var key = Legends.PlayerKey(e.Player.Entity);
         var until = Step + 60 * StepsPerSecond;
         if (Legends.Welcome.OnJoin(key)) welcomeOwed[e.Player.Entity] = until;
         else if (Legends.WhatsNew.ShouldShow(key, Version, config.Value.WhatsNew)) whatsNewOwed[e.Player.Entity] = until;
         if (standInOn) standInOwed[e.Player.Entity] = until;
+        if (groupsTestOn) groupsTestOwed[e.Player.Entity] = until;
         itemsOwed[e.Player.Entity] = until;
     }
 
@@ -65,6 +69,7 @@ public sealed partial class LivingLegendsMod
         SendOwed(welcomeOwed, "welcome", SendWelcome, p => $"welcome: {NameOf(p)} joined unseen, window sent");
         SendOwed(whatsNewOwed, "whatsnew", SendWhatsNew, p => $"whatsnew: {NameOf(p)} joined, {Version} is new to them, window sent");
         SendOwed(standInOwed, "intensity", SendStandIn, p => $"intensity: stand-in {StandIn} sent to {NameOf(p)}");
+        SendOwed(groupsTestOwed, "groups", SendGroupsTest, p => $"groups: stand-in {GroupsTest} sent to {NameOf(p)}");
         SendOwed(itemsOwed, "items", SendItemsTo, p => $"items: {Legends.Items.Summary} sent to {NameOf(p)}");
     }
 
