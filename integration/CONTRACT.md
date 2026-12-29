@@ -461,7 +461,7 @@ Legends.Items.Register(Id, new PackSpec
 - Core checks for room before any piece goes down: each piece's solid boxes (`Colliders`), or its item's own placement
   box for a piece without them, standing on its ground, must be clear of rock and terrain, and of every other prop and
   wall by their solid boxes. For rock and terrain core casts a ray up through the piece's box at its middle and four corners,
-  each from 0.3 m above the ground under it to the box's top; a corner whose ground is more than 0.75 m above or below
+  each from 0.3 m above the ground under it to the box's top; a corner whose ground is more than 1 m above or below
   the piece's is no room (a boulder's top or a hole isn't ground). The rays see rock and ground only: rock under 0.3 m
   high, or narrower than the box and standing between the five spots, isn't seen. No room refuses the whole unpack: nothing is placed, the pack goes back in the player's
   bag and the player reads `There's no room to unpack here.` The log says which piece and why. When Kiln couldn't

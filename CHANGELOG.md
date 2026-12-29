@@ -75,7 +75,7 @@ follow [Semantic Versioning](https://semver.org/).
   players.
 
 ### Changed
-- A camp goes up on more uneven ground: up to 1 m between its pieces, and 0.75 m under one piece.
+- A camp goes up on more uneven ground: up to 1 m between its pieces, and 1 m under one piece.
 
 ### Fixed
 - Packing up a camp with a full bag no longer takes the camp down and loses the pack. Nothing comes up and you're told
@@ -95,6 +95,10 @@ follow [Semantic Versioning](https://semver.org/).
 - Furniture a Living mod adds with a model of its own is as strong as the game's. It used to break at one hit.
 - A twig bush no longer stops a camp from unpacking.
 - Trees and stumps stop a camp again, so a tent can't go up through one.
+
+### Known issues
+- Some small trees only give twigs. Core takes them for bushes, so a camp can go up through one. If that happens, pack
+  the camp up and place it somewhere else.
 
 ## [1.2.1] - 2026-12-23
 
