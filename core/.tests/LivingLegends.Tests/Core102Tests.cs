@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using LivingLegends.Api;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 
@@ -29,7 +30,7 @@ public class Core102Tests
         var project = ReadModFile("core", "LivingLegends.csproj");
         // Kiln.Sdk 0.2.0-dev.33.4 until core 1.3.0-test.4 (core-1.3-fix3 moved it to 33.34): any 0.2.0-dev.33 SDK.
         Assert.Matches(new System.Text.RegularExpressions.Regex("Sdk=\"Kiln\\.Sdk/0\\.2\\.0-dev\\.33\\.(4|34)\""), project);
-        Assert.StartsWith("1.3.0", VersionOfCore());
+        CoreIsAtLeast("1.3.0");
     }
 
     [Fact]
@@ -67,7 +68,7 @@ public class Core102Tests
     [Fact]
     public void ContractIsOnePointZero()
     {
-        Assert.Equal("1.5", StaticValue(typeof(Legends), "Contract"));
+        ContractIsAtLeast("1.5");
         var has = Method(typeof(Legends), "Has", typeof(string));
         Assert.Equal(true, has.Invoke(null, ["items"])); // the item pipeline came with core 1.1.0
         Assert.Equal(false, has.Invoke(null, ["no-such-capability"]));
@@ -175,10 +176,10 @@ public class Core102Tests
     public void ValidatorRefusesANewerContract()
     {
         var manifest = GoodManifest();
-        manifest["contract"] = "1.6";
+        manifest["contract"] = NextContract();
         var (code, output) = RunTool("validate", SampleMod(manifest));
         Assert.Equal(1, code);
-        Assert.Contains(FailuresFor(output, Manifest, "contract"), l => l.EndsWith(", found 1.6", StringComparison.Ordinal));
+        Assert.Contains(FailuresFor(output, Manifest, "contract"), l => l.EndsWith($", found {NextContract()}", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -205,7 +206,7 @@ public class Core102Tests
         var path = Path.Combine(ModFolder(), "dist", "module-integration-brief.md");
         Assert.True(File.Exists(path), $"no brief at {path}");
         var brief = File.ReadAllText(path).Replace("\r\n", "\n");
-        Assert.Equal($"Living Legends integration contract 1.5 (core {NumericVersion(VersionOfCore())})", brief.Split('\n')[0]);
+        Assert.Equal($"Living Legends integration contract {ContractText()} (core {NumericVersion(VersionOfCore())})", brief.Split('\n')[0]);
         Assert.Contains("living-test", brief); // ModuleId filled in
         Assert.Contains("Living Test", brief); // DisplayName filled in
         foreach (var part in new[] { "CONTRACT.md", "module-manifest.schema.json", "module-template.md" })
@@ -224,7 +225,7 @@ public class Core102Tests
         var made = ((string)generate.Invoke(null, null)!).Replace("\r\n", "\n").Trim();
         Assert.Equal(made, committed); // run the tool's brief to regenerate integration\api-surface.json
         var surface = JsonNode.Parse(committed)!;
-        Assert.Equal("1.5", surface["contract"]!.GetValue<string>());
+        VersionIsAtLeast(surface["contract"]!.GetValue<string>(), "1.5", "api-surface.json");
         Assert.Contains("Supports", committed);
     }
 

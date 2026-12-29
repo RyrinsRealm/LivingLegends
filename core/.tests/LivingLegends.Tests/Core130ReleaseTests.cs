@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 using static LivingLegends.Tests.CoreShape130;
@@ -43,7 +44,7 @@ public class Core130ReleaseTests
     [Fact]
     public void PlayersReadWhatTheReleaseDoes()
     {
-        Assert.Equal("1.3.0", VersionOfCore());
+        CoreIsAtLeast("1.3.0");
 
         var notes = string.Join(" ", WhatsNewNotes.Lines);
         var readme = OneLine(ReadModFile("core", "package", "README.md"));

@@ -6,6 +6,7 @@ using Kiln;
 using LivingLegends.Api;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 using static LivingLegends.Tests.CoreShape130;
@@ -215,8 +216,7 @@ public class Core130Fix4Tests
     public void DocsDescribeTheFourthFix()
     {
         // Narrowed by core-cade-kit rule 20, Marshall's OK 2026-12-28: test.5 or later, not exactly test.5.
-        var core = Regex.Match(VersionOfCore(), @"^1\.3\.0(?:-test\.(\d+))?$");
-        Assert.True(core.Success && (!core.Groups[1].Success || int.Parse(core.Groups[1].Value) >= 5), $"core {VersionOfCore()} is before 1.3.0-test.5");
+        CoreIsAtLeastTest("1.3.0", 5);
         Assert.Contains("Sdk=\"Kiln.Sdk/0.2.0-dev.33.34\"", ReadModFile("core", "LivingLegends.csproj"));
 
         var project = ProofFile("LegendsItemsProof.csproj");

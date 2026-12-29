@@ -6,6 +6,7 @@ using Kiln;
 using LivingLegends.Api;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 using static LivingLegends.Tests.CoreShape130;
@@ -371,7 +372,7 @@ public class Core130Fix3Tests
     public void DocsDescribeTheThirdFix()
     {
         var core = VersionOfCore();
-        Assert.StartsWith("1.3.0", core);
+        VersionIsAtLeast(core, "1.3.0", "core");
         Assert.DoesNotContain(core, new[] { "1.3.0-test.1", "1.3.0-test.2", "1.3.0-test.3" });
 
         var project = ProofFile("LegendsItemsProof.csproj");

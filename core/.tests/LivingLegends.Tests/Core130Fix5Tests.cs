@@ -4,6 +4,7 @@ using Kiln;
 using LivingLegends.Api;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 using static LivingLegends.Tests.CoreShape130;
@@ -235,8 +236,7 @@ public class Core130Fix5Tests
     [Fact]
     public void DocsDescribeTheFifthFix()
     {
-        var core = Regex.Match(VersionOfCore(), @"^1\.3\.0(?:-test\.(\d+))?$");
-        Assert.InRange(TestNumber(core), 7, int.MaxValue);
+        CoreIsAtLeastTest("1.3.0", 7);
         var project = ProofFile("LegendsItemsProof.csproj");
         var proof = Regex.Match(project, @"<Version>0\.2\.0-test\.(\d+)</Version>");
         Assert.InRange(TestNumber(proof), 16, int.MaxValue);
@@ -245,7 +245,7 @@ public class Core130Fix5Tests
         Assert.InRange(TestNumber(needs), 7, int.MaxValue);
 
         var contract = OneLine(ReadModFile("integration", "CONTRACT.md"));
-        Assert.StartsWith("# Living Legends integration contract 1.5", contract);
+        ContractDocIsAtLeast(contract, "1.5");
         foreach (var text in new[] { "PackPiece", "65,535", "more than 1 m above or below the pack's spot", "Trees and stumps" })
             Assert.Contains(text, contract);
         Assert.DoesNotContain("0.6 m", contract);

@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using LivingLegends.Api;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 using static LivingLegends.Tests.CoreShape130;
@@ -177,13 +178,13 @@ public class Core130PackFitTests
     public void DocsDescribeThePackFix()
     {
         var core = VersionOfCore();
-        Assert.StartsWith("1.3.0", core);
+        VersionIsAtLeast(core, "1.3.0", "core");
         Assert.DoesNotContain(core, new[] { "1.3.0-test.1", "1.3.0-test.2", "1.3.0-test.3", "1.3.0-test.4", "1.3.0-test.5" });
 
         var contract = ReadModFile("integration", "CONTRACT.md");
         foreach (var text in new[] { MakeRoom, "owed", "next join" })
             Assert.Contains(text, contract);
-        Assert.StartsWith("# Living Legends integration contract 1.5", contract);
+        ContractDocIsAtLeast(contract, "1.5");
 
         var commands = KilnCommands();
         foreach (var text in new[] { "1.3.0-test.6", "`legends test fill [player name]`", "`legends test unfill [player name]`", "owed: <mod>:<pack> to <player key>", "their bag is full" })

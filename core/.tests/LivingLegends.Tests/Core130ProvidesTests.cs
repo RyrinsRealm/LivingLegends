@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 
@@ -145,7 +146,7 @@ public class Core130ProvidesTests
     {
         var changelog = ReadModFile("CHANGELOG.md").Replace("\r\n", "\n");
         // [Unreleased] becomes [1.3.0] at release.
-        var heading = new[] { "## [Unreleased]", "## [1.3.0]" }.FirstOrDefault(changelog.Contains);
+        var heading = new[] { "## [1.3.0]", "## [Unreleased]" }.FirstOrDefault(changelog.Contains);
         if (heading is null) Missing("## [Unreleased] in CHANGELOG.md");
         var entries = Section(changelog, heading).Split("\n- ").Select(OneLine);
         Assert.Contains(entries, e => e.Contains("For mod makers:") && e.Contains("`provides`") && e.Contains("`legends.module.json`"));

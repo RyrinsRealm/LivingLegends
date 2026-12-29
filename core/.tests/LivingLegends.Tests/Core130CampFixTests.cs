@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using LivingLegends.Api;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
+using static LivingLegends.Tests.CoreShape140;
 using static LivingLegends.Tests.CoreShape101;
 using static LivingLegends.Tests.CoreShape102;
 using static LivingLegends.Tests.CoreShape130;
@@ -241,7 +242,7 @@ public class Core130CampFixTests
     public void DocsDescribeTheCampFix()
     {
         var core = VersionOfCore();
-        Assert.StartsWith("1.3.0", core);
+        VersionIsAtLeast(core, "1.3.0", "core");
         Assert.DoesNotContain(core, new[] { "1.3.0-test.1", "1.3.0-test.2", "1.3.0-test.3", "1.3.0-test.4", "1.3.0-test.5" });
         var proof = Regex.Match(ProofFile("LegendsItemsProof.csproj"), @"<Version>0\.2\.0-test\.(\d+)</Version>");
         Assert.True(proof.Success && int.Parse(proof.Groups[1].Value) >= 15, "the proof is before 0.2.0-test.15");
@@ -249,7 +250,7 @@ public class Core130CampFixTests
         var contract = ReadModFile("integration", "CONTRACT.md");
         foreach (var text in new[] { "can't be broken", "packed up for you", "+XP line", "Scatter_" })
             Assert.Contains(text, contract);
-        Assert.StartsWith("# Living Legends integration contract 1.5", contract);
+        ContractDocIsAtLeast(contract, "1.5");
 
         var commands = KilnCommands();
         foreach (var text in new[] { "`legends test camps lose <piece number> [player name]`", "can't be broken now", "lost its <piece>, so it was packed up" })
