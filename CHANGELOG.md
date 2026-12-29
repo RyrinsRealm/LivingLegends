@@ -3,7 +3,9 @@
 All notable changes to Living Legends core. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-28
+
+Tested on Kiln 0.2.0-dev.33.42 (game) and 0.2.0-dev.33.40 (dedicated server).
 
 ### Added
 - Living mods can bring things with a model of their own, like a tent. A light you hold shows its model in your hand
