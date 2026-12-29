@@ -187,7 +187,7 @@ public class Core120SettingsTests
     {
         using var core = LoadCore();
         // What Kiln's form, the launcher's snapshot and the file are made of: only what players should change.
-        Assert.Equal(["lines", "whatsNew"], core.Paths(MainId));
+        Assert.Equal(["lines", "playerLines", "whatsNew"], core.Paths(MainId));
         Assert.Equal(["intensity"], core.Paths(WorldId));
 
         // Kept in code (CoreTests, Core104Tests, Core110FixTests), out of Kiln's files.
