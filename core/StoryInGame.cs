@@ -28,8 +28,17 @@ public sealed partial class LivingLegendsMod
     {
         if (!Ready || !oldFlagsReadable) return;
         var key = Legends.PlayerKey(p.Entity);
-        var old = State.Counters.Where(id => id.StartsWith(OldFlagPrefix, StringComparison.Ordinal))
-            .ToDictionary(id => id[OldFlagPrefix.Length..], id => Legends.Counters.Get(key, id));
+        var old = new Dictionary<string, long>();
+        foreach (var id in State.Counters.Where(id => id.StartsWith(OldFlagPrefix, StringComparison.Ordinal)))
+        {
+            // The copy runs once, so a flag it can't read now would be lost for good. The next join or load tries again.
+            if (Legends.Counters.Read(key, id) is not { } flag)
+            {
+                Log.Warn($"story: {p.Name}'s old flags not copied yet, {id} couldn't be read");
+                return;
+            }
+            old[id[OldFlagPrefix.Length..]] = flag;
+        }
         var fresh = old.Count(o => o.Value != 0 && Legends.Flags.Get(key, o.Key) == 0);
         if (!Legends.Flags.CopyOnce(key, old)) return;
         Log.Info($"story: {p.Name} copied {fresh} flags and side {Legends.Flags.SideOf(key)}");

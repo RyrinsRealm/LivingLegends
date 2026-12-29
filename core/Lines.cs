@@ -71,12 +71,22 @@ static class LinePicker
         return (all.Where(x => x.Priority == top).Select(x => x.Text).ToList(), top);
     }
 
+    // Kiln's Replace throws on more lines than this, or on an empty or longer one.
+    const int MostChoices = 32;
+    const int LongestLine = 200;
+
     // Every line of that kind, each with its condition, for Kiln to show one of to each player. A line that names a
-    // player is left out: Kiln shows the same text in every player's game.
+    // player is left out: Kiln shows the same text in every player's game. Past the cap, each condition's first line goes
+    // in before any condition's second, so a long list doesn't push a whole side out.
     public static IReadOnlyList<LineChoice> Choices(VillagerLines lines, string kind) =>
         LinesOf(lines, kind).Select(l => new LineChoice(l, null, lines.Priority))
             .Concat(lines.When.SelectMany(w => LinesOf(w, kind).Select(l => new LineChoice(l, w.If, w.Priority ?? lines.Priority))))
-            .Where(c => !LivingLegendsMod.Names(c.Text))
+            .Where(c => c.Text.Length is > 0 and <= LongestLine && !LivingLegendsMod.Names(c.Text))
+            .GroupBy(c => c.If)
+            .SelectMany(g => g.Select((c, nth) => (Choice: c, Nth: nth)))
+            .OrderBy(x => x.Nth)
+            .Select(x => x.Choice)
+            .Take(MostChoices)
             .ToList();
 
     // One player's line: one of the top-priority choices that hold for them, not the one they saw last when there are
@@ -119,17 +129,17 @@ sealed class BubbleRanks
 {
     readonly Dictionary<ulong, (int Priority, ulong Until)> showing = new();
 
-    // True, and the line is kept, when the villager shows nothing of ours or a line of the same or a lower priority.
+    // Whether the villager shows nothing of ours, or a line of the same or a lower priority.
+    public bool Allows(ulong npc, int priority, ulong now) =>
+        priority is >= 1 and <= 10 && !(showing.TryGetValue(npc, out var shown) && now < shown.Until && shown.Priority > priority);
+
+    // Keeps the line when it is allowed. Call it only for a line Kiln has taken: a refused one leaves the old bubble up.
     public bool Take(ulong npc, int priority, ulong now, ulong until)
     {
-        if (priority is < 1 or > 10) return false;
-        if (showing.TryGetValue(npc, out var shown) && now < shown.Until && shown.Priority > priority) return false;
+        if (!Allows(npc, priority, now)) return false;
         showing[npc] = (priority, until);
         return true;
     }
-
-    // Kiln refused the line, so nothing of ours shows after all.
-    public void Forget(ulong npc) => showing.Remove(npc);
 
     public void Clear() => showing.Clear();
 }

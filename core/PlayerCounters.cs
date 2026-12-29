@@ -51,16 +51,19 @@ sealed partial class PlayerCounters
         worldIds = new();
     }
 
-    public long Get(string playerKey, string id)
+    public long Get(string playerKey, string id) => Read(playerKey, id) ?? 0;
+
+    // Null when the value couldn't be read, for callers that must not take that for a 0.
+    public long? Read(string playerKey, string id)
     {
         if (!saved) return memory.GetValueOrDefault((playerKey, id));
-        if (!CharacterKey.TryParse(playerKey, out var character) || !defined.Contains(id)) return 0;
+        if (!CharacterKey.TryParse(playerKey, out var character) || !defined.Contains(id)) return null;
         try
         {
             var read = ModValues.Read(character, ModValues.Key(id));
-            return read.Ok ? read.Value?.Value ?? 0 : 0;
+            return read.Ok ? read.Value?.Value ?? 0 : null;
         }
-        catch (KilnUnavailableException) { return 0; }
+        catch (KilnUnavailableException) { return null; }
     }
 
     // False with the reason when Kiln refused the write (the character is not in the game, the row is off).

@@ -10,7 +10,8 @@ enum F8Action
 
 // Core's page in Kiln's own menu (Insert, under Mods on the rail), drawn by OptionsWindow: the only place the settings
 // show. F8, Living Legends in the pause menu and the button Kiln makes from that entry on the Mods list all open it,
-// and F8 closes it again. Kiln's menu sections are experimental (KILNX033); the owner opted in for this file only.
+// and F8 closes it again. Kiln's menu sections are experimental (KILNX033); the owner opted in for this file, and
+// OptionsWindow's search box uses the same opt-in.
 static class MenuPage
 {
     public const string Title = "Living Legends";

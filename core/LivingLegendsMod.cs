@@ -212,6 +212,8 @@ public sealed partial class LivingLegendsMod : Mod
         }
         AppDomain.CurrentDomain.SetData(OwnerKey, instanceId);
         DropMirroredStandIn();
+        // Same for a joined game's copy of groups-test: its writes are ignored, so a world of our own must not keep it.
+        if (groupsTestOn && groupsTestMirrored) RemoveGroupsTest();
         hostItems = null;
         StartNightKeeper();
         started = true;
@@ -682,15 +684,21 @@ public sealed partial class LivingLegendsMod : Mod
 
     [Command("legends villagers", Description = "Every villager key chapters can use, and whether lines are loaded")]
     string ListVillagers(CommandContext c) => string.Join("\n", VillagerKeys.Names.OrderBy(n => n.Value)
-        .Select(n => $"{n.Key} = {n.Value}{(chapters.Villagers.TryGetValue(n.Key, out var l) ? $" ({l.Greetings.Count + l.Idle.Count + l.Farewells.Count} lines)" : "")}"));
+        .Select(n => $"{n.Key} = {n.Value}{(chapters.Villagers.TryGetValue(n.Key, out var l) ? $" ({BaseLineCount(l)} lines)" : "")}"));
+
+    static int BaseLineCount(VillagerLines l) => l.Greetings.Count + l.Idle.Count + l.Farewells.Count
+        + l.When.Where(w => w.If == Chapters.Always).Sum(w => w.Greetings.Count + w.Idle.Count + w.Farewells.Count);
 
     [Command("legends lines", Description = "The lines loaded for one villager: legends lines <key>")]
     string ShowLines(CommandContext c, [Greedy] string text = "")
     {
         var key = text.Trim();
         if (!chapters.Villagers.TryGetValue(key, out var l)) return $"No lines for '{key}'. Try legends villagers.";
-        return $"{VillagerKeys.NameOf(key)}: {l.Greetings.Count} greetings, {l.Idle.Count} idle, {l.Farewells.Count} farewells, "
-               + $"{l.About.Values.Sum(a => a.Count)} about others, {l.When.Count} conditional sets";
+        // Base lines from a chapter with another priority sit in blocks that always hold; they count as base lines.
+        var ranked = l.When.Where(w => w.If == Chapters.Always).ToList();
+        return $"{VillagerKeys.NameOf(key)}: {l.Greetings.Count + ranked.Sum(w => w.Greetings.Count)} greetings, "
+               + $"{l.Idle.Count + ranked.Sum(w => w.Idle.Count)} idle, {l.Farewells.Count + ranked.Sum(w => w.Farewells.Count)} farewells, "
+               + $"{l.About.Values.Sum(a => a.Count)} about others, {l.When.Count - ranked.Count} conditional sets";
     }
 
     [Command("legends reload", Description = "Read every chapter's legends/*.json again", Permission = CommandPermission.Admin)]

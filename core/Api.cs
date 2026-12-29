@@ -109,9 +109,11 @@ public static class Legends
     {
         if (!StoryFlags.IsValidName(flag)) throw new ArgumentException($"'{flag}' is not a flag name", nameof(flag));
         if (Core is not { Ready: true } core) return false;
+        var before = Flags.Get(playerKey, flag);
         var (ok, why) = Flags.Set(playerKey, flag, value);
         if (!ok) core.ModLog.Warn($"story flag {flag} for {playerKey} not set: {why}");
-        else core.StoryChanged();
+        // A mod may set the same value often; only a real change is worth picking every villager's lines again.
+        else if (value != before) core.StoryChanged();
         return ok;
     }
 
@@ -122,9 +124,10 @@ public static class Legends
     public static bool SetSide(string playerKey, string side)
     {
         if (Core is not { Ready: true } core) return false;
+        var before = Flags.SideOf(playerKey);
         var (ok, why) = Flags.SetSide(playerKey, side);
         if (!ok) core.ModLog.Warn($"story: side for {playerKey} not set: {why}");
-        else core.StoryChanged();
+        else if (side != before) core.StoryChanged();
         return ok;
     }
 

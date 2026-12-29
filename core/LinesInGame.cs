@@ -10,6 +10,11 @@ public sealed partial class LivingLegendsMod
 {
     // Villagers whose greeting and goodbye Kiln picks per player (SpeechPick.By), by entity, with their villager key.
     readonly Dictionary<EntityId, string> pickedFor = new();
+    // Those of them whose per-player goodbyes Kiln took, and when to try again for the ones it refused.
+    readonly HashSet<EntityId> farewellsPicked = new();
+    readonly Dictionary<EntityId, ulong> pickedRetryAt = new();
+    // The greeting pool each villager's override was picked from, to tell when what holds near him has changed.
+    readonly Dictionary<EntityId, string> greetingPool = new();
     // Core's own bubbles, so a lower line never cuts off a higher one.
     readonly BubbleRanks bubbles = new();
 
@@ -66,25 +71,29 @@ public sealed partial class LivingLegendsMod
         return list.Count == 0 ? null : list[Random.Shared.Next(list.Count)];
     }
 
-    // crowd: more than one player in talk range. Then only lines without {player}; with none, the game's own greeting
-    // this round. A greeting that names a player is picked again as soon as a second player comes near.
+    // crowd: more than one player in talk range. Then only lines without {player}; with none, the game's own greeting.
+    // A greeting is picked again when its pool changes, and one that names a player as soon as a second player comes near.
     void KeepGreeting(Villager v, VillagerLines lines, List<PlayerStory> near, Player p, bool crowd)
     {
         if (!speechOn) return;
         var have = greetingUntil.TryGetValue(v.Entity, out var g);
         // A greeting naming a player is picked again when a crowd gathers or another player is now the nearest (#40).
         var named = have && g.Named && (crowd || g.For != p.Entity);
-        if (have && Step < g.Until && !named) return;
+        var pool = LinePicker.PoolFor(lines, "greetings", State, near);
+        var from = string.Join('\n', pool);
+        var changed = have && greetingPool.GetValueOrDefault(v.Entity) != from;
+        if (have && Step < g.Until && !named && !changed) return;
         try
         {
-            if (PickOne(LinePicker.PoolFor(lines, "greetings", State, near).Where(l => !crowd || !Names(l))) is not { } line)
+            if (PickOne(pool.Where(l => !crowd || !Names(l))) is not { } line)
             {
-                if (named) { Npcs.Speech(v.Entity).Clear(); greetingUntil.Remove(v.Entity); }
+                if (have) { Npcs.Speech(v.Entity).Clear(); greetingUntil.Remove(v.Entity); }
                 return;
             }
             if (!Npcs.CanSpeak(v.Entity)) return;
             var s = Npcs.Speech(v.Entity);
             s.Priority = SpeechPriority;
+            greetingPool[v.Entity] = from;
             var r = s.Replace(Fill(line, p));
             if (!r.Ok)
             {
@@ -95,7 +104,13 @@ public sealed partial class LivingLegendsMod
             }
             greetingUntil[v.Entity] = (Step + 45 * StepsPerSecond, Names(line), p.Entity);
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
+        catch (ArgumentException ex)
+        {
+            // This villager's line is at fault, so the others keep talking.
+            Log.Warn($"greeting refused for {VillagerKeys.NameOf(VillagerKeys.KeyOf(v.NpcId)!)}: {ex.Message}");
+            greetingUntil[v.Entity] = (Step + 10 * StepsPerSecond, false, p.Entity);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KilnUnavailableException)
         {
             Log.Warn($"greeting failed: {ex.Message}; greetings off this session");
             speechOn = false;
@@ -106,12 +121,12 @@ public sealed partial class LivingLegendsMod
     void KeepPickedLines(Villager v, string key, VillagerLines lines)
     {
         if (!speechOn || pickedFor.ContainsKey(v.Entity)) return;
+        if (pickedRetryAt.TryGetValue(v.Entity, out var retry) && Step < retry) return;
         var greetings = LinePicker.Choices(lines, "greetings");
         var farewells = LinePicker.Choices(lines, "farewells");
         try
         {
             if (!Npcs.CanSpeak(v.Entity)) return;
-            greetingUntil.Remove(v.Entity);
             var greeting = Npcs.Speech(v.Entity);
             if (greetings.Count == 0) greeting.Clear();
             else
@@ -122,20 +137,29 @@ public sealed partial class LivingLegendsMod
                 if (!r.Ok)
                 {
                     Log.Warn($"story-lines: greetings refused for {key}: {r.Reason}");
+                    pickedRetryAt[v.Entity] = Step + 10 * StepsPerSecond;
                     return;
                 }
             }
+            greetingUntil.Remove(v.Entity);
+            pickedFor[v.Entity] = key;
             if (farewells.Count > 0)
             {
                 var farewell = Npcs.Farewells(v.Entity);
                 farewell.Priority = SpeechPriority;
                 farewell.Pick = SpeechPick.By(ctx => PickFor(key, farewells, ctx));
                 var r = farewell.Replace(farewells.Select(c => c.Text).ToArray());
-                if (!r.Ok) Log.Warn($"story-lines: goodbyes refused for {key}: {r.Reason}");
+                if (r.Ok) farewellsPicked.Add(v.Entity);
+                else Log.Warn($"story-lines: goodbyes refused for {key}: {r.Reason}");
             }
-            pickedFor[v.Entity] = key;
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException)
+        catch (ArgumentException ex)
+        {
+            // This villager's list is at fault: left alone until the lines change.
+            Log.Warn($"story-lines: lines refused for {key}: {ex.Message}");
+            pickedRetryAt[v.Entity] = ulong.MaxValue;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KilnUnavailableException)
         {
             Log.Warn($"story-lines failed: {ex.Message}; greetings off this session");
             speechOn = false;
@@ -182,6 +206,8 @@ public sealed partial class LivingLegendsMod
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException) { }
         }
         greetingUntil.Clear();
+        greetingPool.Clear();
+        pickedRetryAt.Clear();
         if (pickedFor.Count > 0) ClearPicked();
     }
 
@@ -197,6 +223,7 @@ public sealed partial class LivingLegendsMod
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException) { }
         }
         pickedFor.Clear();
+        farewellsPicked.Clear();
     }
 
     void MaybeIdle(Villager v, VillagerLines lines, List<PlayerStory> near, Player p, bool crowd)
@@ -213,7 +240,13 @@ public sealed partial class LivingLegendsMod
             var here = Villagers.List().Where(o => o.Entity != v.Entity && o.Position is { } op && v.Position is { } vp && op.DistanceTo(vp) < 40
                                                    && BaseOf(o.Entity) == home)
                 .Select(o => VillagerKeys.KeyOf(o.NpcId)).Where(k => k is not null && lines.About.ContainsKey(k)).ToList();
-            if (here.Count > 0) (pool, priority) = (lines.About[here[Random.Shared.Next(here.Count)]!], lines.Priority);
+            // A higher idle line that holds goes first.
+            if (here.Count > 0)
+            {
+                var neighbour = here[Random.Shared.Next(here.Count)]!;
+                var rank = lines.PriorityAbout(neighbour);
+                if (rank >= priority) (pool, priority) = (lines.About[neighbour], rank);
+            }
         }
         if (PickOne(pool.Where(l => !crowd || !Names(l))) is { } line) Say(v, Fill(line, p), p.Name, priority);
     }
@@ -246,7 +279,7 @@ public sealed partial class LivingLegendsMod
             if (v?.Position is not { } vp || p is null) continue;
             if (pp.DistanceTo(vp) < 8) continue;
             farewellOwed.Remove(owed);
-            if (pickedFor.ContainsKey(v.Entity)) continue;
+            if (farewellsPicked.Contains(v.Entity)) continue;
             if (VillagerKeys.KeyOf(v.NpcId) is not { } key || !chapters.Villagers.TryGetValue(key, out var lines)) continue;
             var (pool, priority) = LinePicker.RankedPool(lines, "farewells", State, StoriesNear(vp, players));
             if (PickOne(pool) is { } line) Say(v, Fill(line, p), p.Name, priority);
@@ -256,19 +289,22 @@ public sealed partial class LivingLegendsMod
     // Every bubble core puts up goes through here, ranked by its priority.
     (bool Said, string Why) Say(Villager v, string line, string? listener, int priority)
     {
-        if (!bubbles.Take(v.NpcId, priority, Step, Step + 6 * StepsPerSecond)) return (false, "a higher line is showing");
+        if (!bubbles.Allows(v.NpcId, priority, Step)) return (false, "a higher line is showing");
         var why = "speech is off";
         if (speechOn)
         {
             try
             {
                 var r = Npcs.Say(v.Entity, line, TimeSpan.FromSeconds(6));
-                if (r.Ok) return (true, "");
+                if (r.Ok)
+                {
+                    bubbles.Take(v.NpcId, priority, Step, Step + 6 * StepsPerSecond);
+                    return (true, "");
+                }
                 why = r.Reason ?? "refused";
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KilnUnavailableException) { why = ex.Message; }
         }
-        bubbles.Forget(v.NpcId);
         // No chat fallback: nobody sees chat in a solo world (#9), and a notice per idle line would bury real ones.
         var key = VillagerKeys.KeyOf(v.NpcId);
         Log.Info($"unsaid ({(key is null ? "villager" : VillagerKeys.NameOf(key))} to {listener}, {why}): {line}");

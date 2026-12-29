@@ -24,6 +24,11 @@ public sealed class VillagerLines
     public List<WhenLines> When { get; set; } = [];
     // 1 to 10. A pool holds only its top-priority lines, and a bubble of core's is never cut off by a lower one.
     public int Priority { get; set; } = 5;
+
+    // Filled by the merge, for neighbours whose lines came from a chapter with another priority than the first.
+    internal Dictionary<string, int> AboutPriorities { get; } = new();
+
+    internal int PriorityAbout(string neighbour) => AboutPriorities.GetValueOrDefault(neighbour, Priority);
 }
 
 public sealed class WhenLines
@@ -40,6 +45,9 @@ public sealed class WhenLines
 // sections belong to the add-ons that run those systems; the core skips them (unknown keys are ignored).
 public sealed class Chapters
 {
+    // No world flag has an empty name, so this condition always holds.
+    internal const string Always = "!flag:";
+
     static readonly JsonSerializerOptions Json = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -128,16 +136,29 @@ public sealed class Chapters
         {
             if (!VillagerKeys.Names.ContainsKey(key)) Problems.Add($"{from}: unknown villager key '{key}' (see `legends villagers`)");
             if (!Villagers.TryGetValue(key, out var have)) { Villagers[key] = v; continue; }
-            have.Greetings.AddRange(v.Greetings);
-            have.Farewells.AddRange(v.Farewells);
-            have.Idle.AddRange(v.Idle);
-            // A later chapter's when blocks keep its own priority; its base lines join the first chapter's at that one's.
             foreach (var w in v.When) w.Priority ??= v.Priority;
+            // The base lists have one priority, so base lines at another one go in a block of their own.
+            if (v.Priority == have.Priority)
+            {
+                have.Greetings.AddRange(v.Greetings);
+                have.Farewells.AddRange(v.Farewells);
+                have.Idle.AddRange(v.Idle);
+            }
+            else
+                have.When.Add(new WhenLines { If = Always, Priority = v.Priority, Greetings = v.Greetings, Farewells = v.Farewells, Idle = v.Idle });
             have.When.AddRange(v.When);
             foreach (var (other, lines) in v.About)
             {
-                if (!have.About.TryGetValue(other, out var list)) have.About[other] = list = [];
-                list.AddRange(lines);
+                if (lines.Count == 0) continue;
+                var ranked = have.About.TryGetValue(other, out var list) && list.Count > 0 ? have.PriorityAbout(other) : 0;
+                // Lines about a neighbour have no conditions, so a lower-priority one could never be picked.
+                if (v.Priority < ranked) continue;
+                if (v.Priority == ranked) list!.AddRange(lines);
+                else
+                {
+                    have.About[other] = [.. lines];
+                    have.AboutPriorities[other] = v.Priority;
+                }
             }
         }
     }
