@@ -974,7 +974,7 @@ static partial class RoomBox
     }
 
     // A sample's ground this far above or below the piece's is a boulder's top or a hole, not ground to stand on.
-    const double MostOff = 0.75;
+    const double MostOff = 1;
     const double Lift = 0.3;
 
     // The middle, then the corners round the box.
@@ -987,7 +987,7 @@ static partial class RoomBox
         ("corner 4", x - halfWidth, z + halfDepth),
     ];
 
-    // Rounded to 3 places first: a corner 0.75 m off can come out a little more in doubles.
+    // Rounded to 3 places first: a corner 1 m off can come out a little more in doubles.
     public static (double From, double To)? Ray(double pieceGround, double sampleGround, double top)
     {
         if (Math.Abs(Math.Round(sampleGround - pieceGround, 3)) > MostOff) return null;

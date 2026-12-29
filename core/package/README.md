@@ -102,6 +102,11 @@ and the items the Living mods add. Every switch starts off. Install it alongside
   is running.
 - `legends set`, `legends intensity`, `legends switch` and `legends page` are listed under Commands below.
 
+## Known issues
+
+- Some small trees only give twigs. Core takes them for bushes, so a camp can go up through one. If that happens, pack
+  the camp up and place it somewhere else.
+
 ## Requirements
 
 - Enshrouded with the Kiln mod loader, Kiln 0.2.0-dev.33.34 or newer.

@@ -34,6 +34,11 @@ Story flags are saved per player as Kiln ModValues. Each distinct flag name uses
 definitions per mod, so add-ons should keep their flag names few and reuse a name with different values rather than
 making a new name for every fact (see `core/PlayerCounters.cs`).
 
+## Known issues
+
+- Some small trees only give twigs. Core takes them for bushes, so a camp can go up through one. If that happens, pack
+  the camp up and place it somewhere else.
+
 ## Authors and license
 
 Made by Marshall and James (author of Kiln). Code is MIT licensed (see [LICENSE](LICENSE)). Enshrouded and its
