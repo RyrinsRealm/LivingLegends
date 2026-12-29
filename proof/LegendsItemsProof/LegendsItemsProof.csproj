@@ -8,8 +8,8 @@
     <KilnModName>Living Legends items proof</KilnModName>
     <AssemblyName>LegendsItemsProof</AssemblyName>
     <RootNamespace>LegendsItemsProof</RootNamespace>
-    <Version>0.2.0-test.17</Version>
-    <Description>Test only: a Larder-shaped item with its own picture, a 1.1 bed, a bedroll with its own model and picture, a tent you walk into, a campfire, three lanterns you hold like a torch, a bread with a picture of its own, a lantern at the hip, a lamp to hit, shared values and a camp pack, all through Living Legends core.</Description>
+    <Version>0.2.0-test.18</Version>
+    <Description>Test only: a Larder-shaped item with its own picture, a 1.1 bed, a bedroll with its own model and picture, a tent you walk into, a campfire, three lanterns you hold like a torch, a bread with a picture of its own, a lantern at the hip, a lamp to hit, shared values, a camp pack, story flags, a line at a priority and greetings by side for Cade, all through Living Legends core.</Description>
     <KilnSide>both</KilnSide>
     <!-- Its test commands: the chat commands and players by name. -->
     <KilnServices>Chat;Players</KilnServices>
@@ -18,7 +18,7 @@
          The cook also writes assets/assets.json and blocks/*.materials.json, and a .kiln is read-only, so they ship
          as the cook wrote them: run kiln cook on an unpacked copy and copy them back after any model change. -->
     <KilnClients>mod</KilnClients>
-    <KilnModFolders>icons;models;assets;blocks</KilnModFolders>
+    <KilnModFolders>icons;models;assets;blocks;legends</KilnModFolders>
     <KilnBake>false</KilnBake>
     <KilnGameIds>false</KilnGameIds>
     <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))=/legends-items-proof/</PathMap>

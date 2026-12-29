@@ -1,0 +1,16 @@
+// Cade's lines for core 1.4.0's in-game test: one greeting per side and one line for a story flag the proof sets. The
+// greetings sit at priority 6, above any other chapter's lines for Cade at the default 5, so the test reads only these.
+{
+  "format": 1,
+  "chapter": "proof-story",
+  "villagers": {
+    "carpenter01": {
+      "name": "Cade Hawthorn",
+      "when": [
+        { "if": "side:light", "priority": 6, "greetings": ["Proof: light greeting."] },
+        { "if": "side:shadow", "priority": 6, "greetings": ["Proof: shadow greeting."] },
+        { "if": "story:test.proof", "idle": ["Proof: you have test.proof."] }
+      ]
+    }
+  }
+}
