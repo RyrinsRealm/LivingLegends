@@ -240,12 +240,12 @@ public sealed partial class LivingLegendsMod
             var here = Villagers.List().Where(o => o.Entity != v.Entity && o.Position is { } op && v.Position is { } vp && op.DistanceTo(vp) < 40
                                                    && BaseOf(o.Entity) == home)
                 .Select(o => VillagerKeys.KeyOf(o.NpcId)).Where(k => k is not null && lines.About.ContainsKey(k)).ToList();
-            // A higher idle line that holds goes first.
+            // A higher idle line that holds goes first. With none holding there is nothing to outrank.
             if (here.Count > 0)
             {
                 var neighbour = here[Random.Shared.Next(here.Count)]!;
                 var rank = lines.PriorityAbout(neighbour);
-                if (rank >= priority) (pool, priority) = (lines.About[neighbour], rank);
+                if (pool.Count == 0 || rank >= priority) (pool, priority) = (lines.About[neighbour], rank);
             }
         }
         if (PickOne(pool.Where(l => !crowd || !Names(l))) is { } line) Say(v, Fill(line, p), p.Name, priority);
