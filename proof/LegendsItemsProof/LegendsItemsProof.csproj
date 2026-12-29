@@ -8,7 +8,7 @@
     <KilnModName>Living Legends items proof</KilnModName>
     <AssemblyName>LegendsItemsProof</AssemblyName>
     <RootNamespace>LegendsItemsProof</RootNamespace>
-    <Version>0.2.0-test.16</Version>
+    <Version>0.2.0-test.17</Version>
     <Description>Test only: a Larder-shaped item with its own picture, a 1.1 bed, a bedroll with its own model and picture, a tent you walk into, a campfire, three lanterns you hold like a torch, a bread with a picture of its own, a lantern at the hip, a lamp to hit, shared values and a camp pack, all through Living Legends core.</Description>
     <KilnSide>both</KilnSide>
     <!-- Its test commands: the chat commands and players by name. -->

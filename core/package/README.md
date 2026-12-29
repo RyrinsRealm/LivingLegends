@@ -56,8 +56,8 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 
 - Living mods can add beds and things to place, like a tent or a campfire, with their own comfort, warmth, recipe and look.
 - Their recipes are listed whenever the mod is installed, even while the mod's switch is off. The page counts them with the items.
-- Anything placed outside a base is gone the next time the world starts. That is the game's own rule, so a camp outside
-  your base won't survive a restart.
+- Anything placed outside a base is gone the next time the world starts. That is the game's own rule. A camp set up from
+  a camp pack goes too, but you get its pack back (section 5).
 - If you host a world and turn off a Living mod, the beds and props from that mod you placed are lost.
 - A bed that doesn't skip the night, like a bedroll, keeps the night at its normal speed while you sleep on it. While
   anyone sleeps on one, the night runs at normal speed for everyone in the world.
@@ -70,22 +70,25 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 - A Living mod can put one of its things at your hip, like a lantern on your belt. It is saved with your character,
   so it is still there after you die or rejoin. Your hip holds one mod's thing at a time.
 - A Living mod's tent can be solid only at its walls and roof: walk in through the open front and lie down inside.
-- A camp pack turns into a camp where you place it: a tent with a bedroll inside and a campfire in front, turned the way
-  the pack you placed.
+- A camp pack turns into a camp where you place it: a tent with a bedroll inside, turned the way the pack you placed.
 - To pack up your camp, press E on the tent ("Pack up"). The whole camp comes up and you get the pack back. Don't count
   on the game's own pick-up, which can be refused on a camp's pieces. You never keep a loose tent or bedroll.
 - An admin can also pack up a camp with `legends camps pack [player name]`. With no name it packs up their own newest camp.
-- If your bag is full, chat says "The pack couldn't be put in your bag." The camp stays listed in `legends camps`. Make
-  room, then have an admin run `legends camps pack` with your name to get the pack.
-- While you place a pack, its outline covers the whole camp, so you see where the tent, bedroll and campfire will fit.
-- Each piece sits on the ground under it, so a camp unpacks on a gentle slope. On ground that's too steep nothing is
-  placed, the pack goes back in your bag and chat says "The ground here is too steep to unpack."
-- Before anything goes down, each piece's spot is checked for rock, walls and props. If one has no room, nothing is
-  placed, the pack goes back in your bag and chat says "There's no room to unpack here." When the game can't tell yet,
-  it is asked again for a few seconds; if it still can't, you get the pack back and chat says "Couldn't check for room
-  here; try again."
-- A camp inside a base stays when you restart and still packs up as one. A camp outside a base is gone after a
-  restart, as everything placed outside a base is.
+- If your bag is full, nothing comes up and you read "Make room in your bag to pack up this camp."
+- A camp's messages show on the line under your XP, not in chat, so you see them with the server's text chat off too.
+- While you place a pack, its outline covers the whole camp, so you see where the tent and bedroll will fit.
+- Each piece sits on the ground under it, so a camp unpacks on a slope or uneven ground: up to 1 m between its pieces,
+  and 1 m under one piece. On ground that's too steep nothing is placed, the pack goes back in your bag and you read
+  "The ground here is too steep to unpack."
+- Before anything goes down, each piece's spot is checked for rock, walls, trees, furniture and anything else in the
+  way, on a dedicated server too. Ferns, grass and bushes don't count. If one has no room, nothing is placed, the pack
+  goes back in your bag and you read "There's no room to unpack here." When the game can't tell yet, it is asked again
+  for a few seconds; if it still can't, you get the pack back and read "Couldn't check for room here; try again."
+- A camp's pieces can't be broken, inside or outside a base. If one goes missing anyway, the camp is packed up for you
+  and you get the pack back.
+- A camp inside a base stays when you restart and still packs up as one. The game takes a camp outside a base at a
+  restart, as it does everything placed outside a base, and its pack is back in your bag the next time you join. If your
+  bag is full then, the pack waits for a later join.
 - If you host a world and a camp's mod is turned off, the camp is lost, as every placed thing from that mod is.
 
 ### 6. Welcome and What's new

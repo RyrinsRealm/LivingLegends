@@ -454,6 +454,8 @@ Legends.Items.Register(Id, new PackSpec
   plus its offset turned by the pack's facing, each one dismantling into the pack, then tells `Unpacked` the `Camp`.
 - Give the pack a `PlacingSize` that covers the whole camp, and set the pieces around the pack (Kiln centres the box on
   it): the game's ghost then shows where the camp fits before the player places it.
+- Tip: keep a pack small and centred on its biggest piece, because the game leans the ghost with the ground under the
+  crosshair, and a long camp swings a long way. A fire is better as an item of its own.
 - Each piece stands on its own ground: core finds the ground under the piece's spot and sets the piece on it, plus its
   `Y`. Ground more than 1 m above or below the pack's spot refuses the whole unpack: nothing is placed, the pack
   goes back in the player's bag and the player reads `The ground here is too steep to unpack.` A roof or an overhang within

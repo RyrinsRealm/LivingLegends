@@ -2,18 +2,6 @@
   "format": 1,
   "comment": "Made by tools/modelcook from proof-pack.glb. Change the glTF and cook again, or copy a block to a file of your own and name it in the recipe.",
   "materials": {
-    "proof-pack.proof-pack-stone": {
-      "albedo": "assets/cooked/materials/proof-pack/proof-pack-stone.png",
-      "roughness": 0.95,
-      "metallic": 0.0,
-      "doubleSided": true
-    },
-    "proof-pack.proof-pack-wood": {
-      "albedo": "assets/cooked/materials/proof-pack/proof-pack-wood.png",
-      "roughness": 0.95,
-      "metallic": 0.0,
-      "doubleSided": true
-    },
     "proof-pack.Ropes": {
       "albedo": "assets/cooked/materials/proof-pack/Image_2_001.png",
       "roughness": 0.8211145401000977,

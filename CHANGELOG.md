@@ -13,24 +13,35 @@ follow [Semantic Versioning](https://semver.org/).
   so it is still there after you die or rejoin. One thing at a time: a second mod waits until the first takes its off.
 - A Living mod's tent can be solid only at its walls and roof, so you walk in through the open front and lie down
   inside it.
-- A camp pack unpacks where you place it into a tent with a bedroll inside and a campfire in front. It packs up as one,
-  so you never end up with a loose tent or bedroll.
+- A camp pack unpacks where you place it into a tent with a bedroll inside. It packs up as one, so you never end up with
+  a loose tent or bedroll.
 - Press E on a camp's tent and choose "Pack up": every piece comes up and the pack goes back in your bag. Only the
   player who set the camp up can pack it. An admin can do the same with `legends camps pack [player name]`.
-- A camp won't unpack into rock, a wall or another thing. Core checks the room for every piece before any of them goes
-  down; when there isn't any, nothing is placed, the pack goes back in your bag and you're told "There's no room to
-  unpack here." This works on a dedicated server too.
-- A camp pack that goes back to you but can't get into your bag, for example because it's full, stays owed to you. Core
-  tries again every second until it's in. Until that pack is sorted out, another one from the same mod is refused and you're told "Your last camp pack is still being sorted out; try
-  again in a moment."
-- While you place a camp pack, its outline covers the whole camp, so you can see where the tent, bedroll and campfire
-  will fit before you put it down.
-- A camp unpacks on a gentle slope, each piece sitting on the ground under it. On ground that's too steep nothing goes
-  down, the pack goes back in your bag and you're told "The ground here is too steep to unpack." When the game can't
-  tell yet whether there's room, core asks again for a few seconds before it gives up and says "Couldn't check for room
-  here; try again."
-- A camp inside a base stays over a restart and still packs up as one. A camp outside a base is gone after a restart,
-  as everything placed outside a base is, and a camp is lost if you host and turn off the mod it came from.
+- If your bag is full, nothing comes up and you're told "Make room in your bag to pack up this camp."
+- A camp's messages show on the line under your XP, not in chat, so you see them with the server's text chat off too.
+- While you place a camp pack, its outline covers the whole camp, so you can see where the tent and bedroll will fit
+  before you put it down.
+- A camp won't unpack into rock, a wall, furniture or another thing. Core checks the room for every piece before any of
+  them goes down; when there isn't any, or something there can't be measured, nothing is placed, the pack goes back in
+  your bag and you're told "There's no room to unpack here." This works on a dedicated server too.
+- Ferns, grass and bushes don't stop a camp from unpacking, and neither does a twig bush. Trees and stumps do, and so do
+  rocks.
+- A camp unpacks on a slope or uneven ground, each piece sitting on the ground under it: up to 1 m between its pieces,
+  and 1 m under one piece. On ground that's too steep nothing goes down, the pack goes back in your bag and you're told
+  "The ground here is too steep to unpack." When the game can't tell yet whether there's room, core asks again for a few
+  seconds before it gives up and says "Couldn't check for room here; try again."
+- A camp's pieces can't be broken, inside or outside a base, from the first hit on.
+- A camp that lost a piece anyway is packed up for you, and its pack goes back in your bag (or comes back at your next
+  join if your bag is full).
+- A camp inside a base stays over a restart and still packs up as one. The game takes a camp outside a base at a
+  restart, as it does everything placed outside a base, and its pack is back in your bag the next time you join. If your
+  bag is full then, it waits and tries again each time you join.
+- A camp pack that didn't unpack and can't get back into your bag, for example because it's full, stays owed to you. Core
+  tries again every second until it's in, and if the world closes first you get it the next time you join. Until that
+  pack is sorted out, another one from the same mod is refused and you're told "Your last camp pack is still being
+  sorted out; try again in a moment."
+- A camp is lost if you host and turn off the mod it came from, as every placed thing from that mod is.
+- Furniture a Living mod adds with a model of its own is as strong as the game's standing banner.
 - `legends camps` lists the camps in your world, with each piece marked as standing or gone, and `legends links` shows
   what the Living mods share with each other. `legends hip` says what each player has at their hip, which mod put it
   there and whether your game draws it. A thing whose mod isn't loaded is listed as `unknown part (mod not loaded)`.
@@ -39,9 +50,9 @@ follow [Semantic Versioning](https://semver.org/).
   in, and the validate tool checks it.
 - For mod makers: integration contract 1.5, kept from core 1.3.0 on. `ItemSpec.Model` gives an item a model of the
   mod's own; `PropSpec.Colliders` (`BoxSpec`) makes a prop solid only in the boxes you give; `Legends.Hip` puts a body
-  part of the mod's own in core's hip place; `Legends.Links` says whether another Living mod is here and shares yes/no and word values
-  (`SharedValue`); `PackSpec` and `PieceSpec` make a camp pack, and `Legends.Packs` lists the camps. `Legends.Has` names
-  each part: `item-models`, `hip-models`, `colliders`, `links` and `packs`.
+  part of the mod's own in core's hip place; `Legends.Links` says whether another Living mod is here and shares yes/no
+  and word values (`SharedValue`); `PackSpec` and `PieceSpec` make a camp pack, and `Legends.Packs` lists the camps.
+  `Legends.Has` names each part: `item-models`, `hip-models`, `colliders`, `links` and `packs`.
 - For mod makers: `legends.module.json` can list the values a mod shares in an optional `shares` field, which the
   validate tool checks. A mod that asks for contract 1.5 needs `living-legends` at `>=1.3.0`.
 - For mod makers: `legends test drop`, `legends test packs` and `legends links here` are new test commands.
@@ -58,16 +69,14 @@ follow [Semantic Versioning](https://semver.org/).
   and server.
 - A Living mod can now add a light you hold: it shows the mod's own model in your hand, lights the ground all round you
   from the first start of the game and burns down while you hold it. Dropped by core it stands on the ground as its own
-  model; one you drop from your bag lies as the game's torch, and picks up as itself. No Living mod's lantern is one yet, so the Belt Lantern still looks like the wooden
-  club in your hand and on the ground.
-- `legends items` now says which worlds really have each thing (`registered in server`), or why none does, so a thing
-  the game never took no longer reads as registered.
+  model; one you drop from your bag lies as the game's torch, and picks up as itself. No Living mod's lantern is one
+  yet, so the Belt Lantern still looks like the wooden club in your hand and on the ground.
 - For mod makers: `ItemSpec.Light` (`HeldLightSpec`: `BurnSeconds`, `BurnsOutInto`, `Vfx`, `GroundModel`) makes an
   item with a model a held light. `HeldLightSpec.Vfx` names its light, a VFX block in the mod's own `blocks/*.json` or
-  `game:<name>`: a light defined from code only showed from the next start, so `Radius`, `Brightness` and `Color` are
-  gone. `HeldLightSpec.GroundModel` is how it lies on the ground, as the item `<Name>_Ground` core defines beside it. Such an item goes to Kiln as an item block that keeps its GUID, and your
-  recipes name it as before. An item with a model and no light stays a copy of its `LooksLike`. A prop with a model of
-  its own goes to Kiln without its look, so its `Colliders` are taken. `legends test drop` takes a game item's name too.
+  `game:<name>`. `HeldLightSpec.GroundModel` is how it lies on the ground, as the item `<Name>_Ground` core defines
+  beside it. Such an item goes to Kiln as an item block that keeps its GUID, and your recipes name it as before. An item
+  with a model and no light stays a copy of its `LooksLike`. A prop with a model of its own goes to Kiln without its
+  look, so its `Colliders` are taken. `legends test drop` takes a game item's name too.
 - For mod makers: mark each piece of a camp pack with `PackPiece`, so hits can't break it. `legends test unfill` takes
   back only the Twigs `legends test fill` put in.
 - For mod makers: `legends test fill` and `legends test unfill` fill a bag and empty it again, to try a full bag;
@@ -75,26 +84,8 @@ follow [Semantic Versioning](https://semver.org/).
   players.
 
 ### Changed
-- A camp goes up on more uneven ground: up to 1 m between its pieces, and 1 m under one piece.
-
-### Fixed
-- Packing up a camp with a full bag no longer takes the camp down and loses the pack. Nothing comes up and you're told
-  "Make room in your bag to pack up this camp."
-- A camp outside a base is no longer lost at a restart. The game still removes its tent, bag and fire, but the pack is
-  back in your bag the next time you join that world. If your bag is full then, it waits and tries again each time you
-  join.
-- A pack still on its way to your bag when the world closes is no longer lost: it comes back the next time you join.
-- A camp's tent, bag and fire can't be broken any more, in or outside a base. In test.5 one torch swing knocked a tent
-  down.
-- A camp that lost a piece anyway is packed up for you, and its pack goes back in your bag (or comes back at your next
-  join if your bag is full).
-- Camp messages now show on the line under your XP, so you see them even with the server's text chat off.
-- Ferns, bushes and grass no longer stop a camp from unpacking. Rocks still do.
-- A camp is refused next to anything core can't measure, instead of going up into it.
-- A camp's tent, bag and fire now survive their first hit. In test.6 one swing still knocked the tent down.
-- Furniture a Living mod adds with a model of its own is as strong as the game's. It used to break at one hit.
-- A twig bush no longer stops a camp from unpacking.
-- Trees and stumps stop a camp again, so a tent can't go up through one.
+- `legends items` now says which worlds really have each thing (`registered in server`), or why none does, so a thing
+  the game never took no longer reads as registered.
 
 ### Known issues
 - Some small trees only give twigs. Core takes them for bushes, so a camp can go up through one. If that happens, pack
