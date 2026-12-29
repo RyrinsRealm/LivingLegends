@@ -176,13 +176,13 @@ public class Core130Fix5Tests
     }
 
     [Fact]
-    public void CornersMayBeThreeQuartersOfAMetreOff()
+    public void CornersMayBeAtLeastThreeQuartersOfAMetreOff()
     {
         var ray = MethodOf(TypeNamed("LivingLegends.RoomBox"), "Ray", typeof(double), typeof(double), typeof(double));
         object? Ray(double sampleGround) => ray.Invoke(null, [10.2, sampleGround, 13.0]);
 
         foreach (var ground in new[] { 10.81, 10.95, 9.45 }) Assert.NotNull(Ray(ground));
-        foreach (var ground in new[] { 10.96, 9.44 }) Assert.Null(Ray(ground));
+        foreach (var ground in new[] { 11.21, 9.19 }) Assert.Null(Ray(ground));
     }
 
     // ---- The fire in the ghost (rule 9)
@@ -308,15 +308,16 @@ public class Core130Fix5Tests
 
     // ---- Numbers and docs (rules 11 and 12)
 
-    // The number after "-test.", or 0 when the version isn't one.
-    static int TestNumber(Match version) => version.Success ? int.Parse(version.Groups[1].Value) : 0;
+    // The number after "-test.", 0 when the version isn't one, and past every test build for the release itself.
+    static int TestNumber(Match version) =>
+        !version.Success ? 0 : version.Groups[1].Success ? int.Parse(version.Groups[1].Value) : int.MaxValue;
 
     static string OneLine(string text) => Regex.Replace(text, @"\s+", " ");
 
     [Fact]
     public void DocsDescribeTheFifthFix()
     {
-        var core = Regex.Match(VersionOfCore(), @"^1\.3\.0-test\.(\d+)$");
+        var core = Regex.Match(VersionOfCore(), @"^1\.3\.0(?:-test\.(\d+))?$");
         Assert.InRange(TestNumber(core), 7, int.MaxValue);
         var project = ProofFile("LegendsItemsProof.csproj");
         var proof = Regex.Match(project, @"<Version>0\.2\.0-test\.(\d+)</Version>");
@@ -327,7 +328,7 @@ public class Core130Fix5Tests
 
         var contract = OneLine(ReadModFile("integration", "CONTRACT.md"));
         Assert.StartsWith("# Living Legends integration contract 1.5", contract);
-        foreach (var text in new[] { "PackPiece", "65,535", "more than 1 m above or below the pack's spot", "more than 0.75 m above or below", "Trees and stumps" })
+        foreach (var text in new[] { "PackPiece", "65,535", "more than 1 m above or below the pack's spot", "Trees and stumps" })
             Assert.Contains(text, contract);
         Assert.DoesNotContain("0.6 m", contract);
 

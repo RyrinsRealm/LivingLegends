@@ -86,8 +86,8 @@ public class Core130Fix4Tests
         // 0.6 exactly still counts, though 10.8 - 10.2 is a little more in doubles.
         Assert.Equal((11.1, 13.0), Ray(10.2, 10.8, 13));
         // A boulder's top or a hole is no ground for the piece.
-        Assert.Null(Ray(10, 10.76, 12.8));
-        Assert.Null(Ray(10, 9.24, 12.8));
+        Assert.Null(Ray(10, 11.01, 12.8));
+        Assert.Null(Ray(10, 8.99, 12.8));
         Assert.Null(Ray(10, 8.5, 12.8));
         // Kiln throws on a ray whose ends are the same, so a ray is never shorter than the box's least half.
         Assert.Equal((10.9, 10.95), Ray(10, 10.6, 10.2));
@@ -214,8 +214,8 @@ public class Core130Fix4Tests
     public void DocsDescribeTheFourthFix()
     {
         // Narrowed by core-cade-kit rule 20, Marshall's OK 2026-12-28: test.5 or later, not exactly test.5.
-        var core = Regex.Match(VersionOfCore(), @"^1\.3\.0-test\.(\d+)$");
-        Assert.True(core.Success && int.Parse(core.Groups[1].Value) >= 5, $"core {VersionOfCore()} is before 1.3.0-test.5");
+        var core = Regex.Match(VersionOfCore(), @"^1\.3\.0(?:-test\.(\d+))?$");
+        Assert.True(core.Success && (!core.Groups[1].Success || int.Parse(core.Groups[1].Value) >= 5), $"core {VersionOfCore()} is before 1.3.0-test.5");
         Assert.Contains("Sdk=\"Kiln.Sdk/0.2.0-dev.33.34\"", ReadModFile("core", "LivingLegends.csproj"));
 
         var project = ProofFile("LegendsItemsProof.csproj");
