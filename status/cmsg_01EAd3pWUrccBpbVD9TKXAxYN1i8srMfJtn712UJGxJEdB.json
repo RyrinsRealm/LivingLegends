@@ -3,7 +3,7 @@
   "thread": "Test: core 1.3.0-test.7 solo",
   "step": "Test",
   "state": "waiting",
-  "line": "Test done: 16 pass, V to retest. Waiting on: should camps go up over loose stones?",
+  "line": "Core 1.3.0-test.8 spec is ready: approve and build?",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYN1i8srMfJtn712UJGxJEdB",
-  "updated": "2026-12-29T00:14:29.029Z"
+  "updated": "2026-12-29T00:17:01.668Z"
 }
