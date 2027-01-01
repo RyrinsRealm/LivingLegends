@@ -142,6 +142,11 @@ Legends.Say("carpenter01", "Good to see you again.", 8, "story:living-mod.met-ca
 
 // Settings under a heading on the page; legends.module.json lists it under settings.groups.
 Setting.Number("beef-days", 1, 30, 1, () => config.Value.BeefDays, d => { config.Value.BeefDays = d; config.Save(); }).In("Meat");
+
+// The name players read on the page (Legends.Has("setting-labels")); the key stays "beef-days" for legends set and
+// saves. legends.module.json may list it under settings.labels.
+Setting.Number("beef-days", 1, 30, 1, () => config.Value.BeefDays, d => { config.Value.BeefDays = d; config.Save(); })
+    .In("Meat").Shown("Beef: days kept");
 ```
 
 ## Project file
