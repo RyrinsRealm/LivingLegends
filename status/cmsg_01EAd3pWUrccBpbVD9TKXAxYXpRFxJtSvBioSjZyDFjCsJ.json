@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Scoped: Core 1.4.0 story and speech",
   "step": "Scoped",
-  "state": "waiting",
-  "line": "All checks pass; merge needs your OK",
+  "state": "done",
+  "line": "1.4.0 merged (PR 104), zip in _staging; waiting on in-game test",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYXpRFxJtSvBioSjZyDFjCsJ",
-  "updated": "2026-12-29T22:03:56.348Z"
+  "updated": "2027-01-01T00:41:26.007Z"
 }
