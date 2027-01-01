@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Scoped: readable setting names in core 1.4.0",
   "step": "Scoped",
-  "state": "working",
-  "line": "Spec for readable setting labels in 1.4.0",
+  "state": "waiting",
+  "line": "Q1: how a mod gives a readable name",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYXFxHbRaPtARKDatL63iHaD",
-  "updated": "2027-01-01T01:56:12.560Z"
+  "updated": "2027-01-01T01:58:31.112Z"
 }
