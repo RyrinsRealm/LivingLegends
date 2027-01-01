@@ -177,7 +177,7 @@ public class Core130DocsTests
         Assert.DoesNotContain("## Not in 1.4", contract);
 
         var surface = ReadModFile("integration", "api-surface.json");
-        Assert.Contains("\"contract\": \"1.5\"", surface);
+        SurfaceIsAtLeast(surface, "1.5");
         foreach (var type in new[] { "BoxSpec", "HipModels", "SharedValue", "ModLinks", "PackSpec", "PieceSpec", "PackPlace", "Camp", "CampPiece", "CampPacks" })
             Assert.Contains($"\"LivingLegends.Api.{type}\"", surface);
 

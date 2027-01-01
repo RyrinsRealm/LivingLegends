@@ -124,6 +124,26 @@ public sealed class LivingModSettings
 }
 ```
 
+## A mod that uses contract 1.6
+
+Ask for 1.6 instead, depend on `>=1.4.0` and put `"contract": "1.6"` in `legends.module.json`. Then the mod can keep a
+player's own story, speak at a priority and group its settings:
+
+```csharp
+if (!Legends.Supports("1.6", Id) || !Legends.Has("story")) return;
+
+// A player's own side and story flags, in the world's save; a flag can be set for a player who is away.
+var key = Legends.PlayerKey(player);
+if (Legends.SideOf(key) == "none") Legends.SetSide(key, "light");
+Legends.SetFlag(key, "living-mod.met-cade", 1);
+
+// A line at priority 8, only when every player near Cade has met him.
+Legends.Say("carpenter01", "Good to see you again.", 8, "story:living-mod.met-cade");
+
+// Settings under a heading on the page; legends.module.json lists it under settings.groups.
+Setting.Number("beef-days", 1, 30, 1, () => config.Value.BeefDays, d => { config.Value.BeefDays = d; config.Save(); }).In("Meat");
+```
+
 ## Project file
 
 ```xml

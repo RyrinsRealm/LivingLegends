@@ -3,12 +3,13 @@ using LivingLegends.Api;
 
 namespace LivingLegends;
 
-// What Living Legends remembers about one world (WorldData "legends"): the player's side in the feud and the world's
-// flags. Sidekicks, Vanguards, tales and work spots run in their own mods now; their records stay here as they were
-// saved, so a world keeps them for those mods and a save never drops them.
+// What Living Legends remembers about one world (WorldData "legends"): each player's story, the old world side and
+// the world's flags. Sidekicks, Vanguards, tales and work spots run in their own mods now; their records stay here as
+// they were saved, so a world keeps them for those mods and a save never drops them.
 public sealed class LegendState
 {
-    // "none", "light" or "shadow". Picked by the first feud quest a player accepts; one per world.
+    // "none", "light" or "shadow": the world's side from before each player had their own (PlayerStory.Side). Kept for
+    // old saves, old chapters and mods built before contract 1.6; only `legends side world` changes it.
     public string Side { get; set; } = "none";
     // World-level flags, for events that change the shared land. Story flags are per player (Api.StoryFlags).
     public HashSet<string> Flags { get; set; } = new();
@@ -47,6 +48,23 @@ public sealed class LegendState
     public List<OwedPack> PacksOwed { get; set; } = [];
     // What legends test fill put in each bag, for legends test unfill after a restart too.
     public FilledTwigs FilledTwigs { get; set; } = new();
+    // Each player's own story flags and side, by player key (Legends.PlayerKey). Since core 1.4.0: a 1.3.0 save has none,
+    // and each player's old flags and the world's side are copied in at their next join (StoryFlags.CopyOnce).
+    public Dictionary<string, PlayerStory> Story { get; set; } = new();
+}
+
+// One player's story in one world. A flag at 0 is left out.
+public sealed class PlayerStory
+{
+    internal const string NoSide = "none";
+
+    public Dictionary<string, long> Flags { get; set; } = new();
+    // "none", "light" or "shadow".
+    public string Side { get; set; } = NoSide;
+    // Core 1.3.0's flags and the world's side were copied in, once.
+    public bool Copied { get; set; }
+
+    internal static bool IsSide(string side) => side is NoSide or "light" or "shadow";
 }
 
 // By player key: the Twigs a player had before the first fill, and how many fill has put in since. Twigs all look the

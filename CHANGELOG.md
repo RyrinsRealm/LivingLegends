@@ -3,6 +3,47 @@
 All notable changes to Living Legends core. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Each player has their own story in a world: their own side in the feud (none, light or shadow) and their own story
+  flags, kept in the world's save. Two friends on one world can be on different sides.
+- The first time you join on 1.4.0, the flags 1.3.0 kept for you and the world's side are copied into your own story,
+  once. What 1.4.0 already holds for you wins, and a flag cleared later never comes back. kiln.log says
+  `story: <name> copied <n> flags and side <side>`.
+- A Living mod can set a story flag for a player who is away, and story flags have no cap any more.
+- A villager's lines can follow a player's own side and story flags (`story:<name>`, `!story:<name>`,
+  `story:<name>=<n>`, `story:<name>>=<n>`). A bubble is seen by everyone near, so such a line shows only when it fits
+  every player within 40 m.
+- Greetings and goodbyes picked for each player: a new switch, off on new and existing worlds, on the page and on
+  Kiln's Settings screen (`legends switch playerlines on|off`). With it on, a villager whose lines follow a player's
+  story greets each player and says goodbye by their own, in Kiln games. It ships only if the two-player test shows
+  two players getting different greetings from the same villager.
+- Speech priority: each chapter line has a priority from 1 to 10 (`"priority"`, 5 when left out), a pool holds only
+  its top-priority lines, and a higher line from core is never cut off by a lower one.
+- Living mods with many settings can put them in groups that open and close on the page, with a search box above
+  them.
+- Commands: `legends story [player name]`, `legends side light|shadow|none [player name]`,
+  `legends side world light|shadow|none`, `legends flags set <flag> <value> [player name or key]`,
+  `legends test say`, `legends test say-if` and `legends test groups on|off`. `legends flags check` shows each
+  player's side.
+- For mod makers: integration contract 1.6 adds `Legends.SideOf` and `Legends.SetSide`, story flags in the world's
+  save, `side:` and `story:` conditions on the player's own story, speech priority (`Legends.Say` with a priority and a
+  condition, `Legends.DefaultSpeechPriority`), setting groups (`Setting.In`, `SettingsRegistry.GroupsOf`, `NamesIn`,
+  `Find`, `settings.groups` in the manifest) and the survivor keys (`Legends.Villagers`). Mods built for 1.0 to 1.5
+  run unchanged. A mod asking for 1.6 depends on core `>=1.4.0`.
+
+### Changed
+- `legends side` sets a player's own side now; the old world side is `legends side world`. The world side stays in
+  the save for old chapters and mods built before contract 1.6.
+- Core no longer writes a story flag to Kiln's ModValues. The old ones stay where they are and are read once for each
+  player's copy.
+
+### Known issues
+- Going back to 1.3.0 after playing on 1.4.0 brings back your flags as they were before 1.4.0, and core 1.3.0 drops
+  what 1.4.0 kept per player (your own side and the flags set since) the next time it saves. Nothing else in the save
+  is touched. Back up the world before going back.
+
 ## [1.3.0] - 2026-12-28
 
 Tested on Kiln 0.2.0-dev.33.42 (game) and 0.2.0-dev.33.40 (dedicated server).

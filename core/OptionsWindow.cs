@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Kiln;
 using LivingLegends.Api;
@@ -8,13 +9,13 @@ namespace LivingLegends;
 // What the page shows, built on the tick thread and only read by the render thread. Intensity is the shared step, never
 // Off. ReadOnly is the line a joined player sees instead of controls (OptionsAccess). Items is "Items: N from M mods",
 // the host's count in a joined game.
-sealed record OptionsView(Intensity Intensity, bool Lines, bool WhatsNew, IReadOnlyList<PageView> Pages, string Saved, string? ReadOnly,
-    string Items);
+sealed record OptionsView(Intensity Intensity, bool Lines, bool PlayerLines, bool WhatsNew, IReadOnlyList<PageView> Pages, string Saved,
+    string? ReadOnly, string Items);
 sealed record PageView(string ModId, string Title, IReadOnlyList<SettingView> Settings);
 // One add-on setting as text ("on", "harsh", "2.5", "latte, mocha", "Linked"). Text is null when its mod gave core no way to read
-// it or the read failed; Writable is false when the mod changes it only in its own settings.
+// it or the read failed; Writable is false when the mod changes it only in its own settings. Group is its heading, or null.
 sealed record SettingView(string Name, string Kind, string? Text, bool Writable, IReadOnlyList<string> States, double Min, double Max,
-    double Step);
+    double Step, string? Group);
 // PlayerKey is null in a joined game: closing the window there tells the host, which marks the sender. Each step names
 // the settings of its own mod it shows.
 sealed record WelcomeView(string? PlayerKey, IReadOnlyList<(string ModId, string Text, IReadOnlyList<string> Settings)> Steps);
@@ -68,6 +69,8 @@ sealed class OptionsWindow
     volatile bool welcomeOpen;
     // What the player is typing in each text list ("<mod>:<name>"), kept between frames until it is sent. Render thread only.
     readonly Dictionary<string, string> typing = [];
+    // What each mod block's search box holds, by mod id. Render thread only.
+    readonly Dictionary<string, string> searching = [];
 
     public OptionsWindow(LivingLegendsMod mod, ConcurrentQueue<Action> changes)
     {
@@ -153,6 +156,12 @@ sealed class OptionsWindow
         ui.TextDisabled("Greetings, chatter and goodbyes from the chapters, in the villager's own bubble.");
         ui.Spacing();
 
+        var picked = v.PlayerLines;
+        if (ui.Checkbox("Greetings and goodbyes picked for each player", ref picked))
+            Post(v with { PlayerLines = picked }, () => mod.SetPlayerLines(picked));
+        ui.TextDisabled("A villager whose lines follow your own story greets you by yours, even with others near. Needs Kiln on every PC.");
+        ui.Spacing();
+
         var news = v.WhatsNew;
         if (ui.Checkbox("Show What's new after core updates", ref news)) Post(v with { WhatsNew = news }, () => mod.SetWhatsNew(news));
         ui.TextDisabled("Once per player, after Living Legends updates.");
@@ -160,16 +169,50 @@ sealed class OptionsWindow
         ui.Text(v.Items);
         ui.TextDisabled("Items the Living mods added. legends items lists them.");
 
-        foreach (var page in v.Pages)
-        {
-            ui.Spacing();
-            ui.Separator(page.Title);
-            if (page.Settings.Count == 0) ui.TextDisabled("No settings.");
-            foreach (var setting in page.Settings) DrawSetting(ui, v, page, setting);
-        }
+        foreach (var page in v.Pages) DrawModBlock(ui, v, page);
 
         DrawFooter(ui);
         ui.TextDisabled(v.Saved);
+    }
+
+    // Kiln's search box is experimental (KILNX033), as its menu sections are (MenuPage). The call is in a lambda marked
+    // so, C#'s own opt-in for that code alone. True and the new term on a frame the term changes.
+    static readonly Func<UiDraw, string, string, (bool Changed, string Term)> SearchBox = [Experimental("KILNX033")] (UiDraw ui, string id, string term) =>
+        (ui.SearchField(id, ref term, "Search settings"), term);
+
+    // A mod's intensity first, then its settings with no group, then a closed heading per group. A block with a group,
+    // or with 10 or more settings, has a search box: while it holds text, only the settings whose names hold it show,
+    // with their groups open.
+    void DrawModBlock(UiDraw ui, OptionsView v, PageView page)
+    {
+        ui.Spacing();
+        ui.Separator(page.Title);
+        if (page.Settings.Count == 0)
+        {
+            ui.TextDisabled("No settings.");
+            return;
+        }
+        var term = "";
+        if (page.Settings.Count >= 10 || page.Settings.Any(s => s.Group is not null))
+        {
+            var (changed, typed) = SearchBox(ui, $"##search:{page.ModId}", searching.GetValueOrDefault(page.ModId, ""));
+            if (changed) searching[page.ModId] = typed;
+            term = typed;
+        }
+        var shown = page.Settings.Where(s => SettingsRegistry.Matches(s.Name, term)).ToList();
+        if (shown.Count == 0)
+        {
+            ui.TextDisabled("No setting matches.");
+            return;
+        }
+        foreach (var setting in shown.Where(s => s.Group is null)) DrawSetting(ui, v, page, setting);
+        var found = term.Trim().Length > 0;
+        foreach (var group in shown.Select(s => s.Group).OfType<string>().Distinct())
+        {
+            // A heading of its own while a search shows, so it opens for the search and is closed again after.
+            if (!ui.CollapsingHeader(found ? $"{group}##{page.ModId}:found" : $"{group}##{page.ModId}", found)) continue;
+            foreach (var setting in shown.Where(s => s.Group == group)) DrawSetting(ui, v, page, setting);
+        }
     }
 
     // The page's and the welcome's dropdown for the shared step.
@@ -286,15 +329,10 @@ sealed class OptionsWindow
         ui.Text($"Shared intensity: {v.Intensity}");
         ui.TextDisabled("Mods set to Linked follow this. The host has the Link every mod button.");
         ui.Text($"Villager lines: {OnOff(v.Lines)}");
+        ui.Text($"Greetings and goodbyes picked for each player: {OnOff(v.PlayerLines)}");
         ui.Text($"Show What's new after core updates: {OnOff(v.WhatsNew)}");
         ui.Text(v.Items);
-        foreach (var page in v.Pages)
-        {
-            ui.Spacing();
-            ui.Separator(page.Title);
-            if (page.Settings.Count == 0) ui.TextDisabled("No settings.");
-            foreach (var setting in page.Settings) DrawSetting(ui, v, page, setting);
-        }
+        foreach (var page in v.Pages) DrawModBlock(ui, v, page);
     }
 
     static string OnOff(bool on) => on ? "on" : "off";

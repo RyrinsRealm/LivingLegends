@@ -1,5 +1,5 @@
 {
-  "contract": "1.5",
+  "contract": "1.6",
   "types": [
     {
       "name": "LivingLegends.Api.BedSpec",
@@ -244,7 +244,8 @@
       "name": "LivingLegends.Api.Legends",
       "kind": "static class",
       "members": [
-        "const string Contract = \"1.5\"",
+        "const int DefaultSpeechPriority = 5",
+        "const string Contract = \"1.6\"",
         "static CampPacks Packs { get; }",
         "static HipModels Hip { get; }",
         "static Intensity Intensity { get; }",
@@ -253,18 +254,23 @@
         "static ModLinks Links { get; }",
         "static SettingsRegistry Settings { get; }",
         "static StoryFlags Flags { get; }",
+        "static SurvivorKeys Villagers { get; }",
         "static Walkthrough Walkthrough { get; }",
         "static WelcomeBook Welcome { get; }",
         "static bool Has(string capability)",
         "static bool HasFlag(string flag)",
         "static bool Ready { get; }",
         "static bool Say(string villagerKey, string line)",
+        "static bool Say(string villagerKey, string line, int priority)",
+        "static bool Say(string villagerKey, string line, int priority, string when)",
         "static bool SetFlag(string playerKey, string flag, long value)",
+        "static bool SetSide(string playerKey, string side)",
         "static bool Supports(string contract)",
         "static bool Supports(string contract, string modId)",
         "static event Action<Intensity> IntensityChanged",
         "static string PlayerKey(EntityId player)",
         "static string Side { get; }",
+        "static string SideOf(string playerKey)",
         "static void SetFlag(string flag, bool on = true)"
       ]
     },
@@ -365,6 +371,7 @@
       "kind": "sealed class",
       "members": [
         "IReadOnlyList<string> States { get; }",
+        "Setting In(string group)",
         "double Max { get; }",
         "double Min { get; }",
         "double Step { get; }",
@@ -373,6 +380,7 @@
         "static Setting Number(string name, double min, double max, double step, Func<double> read, Action<double> write)",
         "static Setting Switch(string name, Func<bool> read, Action<bool> write)",
         "static Setting TextList(string name, Func<IReadOnlyList<string>> read, Action<IReadOnlyList<string>> write)",
+        "string Group { get; }",
         "string Kind { get; }",
         "string Name { get; }"
       ]
@@ -383,6 +391,9 @@
       "members": [
         "(bool, string) SetFromCommand(string target, string text)",
         "(bool, string) TrySet(string modId, string name, string text)",
+        "IReadOnlyList<string> Find(string modId, string text)",
+        "IReadOnlyList<string> GroupsOf(string modId)",
+        "IReadOnlyList<string> NamesIn(string modId, string group)",
         "IReadOnlyList<string> NamesOf(string modId)",
         "IReadOnlyList<string> PagesFor(Func<string, bool> isLoaded)",
         "SettingsRegistry()",
@@ -434,7 +445,18 @@
       "members": [
         "IReadOnlyList<string> Names { get; }",
         "long Get(string playerKey, string flag)",
-        "static bool IsValidName(string flag)"
+        "static bool IsValidName(string flag)",
+        "string SideOf(string playerKey)"
+      ]
+    },
+    {
+      "name": "LivingLegends.Api.SurvivorKeys",
+      "kind": "sealed class",
+      "members": [
+        "IReadOnlyList<string> All { get; }",
+        "IReadOnlyList<uint> NpcIdsOf(string key)",
+        "string KeyOf(uint npcId)",
+        "string NameOf(string key)"
       ]
     },
     {

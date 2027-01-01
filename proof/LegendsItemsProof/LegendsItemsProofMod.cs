@@ -322,6 +322,36 @@ public sealed class LegendsItemsProofMod : Mod
         return answer;
     }
 
+    // Through core's door, as a story mod sets its flags. A player who is away has a story too, but the proof finds
+    // players by name, so it reaches only those in the world.
+    [Command("proof flag", Description = "Test: sets a story flag through Living Legends core: proof flag <name> <value> [player name]", Permission = CommandPermission.Admin)]
+    string FlagCommand(CommandContext c, [Greedy] string text = "")
+    {
+        var parts = text.Trim().Split(' ', 3, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length < 2 || !long.TryParse(parts[1], out var value)) return "proof flag <name> <value> [player name]";
+        if (!StoryFlags.IsValidName(parts[0])) return "proof: a flag name is lower-case letters, digits, '.', '_' and '-', starting with a letter";
+        if (PlayerNamed(c, parts.Length > 2 ? parts[2] : "") is not { } p) return NoSuchPlayer;
+        var answer = Legends.SetFlag(Legends.PlayerKey(p.Entity), parts[0], value)
+            ? $"proof: {parts[0]} = {value} for {p.Name}"
+            : $"proof: {parts[0]} not set for {p.Name}; core's kiln.log says why";
+        Log.Info(answer);
+        return answer;
+    }
+
+    [Command("proof say", Description = "Test: a line over a villager at a priority from 1 to 10, through Living Legends core: proof say <villager key> <priority> <line>", Permission = CommandPermission.Admin)]
+    string SayCommand(CommandContext c, [Greedy] string text = "")
+    {
+        if (!Legends.Has("speech-priority")) return "proof: Living Legends core has no speech priority here (it needs contract 1.6)";
+        var parts = text.Trim().Split(' ', 3, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length < 3 || !int.TryParse(parts[1], out var priority)) return "proof say <villager key> <priority> <line>";
+        var answer = SayThroughCore(parts[0], priority, parts[2]) ? $"proof: {parts[0]} said it" : $"proof: {parts[0]} didn't say it; core's kiln.log says why";
+        Log.Info(answer);
+        return answer;
+    }
+
+    // On its own: a core before contract 1.6 has no Say with a priority, and this is compiled only when it first runs.
+    static bool SayThroughCore(string villagerKey, int priority, string line) => Legends.Say(villagerKey, line, priority);
+
     const string NotLinked = "proof: Living Legends core shares no values here (it needs contract 1.5)";
     const string NoSuchPlayer = "proof: no such player in the world (run it as a player, or name one)";
 
