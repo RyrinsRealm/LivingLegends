@@ -282,7 +282,7 @@ public sealed partial class LivingLegendsMod : Mod
     }
 
     SettingView ViewOf(SettingsRegistry.Page page, Setting setting) =>
-        new(setting.Name, setting.Kind, ReadSetting(page, setting), setting.Writable, setting.States, setting.Min, setting.Max, setting.Step,
+        new(setting.Name, setting.Label, setting.Kind, ReadSetting(page, setting), setting.Writable, setting.States, setting.Min, setting.Max, setting.Step,
             setting.Group);
 
     // An add-on's callback that throws, whatever it throws, is its fault, not the page's: the setting shows as unreadable.
@@ -752,25 +752,16 @@ public sealed partial class LivingLegendsMod : Mod
     {
         var rows = new List<string>
         {
-            $"{Id}:intensity {Links.Shared} (choice: Gentle, Normal, Harsh)",
-            $"{Id}:lines {OnOff(config.Value.Lines)} (switch)",
-            $"{Id}:whatsnew {OnOff(config.Value.WhatsNew)} (switch)",
-            $"{Id}:playerlines {OnOff(config.Value.PlayerLines)} (switch)",
+            $"{Id}:intensity (Shared intensity): {Links.Shared} (choice: Gentle, Normal, Harsh)",
+            $"{Id}:lines (Villager lines): {OnOff(config.Value.Lines)} (switch)",
+            $"{Id}:whatsnew (Show What's new after core updates): {OnOff(config.Value.WhatsNew)} (switch)",
+            $"{Id}:playerlines (Greetings and goodbyes picked for each player): {OnOff(config.Value.PlayerLines)} (switch)",
         };
         foreach (var page in Legends.Settings.Loaded(IsLoaded))
             foreach (var setting in page.Settings)
-                rows.Add($"{page.ModId}:{setting.Name} {ReadSetting(page, setting) ?? "(its own settings)"} ({Describe(setting)})");
+                rows.Add(SettingsRegistry.ListRow(page.ModId, setting, ReadSetting(page, setting)));
         return string.Join("\n", rows);
     }
-
-    static string Describe(Setting setting) => setting.Kind switch
-    {
-        "choice" => $"choice: {string.Join(", ", setting.States)}",
-        "number" => $"number {Setting.Format(setting.Min)} to {Setting.Format(setting.Max)}, step {Setting.Format(setting.Step)}",
-        "textlist" => "text list, names separated by commas",
-        "intensity" => $"intensity: {string.Join(", ", setting.States)}",
-        _ => "switch",
-    };
 
     [Command("legends switch", Description = "Lists every switch, or sets one: legends switch <name> on|off")]
     string SwitchCommand(CommandContext c, [Greedy] string text = "")
@@ -877,7 +868,8 @@ public sealed partial class LivingLegendsMod : Mod
         var line = $"contract: {Legends.Contract}; items: {Has("items")}; props: {Has("props")}; item-models: {Has("item-models")}; "
                    + $"hip-models: {Has("hip-models")}; colliders: {Has("colliders")}; links: {Has("links")}; packs: {Has("packs")}; "
                    + $"story: {Has("story")}; player-lines: {Has("player-lines")}; speech-priority: {Has("speech-priority")}; "
-                   + $"setting-groups: {Has("setting-groups")}; villager-keys: {Has("villager-keys")}";
+                   + $"setting-groups: {Has("setting-groups")}; villager-keys: {Has("villager-keys")}; "
+                   + $"setting-labels: {Has("setting-labels")}";
         Log.Info(line);
         return line;
     }

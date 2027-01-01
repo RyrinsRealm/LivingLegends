@@ -372,6 +372,7 @@
       "members": [
         "IReadOnlyList<string> States { get; }",
         "Setting In(string group)",
+        "Setting Shown(string label)",
         "double Max { get; }",
         "double Min { get; }",
         "double Step { get; }",
@@ -382,6 +383,7 @@
         "static Setting TextList(string name, Func<IReadOnlyList<string>> read, Action<IReadOnlyList<string>> write)",
         "string Group { get; }",
         "string Kind { get; }",
+        "string Label { get; }",
         "string Name { get; }"
       ]
     },

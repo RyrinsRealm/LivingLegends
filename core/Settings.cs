@@ -27,7 +27,15 @@ public sealed partial class Setting
     [GeneratedRegex(@"^[\p{L}\p{Nd} '&-]{1,40}$")]
     private static partial Regex GroupName();
 
+    // A readable name: "Beef: days kept", "50% (max)". Trimmed first. No # (ImGui's id marker).
+    [GeneratedRegex(@"^[\p{L}\p{Nd} '&\-,.():/%]{1,60}$")]
+    private static partial Regex ReadableName();
+
+    // The key: legends set, saves and the page's ids use it.
     public string Name { get; }
+
+    // The name players read on the page (contract 1.6): the one the mod gave with Shown, or the key in readable form.
+    public string Label => label ?? (Kind == "intensity" ? "Intensity" : AutoLabel(Name));
 
     // "switch", "choice", "number", "textlist" or "intensity".
     public string Kind { get; }
@@ -45,6 +53,9 @@ public sealed partial class Setting
     // Null for a switch a mod registered without callbacks: the page names it and points to the mod's own settings.
     readonly Func<string>? read;
     readonly Func<string, (Action? Write, string? Why)>? parse;
+
+    // Null until the mod gives one with Shown.
+    string? label;
 
     Setting(string name, string kind, Func<string>? read, Func<string, (Action?, string?)>? parse)
     {
@@ -152,6 +163,27 @@ public sealed partial class Setting
         return this;
     }
 
+    // Gives the setting the name players read on the page. Nothing else changes: legends set, saves and every call
+    // still reach it by its key. The mod's own intensity always shows as Intensity.
+    public Setting Shown(string label)
+    {
+        if (Kind == "intensity") throw new ArgumentException("a mod's own intensity is always shown as Intensity", nameof(label));
+        var name = label?.Trim() ?? "";
+        if (!ReadableName().IsMatch(name))
+            throw new ArgumentException(
+                $"'{label}' is not a readable name (1 to 60 characters: letters, digits, spaces and ' & - , . ( ) : / %; no #)", nameof(label));
+        this.label = name;
+        return this;
+    }
+
+    // A key in readable form, for a setting with no given name: "villagers-eat" reads "Villagers eat". It is shown
+    // whatever it holds, since the mod already registered the key.
+    internal static string AutoLabel(string name)
+    {
+        var words = name.Replace('-', ' ').Replace('_', ' ');
+        return words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
+    }
+
     internal bool Readable => read is not null;
 
     // False for a switch the mod changes only in its own settings.
@@ -231,11 +263,30 @@ public sealed class SettingsRegistry
     public IReadOnlyList<string> NamesIn(string modId, string group) =>
         PageOf(modId)?.Settings.Where(s => s.Group == group).Select(s => s.Name).ToList() ?? [];
 
-    // The page's search box: the names that hold the text, any case, in page order. Empty text finds them all.
+    // The page's search box: the keys of the settings whose readable name or key holds the text, any case, in page
+    // order. Empty text finds them all.
     public IReadOnlyList<string> Find(string modId, string text) =>
-        PageOf(modId)?.Settings.Where(s => Matches(s.Name, text)).Select(s => s.Name).ToList() ?? [];
+        PageOf(modId)?.Settings.Where(s => Matches(s.Name, s.Label, text)).Select(s => s.Name).ToList() ?? [];
 
-    internal static bool Matches(string name, string text) => name.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase);
+    internal static bool Matches(string name, string label, string text)
+    {
+        var term = text.Trim();
+        return label.Contains(term, StringComparison.OrdinalIgnoreCase) || name.Contains(term, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // One row of `legends set`'s list: "larder:villagers-eat (Villagers eat): on (switch)". A null value is a setting
+    // its mod keeps in its own settings.
+    internal static string ListRow(string modId, Setting setting, string? value) =>
+        $"{modId}:{setting.Name} ({setting.Label}): {value ?? "(its own settings)"} ({Describe(setting)})";
+
+    static string Describe(Setting setting) => setting.Kind switch
+    {
+        "choice" => $"choice: {string.Join(", ", setting.States)}",
+        "number" => $"number {Setting.Format(setting.Min)} to {Setting.Format(setting.Max)}, step {Setting.Format(setting.Step)}",
+        "textlist" => "text list, names separated by commas",
+        "intensity" => $"intensity: {string.Join(", ", setting.States)}",
+        _ => "switch",
+    };
 
     // "switch", "choice", "number", "textlist" or "intensity"; null when the mod has no such setting.
     public string? KindOf(string modId, string name) => PageOf(modId)?.Find(name)?.Kind;

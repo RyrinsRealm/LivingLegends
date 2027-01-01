@@ -10,14 +10,10 @@ sealed class GroupsTestMessage
     public Dictionary<string, double> Days { get; set; } = new();
 }
 
-// A stand-in mod with a long, grouped list of settings, for a look at the page's groups and search box: groups-test, 100
-// numbers in 5 groups of 20, kept in memory, on the page only while `legends test groups on` has it there. A joined
-// player's page gets a copy from the host, read-only like every other setting there.
-public sealed partial class LivingLegendsMod
+// The groups stand-in's foods, 5 groups of 20, and its settings.
+static class GroupsTestFoods
 {
-    const string GroupsTest = "groups-test";
-
-    static readonly (string Group, string[] Foods)[] TestFoods =
+    static readonly (string Group, string[] Foods)[] Foods =
     [
         ("Meat", ["beef", "pork", "lamb", "mutton", "veal", "venison", "boar", "rabbit", "hare", "goat", "chicken", "duck",
             "goose", "turkey", "quail", "pheasant", "bacon", "ham", "sausage", "jerky"]),
@@ -31,6 +27,24 @@ public sealed partial class LivingLegendsMod
         ("Fish", ["trout", "salmon", "carp", "pike", "perch", "eel", "cod", "herring", "mackerel", "sardine", "anchovy",
             "tuna", "catfish", "bass", "sturgeon", "crab", "shrimp", "mussel", "oyster", "clam"]),
     ];
+
+    // Every food keeps its days under "<food>-days". The Meat settings carry given names ("Beef: days kept"); the rest
+    // show their keys in readable form ("Carrot days"). The host and a joined game's copy both come from here.
+    internal static IReadOnlyList<Setting> Settings(Func<string, double> read, Action<string, double> write) =>
+        Foods.SelectMany(g => g.Foods.Select(food =>
+        {
+            var name = $"{food}-days";
+            var setting = Setting.Number(name, 1, 30, 1, () => read(name), days => write(name, days)).In(g.Group);
+            return g.Group == "Meat" ? setting.Shown($"{char.ToUpperInvariant(food[0])}{food[1..]}: days kept") : setting;
+        })).ToList();
+}
+
+// A stand-in mod with a long, grouped list of settings, for a look at the page's groups and search box: groups-test, 100
+// numbers in 5 groups of 20, kept in memory, on the page only while `legends test groups on` has it there. A joined
+// player's page gets a copy from the host, read-only like every other setting there.
+public sealed partial class LivingLegendsMod
+{
+    const string GroupsTest = "groups-test";
 
     volatile bool groupsTestOn;
     // A joined game's copy of the host's block, which never writes.
@@ -65,9 +79,7 @@ public sealed partial class LivingLegendsMod
     void AddGroupsTest(bool mirrored)
     {
         groupsTestMirrored = mirrored;
-        var settings = TestFoods.SelectMany(g => g.Foods.Select(food => Setting.Number($"{food}-days", 1, 30, 1,
-            () => DaysOf($"{food}-days"), days => SetDays($"{food}-days", days)).In(g.Group))).ToList();
-        Legends.Settings.Register(GroupsTest, GroupsTest, settings);
+        Legends.Settings.Register(GroupsTest, GroupsTest, GroupsTestFoods.Settings(DaysOf, SetDays));
         groupsTestOn = true;
         ShowOptions(SavedNote());
     }

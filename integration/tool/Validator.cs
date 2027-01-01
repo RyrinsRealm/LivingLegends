@@ -25,8 +25,8 @@ sealed record Verdict(IReadOnlyList<string> Failures, Manifest? Manifest);
 // text lists need contract 1.1 and core 1.0.3; the mod's own intensity needs contract 1.2 and core 1.0.4; a mod that asks
 // for contract 1.3, the item pipeline, needs core 1.1.0, one that asks for 1.4, beds and props, core 1.2.0, one that
 // asks for 1.5 (item models, the hip, colliders, mod links and camp packs) core 1.3.0, and one that asks for 1.6 (story
-// flags, sides and lines per player, speech priority, setting groups and survivor keys) core 1.4.0. Setting groups need
-// contract 1.6.
+// flags, sides and lines per player, speech priority, setting groups and survivor keys) core 1.4.0. Setting groups and
+// readable setting names need contract 1.6.
 static partial class Validator
 {
     const string ManifestFile = "legends.module.json";
@@ -66,6 +66,12 @@ static partial class Validator
     [GeneratedRegex(@"^[\p{L}\p{Nd} '&-]{1,40}$")]
     private static partial Regex GroupName();
 
+    // As core's Setting.Shown: letters, digits, spaces and ' & - , . ( ) : / %, 1 to 60 characters, no #.
+    [GeneratedRegex(@"^[\p{L}\p{Nd} '&\-,.():/%]{1,60}$")]
+    private static partial Regex ReadableName();
+
+    const string ReadableRule = "a readable name (1 to 60 characters: letters, digits, spaces and ' & - , . ( ) : / %; no #)";
+
     public static Verdict Check(string folder)
     {
         var failures = new List<string>();
@@ -97,7 +103,7 @@ static partial class Validator
             manifest.Fail("contract", $"a contract this core keeps ({Legends.Contract}, or an older one with the same major)", contract);
         var comesAfter = manifest.ComesAfter(root, moduleId);
         var steps = manifest.Steps(root);
-        var (title, settings, grouped) = manifest.Settings(root);
+        var (title, settings, grouped, labeled) = manifest.Settings(root);
         manifest.Provides(root);
         var shares = manifest.Shares(root);
         foreach (var (key, node) in root)
@@ -110,6 +116,8 @@ static partial class Validator
         var asked = contract is null ? null : ContractCheck.Parse(contract);
         if (grouped && asked is { } a16 && a16.CompareTo((1, 6)) < 0)
             manifest.Fail("contract", "1.6 or newer (the mod groups its settings)", contract!);
+        else if (labeled && asked is { } b16Labels && b16Labels.CompareTo((1, 6)) < 0)
+            manifest.Fail("contract", "1.6 or newer (the mod names its settings)", contract!);
         else if (shares && asked is { } a15 && a15.CompareTo((1, 5)) < 0)
             manifest.Fail("contract", "1.5 or newer (the mod shares values)", contract!);
         else if (ownIntensity && asked is { } a12 && a12.CompareTo((1, 2)) < 0)
@@ -300,14 +308,15 @@ static partial class Validator
             return steps;
         }
 
-        // Grouped is true when the manifest has settings.groups at all, so a contract below 1.6 can be told.
-        public (string? Title, IReadOnlyList<(string Name, string Kind)> Settings, bool Grouped) Settings(JsonObject parent)
+        // Grouped and Labeled are true when the manifest has settings.groups or settings.labels at all, so a contract below
+        // 1.6 can be told.
+        public (string? Title, IReadOnlyList<(string Name, string Kind)> Settings, bool Grouped, bool Labeled) Settings(JsonObject parent)
         {
             var named = new List<(string Name, string Kind)>();
             if (!parent.TryGetPropertyValue("settings", out var node) || node is not JsonObject settings)
             {
                 Fail("settings", "{ \"title\", \"switches\" }", node is null && !parent.ContainsKey("settings") ? "nothing" : Found(node));
-                return (null, named, false);
+                return (null, named, false, false);
             }
             var title = Text(settings, "title", "settings.title", NotEmpty(), "text, not empty");
             // Contract 1.2: true when the mod registers Setting.Intensity, which is named "intensity" and goes first.
@@ -357,10 +366,30 @@ static partial class Validator
                             lists[i], "textlist");
             }
             var grouped = Groups(settings, named);
+            var labeled = Labels(settings, named);
             foreach (var (key, extra) in settings)
-                if (key is not ("title" or "intensity" or "switches" or "choices" or "numbers" or "textLists" or "groups"))
+                if (key is not ("title" or "intensity" or "switches" or "choices" or "numbers" or "textLists" or "groups" or "labels"))
                     Fail($"settings.{key}", NoSuchField, Found(extra));
-            return (title, named, grouped);
+            return (title, named, grouped, labeled);
+        }
+
+        // Contract 1.6: { "<setting>": "<readable name>" }, each key one of the mod's own settings other than its intensity.
+        bool Labels(JsonObject settings, List<(string Name, string Kind)> named)
+        {
+            if (!settings.TryGetPropertyValue("labels", out var node)) return false;
+            if (node is not JsonObject labels)
+            {
+                Fail("settings.labels", "a map of setting names to readable names", Found(node));
+                return true;
+            }
+            foreach (var (key, label) in labels)
+            {
+                if (key == "intensity") Fail("settings.labels", "a setting other than intensity (it always shows as Intensity)", key);
+                else if (named.All(n => n.Name != key)) Fail("settings.labels", "names from the mod's own settings", key);
+                var text = label is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>().Trim() : null;
+                if (text is null || !ReadableName().IsMatch(text)) Fail($"settings.labels.{key}", ReadableRule, Found(label));
+            }
+            return true;
         }
 
         // Contract 1.6: { "name", "settings" } per group, each name from the mod's own settings and in one group only.
