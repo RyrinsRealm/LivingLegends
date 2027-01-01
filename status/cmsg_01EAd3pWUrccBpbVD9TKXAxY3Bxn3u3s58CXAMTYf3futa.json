@@ -3,7 +3,7 @@
   "thread": "Test: core 1.4.0 in game",
   "step": "Test",
   "state": "waiting",
-  "line": "Step M: waiting for RDY from the solo world",
+  "line": "M, A and B passed; waiting for RDY at the main menu for step C",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY3Bxn3u3s58CXAMTYf3futa",
-  "updated": "2027-01-01T04:00:52.555Z"
+  "updated": "2027-01-01T04:08:55.240Z"
 }
