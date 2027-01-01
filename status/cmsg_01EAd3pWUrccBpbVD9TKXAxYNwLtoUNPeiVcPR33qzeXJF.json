@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Research: Larder on core 1.1 and settings labels",
   "step": "Research",
-  "state": "working",
-  "line": "Checking Larder 1.4.0 against core 1.1.0, and the settings label gap.",
+  "state": "waiting",
+  "line": "Findings written; asking whether labels go into 1.4.0 before its test.",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYNwLtoUNPeiVcPR33qzeXJF",
-  "updated": "2027-01-01T00:56:48.924Z"
+  "updated": "2027-01-01T01:02:08.449Z"
 }
