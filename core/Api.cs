@@ -18,18 +18,19 @@ public static class Legends
     // 1.4 adds beds and props of a mod's own (PropSpec, ComfortSpec, SpotSpec, BlockRecipeSpec, BedSpec's new fields);
     // 1.5 adds an item's own model (ItemSpec.Model), a model at the hip (Hip), a prop's solid boxes (PropSpec.Colliders),
     // mod links (Links) and camp packs (PackSpec, Packs). 1.6 adds story flags in the world's save and a side per player
-    // (SideOf, SetSide), lines per player, speech priority (Say with a priority), setting groups (Setting.In) and the
-    // survivor keys (Villagers). Mods built for 1.0 to 1.5 run unchanged.
+    // (SideOf, SetSide), lines per player, speech priority (Say with a priority), setting groups (Setting.In), the
+    // survivor keys (Villagers) and readable setting names (Setting.Shown). Mods built for 1.0 to 1.5 run unchanged.
     public const string Contract = "1.6";
 
     internal static readonly ContractCheck Contracts = new(Contract);
 
     // Capabilities beyond the contract, by name: "items" is the item pipeline, "props" its beds and props, the 1.5 parts
     // "item-models", "hip-models", "colliders", "links" and "packs", and the 1.6 parts "story", "player-lines",
-    // "speech-priority", "setting-groups" and "villager-keys".
+    // "speech-priority", "setting-groups", "villager-keys" and "setting-labels".
     public static bool Has(string capability) =>
         capability is "items" or "props" or "item-models" or "hip-models" or "colliders" or "links" or "packs"
-            or "story" or "player-lines" or "speech-priority" or "setting-groups" or "villager-keys";
+            or "story" or "player-lines" or "speech-priority" or "setting-groups" or "villager-keys"
+            or "setting-labels";
 
     public static bool Supports(string contract) => Contracts.Supports(contract, "A Living mod");
 

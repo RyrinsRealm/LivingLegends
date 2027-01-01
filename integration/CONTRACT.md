@@ -33,11 +33,11 @@ off. Core tells the host once, in chat and as a warning in kiln.log:
 A core supports a contract with its own major number and a minor number no higher than its own: core with 1.5 runs a mod
 built for 1.0, never one built for 2.0. `Legends.Contract` is the contract this core keeps. `Legends.Has(name)` answers
 whether a capability beyond the contract is there: in 1.6 `items`, `props`, `item-models`, `hip-models`, `colliders`,
-`links`, `packs`, `story`, `player-lines`, `speech-priority`, `setting-groups` and `villager-keys` are true, and every
-other name false. A mod that uses a 1.5 part asks for the contract and for that part:
+`links`, `packs`, `story`, `player-lines`, `speech-priority`, `setting-groups`, `villager-keys` and `setting-labels`
+are true, and every other name false. A mod that uses a 1.5 part asks for the contract and for that part:
 `Legends.Supports("1.5", Id) && Legends.Has("links")`, and a 1.6 part the same way:
 `Legends.Supports("1.6", Id) && Legends.Has("story")`. `legends contract` answers
-`contract: 1.6; items: yes; props: yes; item-models: yes; hip-models: yes; colliders: yes; links: yes; packs: yes; story: yes; player-lines: yes; speech-priority: yes; setting-groups: yes; villager-keys: yes`.
+`contract: 1.6; items: yes; props: yes; item-models: yes; hip-models: yes; colliders: yes; links: yes; packs: yes; story: yes; player-lines: yes; speech-priority: yes; setting-groups: yes; villager-keys: yes; setting-labels: yes`.
 
 ## Settings
 
@@ -613,6 +613,33 @@ one heading per group, closed at first. A block with a group, or with 10 or more
 `Settings.GroupsOf(modId)`, `NamesIn(modId, group)` and `Find(modId, text)` read them, and `legends set <mod>:<name>`
 and every other call still reach a setting by its name. The manifest lists the groups under `settings.groups`.
 
+## Readable setting names
+
+A setting can carry the name players read on the page, given with `.Shown(...)` and chained like `.In(group)`, either
+way round:
+
+```csharp
+Legends.Settings.Register(Id, "Living Larder",
+[
+    Setting.Switch("villagers-eat", () => config.Value.VillagersEat, on => { config.Value.VillagersEat = on; config.Save(); }),
+    Setting.Number("beef-days", 1, 30, 1, () => config.Value.BeefDays, d => { config.Value.BeefDays = d; config.Save(); })
+        .In("Meat").Shown("Beef: days kept"),
+]);
+```
+
+Ask for it with `Legends.Supports("1.6", Id) && Legends.Has("setting-labels")`. A readable name is, after trimming, 1
+to 60 characters of letters (any alphabet), digits, spaces and `'` `&` `-` `,` `.` `(` `)` `:` `/` `%`, with no `#`;
+anything else throws `ArgumentException`. `Setting.Label` is the name the page shows. A setting with no given name
+shows its key in readable form: every `-` and `_` becomes a space and the first letter is upper-cased, so
+`villagers-eat` shows as "Villagers eat". A given name always wins, and calling `Shown` again replaces it. A mod's own
+intensity is always shown as "Intensity", and `.Shown(...)` on it throws.
+
+The key doesn't change: `legends set <mod>:<name>`, saves, `Get`, `TrySet`, `Find`'s answers, welcome steps and the
+page's ids all use the key, so two settings may share a readable name. The page's search box finds a setting by its
+readable name or its key, and `legends set` lists `<mod>:<name> (<readable name>): <value> (<kind>)`. The manifest may
+list the same names under `settings.labels`, `"labels": { "beef-days": "Beef: days kept" }`, for the validator; the
+page only shows what the code gives with `.Shown`.
+
 ## Your own commands
 
 Each mod registers its own console commands with Kiln (`[Command]` or `Commands.Register`); they go when the mod
@@ -637,6 +664,8 @@ fields are in `module-manifest.schema.json`, all but `provides` and `shares` req
   1.2 `"intensity": true` when it registers `Setting.Intensity`. No other setting may be called `intensity`.
   From contract 1.6, `groups`: `{ "name": "Meat", "settings": ["beef-days", "pork-days"] }` per group, each name one
   of the mod's own settings (not its intensity) and in one group only. A manifest with `groups` asks for `"1.6"`.
+  From contract 1.6 and core 1.4.0, `labels`: `{ "beef-days": "Beef: days kept" }`, optional, from one of the mod's
+  own settings (not its intensity) to its readable name. A manifest with `labels` asks for `"1.6"`.
 - `provides`: what the mod adds, so other Living mods can find something to work with. It is optional, and so is each
   list in it. It arrived with contract 1.5 and core 1.3.0, and a mod on any contract from 1.0 may fill it in
   without changing its `contract` or its core dependency. Update it whenever you add something.

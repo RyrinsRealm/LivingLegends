@@ -14,8 +14,9 @@ sealed record OptionsView(Intensity Intensity, bool Lines, bool PlayerLines, boo
 sealed record PageView(string ModId, string Title, IReadOnlyList<SettingView> Settings);
 // One add-on setting as text ("on", "harsh", "2.5", "latte, mocha", "Linked"). Text is null when its mod gave core no way to read
 // it or the read failed; Writable is false when the mod changes it only in its own settings. Group is its heading, or null.
-sealed record SettingView(string Name, string Kind, string? Text, bool Writable, IReadOnlyList<string> States, double Min, double Max,
-    double Step, string? Group);
+// Name is the key, in ids and changes; Label is the name the page shows.
+sealed record SettingView(string Name, string Label, string Kind, string? Text, bool Writable, IReadOnlyList<string> States, double Min,
+    double Max, double Step, string? Group);
 // PlayerKey is null in a joined game: closing the window there tells the host, which marks the sender. Each step names
 // the settings of its own mod it shows.
 sealed record WelcomeView(string? PlayerKey, IReadOnlyList<(string ModId, string Text, IReadOnlyList<string> Settings)> Steps);
@@ -181,8 +182,8 @@ sealed class OptionsWindow
         (ui.SearchField(id, ref term, "Search settings"), term);
 
     // A mod's intensity first, then its settings with no group, then a closed heading per group. A block with a group,
-    // or with 10 or more settings, has a search box: while it holds text, only the settings whose names hold it show,
-    // with their groups open.
+    // or with 10 or more settings, has a search box: while it holds text, only the settings whose readable names or keys
+    // hold it show, with their groups open.
     void DrawModBlock(UiDraw ui, OptionsView v, PageView page)
     {
         ui.Spacing();
@@ -199,7 +200,7 @@ sealed class OptionsWindow
             if (changed) searching[page.ModId] = typed;
             term = typed;
         }
-        var shown = page.Settings.Where(s => SettingsRegistry.Matches(s.Name, term)).ToList();
+        var shown = page.Settings.Where(s => SettingsRegistry.Matches(s.Name, s.Label, term)).ToList();
         if (shown.Count == 0)
         {
             ui.TextDisabled("No setting matches.");
@@ -233,16 +234,15 @@ sealed class OptionsWindow
     // Every change goes to the tick thread, which checks it (SetSetting).
     void DrawSetting(UiDraw ui, OptionsView v, PageView page, SettingView setting)
     {
-        var label = setting.Kind == "intensity" ? "Intensity" : setting.Name;
         if (setting.Text is not { } text)
         {
-            ui.TextDisabled($"{label}: set in {page.Title}'s own settings.");
+            ui.TextDisabled($"{setting.Label}: set in {page.Title}'s own settings.");
             return;
         }
         if (v.ReadOnly is not null || !setting.Writable)
         {
             var shown = setting.Kind == "intensity" ? IntensityText(text, v.Intensity) : text;
-            ui.Text($"{label}: {(shown.Length == 0 ? "(none)" : shown)}");
+            ui.Text($"{setting.Label}: {(shown.Length == 0 ? "(none)" : shown)}");
             return;
         }
         var id = $"{page.ModId}:{setting.Name}";
@@ -250,16 +250,16 @@ sealed class OptionsWindow
         {
             case "switch":
                 var on = text == "on";
-                if (ui.Checkbox($"{setting.Name}##{id}", ref on)) PostSetting(v, page, setting, on ? "on" : "off");
+                if (ui.Checkbox($"{setting.Label}##{id}", ref on)) PostSetting(v, page, setting, on ? "on" : "off");
                 break;
             case "choice":
                 var picked = Math.Max(0, setting.States.ToList().IndexOf(text));
-                if (ui.Combo($"{setting.Name}##{id}", ref picked, setting.States)) PostSetting(v, page, setting, setting.States[picked]);
+                if (ui.Combo($"{setting.Label}##{id}", ref picked, setting.States)) PostSetting(v, page, setting, setting.States[picked]);
                 break;
             case "intensity":
                 var choices = setting.States.Select(s => IntensityText(s, v.Intensity)).ToList();
                 var chosen = Math.Max(0, setting.States.ToList().IndexOf(text));
-                if (ui.Combo($"{label}##{id}", ref chosen, choices)) PostSetting(v, page, setting, setting.States[chosen]);
+                if (ui.Combo($"{setting.Label}##{id}", ref chosen, choices)) PostSetting(v, page, setting, setting.States[chosen]);
                 break;
             case "number":
                 DrawNumber(ui, v, page, setting, id, text);
@@ -274,7 +274,7 @@ sealed class OptionsWindow
     {
         if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var now))
         {
-            ui.Text($"{setting.Name}: {text}");
+            ui.Text($"{setting.Label}: {text}");
             return;
         }
         var go = 0;
@@ -284,7 +284,7 @@ sealed class OptionsWindow
         ui.SameLine();
         if (ui.SmallButton($"+##{id}")) go = 1;
         ui.SameLine();
-        ui.Text(setting.Name);
+        ui.Text(setting.Label);
         if (go == 0) return;
         // Counted in whole steps from the bottom, so 0.1 steps don't drift into 0.30000000000000004.
         var next = Math.Round(setting.Min + (Math.Round((now - setting.Min) / setting.Step) + go) * setting.Step, 10);
@@ -295,7 +295,7 @@ sealed class OptionsWindow
     void DrawTextList(UiDraw ui, OptionsView v, PageView page, SettingView setting, string id, string text)
     {
         var buffer = typing.TryGetValue(id, out var typed) ? typed : text;
-        var entered = ui.TextField($"{setting.Name}##{id}", ref buffer, ListBytes, UiTextFieldFlags.EnterReturns);
+        var entered = ui.TextField($"{setting.Label}##{id}", ref buffer, ListBytes, UiTextFieldFlags.EnterReturns);
         var state = ui.LastItemState;
         if (entered || state == UiItemState.DeactivatedAfterEdit)
         {

@@ -40,6 +40,8 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 - It shows only the Living mods you have installed. Each mod has its own switch.
 - Changes are saved as soon as you make them.
 - A Living mod with many settings can put them in groups that open and close, with a search box above them.
+- The page shows settings by readable names, like "Villagers eat", and the search box finds them by those names too.
+  `legends set` lists each setting's key with its name in brackets: `larder:villagers-eat (Villagers eat): on`.
 - Kiln's own Settings > Living Legends screen has Lines, greetings and goodbyes picked for each player, What's new
   and the world's Intensity (Gentle, Normal or
   Harsh). A change there works the same as on the page.

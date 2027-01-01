@@ -20,7 +20,7 @@
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
     },
     "contract": {
-      "description": "The lowest integration contract the mod needs: <major>.<minor>. 1.3, for a mod that adds items through Legends.Items, needs living-legends >=1.1.0; 1.4, for one that adds props or the new bed fields, needs >=1.2.0; 1.5, for item models, the hip, colliders, mod links, camp packs or shares, needs >=1.3.0; 1.6, for a player's own side, story flags for players who are away, lines and speech priority, setting groups or survivor keys, needs >=1.4.0.",
+      "description": "The lowest integration contract the mod needs: <major>.<minor>. 1.3, for a mod that adds items through Legends.Items, needs living-legends >=1.1.0; 1.4, for one that adds props or the new bed fields, needs >=1.2.0; 1.5, for item models, the hip, colliders, mod links, camp packs or shares, needs >=1.3.0; 1.6, for a player's own side, story flags for players who are away, lines and speech priority, setting groups, survivor keys or readable setting names, needs >=1.4.0.",
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+$"
     },
@@ -48,7 +48,7 @@
       }
     },
     "settings": {
-      "description": "The mod's block on the Living Legends page: a title, its switch names, from contract 1.1 its choices, numbers and text lists, and from contract 1.2 its own intensity, and from contract 1.6 its groups. Names are unique across all of them; the intensity is called intensity.",
+      "description": "The mod's block on the Living Legends page: a title, its switch names, from contract 1.1 its choices, numbers and text lists, and from contract 1.2 its own intensity, and from contract 1.6 its groups and readable names. Names are unique across all of them; the intensity is called intensity.",
       "type": "object",
       "properties": {
         "title": { "type": "string", "minLength": 1 },
@@ -105,6 +105,12 @@
             "required": ["name", "settings"],
             "additionalProperties": false
           }
+        },
+        "labels": {
+          "description": "Contract 1.6: the name players read on the page for a setting (Setting.Shown), by the setting's name. Not for the intensity, which always shows as Intensity. What the page shows comes from the code. Needs living-legends >=1.4.0.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z0-9-]+$", "not": { "const": "intensity" } },
+          "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^\\s*[\\p{L}\\p{Nd} '&,.():/%-]*[\\p{L}\\p{Nd}'&,.():/%-][\\p{L}\\p{Nd} '&,.():/%-]*\\s*$" }
         }
       },
       "required": ["title", "switches"],

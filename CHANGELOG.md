@@ -23,6 +23,10 @@ follow [Semantic Versioning](https://semver.org/).
   its top-priority lines, and a higher line from core is never cut off by a lower one.
 - Living mods with many settings can put them in groups that open and close on the page, with a search box above
   them.
+- Settings on the page show readable names: "Villagers eat" where the page showed `villagers-eat`. A mod can give each
+  setting its own name, and a setting with none shows its key in readable form. The search box finds a setting by its
+  readable name or its key, and `legends set` lists each key with its readable name in brackets, like
+  `larder:villagers-eat (Villagers eat): on (switch)`.
 - Commands: `legends story [player name]`, `legends side light|shadow|none [player name]`,
   `legends side world light|shadow|none`, `legends flags set <flag> <value> [player name or key]`,
   `legends test say`, `legends test say-if` and `legends test groups on|off`. `legends flags check` shows each
@@ -32,6 +36,10 @@ follow [Semantic Versioning](https://semver.org/).
   condition, `Legends.DefaultSpeechPriority`), setting groups (`Setting.In`, `SettingsRegistry.GroupsOf`, `NamesIn`,
   `Find`, `settings.groups` in the manifest) and the survivor keys (`Legends.Villagers`). Mods built for 1.0 to 1.5
   run unchanged. A mod asking for 1.6 depends on core `>=1.4.0`.
+- For mod makers: readable setting names join contract 1.6 as `setting-labels`. `.Shown("Villagers eat")` gives a
+  setting its name, chained like `.In(group)`, and `settings.labels` in the manifest lists the same names for the
+  validator. The key stays what `legends set`, saves and the page's ids use. A mod's intensity always shows as
+  Intensity.
 
 ### Changed
 - `legends side` sets a player's own side now; the old world side is `legends side world`. The world side stays in
