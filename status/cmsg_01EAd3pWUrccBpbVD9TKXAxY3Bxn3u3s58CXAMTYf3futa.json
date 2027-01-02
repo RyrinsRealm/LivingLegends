@@ -3,7 +3,7 @@
   "thread": "Test: core 1.4.0 in game",
   "step": "Test",
   "state": "waiting",
-  "line": "R passed. Step S: waiting for DONE after the solo restore command",
+  "line": "Step S: solo files restored and compared; waiting for RDY after one load",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY3Bxn3u3s58CXAMTYf3futa",
-  "updated": "2027-01-02T01:42:04.997Z"
+  "updated": "2027-01-02T01:42:52.068Z"
 }
