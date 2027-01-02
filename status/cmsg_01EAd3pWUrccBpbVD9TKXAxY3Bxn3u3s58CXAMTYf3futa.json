@@ -3,7 +3,7 @@
   "thread": "Test: core 1.4.0 in game",
   "step": "Test",
   "state": "waiting",
-  "line": "C passed. Step D: waiting for RDY after rejoining the server",
+  "line": "D passed. Step E: waiting for RDY at the main menu",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY3Bxn3u3s58CXAMTYf3futa",
-  "updated": "2027-01-02T01:12:58.494Z"
+  "updated": "2027-01-02T01:14:35.018Z"
 }
