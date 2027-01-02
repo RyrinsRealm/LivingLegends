@@ -698,6 +698,7 @@ version.
 
 Core 1.3.0 needs Kiln 0.2.0-dev.33.34 or newer on every PC and server. An older Kiln can't load it, so every Living
 mod stays off there, and on a world you host they lose their placed things as any mod turned off does.
+Core 1.4.0 needs Kiln 0.2.0-dev.33.45 or newer on every PC and server.
 
 ## Not in 1.6
 

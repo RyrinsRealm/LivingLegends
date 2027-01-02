@@ -4,8 +4,8 @@ using Kiln;
 
 namespace LivingLegends;
 
-// legends/*.json (docs/legends-format.md). Read from the core's own folder and from every loaded mod that depends on
-// living-legends, when the world starts and on `legends reload`.
+// legends/*.json (docs/legends-format.md). Read from the core's own files and from every loaded mod that requires
+// living-legends, when the world starts, on `legends reload` and when one of those mods is reloaded.
 public sealed class LegendsFile
 {
     public int Format { get; set; } = 1;
@@ -41,6 +41,15 @@ public sealed class WhenLines
     public List<string> Idle { get; set; } = [];
 }
 
+// One mod's story files. List answers as Kiln's ModFiles.Enumerate("legends") does, with paths from the mod's root
+// ("legends/hawthorn.json"), and Read takes one of those paths.
+sealed record ChapterSource(string Id, Func<IEnumerable<string>> List, Func<string, byte[]> Read)
+{
+    // Load order decides whose lines come first, and Kiln lists dependents by id. A source that isn't loaded is left out.
+    internal static IEnumerable<ChapterSource> InLoadOrder(IEnumerable<string> loaded, IEnumerable<ChapterSource> sources) =>
+        loaded.Join(sources, id => id, s => s.Id, (_, s) => s);
+}
+
 // Every chapter's villagers merged: later chapters add lines to earlier ones. A chapter's Sidekick, Vanguard and job
 // sections belong to the add-ons that run those systems; the core skips them (unknown keys are ignored).
 public sealed class Chapters
@@ -61,40 +70,48 @@ public sealed class Chapters
     public List<string> Loaded { get; } = [];
     public List<string> Problems { get; } = [];
 
-    public static Chapters Load(string coreId)
+    internal static Chapters Load(IEnumerable<ChapterSource> sources)
     {
         var c = new Chapters();
-        foreach (var m in Mods.All)
+        foreach (var source in sources)
         {
-            if (!m.IsLoaded) continue;
-            var isCore = m.Id == coreId;
-            var dependsOnCore = m.Dependencies.Any(d => d.Id == coreId);
-            if (!isCore && !dependsOnCore) continue;
-            var dir = Path.Combine(m.Directory, "legends");
-            if (!Directory.Exists(dir)) continue;
             string[] files;
-            try { files = Directory.GetFiles(dir, "*.json"); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            // Kiln doesn't document every error its file calls throw (a reload can retire a .kiln's files), so any of them
+            // costs only this mod, or below only this file.
+            try { files = source.List().Where(IsChapterFile).Order(StringComparer.Ordinal).ToArray(); }
+            catch (Exception ex)
             {
-                c.Problems.Add($"{m.Id}/legends: {ex.Message}");
+                c.Problems.Add($"{source.Id}/legends: {ex.Message}");
                 continue;
             }
-            foreach (var file in files.OrderBy(f => f, StringComparer.Ordinal))
+            foreach (var file in files)
             {
-                try
+                var from = $"{source.Id}/{Path.GetFileName(file)}";
+                LegendsFile chapter;
+                try { chapter = Parse(source.Read(file)); }
+                catch (Exception ex)
                 {
-                    var data = JsonSerializer.Deserialize<LegendsFile>(File.ReadAllText(file), Json);
-                    if (data is null) throw new JsonException("expected a chapter object");
-                    Validate(data);
-                    c.Merge(data, $"{m.Id}/{Path.GetFileName(file)}");
+                    c.Problems.Add($"{from}: {ex.Message}");
+                    continue;
                 }
-                catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-                {
-                    c.Problems.Add($"{m.Id}/{Path.GetFileName(file)}: {ex.Message}");
-                }
+                c.Merge(chapter, from);
             }
         }
         return c;
+    }
+
+    // Kiln lists subfolders too. One slash is a file directly in legends/.
+    static bool IsChapterFile(string path) =>
+        path.Count(ch => ch == '/') == 1 && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+
+    static LegendsFile Parse(byte[] bytes)
+    {
+        // StreamReader goes by the byte order mark, which the JSON reader refuses.
+        using var reader = new StreamReader(new MemoryStream(bytes));
+        var chapter = JsonSerializer.Deserialize<LegendsFile>(reader.ReadToEnd(), Json)
+            ?? throw new JsonException("expected a chapter object");
+        Validate(chapter);
+        return chapter;
     }
 
     // System.Text.Json enforces property nullability, but not elements of arrays or dictionary values.

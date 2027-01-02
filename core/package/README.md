@@ -139,7 +139,7 @@ and the items the Living mods add. Every switch starts off. Install it alongside
 
 ## Requirements
 
-- Enshrouded with the Kiln mod loader, Kiln 0.2.0-dev.33.34 or newer.
+- Enshrouded with the Kiln mod loader, Kiln 0.2.0-dev.33.45 or newer.
 - Kiln on every player's game in co-op, and on a dedicated server.
 
 ## Installation
