@@ -3,7 +3,7 @@
   "thread": "Test: core 1.4.0 in game",
   "step": "Test",
   "state": "waiting",
-  "line": "E passed. Step F: waiting for PASS or FAIL on Cade's light greeting",
+  "line": "Step F: core doesn't load story lines from packed mods; waiting for RDY at the main menu to retry",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY3Bxn3u3s58CXAMTYf3futa",
-  "updated": "2027-01-02T01:24:51.267Z"
+  "updated": "2027-01-02T01:28:29.768Z"
 }
