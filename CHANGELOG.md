@@ -46,6 +46,10 @@ follow [Semantic Versioning](https://semver.org/).
   the save for old chapters and mods built before contract 1.6.
 - Core no longer writes a story flag to Kiln's ModValues. The old ones stay where they are and are read once for each
   player's copy.
+- Core needs Kiln 0.2.0-dev.33.45 or newer on every PC and server.
+
+### Fixed
+- Story lines from a Living mod installed as a .kiln now load. Core 1.3.0 skipped them and didn't say so.
 
 ### Known issues
 - Going back to 1.3.0 after playing on 1.4.0 brings back your flags as they were before 1.4.0, and core 1.3.0 drops

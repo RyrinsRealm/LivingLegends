@@ -2,6 +2,10 @@
 
 A chapter's `legends/` folder holds one or more JSON files. Comments (`//`) and trailing commas are allowed.
 
+Core finds them in any loaded mod that lists `living-legends` as a required dependency, whether the mod is installed as a
+folder or a `.kiln`. Only `.json` files directly in `legends/` are read, not ones in a subfolder. A mod or file that can't
+be read is skipped, and `legends status` lists it under problems.
+
 ```jsonc
 {
   "format": 1,
