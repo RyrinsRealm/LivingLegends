@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Test: core 1.4.0 in game",
   "step": "Test",
-  "state": "waiting",
-  "line": "Test finished: 16 pass, F and P failed on one fault, G not run. Waiting for the go-ahead on the fix spec",
+  "state": "done",
+  "line": "Test finished: 16 pass, F and P failed on one fault, G not run. The fix has its own build thread",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY3Bxn3u3s58CXAMTYf3futa",
-  "updated": "2027-01-02T01:44:36.156Z"
+  "updated": "2027-01-02T01:45:02.732Z"
 }
