@@ -558,7 +558,11 @@ public sealed partial class LivingLegendsMod : Mod
 
     void LoadChapters()
     {
-        chapters = Chapters.Load(Id);
+        // Asked for on every load: Kiln closes the files of a .kiln that a reload replaced.
+        var sources = Context.Dependents
+            .Select(d => new ChapterSource(d.Id, () => d.Files.Enumerate("legends"), path => d.Files.ReadAllBytes(path)))
+            .Prepend(new ChapterSource(Id, () => Context.Files.Enumerate("legends"), path => Context.Files.ReadAllBytes(path)));
+        chapters = Chapters.Load(ChapterSource.InLoadOrder(Mods.All.Where(m => m.IsLoaded).Select(m => m.Id), sources));
         foreach (var l in chapters.Loaded) Log.Info($"chapter: {l}");
         foreach (var p in chapters.Problems) Log.Warn($"chapter problem: {p}");
         ClearGreetings();
