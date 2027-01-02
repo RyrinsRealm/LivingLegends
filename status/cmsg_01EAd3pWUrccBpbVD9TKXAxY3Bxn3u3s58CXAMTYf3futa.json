@@ -3,7 +3,7 @@
   "thread": "Test: core 1.4.0 in game",
   "step": "Test",
   "state": "waiting",
-  "line": "J passed. Step K: waiting for PASS or FAIL on Cade with player lines off",
+  "line": "K and L passed. Step G needs a second player: waiting for the answer",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY3Bxn3u3s58CXAMTYf3futa",
-  "updated": "2027-01-02T01:34:11.460Z"
+  "updated": "2027-01-02T01:36:40.778Z"
 }
