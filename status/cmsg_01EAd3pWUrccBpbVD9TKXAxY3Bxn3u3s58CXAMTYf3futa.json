@@ -3,7 +3,7 @@
   "thread": "Test: core 1.4.0 in game",
   "step": "Test",
   "state": "waiting",
-  "line": "D passed. Step E: waiting for RDY at the main menu",
+  "line": "Step E: waiting for RDY after joining the server without the proof mod",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY3Bxn3u3s58CXAMTYf3futa",
-  "updated": "2027-01-02T01:14:35.018Z"
+  "updated": "2027-01-02T01:18:10.033Z"
 }
