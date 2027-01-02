@@ -3,7 +3,7 @@
   "thread": "Test: core 1.4.0 in game",
   "step": "Test",
   "state": "waiting",
-  "line": "K and L passed. Step G needs a second player: waiting for the answer",
+  "line": "Server round done (8 pass, F failed, G not run). Step N: waiting for RDY in the solo world",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY3Bxn3u3s58CXAMTYf3futa",
-  "updated": "2027-01-02T01:36:40.778Z"
+  "updated": "2027-01-02T01:37:43.600Z"
 }
