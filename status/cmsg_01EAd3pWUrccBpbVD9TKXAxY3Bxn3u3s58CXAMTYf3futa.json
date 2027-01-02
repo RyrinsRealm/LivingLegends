@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Test: core 1.4.0 in game",
   "step": "Test",
-  "state": "waiting",
-  "line": "M, A and B passed; waiting for RDY at the main menu for step C",
+  "state": "working",
+  "line": "Checking core 1.4.0-test.1 on the Kiln 1.0 beta, then step C",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY3Bxn3u3s58CXAMTYf3futa",
-  "updated": "2027-01-01T04:08:55.240Z"
+  "updated": "2027-01-02T01:07:16.024Z"
 }
