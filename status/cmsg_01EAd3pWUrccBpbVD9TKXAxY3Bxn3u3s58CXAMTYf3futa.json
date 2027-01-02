@@ -3,7 +3,7 @@
   "thread": "Test: core 1.4.0 in game",
   "step": "Test",
   "state": "waiting",
-  "line": "H and I passed. Step J: waiting for CHECK SCREENGRAB of the grouped settings",
+  "line": "J passed. Step K: waiting for PASS or FAIL on Cade with player lines off",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxY3Bxn3u3s58CXAMTYf3futa",
-  "updated": "2027-01-02T01:32:04.774Z"
+  "updated": "2027-01-02T01:34:11.460Z"
 }
