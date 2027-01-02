@@ -2,8 +2,8 @@
   "project": "E-Living Legends",
   "thread": "Build: Core 1.4.0 packed story lines",
   "step": "Build",
-  "state": "waiting",
-  "line": "How should core read story files inside a packed mod?",
+  "state": "working",
+  "line": "Writing the spec on Kiln's own call",
   "link": "https://claude.ai/code/project/chan_01EAd3pWUrccBpbVD9TKXAxY?thread=cmsg_01EAd3pWUrccBpbVD9TKXAxYAt3pGeAaDrXFfw7rweN2wa",
-  "updated": "2027-01-02T01:44:51.386Z"
+  "updated": "2027-01-02T01:50:06.001Z"
 }
