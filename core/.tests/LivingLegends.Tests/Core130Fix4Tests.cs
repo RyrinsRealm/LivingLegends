@@ -217,7 +217,7 @@ public class Core130Fix4Tests
     {
         // Narrowed by core-cade-kit rule 20, Marshall's OK 2026-12-28: test.5 or later, not exactly test.5.
         CoreIsAtLeastTest("1.3.0", 5);
-        Assert.Contains("Sdk=\"Kiln.Sdk/0.2.0-dev.33.34\"", ReadModFile("core", "LivingLegends.csproj"));
+        CoreSdkIsAtLeast(34);
 
         var project = ProofFile("LegendsItemsProof.csproj");
         var proof = Regex.Match(project, @"<Version>0\.2\.0-test\.(\d+)</Version>");

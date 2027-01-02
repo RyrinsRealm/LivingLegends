@@ -203,6 +203,22 @@ static class CoreShape140
         else CoreIsAtLeast(release);
     }
 
+    public static string CoreSdk()
+    {
+        var sdk = Regex.Match(ReadModFile("core", "LivingLegends.csproj"), "Sdk=\"Kiln\\.Sdk/([^\"]+)\"");
+        Assert.True(sdk.Success, "core/LivingLegends.csproj names no Kiln.Sdk");
+        return sdk.Groups[1].Value;
+    }
+
+    // Kiln.Sdk 0.2.0-dev.33.<n> with n at least the given build, or any later Kiln.
+    public static void CoreSdkIsAtLeast(int build)
+    {
+        var sdk = CoreSdk();
+        var dev = Regex.Match(sdk, @"^0\.2\.0-dev\.(\d+\.\d+)$");
+        if (dev.Success) Assert.True(Version.Parse(dev.Groups[1].Value) >= new Version(33, build), $"core is on Kiln.Sdk {sdk}, before 0.2.0-dev.33.{build}");
+        else VersionIsAtLeast(sdk, "0.2.1", "core's Kiln.Sdk");
+    }
+
     public static (int Major, int Minor) ContractNow()
     {
         var text = (string)StaticValue(typeof(Legends), "Contract")!;

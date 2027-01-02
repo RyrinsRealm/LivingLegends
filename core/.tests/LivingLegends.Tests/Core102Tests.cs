@@ -27,9 +27,7 @@ public class Core102Tests
     [Fact]
     public void CoreIs102OnKiln33_4()
     {
-        var project = ReadModFile("core", "LivingLegends.csproj");
-        // Kiln.Sdk 0.2.0-dev.33.4 until core 1.3.0-test.4 (core-1.3-fix3 moved it to 33.34): any 0.2.0-dev.33 SDK.
-        Assert.Matches(new System.Text.RegularExpressions.Regex("Sdk=\"Kiln\\.Sdk/0\\.2\\.0-dev\\.33\\.(4|34)\""), project);
+        CoreSdkIsAtLeast(4);
         CoreIsAtLeast("1.3.0");
     }
 

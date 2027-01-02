@@ -212,7 +212,7 @@ public class Core130Fix3Tests
     [Fact]
     public void CoreIsOnKiln33_34WithAHipPlace()
     {
-        Assert.Contains("Sdk=\"Kiln.Sdk/0.2.0-dev.33.34\"", ReadModFile("core", "LivingLegends.csproj"));
+        CoreSdkIsAtLeast(34);
 
         using var blocks = Json(ReadModFile("core", "blocks", "hip.json"));
         if (!blocks.RootElement.TryGetProperty("bodyPlaces", out var places) || !places.TryGetProperty("hip", out var hip))

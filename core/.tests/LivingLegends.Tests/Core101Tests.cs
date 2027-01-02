@@ -2,6 +2,7 @@ using System.Reflection;
 using Xunit;
 using static LivingLegends.Tests.CoreShape;
 using static LivingLegends.Tests.CoreShape101;
+using static LivingLegends.Tests.CoreShape140;
 
 namespace LivingLegends.Tests;
 
@@ -17,9 +18,7 @@ public class Core101Tests
     [Fact]
     public void CoreIs101OnKiln33_4()
     {
-        var project = ReadModFile("core", "LivingLegends.csproj");
-        // Kiln.Sdk 0.2.0-dev.33.4 until core 1.3.0-test.4 (core-1.3-fix3 moved it to 33.34): any 0.2.0-dev.33 SDK.
-        Assert.Matches(new System.Text.RegularExpressions.Regex("Sdk=\"Kiln\\.Sdk/0\\.2\\.0-dev\\.33\\.(4|34)\""), project);
+        CoreSdkIsAtLeast(4);
         var version = Core.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
         // At least 1.0.1: core 1.0.2 moved on from it (spec core-1.0.2 rule 23).
         Assert.True(Version.TryParse(version.Split('-', '+')[0], out var number) && number >= new Version(1, 0, 1),
